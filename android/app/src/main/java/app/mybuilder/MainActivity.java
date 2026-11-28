@@ -74,10 +74,12 @@ public class MainActivity extends Activity {
     private static final long EXIT_WINDOW_MS = 2000L;
     private long lastExitBackAt;
     private boolean backPending;
+    private long backGeneration;
     private boolean resumed;
     private boolean pageReady;
     private boolean interacted;
     private boolean checkingUpdate;
+    private volatile String stagedVersion;
     private volatile byte[] pendingHtml;
     private static final Pattern HTML_VERSION = Pattern.compile("<meta\\s+name=\"rd-version\"\\s+content=\"([0-9]+\\.[0-9]+\\.[0-9]+)\"", Pattern.CASE_INSENSITIVE);
 
@@ -140,9 +142,11 @@ public class MainActivity extends Activity {
         if (web == null || isFinishing() || isDestroyed() || backPending) return;
         interacted = true;
         backPending = true;
+        final long generation = ++backGeneration;
         web.evaluateJavascript(
                 "(function(){try{return !!(window.rdHandleBack&&window.rdHandleBack());}catch(e){return false;}})()",
                 v -> {
+                    if (generation != backGeneration) return;
                     backPending = false;
                     if (!resumed || isFinishing() || isDestroyed()) return;
                     if ("true".equals(v)) { lastExitBackAt = 0; return; }
@@ -167,6 +171,8 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
     @Override protected void onPause() {
         resumed = false;
+        backPending = false;
+        ++backGeneration;
         lastExitBackAt = 0;
         super.onPause();
         web.onPause();
@@ -211,7 +217,7 @@ public class MainActivity extends Activity {
 
     private static String htmlVersion(byte[] body) {
         if (body == null) return null;
-        Matcher m = HTML_VERSION.matcher(new String(body, 0, Math.min(body.length, 4096), StandardCharsets.UTF_8));
+        Matcher m = HTML_VERSION.matcher(new String(body, StandardCharsets.UTF_8));
         return m.find() ? m.group(1) : null;
     }
 
@@ -254,14 +260,15 @@ public class MainActivity extends Activity {
             if (current == null) { checkingUpdate = false; return; }
             new Thread(() -> {
                 String remote = fetchWebVersion();
-                byte[] candidate = newerVersion(remote, current) ? fetchFresh() : null;
+                byte[] candidate = newerVersion(remote, current) && !remote.equals(stagedVersion) ? fetchFresh() : null;
                 // Pages can briefly serve mismatched version.json and HTML; never apply that pair.
                 final byte[] verified = remote != null && remote.equals(htmlVersion(candidate)) ? candidate : null;
+                // Persist before entering the UI thread; only mark successfully saved versions.
+                final boolean saved = verified != null && saveOffline(verified);
+                if (saved) stagedVersion = remote;
                 runOnUiThread(() -> {
                     checkingUpdate = false;
-                    if (verified == null || isFinishing() || isDestroyed()) return;
-                    // Keep the latest validated offline HTML even when the active page cannot be reloaded.
-                    saveOffline(verified);
+                    if (!saved || isFinishing() || isDestroyed()) return;
                     if (!resumed || !pageReady) return;
                     if (interacted) {
                         toast("새 웹 버전이 준비됐어요. 작업을 마치고 앱을 다시 열면 적용돼요");
@@ -358,7 +365,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private synchronized void saveOffline(byte[] b) {
+    private synchronized boolean saveOffline(byte[] b) {
         android.util.AtomicFile file = new android.util.AtomicFile(offlineHtml);
         FileOutputStream out = null;
         try {
@@ -367,8 +374,10 @@ public class MainActivity extends Activity {
             out = file.startWrite();
             out.write(b);
             file.finishWrite(out);
+            return true;
         } catch (Exception ignored) {
             if (out != null) file.failWrite(out);
+            return false;
         }
     }
 
