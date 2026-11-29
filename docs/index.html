@@ -10708,47 +10708,6 @@ function readPoseShotABPair(patch){
   }
 }
 
-// The B pass runs the original engine against the current controls. Its result
-// nodes are detached and its text sinks never update the builder or sequence.
-window.generate=(()=>{
-  const liveDocument=window.document;
-  const document={
-    getElementById(id){
-      if(poseShotABPass&&["out-scene-story","custom-tags-notice","out-briefing","output-blocks","weight-warn"].includes(id)){
-        const nodes=poseShotABPass.nodes;
-        if(!nodes.has(id))nodes.set(id,liveDocument.createElement("div"));
-        return nodes.get(id);
-      }
-      return liveDocument.getElementById(id);
-    },
-    querySelectorAll(selector){
-      return poseShotABPass?[]:liveDocument.querySelectorAll(selector);
-    },
-    createElement(tag){return liveDocument.createElement(tag);}
-  };
-  const skipDuringCompare=paint=>(...args)=>{if(!poseShotABPass)return paint(...args);};
-  const updateStepCompletion=skipDuringCompare(window.updateStepCompletion);
-  const paintDotToggle=skipDuringCompare(window.paintDotToggle);
-  const paintSkinBalanceUI=skipDuringCompare(window.paintSkinBalanceUI);
-  const paintUiNotice=skipDuringCompare(window.paintUiNotice);
-  const paintParamGuide=skipDuringCompare(window.paintParamGuide);
-  const paintWeightWarn=skipDuringCompare(window.paintWeightWarn);
-  const paintMaleHeadOutNotice=skipDuringCompare(window.paintMaleHeadOutNotice);
-  const paintOcclusionViewer=skipDuringCompare(window.paintOcclusionViewer);
-  const paintTokenGauge=skipDuringCompare(window.paintTokenGauge);
-  const paintActiveTray=skipDuringCompare(window.paintActiveTray);
-  const paintCopybar=skipDuringCompare(window.paintCopybar);
-  const pruneManualEdits=skipDuringCompare(window.pruneManualEdits);
-  const pruneCopiedKeys=skipDuringCompare(window.pruneCopiedKeys);
-  const syncSequenceFromRender=skipDuringCompare(window.syncSequenceFromRender);
-  const renderBlock=(title,text,raw,keepSlot,opts)=>{
-    if(!poseShotABPass)return window.renderBlock(title,text,raw,keepSlot,opts);
-    const value=poseShotABText(opts.slotKey,raw?text:dedupePrompt(text));
-    const cell=builderPromptCell(opts.coordBadge||"",true);
-    poseShotABPass.slots.set(opts.slotKey,{text:value,uc:opts.charUC?poseShotABText(opts.slotKey+" UC",opts.charUC):"",cell});
-    return value;
-  };
-
 const PROMPT_OVERRIDES_KEY="rd_prompt_overrides_v1";
 const PROMPT_OVERRIDE_FIELDS=["addMain","removeMain","addGirl","removeGirl","addBoy1","removeBoy1","addBoy2","removeBoy2","addUc","removeUc"];
 const PROMPT_OVERRIDE_FIELD_SET=new Set(PROMPT_OVERRIDE_FIELDS);
@@ -10848,6 +10807,47 @@ window.exportPromptOverrides=function(){
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
+// The B pass runs the original engine against the current controls. Its result
+// nodes are detached and its text sinks never update the builder or sequence.
+window.generate=(()=>{
+  const liveDocument=window.document;
+  const document={
+    getElementById(id){
+      if(poseShotABPass&&["out-scene-story","custom-tags-notice","out-briefing","output-blocks","weight-warn"].includes(id)){
+        const nodes=poseShotABPass.nodes;
+        if(!nodes.has(id))nodes.set(id,liveDocument.createElement("div"));
+        return nodes.get(id);
+      }
+      return liveDocument.getElementById(id);
+    },
+    querySelectorAll(selector){
+      return poseShotABPass?[]:liveDocument.querySelectorAll(selector);
+    },
+    createElement(tag){return liveDocument.createElement(tag);}
+  };
+  const skipDuringCompare=paint=>(...args)=>{if(!poseShotABPass)return paint(...args);};
+  const updateStepCompletion=skipDuringCompare(window.updateStepCompletion);
+  const paintDotToggle=skipDuringCompare(window.paintDotToggle);
+  const paintSkinBalanceUI=skipDuringCompare(window.paintSkinBalanceUI);
+  const paintUiNotice=skipDuringCompare(window.paintUiNotice);
+  const paintParamGuide=skipDuringCompare(window.paintParamGuide);
+  const paintWeightWarn=skipDuringCompare(window.paintWeightWarn);
+  const paintMaleHeadOutNotice=skipDuringCompare(window.paintMaleHeadOutNotice);
+  const paintOcclusionViewer=skipDuringCompare(window.paintOcclusionViewer);
+  const paintTokenGauge=skipDuringCompare(window.paintTokenGauge);
+  const paintActiveTray=skipDuringCompare(window.paintActiveTray);
+  const paintCopybar=skipDuringCompare(window.paintCopybar);
+  const pruneManualEdits=skipDuringCompare(window.pruneManualEdits);
+  const pruneCopiedKeys=skipDuringCompare(window.pruneCopiedKeys);
+  const syncSequenceFromRender=skipDuringCompare(window.syncSequenceFromRender);
+  const renderBlock=(title,text,raw,keepSlot,opts)=>{
+    if(!poseShotABPass)return window.renderBlock(title,text,raw,keepSlot,opts);
+    const value=poseShotABText(opts.slotKey,raw?text:dedupePrompt(text));
+    const cell=builderPromptCell(opts.coordBadge||"",true);
+    poseShotABPass.slots.set(opts.slotKey,{text:value,uc:opts.charUC?poseShotABText(opts.slotKey+" UC",opts.charUC):"",cell});
+    return value;
+  };
 
 function generate(){
 
