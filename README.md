@@ -1,14 +1,15 @@
 # My Builder (젬의 NAI V5 프롬프트 빌더 리디자인)
 
-## COMMON STUDIO (v3.2, 2026-11-29)
+## SPEED & QUALITY v4.0 (v3.5.3부터)
 
-Google Drive의 COMMON STUDIO 폴더는 양 AI 공용 산출물·검수·인계 저장소다. GitHub 제품 코드·버전·QA·배포 기준은 유지하며 Chat Sol이 GitHub 쓰기 및 배포를 전담한다. Neon은 Drive에서 연구·자문·독립 검수와 수정안을 기록한다. 다음 담당자 메시지는 복사 가능한 블록(지원 시 복사 버튼)으로 필수 제공한다. 세부 운영은 PROJECT_GUIDELINES.md의 0절이 우선한다.
+Chat Sol 메인, Work 코드 제작·실행 검사 보조, Neon 기획·전문 자문·독립 검수 및 Work 한도 소진 시 대체 제작. 사용자 최종 결정. 디자인 전용은 Sol 자체 제작·FAST_TRACK, 기타 코드는 Sol/Work 제작 후 Neon 독립 검수, Neon 제작 시 Neon 자체 검사와 Sol 독립 검수. Chat Sol만 GitHub 쓰기 및 배포.
 
+- 공용 산출물: [COMMON STUDIO](https://drive.google.com/drive/folders/18GNiATP84Mha6rTy2q0ix0b8KeyK09hK)
 - 웹 앱: https://ehdqkddhdld.github.io/my-builder/
 - Android APK: https://github.com/EhdQkddhdld/my-builder/releases/latest
 - 현재 버전은 [docs/version.json](docs/version.json)과 실제 main/Pages를 조회해 판단한다.
 
-**Neon 검수 선등록:** 검수 필요 시 COMMON STUDIO에 원본 파일과 근거를 등록·재조회·지문 대조한 뒤 직접 파일 링크로 인계한다. GitHub 링크만으로 인계하지 않는다.
+검수 필요 시 Drive에 기준·후보 원본과 근거를 선등록하고 재다운로드 지문 대조 후 직접 링크로 인계한다. 동일 blob 재사용. GitHub 링크 단독 인계 금지. 담당 전환·완료 시 복사 가능한 인계 필수.
 
 ## AI 작업 시작 — 필수
 
@@ -17,7 +18,7 @@ Google Drive의 COMMON STUDIO 폴더는 양 AI 공용 산출물·검수·인계 
 3. [AGENTS.md](AGENTS.md): 보호 계약 및 기술 규약.
 4. 최신 main과 대상 QA 브랜치 README, 승인 시안/명세, 제품 후보 커밋과 검사 증거를 확인한다.
 
-Chat Sol은 기획부터 배포까지 총괄하고 Work는 보조한다. Neon Task는 전문 연구·자문·정밀 트랙 독립 검수를 담당한다. 사용자가 중대 변경·배포를 승인한다. 다른 챗의 상태나 권한이 자동 공유된다고 가정하지 않는다. 과거 인수인계 문서의 역할과 버전은 역사 기록이다.
+역할·트랙은 PROJECT_GUIDELINES.md, 실행 절차는 PLAYBOOK.md, 기술 보호는 AGENTS.md를 따른다. 자동 공유나 자동 AI 호출을 가정하지 않는다. 과거 인수인계 문서의 역할과 버전은 역사 기록이다.
 
 ## 제품 구조
 
@@ -28,7 +29,7 @@ Chat Sol은 기획부터 배포까지 총괄하고 Work는 보조한다. Neon Ta
 
 ## 웹 배포
 
-고정 Auto QA를 사용한다. UI/디자인 전용·보호 블록 15종 불변·Actions 성공 시 빠른 트랙, 엔진·체위/샷·저장소/API 변경은 Neon 정밀 검수 트랙이다. 사용자 승인 후 Chat Sol이 최신 main을 기준으로 승인된 제품 파일만 단일 커밋에 반영한다. QA 브랜치 전체 병합 금지. 웹 배포는 Android 수정이나 APK 재설치를 요구하지 않는다.
+고정 Auto QA를 사용한다. UI/디자인 전용·보호 블록 15종 불변·Actions 성공 시 빠른 트랙, 그 외 코드 수정은 정밀 트랙(제작자에 따라 Neon 또는 Sol 독립 검수)이다. 사용자 승인 후 Chat Sol이 최신 main을 기준으로 승인된 제품 파일만 단일 커밋에 반영한다. QA 브랜치 전체 병합 금지. 웹 배포는 Android 수정이나 APK 재설치를 요구하지 않는다.
 
 원클릭 버전 갱신 및 poses.json 데이터 분리는 후속 구현 과제다. 세부 절차와 상태는 PLAYBOOK을 확인한다.
 
