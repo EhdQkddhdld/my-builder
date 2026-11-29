@@ -3,6 +3,7 @@
 // Byte-exact source guard for the 15 approved core declarations.
 // Node 22.16.0 provides the bundled Acorn parser; no application dependency.
 const fs = require('node:fs');
+const {createHash} = require('node:crypto');
 const acorn = require('internal/deps/acorn/acorn/dist/acorn');
 const names = [
   'assignTough', 'scanFlatGroups', 'validateShotRegistry', 'rd210ValidSlots',
@@ -59,14 +60,29 @@ function collect(path) {
 try {
   if (process.argv.length!==4) throw new Error('Usage: node --expose-internals tools/check_protected.cjs BASE_HTML CANDIDATE_HTML');
   const base=collect(process.argv[2]), candidate=collect(process.argv[3]);
-  let pass=0;
+  // The v3.5.5 prompt-override hook allows one exact generate transition.
+  const approvedGenerateTransition = [
+    'c9b7496837f70e03e73c3f62f90328fce77ebae9534542d67e6534e0233815d0',
+    '3f707e3389ea3e1d672ed22fc6a3c5f504e0047177bea912370d7709dc77ff35'
+  ];
+  const digest = source => createHash('sha256').update(source).digest('hex');
+  let unchanged=0, approved=0;
   for (const name of names) {
-    const equal=base.get(name)[0]===candidate.get(name)[0];
-    console.log((equal?'PASS ':'CHANGED ')+name);
-    if (equal) pass++;
+    const before=base.get(name)[0], after=candidate.get(name)[0];
+    if (before===after) {
+      unchanged++;
+      console.log('PASS '+name);
+    } else if (name==='generate' &&
+      digest(before)===approvedGenerateTransition[0] && digest(after)===approvedGenerateTransition[1]) {
+      approved++;
+      console.log('APPROVED '+name);
+    } else {
+      console.log('UNAPPROVED CHANGE '+name);
+    }
   }
-  console.log('Protected blocks unchanged: '+pass+'/'+names.length);
-  if (pass!==names.length) process.exitCode=1;
+  console.log('Protected blocks unchanged: '+unchanged+'/'+names.length);
+  console.log('Approved changes: '+approved+', unapproved changes: '+(names.length-unchanged-approved));
+  if (unchanged+approved!==names.length) process.exitCode=1;
 } catch (err) {
   console.error('Protected block check failed:',err.message);
   process.exitCode=1;
