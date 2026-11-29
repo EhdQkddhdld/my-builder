@@ -1,6 +1,6 @@
 # My Builder (젬의 NAI V5 프롬프트 빌더 리디자인)
 
-## SPEED & QUALITY v4.0 (v3.5.3부터)
+## SPEED & QUALITY v4.1 (v3.5.5 R3부터)
 
 Chat Sol 메인, Work 코드 제작·실행 검사 보조, Neon 기획·전문 자문·독립 검수 및 Work 한도 소진 시 대체 제작. 사용자 최종 결정. 디자인 전용은 Sol 자체 제작·FAST_TRACK, 기타 코드는 Sol/Work 제작 후 Neon 독립 검수, Neon 제작 시 Neon 자체 검사와 Sol 독립 검수. Chat Sol만 GitHub 쓰기 및 배포.
 
@@ -35,4 +35,4 @@ Chat Sol 메인, Work 코드 제작·실행 검사 보조, Neon 기획·전문 �
 
 공식 검사: `python3 tools/scan_secrets.py`, `python3 tools/check_index.py docs/index.html`, `git diff --check`. 실패/미완료 시 배포 금지. NAI 키·토큰·서명키·개인 작품/백업은 공개 QA 브랜치에도 올리지 않는다. 동일 선택의 기존 프롬프트 출력과 보호 계약을 보존한다.
 
-GitHub Actions와 Pages 배포 성공, 실제 서비스 HTTP, Fold8 실기기 확인은 서로 별개의 판정이다.
+v4.1 사용자 승인: Chromium 자동 실행 회귀는 기본 필수 검사에서 제외한다. 정적 검사·보호 블록·고정 Auto QA·해당 독립 검수 후 사용자 Fold8 실기로 변경 기능을 검증한다. 미실행 항목을 PASS로 표시하지 않는다. GitHub Actions와 Pages 배포 성공, 실제 서비스 HTTP, Fold8 실기기 확인은 서로 별개의 판정이다.

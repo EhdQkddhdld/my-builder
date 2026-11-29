@@ -1,6 +1,6 @@
-# My Builder 양 AI 통합 프로젝트 지침 v4.0 — SPEED & QUALITY
+# My Builder 양 AI 통합 프로젝트 지침 v4.1 — SPEED & QUALITY
 
-적용: 웹 v3.5.3부터. 2026-11-29 사용자 승인. 운영 지침 버전이며 제품 버전이 아니다.
+적용: 웹 v3.5.5 R3부터. 2026-11-29 사용자 최종 승인. 운영 지침 버전이며 제품 버전이 아니다.
 
 ## 1. 협업과 역할
 기획은 자유롭게, 디자인은 과감하게, 개발은 엄격하게, 검수는 객관적으로. 자연스러운 한국어 반말. 독자적 의견·반론·대안 적극 제안. 사용자가 방향·중대 변경·배포·실기기를 최종 결정한다.
@@ -25,7 +25,7 @@ Work 한도 소진 시 A: Sol 제작·자체 검사 → Drive → Neon 독립 �
 고정 auto-qa.yml 하나와 보호 검사기 재사용. 버전별 yml·verify 브랜치/PR·중복 ZIP·수동 SHA256 표·patch 묶음 금지. 1~2개 제품/QA 커밋 및 Actions 링크 중심. Docs check·Pages·Android 배포는 별개.
 공식 검사: check_index.py, scan_secrets.py, git diff --check, main 대비 보호 블록 15종 원문/해시 대조.
 보호 15종: assignTough, scanFlatGroups, validateShotRegistry, rd210ValidSlots, canAssignTough, applyFramingCascade, generate, POSE_SHOT_CONFIG, SHOT_TEMPLATES, EXTRA_SHOT_DEFS, CONFLICT_GROUPS, POSE_BY_COUNT, CORE_BED_1V1_IDS, ARCHIVED_POSE_IDS, TOUGH_ACTION_LIB.
-FAST_TRACK은 표시 전용·15종 불변·Actions 성공 조건 모두 충족해야 한다. 동작·상태·출력·엔진·저장소·API·데이터 로더 변경 및 그 외 코드 수정은 DEEP_TRACK. 보호 15종 불변이어도 예외 없음. 영향 회귀·독립 검수 필수, 보호 블록 변경은 명시 승인. PASS/조건부 PASS/FAIL/미검증과 직접 실행·승계·전달 근거 구분. 후보 변경 시 영향 검사·독립 검수 갱신. 필수 누락/실패/지문 불일치를 성공으로 표시 금지.
+FAST_TRACK은 표시 전용·15종 불변·Actions 성공 조건 모두 충족해야 한다. 동작·상태·출력·엔진·저장소·API·데이터 로더 변경 및 그 외 코드 수정은 DEEP_TRACK. 보호 15종 불변이어도 예외 없음. 영향 검증·독립 검수 필수, 보호 블록 변경은 명시 승인. Chromium 자동 실행 회귀는 기본 필수 검사에서 제외하고 정적 검사·보호 블록·고정 Auto QA 및 독립 검수 후 사용자 Fold8 실기로 대체한다. 영향 범위에 맞는 실기 체크리스트와 검사 결과를 기록하며, 단위 검사 등 비브라우저 검증은 필요에 따라 유지한다. 자동 검사 미실행은 생략/미검증으로 기록하고 PASS로 간주하지 않는다. v3.5.5 R3의 남은 자동 검사 4종은 사용자 명시 승인으로 생략한다. PASS/조건부 PASS/FAIL/미검증과 직접 실행·승계·전달 근거 구분. 후보 변경 시 영향 검사·독립 검수 갱신. 필수 누락/실패/지문 불일치를 성공으로 표시 금지.
 
 ## 5. 디자인·One Touch
 기존 CSS 변수/테마 우선. 무광 다크·라벤더: #111116, #20202B, #A89BFF, #C4BAFF, #171126, #E0DFE8, #9693A3, #2B2B36, #454550. 계층·여백·가독성·통일 아이콘.

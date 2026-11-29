@@ -1,4 +1,4 @@
-# My Builder — AI 개발 기술 규약 v4.0
+# My Builder — AI 개발 기술 규약 v4.1
 
 협업·트랙·공용 인계는 PROJECT_GUIDELINES.md와 PLAYBOOK.md를 따른다. 이 문서는 기술 보호 계약이다.
 
@@ -25,12 +25,12 @@
 - schemaVersion 2 및 구 프리셋/백업 하위 호환. 기존 localStorage/IndexedDB 키·스키마/마이그레이션을 보존. `rd_v30_prefs_v1`, `rd_v30_draft_v1`, 기존 작가·화풍·캐릭터·즐겨찾기·시퀀스·히스토리 및 갤러리/썸네일 DB 계약 유지. 세부 키는 기존 AI_HANDOFF_RULES 및 실제 코드 확인.
 - NAI API 키는 기존 `rd_nai_key_v1` 로컬 저장 경로에서만 관리. 키 값, GitHub 토큰, 개인키, 서명키, 사용자 백업 및 보관함 사진을 소스/보고서/커밋/ZIP에 포함하지 않는다. 기존 키 지우기 유지. 승인 없는 외부 요청 및 실제 유료 NAI 호출 금지. 429 재시도 금지.
 - `window.rdHandleBack()`의 기존 우선순위·true/false 반환, Escape, `AndroidBridge.saveBase64`, copyText, shareText, haptic, hapticKind 및 기존 앱 폴백 유지. Android 패키지 `app.mybuilder`, 최신 기준 versionCode와 영구 서명 체계 보존. 키 재생성·교체 금지.
-- `downloadSelfHTML()`의 기존 원복 체인과 런타임 위젯 정리, API 키 제거 및 클린 재부팅을 보존. 상세 페이지/시트가 열린 상태 포함 2세대 재저장 검사.
+- `downloadSelfHTML()`의 기존 원복 체인과 런타임 위젯 정리, API 키 제거 및 클린 재부팅을 보존. 상세 페이지/시트가 열린 상태 포함 2세대 재저장 계약을 유지하고 변경 영향에 따라 실기 검증한다.
 
 ## 5. 필수 검수
 - `python3 tools/scan_secrets.py`, `python3 tools/check_index.py docs/index.html`, `git diff --check` 실제 실행 증거 필수. 정확한 후보와 영향 범위가 일치하는 유효 증거는 PLAYBOOK 기준으로 승계한다. 필수 실패/누락 시 배포 금지. 검사 자체를 약화하지 않는다. Git diff/변경 경로/버전/해시를 확인한다.
-- DEEP_TRACK의 출력 영향 변경 시 최신 명세 기준 대표 22개 이상 출력 비교(메인·캐릭터·공통/개별 UC와 슬롯). 해당 기능의 실제 변경 이벤트, Undo 및 자동 연동, 백업/프리셋 복구, 네 가지 부팅/복원 조합, HTML 2세대, Back/Escape, Android 브리지 호환 검사는 위험·영향 및 승인 명세에 따라 수행. FAST_TRACK은 불필요한 전체 회귀 반복 생략, 변경 영역 검사는 유지. 선택값 및 난수 조건은 기준본과 동일하게 설정.
-- Galaxy 폴더블 기준 476×660, 933×612, 경계 839×660/840×660. 44px 이상 터치 영역, 일반 글자 13px 이상, 가로 넘침/겹침/중복 ID 0건, 보관함 이미지/핀 중첩 0건. 모션은 transform/opacity, reduced-motion, 입력 잠금 및 레이아웃 밀림 여부 확인. 해당 명세에 없는 UI 개편은 금지.
+- 2026-11-29 사용자 승인(v3.5.5 R3부터): Chromium 자동 실행 회귀는 기본 필수 검사에서 제외한다. 정적 검사·보호 블록·고정 Auto QA 및 해당 독립 검수 후 사용자 Fold8 실기로 변경 기능을 검증한다. 출력 동일성 계약, 변경 이벤트, Undo, 백업/프리셋 복구, HTML 2세대, Back/Escape, Android 브리지 호환은 유지하며 변경 영향에 맞춘 실기 항목 및 필요한 비브라우저 단위 검사를 선정한다. 출력 표본 수 및 해상도는 실제 수행한 범위만 기록한다. 선택값 및 난수 조건은 기준본과 동일하게 설정한다. v3.5.5 R3의 기존 미실행 Chromium 검사 4종은 사용자 명시 승인으로 생략하며 PASS가 아니다.
+- Galaxy 폴더블 설계 기준 476×660, 933×612, 경계 839×660/840×660은 유지한다. 자동 4해상도 실행 검사는 필수에서 제외하고 실기 커버/펼침 확인 결과를 기록한다. 44px 이상 터치 영역, 일반 글자 13px 이상, 가로 넘침/겹침/중복 ID 0건, 보관함 이미지/핀 중첩 0건. 모션은 transform/opacity, reduced-motion, 입력 잠금 및 레이아웃 밀림 여부 확인. 해당 명세에 없는 UI 개편은 금지.
 - PASS/FAIL/부분 PASS/미실행을 분리. 모의 브리지나 대체 localStorage를 실기기/실제 IndexedDB 결과로 보고하지 않는다. 실험한 표본을 전수 검증으로 부풀리지 않는다. 실패 및 기준본 자체의 오류도 기록한다. 검사 로그·명령·비교 해시를 근거로 남긴다.
 
 ## 6. 보고·배포·한도 운영
