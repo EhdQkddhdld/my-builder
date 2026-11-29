@@ -39,3 +39,10 @@ jobs:
           trap 'rm -f "$baseline"' EXIT
           git show "$base:docs/index.html" > "$baseline"
           node --expose-internals tools/check_protected.cjs "$baseline" docs/index.html
+      - name: Style thumbnail browser regression
+        run: |
+          python3 -m pip install playwright==1.51.0
+          if ! command -v google-chrome >/dev/null && ! command -v chromium >/dev/null; then
+            python3 -m playwright install --with-deps chromium
+          fi
+          python3 tools/check_style_thumbnail.py docs/index.html
