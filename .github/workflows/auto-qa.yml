@@ -15,7 +15,7 @@ concurrency:
 jobs:
   auto-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,3 +39,10 @@ jobs:
           trap 'rm -f "$baseline"' EXIT
           git show "$base:docs/index.html" > "$baseline"
           node --expose-internals tools/check_protected.cjs "$baseline" docs/index.html
+      - name: Data patch neutral targeted QA (QA branch only)
+        run: |
+          set -euo pipefail
+          git show "9be51db05b89867dc795a707c8ff7bd8d88e26d9:docs/index.html" > /tmp/mb-data-patch-baseline.html
+          node --expose-internals tools/mock_data_patch.cjs /tmp/mb-data-patch-baseline.html docs/index.html
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          node tools/target_data_patch.cjs "9be51db05b89867dc795a707c8ff7bd8d88e26d9"
