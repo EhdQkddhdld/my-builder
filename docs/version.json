@@ -1,9 +1,9 @@
 {
-  "web": "3.4.4",
+  "web": "3.4.5",
   "web_file": "docs/index.html",
   "web_updated": "2026-11-29",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "상세 편집 화면의 4개 퀵레일 통합, 세부 탭 및 이전·다음 유지."
+  "note": "상세 상단 간소화, 화풍 관리 버튼 제거, 길게 누르기 썸네일 관리 통합."
 }
