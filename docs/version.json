@@ -1,9 +1,9 @@
 {
-  "web": "3.5.1",
+  "web": "3.5.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-11-29",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "알림 표시 시간 단축 및 중복 알림 방지."
+  "note": "다인원 샷 7종을 여캐 중심 밀착 반신 구도로 변경."
 }
