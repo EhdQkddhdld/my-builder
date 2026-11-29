@@ -1,9 +1,9 @@
 {
-  "web": "3.5.2",
+  "web": "3.5.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-11-29",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "다인원 샷 7종을 여캐 중심 밀착 반신 구도로 변경."
+  "note": "세부 연출 설정 버튼 위치 및 색상 개선."
 }
