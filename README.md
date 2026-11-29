@@ -8,6 +8,8 @@ Google Drive의 COMMON STUDIO 폴더는 양 AI 공용 산출물·검수·인계 
 - Android APK: https://github.com/EhdQkddhdld/my-builder/releases/latest
 - 현재 버전은 [docs/version.json](docs/version.json)과 실제 main/Pages를 조회해 판단한다.
 
+**Neon 검수 선등록:** 검수 필요 시 COMMON STUDIO에 원본 파일과 근거를 등록·재조회·지문 대조한 뒤 직접 파일 링크로 인계한다. GitHub 링크만으로 인계하지 않는다.
+
 ## AI 작업 시작 — 필수
 
 1. [PROJECT_GUIDELINES.md](PROJECT_GUIDELINES.md): ChatGPT와 Neon 양 AI 공통 최신 통합 지침.

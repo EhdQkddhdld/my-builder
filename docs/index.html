@@ -9168,6 +9168,7 @@ function paintArtStyles(){
   document.getElementById("art-delete").disabled=!selectedArtId;
   syncChipAria(box);
   paintDotToggle();
+  cardThumbs.paint().catch(e=>window.rdToast?.(e.message,"warn"));
 }
 function syncArtEditorFromSelection(){
   const item=getSelectedArtStyle();
@@ -16435,12 +16436,12 @@ let lp=null,suppress=0;
 document.addEventListener("pointerdown",e=>{
   if(e.button)return;const m=match(e.target);if(!m)return;
   if(e.target.closest("input,textarea,.rd-more,.rd-addslot,.vault-del,.rd-info,.rd210-photo-controls,.rd-av"))return;
-  lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{const [el,f]=m;lp=null;suppress=Date.now();f(el);},500)};
+  lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{const [el,f]=m;lp=null;f(el);suppress=Date.now();},500)};
 },{passive:true});
 const cancel=()=>{if(lp){clearTimeout(lp.t);lp=null;}};
 document.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)cancel();},{passive:true});
 document.addEventListener("pointerup",cancel,{passive:true});document.addEventListener("pointercancel",cancel,{passive:true});
-document.addEventListener("click",e=>{if(suppress&&Date.now()-suppress<900&&match(e.target)){suppress=0;e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener("click",e=>{if(e.isTrusted&&suppress&&Date.now()-suppress<900&&match(e.target)){suppress=0;e.preventDefault();e.stopImmediatePropagation();}},true);
 document.addEventListener("contextmenu",e=>{const m=match(e.target);if(!m)return;e.preventDefault();m[1](m[0]);});
 
 /* ---------- ⋯ 버튼 / + 칩 / ⓘ (관찰자에서 호출, 변화 없으면 DOM 건드리지 않음) ---------- */
@@ -17375,7 +17376,7 @@ function openDetail(key,focus=true){
  if(key==='pose'){const ab=$('pose-ab-settings');if(ab){const parent=ab.parentNode,next=ab.nextSibling,wasHidden=ab.hidden;const extra=host.querySelector('.mb321-extra');if(extra)extra.before(ab);else host.append(ab);ab.hidden=false;detail.restoreAB=()=>{parent.insertBefore(ab,next?.parentNode===parent?next:null);ab.hidden=wasHidden;poseShotAB.refresh()};poseShotAB.refresh();}}
  detail.releaseSelects=mountSelects(host);refreshIndex();detail.restoreStageScroll?.();
  jump.querySelector('[aria-current=page]')?.scrollIntoView({inline:'center',block:'nearest'});
- if(focus){animateIn(host,'x',28);animateIn(bar,'x',16);backBtn.focus({preventScroll:true});}return true;
+ if(focus){animateIn(host,'x',28);animateIn(bar,'x',16);$('rd-v30-back')?.focus({preventScroll:true});}return true;
 }
 function closeDetail(animate=false,restoreFocus=true){
  if(!detail)return false;const d=detail;d.rememberStage?.();
