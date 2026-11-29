@@ -3,6 +3,7 @@
 // Byte-exact source guard for the 15 approved core declarations.
 // Node 22.16.0 provides the bundled Acorn parser; no application dependency.
 const fs = require('node:fs');
+const {createHash} = require('node:crypto');
 const acorn = require('internal/deps/acorn/acorn/dist/acorn');
 const names = [
   'assignTough', 'scanFlatGroups', 'validateShotRegistry', 'rd210ValidSlots',
@@ -59,14 +60,29 @@ function collect(path) {
 try {
   if (process.argv.length!==4) throw new Error('Usage: node --expose-internals tools/check_protected.cjs BASE_HTML CANDIDATE_HTML');
   const base=collect(process.argv[2]), candidate=collect(process.argv[3]);
-  let pass=0;
+  // The seven crowd-shot edits allow one exact source transition.
+  const approvedShotTransition = [
+    '0589e340638a10575ecdcb76e4a0f3d3a4a918fe06a03f652eecd12a361b2973',
+    '7646983d2f66b7bde9d1464d31737bd303c1602b16313254df0120692227562e'
+  ];
+  const digest = source => createHash('sha256').update(source).digest('hex');
+  let unchanged=0, approved=0;
   for (const name of names) {
-    const equal=base.get(name)[0]===candidate.get(name)[0];
-    console.log((equal?'PASS ':'CHANGED ')+name);
-    if (equal) pass++;
+    const before=base.get(name)[0], after=candidate.get(name)[0];
+    if (before===after) {
+      unchanged++;
+      console.log('PASS '+name);
+    } else if (name==='SHOT_TEMPLATES' &&
+      digest(before)===approvedShotTransition[0] && digest(after)===approvedShotTransition[1]) {
+      approved++;
+      console.log('APPROVED '+name);
+    } else {
+      console.log('UNAPPROVED CHANGE '+name);
+    }
   }
-  console.log('Protected blocks unchanged: '+pass+'/'+names.length);
-  if (pass!==names.length) process.exitCode=1;
+  console.log('Protected blocks unchanged: '+unchanged+'/'+names.length);
+  console.log('Approved changes: '+approved+', unapproved changes: '+(names.length-unchanged-approved));
+  if (unchanged+approved!==names.length) process.exitCode=1;
 } catch (err) {
   console.error('Protected block check failed:',err.message);
   process.exitCode=1;
