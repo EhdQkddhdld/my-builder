@@ -1,11 +1,11 @@
-# My Builder 실행 PLAYBOOK v4.1 — SPEED & QUALITY
+# My Builder 실행 PLAYBOOK v4.2 — SPEED & QUALITY
 
-적용: 웹 v3.5.5 R3부터. PROJECT_GUIDELINES.md와 AGENTS.md의 보호 계약 유지.
+적용: 웹 v3.5.7부터. 2026-11-30 사용자 승인. PROJECT_GUIDELINES.md와 AGENTS.md의 보호 계약 유지.
 
 ## 1. 실행 분기 및 공용 인계
 - 디자인 표시 전용 FAST_TRACK: Chat Sol 제작·자체 검사 → 고정 Auto QA·영향 검사 → 보호 15종 불변·배포 승인 충족 시 즉시 배포.
-- 기타 코드 DEEP_TRACK: Sol 또는 Work 제작·자체 검사 → COMMON STUDIO 기준/후보 원본·명세·diff·로그·미검증·지문 등록 및 재다운로드 대조 → Neon 독립 검수와 Sol의 고정 Auto QA를 가능한 범위에서 병행 → Sol 최종 대조·배포.
-- Work 한도 소진: Sol 제작이면 기존 Neon 독립 검수. Neon 제작이면 제작·자체 검사 한 작업으로 완료한 뒤 Drive 등록 및 Sol 독립 검수·Auto QA. 제작자 자기 검수를 독립 검수로 인정하지 않는다.
+- 기타 코드 DEEP_TRACK 양방향 페어: Work 한도와 무관하게 A/B 중 하나를 선택한다. A: Sol/Work 제작·자체 검사 → 공개 전 보안 검사 → Chat Sol QA 등록 → Neon이 고정 기준/후보/검사기 커밋의 원본을 GitHub에서 직접 확보하고 지문 대조 후 독립 검수(장애 시 Drive 폴백)와 Sol Auto QA 병행. B: Neon 제작·자체 검사 → COMMON STUDIO 후보 전체 HTML·변경 제품 파일·diff·로그·미검증·지문 등록 및 재다운로드 대조 → Sol 원본 확인·공개 전 보안 검사·QA 등록·독립 검수·Auto QA. 제작자 자기 검수를 독립 검수로 인정하지 않는다.
+- 양 트랙 모두 독립 검수 및 Auto QA 통과 → 동일 후보 직접 링크와 영향 체크리스트 제공 → 사용자 Fold8 실기 PASS 및 배포 승인 → Chat Sol 최종 대조·배포.
 - Chat Sol만 GitHub 쓰기 및 배포. 승인 조건 충족 시 추가 승인 불필요. 동일 후보 읽기 전용 검수 가능, 동시 수정 금지. 자동 AI 호출은 미검증.
 - 기존 .github/workflows/auto-qa.yml 및 tools/check_protected.cjs 재사용. 새 버전별 yml·verify 브랜치/PR·중복 수동 산출물 금지. 제품 후보/QA 보완 커밋 분리. 보호 목록은 PROJECT_GUIDELINES.md 기준.
 - FAST_TRACK에서 반복 전체 회귀(4해상도·2세대 저장·60표본·IndexedDB 풀코스) 및 Neon 전용 자료 준비 생략 가능. 변경 영역 검사는 유지. DEEP_TRACK은 영향 검증 및 독립 검수 필수. Chromium 자동 회귀 대신 정적·보호·Auto QA 및 사용자 Fold8 실기 확인을 기본 경로로 운영한다.
@@ -15,12 +15,14 @@
 
 1. README, PLAYBOOK, AGENTS, 최신 main HEAD, docs/version.json, 실제 대상 QA 브랜치 HEAD/README를 확인한다. 사용자 제공 기준/후보와 다르면 쓰기 전에 원인을 확인한다.
 2. 새 버전은 `qa/vX.Y.Z` 또는 합의한 R번호 브랜치를 먼저 확보한다. 이미 존재하면 재사용한다. 승인 시안/명세, 제품 커밋, QA 커밋, 검수 증거를 분리해 보존한다.
-3. QA README에는 기준 commit/blob/SHA-256, 후보 commit/blob/SHA-256, 최신 QA HEAD, 승인/보류, 명세 경로, 검사 run ID/결과/미검증, 다음 담당을 기록한다. 다른 환경은 README와 실제 원격 상태부터 이어받는다. 역사 기록을 최신 상태로 취급하지 않는다.
-4. 위험도에 맞게 탐색: L0 문구·색·여백, L1 일반 UI·경량 수정, L2 신규 기능·복합 상태, L3 엔진·저장·API. 관련 코드/증거 위주로 읽으며 Work 보조 또는 한도 소진 시 Neon 대체 제작을 검토한다. 이미 확정한 결정을 반복 질문하지 않는다.
+3. QA README에는 기준 commit/blob/SHA-256, 후보 commit/blob/SHA-256, 공식 검사기 커밋/버전, 최신 QA HEAD, 승인/보류, 명세 경로, 검사 run ID/결과/미검증, 다음 담당을 기록한다. 다른 환경은 README와 실제 원격 상태부터 이어받는다. 역사 기록을 최신 상태로 취급하지 않는다.
+4. 위험도에 맞게 탐색: L0 문구·색·여백, L1 일반 UI·경량 수정, L2 신규 기능·복합 상태, L3 엔진·저장·API. 관련 코드/증거 위주로 읽으며 Work 보조 또는 Neon 제작(한도 무관)을 검토한다. 이미 확정한 결정을 반복 질문하지 않는다.
 5. 시안 승인 이전 제품 수정 금지. 구현 시 AGENTS의 DOM·필터·NAI·Undo·저장·보안·Android 보호 계약 준수. 작업 범위 밖 개선은 별도 제안.
 
 ## 3. 원본 확보 및 장애 우회 (순서대로, 성공하면 중단)
 
+- Neon은 공개 GitHub 읽기 전용 접근 및 고정 커밋의 공식 검사기 실행을 우선한다. 브랜치 최신 HEAD만으로 검수하지 않는다. 기준/후보/검사기 커밋 및 제품 지문을 고정하고 직접 확보한 원본을 대조한다. 트랙 A는 동일 GitHub 원본의 Drive 중복 업로드를 생략하며, 조회·실행·지문 대조 장애 시 즉시 검증된 Drive 원본·검사기·근거를 선등록하고 재다운로드 지문 대조 후 직접 링크로 인계한다. 트랙 B는 Drive 후보 원본 선등록이 필수다. Neon에게 PAT·인증 토큰·API 키·비밀번호·서명키·개인정보·작품/백업 공유 금지.
+- 공개 QA 등록 전 scan_secrets.py 및 비밀/개인 자료 미포함 확인을 수행한다. 실패/미완료 시 공개 등록 금지.
 - GitHub 연결이 가능하면 먼저 commit metadata와 두 파일의 blob SHA를 조회한다. 기존 승인 후보가 QA 브랜치에 있다면 blob 재사용을 우선한다. 큰 HTML을 채팅 본문으로 복사하거나 다시 작성하지 않는다.
 - 실제 실행·SHA-256 계산이 필요하면 원본 Git checkout/archive 또는 정확한 ZIP을 확보한다. 환경에서 Git/DNS가 막히면 GitHub 연결의 Git blob/recursive tree, Actions artifact, 이미 보존된 저장소 스냅샷을 검토한다.
 - 전체 저장소 복원은 원격 recursive tree의 모든 경로·모드·blob 지문과 비교한다. 차이 파일만 정확히 확보하고 전체 동일성 확인 뒤 검사한다. 일부 파일만 검사하면 부분 검사로 표기한다.
@@ -57,7 +59,7 @@ git diff --check
 
 제품 배포는 다음 순서로 수행한다. 문서 관리 변경은 별도 승인 범위/별도 커밋으로 분리한다.
 
-1. 현재 main HEAD, 대상 QA HEAD, 제품 후보 commit, 승인 두 파일 blob/SHA-256, 독립 검수 대상과 공식 검사 증거 및 사용자 승인 확인.
+1. 현재 main HEAD, 대상 QA HEAD, 제품 후보 commit, 승인 두 파일 blob/SHA-256, 독립 검수 대상과 공식 검사 증거, DEEP_TRACK의 동일 후보 Fold8 실기 PASS 및 사용자 승인 확인.
 2. QA HEAD의 두 파일 blob과 승인 제품 커밋의 blob을 비교한다. 일치해야 한다. QA 전체 병합 금지.
 3. 연결 도구의 Git Data API 또는 동일 기능을 사용한다:
    - base main의 tree에 승인 `docs/index.html` 및 필요한 `docs/version.json` blob SHA만 지정해 tree 생성.
@@ -67,13 +69,13 @@ git diff --check
 4. 배포 후 main HEAD와 두 원격 blob, version.json, 변경 경로를 다시 확인. Android/서명/APK/QA 파일은 승인 없이는 변경 금지.
 5. GitHub Actions REST의 `actions/runs?head_sha=배포커밋`으로 push/Pages run 확인. PR 전용 조회 결과가 비어도 실행이 없다고 단정하지 않는다. 해당 커밋의 Docs check(보안/HTML/JS)와 Pages build/deploy 완료·성공을 각각 확인한다.
 6. 서비스 URL과 version.json 실제 HTTP를 확인할 수 있으면 수행한다. 제한되면 명시한다. Pages SUCCESS와 HTTP 정상, 실기기 기능 정상은 별개다. 처리 중/실패를 성공으로 표시하지 않는다. 무리한 반복 조회나 배경 작업 약속 금지.
-7. 사용자가 Fold8 커버/펼침, 변경 기능, 필요한 저장/Undo 등을 확인한다. 실기 확인은 배포 전 후보 또는 배포 후 서비스에서 수행하며 사용자 승인 조건을 따른다. 미검증과 실제 PASS를 구분한다. 웹 패치만이면 APK 재설치 불필요.
+7. 사용자가 Fold8 커버/펼침, 변경 기능, 필요한 저장/Undo 등을 확인한다. DEEP_TRACK은 배포 전 동일 후보의 실기 PASS 및 사용자 배포 승인이 필수다. 배포 후 서비스 확인은 별도 기록한다. FAST_TRACK 실기 확인은 사용자 승인 조건을 따른다. 미검증과 실제 PASS를 구분한다. 웹 패치만이면 APK 재설치 불필요.
 
 ## 6. 작업 보고 및 인계
 
 - 보고 순서: 변경 → 검사/근거 → 실패·미검증 → 배포 상태/다음 담당. 디자인 결정에는 실제 조작 가능한 시안 및 화면을 우선한다. 제품 화면/시연/실제 NAI 결과는 구분한다.
-- 공용 원본·검수·인계는 COMMON STUDIO에, 코드·QA·배포 근거는 GitHub/Actions에 보관한다. 동일 blob 재사용. 사용자에게 중복 ZIP 전달을 요구하지 않는다. 실제 장애에 필요한 경우에만 정확한 ZIP과 지문을 제공한다.
-- 중대 결정·배포·환경 전환 시 기준, 후보, QA HEAD, 사용자 승인, 성공/실패 run ID, 미해결 및 담당을 기록한다. 담당 전환·완료 시 복사 가능한 메시지에 수신자, 버전, Drive 직접 링크, 지문, 범위, 검사/미검증, 다음 작업·금지 사항을 제공한다. 단순 질문은 간단히 답한다.
+- 승인 명세·시안·독립 검수·인계 및 트랙 B 후보 원본은 COMMON STUDIO에, 코드·고정 후보/검사기·QA·배포 근거는 GitHub/Actions에 보관한다. 트랙 A의 동일 원본은 GitHub 직접 읽기로 대체 가능하고 장애 시 Drive 폴백한다. 동일 blob 재사용. 사용자에게 중복 ZIP 전달을 요구하지 않는다. 실제 장애에 필요한 경우에만 정확한 ZIP과 지문을 제공한다.
+- 중대 결정·배포·환경 전환 시 기준, 후보, QA HEAD, 사용자 승인, 성공/실패 run ID, 미해결 및 담당을 기록한다. 담당 전환·완료 시 복사 가능한 메시지에 수신자, 버전, Drive 직접 링크(트랙 A는 고정 GitHub 원본/검사기/QA 링크 및 공용 기록 링크로 대체 가능), 기준/후보/검사기 커밋과 제품 지문, 범위, 검사/미검증, 다음 작업·금지 사항을 제공한다. 단순 질문은 간단히 답한다.
 - 사용자가 결정해야 할 사안만 승인/보류 버튼 또는 명확한 선택으로 제시한다. 일반 작업 단계는 승인 범위 안에서 자율 진행한다.
 - 파일/권한/검사 환경 한계 및 실제 미실행은 솔직하게 기록한다. 다른 채팅방의 진행 상황과 기억이 자동 동기화된다고 가정하지 않는다.
 

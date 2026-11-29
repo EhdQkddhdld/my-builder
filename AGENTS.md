@@ -5,7 +5,7 @@
 ## 1. 작업 시작 계약
 - 저장소: https://github.com/EhdQkddhdld/my-builder, 기준 브랜치 main. 웹: https://ehdqkddhdld.github.io/my-builder/.
 - GitHub-first: `README.md`, `PLAYBOOK.md`, 최신 `main` HEAD와 `docs/version.json`, 대상 QA 브랜치의 README/승인 명세/후보 지문/실행 증거 및 관련 AGENTS 계층을 먼저 확인한다. `ASTRA_HANDOFF.md`, `AI_HANDOFF_RULES.md`, `docs/CHANGELOG_handoff.md`, 루트 `CHANGELOG_handoff.md`는 관련 보호 계약 및 역사 확인에 활용한다. 과거 상태·역할을 현재로 간주하지 않는다. 단순 작업에 전체 저장소 재분석을 강제하지 않는다.
-- Chat Sol 메인·GitHub 쓰기/배포 전담, Work 제작/검사 보조, Neon 협력 및 한도 소진 시 대체 제작. 디자인 표시 전용 FAST_TRACK, 그 외 코드 DEEP_TRACK. Sol/Work 제작 시 Neon 독립 검수, Neon 제작 시 Sol 독립 검수. 사용자 방향·중대 변경·배포 승인권. Codex·Neon 일반 Chat·동시 수정 금지.
+- Chat Sol 메인·GitHub 쓰기/배포 전담, Work 제작/검사 보조, Neon 협력 및 Work 한도와 무관한 양방향 페어 제작. 디자인 표시 전용 FAST_TRACK, 그 외 코드 DEEP_TRACK. Sol/Work 제작 시 Neon 독립 검수, Neon 제작 시 Sol 독립 검수. 사용자 방향·중대 변경·배포 승인권. Codex·Neon 일반 Chat·동시 수정 금지.
 - 최신 명세의 범위만 변경한다. 명세 미수신 상태에서는 읽기 전용 확인만 한다. 동시에 같은 기능을 수정하지 않는다. 현재 작업 트리의 사용자 변경을 보존한다. 범위 충돌, 누락, 위험은 명시한다. 승인 없이 main 푸시·병합·배포·APK 제작·릴리스 발행 금지. 필요한 경우 작업 브랜치/PR로 준비한다. 제품 수정은 승인 범위 내에서만 수행하고, QA 및 제품 커밋을 분리한다.
 
 ## 2. 파일과 버전 계약
@@ -35,9 +35,9 @@
 
 ## 6. 보고·배포·한도 운영
 - 사용자에게 쉬운 한국어로 변경 내용, 현재 상태, 남은 확인, 올릴 파일 및 경로, APK 재설치 필요 여부를 전달. 함수/DOM/키/기술 전문 용어는 별도의 Neon 검수 블록에만 기재한다. 과장·근거 없는 승인 선언 금지.
-- 공용 산출물은 COMMON STUDIO에 원본 바이트·지문·검수 근거·직접 링크로 보관. 동일 blob 재사용, 장애 대체 경로를 제외한 반복 ZIP 금지. 승인된 제품 파일만 GitHub에 반영.
+- 공용 산출물은 PROJECT_GUIDELINES.md와 PLAYBOOK.md의 v4.2 트랙별 인계 규칙에 따라 COMMON STUDIO 및 GitHub에 원본 바이트·지문·검수 근거·직접 링크로 보관. 동일 blob 재사용, 장애 대체 경로를 제외한 반복 ZIP 금지. 승인된 제품 파일만 GitHub에 반영.
 - 웹 대상: https://github.com/EhdQkddhdld/my-builder/tree/main/docs ; 루트: https://github.com/EhdQkddhdld/my-builder ; Actions: https://github.com/EhdQkddhdld/my-builder/actions. 배포는 사용자 승인 후 docs-check 및 Pages 성공 확인. 웹만 변경 시 APK 재설치 불필요. 네이티브 수정은 별도 명세/승인 및 동일 서명, versionCode 증가 필요.
-- Chat 메인, Work 보조, Neon 협력 및 Work 한도 소진 시 대체 제작. 사용자가 선택한 모델/추론 설정을 유지한다. 관련 영역만 탐색하고 정확한 후보의 유효 테스트 증거를 재사용하되 필수 검증을 생략하지 않는다. 승인 없는 반복 작업이나 모델 전환은 하지 않는다. 환경 장애 시 PLAYBOOK의 대체 경로를 사용한다.
+- Chat 메인, Work 보조, Neon 협력 및 Work 한도와 무관한 양방향 페어 제작. 사용자가 선택한 모델/추론 설정을 유지한다. 관련 영역만 탐색하고 정확한 후보의 유효 테스트 증거를 재사용하되 필수 검증을 생략하지 않는다. 승인 없는 반복 작업이나 모델 전환은 하지 않는다. 환경 장애 시 PLAYBOOK의 대체 경로를 사용한다.
 - 배포·중대 결정·대화 전환·외부 인계 시 다음 5개 항목을 최신 사실로 갱신한다. 일상 답변에는 생략한다.
 
 [동기화 갱신 블록]

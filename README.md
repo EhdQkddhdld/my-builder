@@ -1,15 +1,15 @@
 # My Builder (젬의 NAI V5 프롬프트 빌더 리디자인)
 
-## SPEED & QUALITY v4.1 (v3.5.5 R3부터)
+## SPEED & QUALITY v4.2 (v3.5.7부터 · 2026-11-30 사용자 승인)
 
-Chat Sol 메인, Work 코드 제작·실행 검사 보조, Neon 기획·전문 자문·독립 검수 및 Work 한도 소진 시 대체 제작. 사용자 최종 결정. 디자인 전용은 Sol 자체 제작·FAST_TRACK, 기타 코드는 Sol/Work 제작 후 Neon 독립 검수, Neon 제작 시 Neon 자체 검사와 Sol 독립 검수. Chat Sol만 GitHub 쓰기 및 배포.
+Chat Sol 메인, Work 코드 제작·실행 검사 보조, Neon 기획·전문 자문·독립 검수 및 Work 한도와 무관한 양방향 페어 제작. 사용자 최종 결정. 디자인 전용은 Sol 자체 제작·FAST_TRACK, 기타 코드는 Sol/Work 제작 후 Neon 독립 검수, Neon 제작 시 Neon 자체 검사와 Sol 독립 검수. Chat Sol만 GitHub 쓰기 및 배포.
 
 - 공용 산출물: [COMMON STUDIO](https://drive.google.com/drive/folders/18GNiATP84Mha6rTy2q0ix0b8KeyK09hK)
 - 웹 앱: https://ehdqkddhdld.github.io/my-builder/
 - Android APK: https://github.com/EhdQkddhdld/my-builder/releases/latest
 - 현재 버전은 [docs/version.json](docs/version.json)과 실제 main/Pages를 조회해 판단한다.
 
-검수 필요 시 Drive에 기준·후보 원본과 근거를 선등록하고 재다운로드 지문 대조 후 직접 링크로 인계한다. 동일 blob 재사용. GitHub 링크 단독 인계 금지. 담당 전환·완료 시 복사 가능한 인계 필수.
+DEEP_TRACK A(Sol/Work 제작)는 공개 QA 등록 전 보안 검사 후 고정 기준/후보/검사기 커밋·SHA-256/Git blob을 인계하고 Neon이 GitHub에서 읽기 전용으로 직접 확보·검수한다. 동일 GitHub 원본의 Drive 중복 업로드는 생략하고 장애 시 Drive 원본·근거 선등록/재다운로드 지문 대조로 폴백한다. B(Neon 제작)는 Drive 원본·근거 선등록/재다운로드 지문 대조 후 Sol 독립 검수. 승인 명세와 독립 검수 기록은 COMMON STUDIO에 보존한다. Neon에 인증 토큰을 제공하지 않는다. 담당 전환·완료 시 복사 가능한 인계 필수.
 
 ## AI 작업 시작 — 필수
 
@@ -35,4 +35,4 @@ Chat Sol 메인, Work 코드 제작·실행 검사 보조, Neon 기획·전문 �
 
 공식 검사: `python3 tools/scan_secrets.py`, `python3 tools/check_index.py docs/index.html`, `git diff --check`. 실패/미완료 시 배포 금지. NAI 키·토큰·서명키·개인 작품/백업은 공개 QA 브랜치에도 올리지 않는다. 동일 선택의 기존 프롬프트 출력과 보호 계약을 보존한다.
 
-v4.1 사용자 승인: Chromium 자동 실행 회귀는 기본 필수 검사에서 제외한다. 정적 검사·보호 블록·고정 Auto QA·해당 독립 검수 후 사용자 Fold8 실기로 변경 기능을 검증한다. 미실행 항목을 PASS로 표시하지 않는다. GitHub Actions와 Pages 배포 성공, 실제 서비스 HTTP, Fold8 실기기 확인은 서로 별개의 판정이다.
+v4.1 사용자 승인: Chromium 자동 실행 회귀는 기본 필수 검사에서 제외한다. 정적 검사·보호 블록·고정 Auto QA·해당 독립 검수 후 사용자 Fold8 실기로 변경 기능을 검증한다. DEEP_TRACK은 검증된 후보로 실기 PASS 및 배포 승인 후 배포한다. 미실행 항목을 PASS로 표시하지 않는다. GitHub Actions와 Pages 배포 성공, 실제 서비스 HTTP, Fold8 실기기 확인은 서로 별개의 판정이다.
