@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "src/**"
+      - "tools/build_app.cjs"
+      - "tools/check_build.cjs"
       - "tools/check_index.py"
       - "tools/scan_secrets.py"
       - ".github/workflows/check.yml"
@@ -12,6 +15,9 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "src/**"
+      - "tools/build_app.cjs"
+      - "tools/check_build.cjs"
       - "tools/check_index.py"
       - "tools/scan_secrets.py"
       - ".github/workflows/check.yml"
@@ -29,7 +35,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.16.0"
+      - name: Deterministic build and artifact drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f src/app.html || -f src/poses.json || -f tools/build_app.cjs || -f tools/check_build.cjs ]]; then
+            node tools/check_build.cjs
+          fi
       - name: Secret scan (repo)
         run: python3 tools/scan_secrets.py
       - name: HTML, contracts, JS syntax

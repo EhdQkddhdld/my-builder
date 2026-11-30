@@ -1,9 +1,9 @@
 {
-  "web": "3.5.7",
+  "web": "3.5.8",
   "web_file": "docs/index.html",
   "web_updated": "2026-11-30",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "데이터 패치 JSON 불러오기·초기화·백업 연동."
+  "note": "소스 구조 분리 및 자동 빌드 전환."
 }

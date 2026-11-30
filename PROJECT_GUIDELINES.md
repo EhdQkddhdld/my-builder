@@ -42,13 +42,14 @@ pushUndo()→실제 변경→updateAllDynamicFilters()→generate()→paintCopyb
 API 명시 실행, 전역 busy·순차 실행·공통 시드·쿨다운 유지. 429 즉시 중단/자동 재시도 금지. 취소 전 성공 결과 보존. QA 실제 NAI 호출·사용자 데이터 금지. 무료 생성 검증 없는 보장 금지.
 키·토큰·서명키 노출 금지. localStorage/IndexedDB·schemaVersion:2·백업/복원·AndroidBridge·rdHandleBack()·downloadSelfHTML()·BA 예외 포함 부팅·갤러리 200장/핀 정책 보존. 모의/실제 검사 구분.
 
-## 8. 원클릭 최신 버전 적용 및 데이터 분리
-후속 승인 구현 순서: 고정 QA 실행 검증→원클릭 갱신→poses.json 분리. 목표와 실제 완료 구분.
-원클릭 갱신: version.json no-store 조회, 새 버전만 버튼 표시. 클릭 시 초안 저장 성공 확인, busy 보호, 앱 소유 캐시만 정리, 캐시 우회 location.replace. 오프라인 조회 실패 조용히 무시. 기존 초안·화풍·프리셋·갤러리 유지, 저장소 전체 삭제 금지.
-데이터 분리: docs/poses.json 스키마 1(사용자 schemaVersion:2와 별개), 기존 레지스트리/ID/순서 유지. check_poses.py 무결성 검증·고정 QA 편입. APP_VERSION 기반 no-store 조회, 검증 데이터만 원자 적용, 실패·file:// 시 검증된 내장 fallback. downloadSelfHTML()은 최신 유효 데이터를 내장하여 오프라인 재열기·2세대 저장 보장. 데이터 변경은 정밀 트랙, HTML만 비교해 빠른 트랙 오분류 금지. 승인 전 기존 제품 구조 유지.
+## 8. 소스 분리 + 빌드 자동 인라인 (v3.5.8 승인)
+2026-11-30 사용자 승인: 원클릭 갱신 보류, 런타임 fetch 데이터 분리 철회. 순수 구조 전환 DEEP_TRACK.
+src/app.html과 src/poses.json(스키마 1, 일곱 레지스트리의 원문 선언 줄 배열)을 편집 원본으로 관리한다. 기존 ID·순서·자료형·보호 15종 보존. Node 22.16.0 / bundled Acorn 기반 tools/build_app.cjs로 스키마·허용 AST 검증 및 결정론적 인라인. 신규 런타임 fetch·eval·외부 데이터 의존 금지.
+docs/index.html은 자동 생성·검수·커밋하는 단일 HTML 산출물이며 직접 수정 금지. 최초 v3.5.7 재현 바이트 동일, v3.5.8 메타데이터만 변경, 반복 빌드 동일, tools/check_build.cjs 및 기존 Auto QA/Docs check에 drift 검증 추가. APK·오프라인·downloadSelfHTML·JSON 패치 로더·사용자 저장 schemaVersion:2 유지.
+후속 변경은 원본과 docs/version.json 수정 후 빌드 및 검사. 데이터 의미 변경은 별도 승인·정밀 검수. 전환 완료는 최신 main과 검사 근거로 확인한다.
 
 ## 9. 배포·핫픽스·인계
-Chat Sol 배포 전담. 최신 main·동일 후보·Actions·필요한 독립 검수(제작자에 따라 Neon 또는 Sol)·DEEP_TRACK 실기 PASS·사용자 승인 대조. 조건부 승인 충족 시 추가 승인 불필요. 승인 파일만 단일 커밋 우선, QA 전체 병합/force 금지. 현 제품 docs/index.html 및 필요한 docs/version.json, 데이터 분리 승인 후 docs/poses.json 추가. 버전/화면/패치노트/저장 이름 일치. Android app.mybuilder·서명·APK 무단 변경 금지. 웹 업데이트는 APK 재설치 불필요. main·Pages·HTTP·실기기 판정 분리.
+Chat Sol 배포 전담. 최신 main·동일 후보·Actions·필요한 독립 검수(제작자에 따라 Neon 또는 Sol)·DEEP_TRACK 실기 PASS·사용자 승인 대조. 조건부 승인 충족 시 추가 승인 불필요. 승인 파일만 단일 커밋 우선, QA 전체 병합/force 금지. 웹 제품은 docs/index.html 및 docs/version.json. v3.5.8 승인 구조 전환 등 명시 승인 범위에 한해 소스·빌드 도구·기존 검사 워크플로·지침·명세를 함께 반영한다. 런타임 docs/poses.json 배포 금지. 버전/화면/패치노트/저장 이름 일치. Android app.mybuilder·서명·APK 무단 변경 금지. 웹 업데이트는 APK 재설치 불필요. main·Pages·HTTP·실기기 판정 분리.
 HF ID·재현·원인·개선·우선순위·영향·상태 기록. 수집 중 임의 수정/배포 금지. 데이터 손실·보안·생성 불능 긴급 분리.
 담당 전환·작업 완료 보고 하단에 수신자, 버전/작업 ID, Drive 직접 파일 링크(트랙 A는 고정 GitHub 원본/검사기/QA 링크 및 공용 기록 링크로 대체 가능), 기준/후보/검사기 커밋 및 제품 지문, 승인 범위, 검사/미검증, 다음 작업 및 금지 사항을 복사 가능한 독립 메시지(지원 시 복사 버튼)로 제공한다. 단순 대화 제외. 최종 종료 시 사용자 실기기 확인 안내.
 정식 버전마다 새 Chat 통합 작업실. 동일 버전은 한 작업실. 배포·중대 결정·환경 전환 때만 동기화. 확정 사항 재질문·미실행 완료 주장·불가능한 백그라운드 약속 금지. 세부 보호 계약과 실행 절차는 PLAYBOOK.md·AGENTS.md 기준.

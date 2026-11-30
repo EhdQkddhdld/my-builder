@@ -60,9 +60,9 @@ git diff --check
 제품 배포는 다음 순서로 수행한다. 문서 관리 변경은 별도 승인 범위/별도 커밋으로 분리한다.
 
 1. 현재 main HEAD, 대상 QA HEAD, 제품 후보 commit, 승인 두 파일 blob/SHA-256, 독립 검수 대상과 공식 검사 증거, DEEP_TRACK의 동일 후보 Fold8 실기 PASS 및 사용자 승인 확인.
-2. QA HEAD의 두 파일 blob과 승인 제품 커밋의 blob을 비교한다. 일치해야 한다. QA 전체 병합 금지.
+2. QA HEAD의 두 제품 파일 및 승인된 저장소 관리 파일의 blob을 승인 제품 커밋과 대조한다. 일치해야 한다. QA 전체 병합 금지.
 3. 연결 도구의 Git Data API 또는 동일 기능을 사용한다:
-   - base main의 tree에 승인 `docs/index.html` 및 필요한 `docs/version.json` blob SHA만 지정해 tree 생성.
+   - base main의 tree에 승인 `docs/index.html` 및 필요한 `docs/version.json` blob SHA만 지정해 tree 생성. v3.5.8 구조 전환 등 명시 승인된 저장소 관리 경로는 승인 목록에 한해 포함한다.
    - 현재 main을 단일 parent로 commit 생성.
    - compare로 변경 경로가 승인 파일뿐인지, 누적 diff 규모/내용이 승인 범위인지 확인.
    - main HEAD 재조회. 기준과 같을 때만 non-force ref update (지원 시 expected SHA/lease). 변경되었으면 정지하고 새 기준 대조. 강제 덮어쓰기 금지.
@@ -87,25 +87,12 @@ v3.2.1 R2: 기준 e6d7f85df1f7e45345d3e8dcbe4613e19bb6b236, 제품 748a82cb6ffc5
 - 실제 공개 서비스 HTTP 및 Fold8 기능 확인은 별도이며, 이 기록이 실기기 PASS를 뜻하지 않는다.
 
 
-## 8. 후속 승인 과제 — 원클릭 갱신 및 데이터 분리
-아래 계획은 제품 수정 승인 및 구현 완료를 뜻하지 않는다. 기존 목표 CI 30초, 체위 데이터 수정 10초, 데이터 검사 5초, Fold8 확인 1분은 실측 보장 금지.
+## 8. v3.5.8 승인 과제 — 소스 분리 + 빌드 자동 인라인
+2026-11-30 사용자 승인. 원클릭 갱신 보류, 런타임 fetch 분리 철회. 전환 완료는 최신 main 및 Actions로 확인한다.
 
-### 2. Fold8 원클릭 최신 버전 적용 (후속 구현)
-- 부팅 또는 설정 진입 시 `fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })`로 원격 web 버전 조회. 오프라인·조회 실패는 조용히 무시. 현재 rd-version과 다르면 상단 배너 또는 설정 상단에 '새 버전(vX.Y.Z) 바로 적용' 표시.
-- 클릭 즉시 saveDraft()로 초안을 안전 저장하고 성공 확인. 생성 busy 중 재로드 차단 또는 안전 종료 후 허용, 실패 시 화면·데이터 보존. My Builder 소유 Cache Storage/Service Worker 캐시만 정리.
-- `location.replace(location.pathname + '?v=' + encodeURIComponent(remoteVer) + '&t=' + Date.now())`로 캐시 우회 재로드. 새 버전·초안·프리셋·갤러리·화풍 보존 확인. localStorage/IndexedDB 전체 삭제 금지. APK 변경 없이 웹 범위에서 구현.
-
-### 3. 체위·샷 데이터 분리 (후속 구현, DEEP_TRACK)
-- 신규 docs/poses.json 데이터 스키마 1: schemaVersion, POSE_BY_COUNT, POSE_AFTER_BY_COUNT, SHOT_TEMPLATES, EXTRA_SHOT_DEFS, POSE_SHOT_CONFIG, CORE_BED_1V1_IDS, ARCHIVED_POSE_IDS. 사용자 저장 schemaVersion:2와 별개. 기존 ID·태그·순서·출력 및 Set 등 자료형 의미 보존.
-- tools/check_poses.py에서 JSON·스키마·중복·참조 및 validateShotRegistry 동등 무결성 검증 후 고정 QA에 편입. 외부 데이터도 보호 블록에 대응해 기준/후보 비교하며 HTML만 비교해 FAST_TRACK으로 오분류 금지.
-- 웹/Pages/WebView 부팅 시 `fetch('./poses.json?v=' + encodeURIComponent(APP_VERSION), { cache: 'no-store' })`로 로드. 검증 완료 데이터만 원자적으로 적용하고 validateShotRegistry 통과 후 초기화. 오프라인/file://·네트워크·파싱/검증 실패 시 내장 fallback 또는 검증된 호환 캐시로 안전 부팅. 무한 대기·부분 레지스트리 적용 금지.
-- downloadSelfHTML()은 현재 유효한 메모리 레지스트리를 내장 fallback에 직렬화하고 클린 저장 규약 유지. 오프라인 단일 HTML 재열기·2세대 재저장·출력/복원/실제 저장소 회귀 확인. 외부 데이터는 실행 코드가 아닌 검증된 JSON으로 처리.
-- 전환 승인·검수 후 태그 수정은 poses.json 중심으로 하되 필요한 version.json도 갱신해 버전 감지 및 호환성 보장. 데이터 변경은 정밀 트랙. 현재 index.html/version.json 제품 계약 유지, 승인된 전환 이후 poses.json을 배포 허용 파일에 추가.
-
-### 4. 완료 기준과 적용 순서
-1. 고정 QA 실제 실행 검증 및 두 트랙 분류 정비 (최신 Actions 증거 조회로 실제 상태 판단).
-2. 원클릭 최신 버전 적용 버튼 구현·검수·승인 배포.
-3. poses.json 분리·검증 도구·fallback/직렬화 연동·Neon 정밀 검수·승인 배포.
-기존 엔진 동작, 저장 schemaVersion:2, 백업/복원, IndexedDB, 갤러리 200장, ba 원본 화풍/UC, Android app.mybuilder APK 보호. 신규 innerHTML/Math.random/외부 CDN 0건. 승인된 명세 밖 제품 변경 금지.
-
-
+- 승인 명세: design/build-architecture/README.md. 최초 전환은 UI/기능 변경 없이 버전 메타데이터만 갱신한다.
+- src/app.html 및 src/poses.json(스키마 1, 일곱 레지스트리의 원문 선언 줄 배열)을 편집 원본으로 관리. 선언의 정확한 바이트·순서·Set/헬퍼/참조 의미 보존. 빌드에서 JSON 및 허용 AST 검증. 신규 런타임 fetch·eval·외부 데이터 의존 금지.
+- Node 22.16.0에서 `node --expose-internals tools/build_app.cjs`로 docs/index.html 생성. `node tools/check_build.cjs`로 결정론·산출물 일치·오류 입력 거부 검증. 최초 전환은 `node tools/check_build.cjs --baseline-ref d1adac76395cecf779ba6fdea9b476d40fd3f8f8`로 v3.5.7 바이트 동일 재현 및 메타데이터 전용 변경을 증명한다.
+- 이후 원본 및 docs/version.json을 편집하고 이전 릴리스 노트를 템플릿에 보존한 뒤 빌드. 생성 HTML 직접 수정 금지. 기존 Auto QA와 Docs check에 drift 검사 편입. 보호 검사·보안 검사 약화 금지.
+- 웹 배포는 기존 docs/index.html 및 docs/version.json 그대로. APK·오프라인·file://·downloadSelfHTML·JSON 패치 로더·저장/백업/Undo 계약 유지. 동일 후보의 독립 검수 및 Fold8 실기 승인 필수.
+- 전환 범위로 명시 승인된 src/*, tools/build_app.cjs, tools/check_build.cjs, 기존 검사 워크플로, 운영 지침 및 고정 명세는 제품과 함께 보존할 저장소 관리 파일이다. QA 전용 기록/추가 테스트 파일 main 병합 금지. 승인 경로만 단일 반영하며 Android/APK 수정 금지.
