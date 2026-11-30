@@ -18,13 +18,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        id: checkout
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: TURBO capture baseline
+        id: turbo_base
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "base=$(git rev-parse refs/remotes/origin/main)" >> "$GITHUB_OUTPUT"
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
       - name: Deterministic build and artifact drift
+        id: build
         shell: bash
         run: |
           set -euo pipefail
@@ -39,10 +48,13 @@ jobs:
             fi
           fi
       - name: HTML and JavaScript contracts
+        id: html
         run: python3 tools/check_index.py docs/index.html
       - name: Secret scan
+        id: secrets
         run: python3 tools/scan_secrets.py
       - name: Diff and protected blocks
+        id: protected
         shell: bash
         run: |
           set -euo pipefail
@@ -53,3 +65,13 @@ jobs:
           trap 'rm -f "$baseline"' EXIT
           git show "$base:docs/index.html" > "$baseline"
           node --expose-internals tools/check_protected.cjs "$baseline" docs/index.html
+      - name: TURBO evidence collector
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        env:
+          TURBO_BASE: ${{ steps.turbo_base.outputs.base }}
+          TURBO_STARTED: ${{ steps.turbo_base.outputs.started }}
+          TURBO_BUILD: ${{ steps.build.outcome }}
+          TURBO_HTML: ${{ steps.html.outcome }}
+          TURBO_SECRETS: ${{ steps.secrets.outcome }}
+          TURBO_PROTECTED: ${{ steps.protected.outcome }}
+        run: python3 tools/turbo_report.py collect
