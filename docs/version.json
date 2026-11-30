@@ -1,9 +1,9 @@
 {
-  "web": "3.5.8",
+  "web": "3.5.9",
   "web_file": "docs/index.html",
   "web_updated": "2026-11-30",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "소스 구조 분리 및 자동 빌드 전환."
+  "note": "Project PALETTE / Weight Lab(단독·조합·균형 가중치 연구) 추가."
 }
