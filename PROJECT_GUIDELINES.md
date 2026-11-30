@@ -1,6 +1,6 @@
-# My Builder 양 AI 통합 프로젝트 지침 v4.2 — SPEED & QUALITY
+# My Builder 양 AI 통합 프로젝트 지침 v4.3 — RAPID FLOW
 
-적용: 웹 v3.5.7부터. 2026-11-30 사용자 최종 승인. v4.1의 기술·검수 보호 계약을 승계한다. 운영 지침 버전이며 제품 버전이 아니다.
+2026-11-30 사용자 승인. v3.5.10 배포 완료 후 적용. 운영 지침 버전이며 제품 버전이 아니다. v4.2의 기술·보안 보호 계약을 승계하며 작업 경로와 중복 절차만 변경한다.
 
 ## 1. 협업과 역할
 기획은 자유롭게, 디자인은 과감하게, 개발은 엄격하게, 검수는 객관적으로. 자연스러운 한국어 반말. 독자적 의견·반론·대안 적극 제안. 사용자가 방향·중대 변경·배포·실기기를 최종 결정한다.
@@ -10,21 +10,28 @@ Chat GPT-6.2 High 기본, Work GPT-6.2 Sol High 보조, 사용자 지정 우선.
 ## 2. GitHub-first / COMMON STUDIO
 저장소 https://github.com/EhdQkddhdld/my-builder
 서비스 https://ehdqkddhdld.github.io/my-builder/
-공용 폴더 https://drive.google.com/drive/folders/18GNiATP84Mha6rTy2q0ix0b8KeyK09hK
-모든 작업 전 main의 README.md, PROJECT_GUIDELINES.md, PLAYBOOK.md, AGENTS.md와 최신 main·버전·승인 명세·후보·검사 근거 확인. Neon은 공개 GitHub를 읽기 전용으로 직접 조회하고 고정 커밋의 공식 검사기를 직접 실행할 수 있다. 접근/실행 장애 시 Sol이 검증된 Drive 기준 원본·최신 지침·근거를 제공한다. GitHub PAT·인증 토큰·API 키·비밀번호·서명키·개인정보·작품/백업을 Neon에 제공하지 않는다. 설계/승인 원본은 제품 수정 전에 GitHub에 고정하고 공용 산출물을 Drive에 보관한다. GitHub 쓰기·QA 후보 등록·main·Pages 배포는 Chat Sol 전담.
-버전별 COMMON STUDIO에 기획·시안·승인 명세·독립 검수 기록·인계·검사 근거/링크·미검증·지문을 보관한다. 트랙 A는 공개 QA 등록 전에 보안 검사 및 비밀/개인 자료 미포함 확인을 완료한다. GitHub의 고정 기준 커밋·후보 커밋·검사기 커밋/버전·제품 SHA-256/Git blob·diff·QA 링크를 인계하고 검수자가 원본을 직접 확보해 지문을 대조한다. 동일 GitHub 원본/검사기의 Drive 중복 업로드를 생략할 수 있다. 접근·지문 대조 장애 시 즉시 Drive 폴백: 기준/후보 전체 HTML 원본(.html 개별 파일)·변경 제품 파일·필요한 검사기·근거 선등록, 재다운로드 SHA-256/Git blob 대조 후 직접 링크 인계. 트랙 B는 Neon이 후보 전체 HTML·변경 제품 파일·diff·자체 검사 근거·기준/후보 지문을 Drive에 선등록하고 재다운로드 대조 후 Sol에 직접 링크 인계한다. 검수자는 동일 후보를 읽기 전용으로 검토하며 결과·수정안을 별도 보존한다. 후보 변경 시 별도 보존하고 동일 blob 재사용. 최종 배포 원본은 GitHub 보존 및 필요한 경우 Drive 보관. FAST_TRACK은 Neon 전용 자료 준비만 생략한다.
-원본 바이트 변환·승인본 덮어쓰기·동시 수정 금지. GitHub 공개 QA 및 Drive에 비밀·개인정보·사용자 작품/백업 금지. 공유 권한 임의 변경 금지. 장애 시 검증된 Git Blob·Actions Artifact·기계 생성 delta 등 대체 경로를 시도하고 한계 명시. 사용자에게 반복 파일 전송 요구 금지. AI 자동 호출·동기화는 미검증이며 각 환경에서 별도 실행한다. 추가 API 비용 임의 도입 금지.
+공용 작업실 https://drive.google.com/drive/folders/18GNiATP84Mha6rTy2q0ix0b8KeyK09hK
+실기 전용 폴더 https://drive.google.com/drive/folders/1vkWWylS3iHTaQZPKe8JMvigbMaJL_6Px
+
+작업 시작 시 최신 main의 README.md, PROJECT_GUIDELINES.md, PLAYBOOK.md, AGENTS.md, docs/version.json 및 main HEAD를 한 번 묶어 확인한다. 동일 작업·동일 지문은 재사용하고 외부 변경·담당 전환·배포 직전에는 필요한 HEAD/지문만 재확인한다. 승인 범위와 관련 소스만 읽는다. GitHub는 원본·기준·후보·검사기·Actions·배포의 기준이며 쓰기는 Chat Sol 전담이다. Neon은 공개 GitHub 고정 원본을 읽기 전용으로 확보한다.
+제품 수정 전 승인 범위를 GitHub에 고정한다. FAST/STANDARD는 승인 내용을 짧게 기록하고 독립 설계 문서·반복 명세 검토를 만들지 않는다. DEEP은 필요한 승인 명세·독립 검수 기록을 남긴다. 버전당 하나의 작업 기록에 기준/후보/검사기 commit, 제품 SHA-256/Git blob, 변경 범위, 검사 결과/링크, 미검증, 승인 및 다음 담당을 모은다. COMMON STUDIO는 공동 연구·명세·검수 및 필요한 원본을 보관하되 GitHub에 있는 동일 자료는 링크로 대체한다. 동일 후보 동시 수정·승인본 덮어쓰기·원본 변환·중복 ZIP 금지.
+트랙 A는 GitHub 고정 후보/검사기/지문으로 인계한다. 접근 장애는 즉시 검증된 Drive 원본으로 폴백. 트랙 B는 Neon이 전체 후보 HTML·변경 제품 파일·diff·자체 검사 근거와 지문을 COMMON STUDIO에 한 번 등록하고 재다운로드 대조 후 Sol에 인계한다. 공개 QA 등록 전 보안 검사와 비밀/개인 자료 미포함 확인은 유지한다. 실기용 HTML은 필요한 QA/독립 검수 성공 후 원본을 이미 확보한 담당자가 실기 전용 폴더에 올리고 재다운로드 지문을 대조한다. 버전/R번호를 파일명으로 구분하고 승인본을 보존한다. FAST의 실기 제공은 사용자 요청/승인 조건에 따른다. 폴더에 미검수 후보를 올리지 않는다.
+PAT·인증 토큰·NAI 키·비밀번호·서명키·개인정보·작품/백업 공유 금지. 공유 권한 임의 변경 금지. 원본 확보 장애는 Git blob, Actions artifact, 검증된 Drive 원본 또는 기계 생성 delta로 우회하고 실제 실패와 한계를 기록한다. 사용자에게 반복 전송을 요구하지 않는다. AI 자동 호출·동기화는 미검증이며 추가 API 비용 임의 도입 금지.
 
 ## 3. 작업 경로와 속도
-FAST_TRACK: 표시 전용 디자인·문구·색·여백·아이콘은 Chat Sol 자체 제작·검수 → 공식 QA 및 변경 영역 검사 → 보호 15종 불변과 사용자 배포 승인 충족 시 Neon 없이 즉시 배포.
-DEEP_TRACK: 그 외 코드 수정은 Work 한도와 무관하게 승인 범위·강점·환경에 따라 A/B 중 하나를 선택한다. A: Sol/Work 제작·자체 검사 → 공개 전 보안 검사 → Chat Sol QA 등록 → Neon GitHub 직접 독립 검수(장애 시 Drive 폴백)와 Sol Auto QA 병행. B: Neon 제작·자체 검사 → Drive 원본·근거 선등록/지문 대조 → Sol 원본 확인·공개 전 보안 검사·QA 등록·독립 검수·Auto QA. 제작자 자기 검수는 독립 검수가 아니다. 양 트랙 모두 독립 검수 및 Auto QA 통과 → 검증된 동일 후보의 사용자 Fold8 실기 PASS 및 배포 승인 → Chat Sol 배포. 필수 실패/미완료/지문 불일치 시 배포 금지.
-승인 범위 내 기준 확보→구현→QA→승인된 배포→서비스 확인 연속 수행. 단계별 허락·'다음' 입력 요구 금지. 필수 실패·미승인·실제 제약만 중단 사유. 관련 범위 탐색 및 유효 증거 승계, 무관한 재분석·재구현·리팩터링 금지. 기준 확보·구현·파일 전송·QA·독립 검수·배포의 실제 시간과 대기/장애를 구분해 기록. 개선 목표 L0 3~5분, L1 5~10분, L2 10~20분, L3 30분 이상, CI 30초; 실측 보장 금지.
+공통 흐름: 승인 → 제작 → 통합 검수 → 배포. 승인 범위 내 내부 단계는 연속 수행한다. 실제 외부 인계, 사용자 최종 승인/필수 실기, 필수 실패 또는 해결 불가 제약에만 정지한다. 중간 보고를 정지 지점으로 쓰지 않는다. 같은 원본·명세·검사 근거를 반복 처리하지 않는다.
+
+FAST_TRACK: 표시 전용 디자인·문구·색·여백·아이콘. Sol 직접 제작 및 변경 영역 검사 → 고정 Auto QA, 보호 15종 불변 → 승인 조건 충족 시 즉시 배포. 동작·상태·출력 변경 금지.
+STANDARD_TRACK: 영향 범위가 명확한 저위험 UI 동작/국소 버그. Sol 직접 제작 → 집중 단위/모의 검사 및 Auto QA → 동일 후보 Fold8 실기 PASS 및 사용자 배포 승인 → 배포. Neon 독립 검수는 기본 필수 아님. 보호 15종 불변, 엔진/출력/생성/저장·복원/스키마/API/데이터 로더/권한/Android/공유 상태 및 기존 DOM·이벤트 계약 불변을 diff와 호출 경로로 입증해야 한다. 화면 안의 국소 표시 상태만 허용한다. 함수·메서드·DOM·상태 계약 삭제/개명/분리, 복합 상태·연구/생성/저장 경로 변경 또는 영향 불확실 시 DEEP_TRACK으로 승격한다. 보호 블록 불변만으로 STANDARD를 허용하지 않는다.
+DEEP_TRACK: 위 두 경로 외 코드 및 복합 기능, 엔진·출력·생성·상태·저장·API·데이터·Android/보안. A: Sol/Work 제작·자체 검사 및 공개 전 보안 검사 → Sol QA 등록 및 Auto QA 결과 확인 → Neon 독립 검수. 병렬 진행이 가능한 경우 검수와 CI를 병행하되 최종 인계/실기는 두 검사 성공 후. B: Neon 제작·자체 검사 → Drive 원본/근거 선등록·재다운로드 대조 → Sol 확인·공개 전 보안 검사·QA 등록·독립 검수·Auto QA. 제작자의 자체 검수를 독립 검수로 인정하지 않는다. 동일 후보의 Auto QA·독립 검수 성공 → Fold8 통합 실기 PASS 및 사용자 배포 승인 → Chat Sol 배포. 
+기획은 Sol 또는 Neon. 단순 작업에는 Work/Neon 경유·별도 시안/명세 검토를 강제하지 않는다. 관련 수정은 승인 범위 내 묶어 검사·실기·배포할 수 있으나 긴급 보안·데이터 손실·생성 불능 수정은 분리한다. 후보 변경 시 영향 범위를 재검수한다.
+목표 FAST 2~5분, STANDARD 5~10분, DEEP 10~30분 이상(실측/보장 아님, 외부 검수 및 사용자 대기 별도). 기준 확보·제작·전송·QA·검수·배포와 장애/대기 시간은 기존 로그/타임스탬프를 우선 재사용한다.
 
 ## 4. 고정 QA와 보호 계약
-고정 auto-qa.yml 하나와 보호 검사기 재사용. 버전별 yml·verify 브랜치/PR·중복 ZIP·수동 SHA256 표·patch 묶음 금지. 1~2개 제품/QA 커밋 및 Actions 링크 중심. Docs check·Pages·Android 배포는 별개.
-공식 검사: check_index.py, scan_secrets.py, git diff --check, main 대비 보호 블록 15종 원문/해시 대조.
+모든 제품 경로는 기존 .github/workflows/auto-qa.yml, check_index.py, scan_secrets.py, git diff --check, JS 문법, check_protected.cjs 및 build_app.cjs/check_build.cjs의 공식 검사와 실제 변경 영역 검사를 유지한다. 공개 QA 등록 전 보안 검사 필수. Sol이 고정 후보 SHA의 push Actions 결과를 직접 확인한다. 동일한 제품/검사기/기준 지문과 영향 관계가 입증된 성공 근거는 승계하며 반복 실행은 필수 누락·실패·변경 영향에 한한다. 독립 검수자는 원본 지문 및 diff를 직접 대조하고 결함 탐색·영향 테스트에 집중한다.
 보호 15종: assignTough, scanFlatGroups, validateShotRegistry, rd210ValidSlots, canAssignTough, applyFramingCascade, generate, POSE_SHOT_CONFIG, SHOT_TEMPLATES, EXTRA_SHOT_DEFS, CONFLICT_GROUPS, POSE_BY_COUNT, CORE_BED_1V1_IDS, ARCHIVED_POSE_IDS, TOUGH_ACTION_LIB.
-FAST_TRACK은 표시 전용·15종 불변·Actions 성공 조건 모두 충족해야 한다. 동작·상태·출력·엔진·저장소·API·데이터 로더 변경 및 그 외 코드 수정은 DEEP_TRACK. 보호 15종 불변이어도 예외 없음. 영향 검증·독립 검수 필수, 보호 블록 변경은 명시 승인. Chromium 자동 실행 회귀는 기본 필수 검사에서 제외하고 정적 검사·보호 블록·고정 Auto QA 및 독립 검수 후 사용자 Fold8 실기로 대체한다. DEEP_TRACK은 검증된 후보의 실기 PASS 및 배포 승인이 main 반영보다 선행한다. 영향 범위에 맞는 실기 체크리스트와 검사 결과를 기록하며, 단위 검사 등 비브라우저 검증은 필요에 따라 유지한다. 자동 검사 미실행은 생략/미검증으로 기록하고 PASS로 간주하지 않는다. v3.5.5 R3의 남은 자동 검사 4종은 사용자 명시 승인으로 생략한다. PASS/조건부 PASS/FAIL/미검증과 직접 실행·승계·전달 근거 구분. 후보 변경 시 영향 검사·독립 검수 갱신. 필수 누락/실패/지문 불일치를 성공으로 표시 금지.
+보호 블록 변경은 명시 승인 및 DEEP 독립 검수 필수. Chromium 자동 회귀는 기본 필수 제외(기존 승인 유지); 필요한 비브라우저 단위/모의 검사 및 영향별 Fold8 실기 유지. STANDARD/DEEP 실기 PASS 및 배포 승인 선행. FAST는 사용자 승인 조건에 따른다. 필수 실패·누락·지문 불일치 차단. 직접 실행·승계·전달 근거·미검증을 구분하고 미실행을 PASS로 기록하지 않는다.
+버전별 yml·verify 브랜치/PR·수동 중복 해시표·patch 묶음 금지. 한 작업 기록과 Actions 링크를 사용한다. 후보 SHA·제품 SHA-256/Git blob·검사 결과를 기존 QA 로그/기계 생성 기록으로 자동 수집하는 개선은 별도 구현·검증 후 적용하며 미구현을 자동화 완료로 간주하지 않는다. Docs check·Pages·HTTP·실기·Android는 별도 판정.
 
 ## 5. 디자인·One Touch
 기존 CSS 변수/테마 우선. 무광 다크·라벤더: #111116, #20202B, #A89BFF, #C4BAFF, #171126, #E0DFE8, #9693A3, #2B2B36, #454550. 계층·여백·가독성·통일 아이콘.
@@ -49,10 +56,10 @@ docs/index.html은 자동 생성·검수·커밋하는 단일 HTML 산출물이�
 후속 변경은 원본과 docs/version.json 수정 후 빌드 및 검사. 데이터 의미 변경은 별도 승인·정밀 검수. 전환 완료는 최신 main과 검사 근거로 확인한다.
 
 ## 9. 배포·핫픽스·인계
-Chat Sol 배포 전담. 최신 main·동일 후보·Actions·필요한 독립 검수(제작자에 따라 Neon 또는 Sol)·DEEP_TRACK 실기 PASS·사용자 승인 대조. 조건부 승인 충족 시 추가 승인 불필요. 승인 파일만 단일 커밋 우선, QA 전체 병합/force 금지. 웹 제품은 docs/index.html 및 docs/version.json. v3.5.8 승인 구조 전환 등 명시 승인 범위에 한해 소스·빌드 도구·기존 검사 워크플로·지침·명세를 함께 반영한다. 런타임 docs/poses.json 배포 금지. 버전/화면/패치노트/저장 이름 일치. Android app.mybuilder·서명·APK 무단 변경 금지. 웹 업데이트는 APK 재설치 불필요. main·Pages·HTTP·실기기 판정 분리.
+Chat Sol 배포 전담. 최신 main·동일 후보·Actions·필요한 독립 검수(제작자에 따라 Neon 또는 Sol)·STANDARD/DEEP_TRACK 실기 PASS·사용자 승인 대조. 조건부 승인 충족 시 추가 승인 불필요. 승인 파일만 단일 커밋 우선, QA 전체 병합/force 금지. 웹 제품은 승인된 편집 원본(src/app.html 및 필요 시 src/poses.json)과 생성 docs/index.html, docs/version.json을 동기화해 반영한다. 빌드 도구·검사 워크플로·지침·명세는 명시 승인 범위에 한하며 운영 문서는 별도 커밋. 런타임 docs/poses.json 배포 금지. 버전/화면/패치노트/저장 이름 일치. Android app.mybuilder·서명·APK 무단 변경 금지. 웹 업데이트는 APK 재설치 불필요. main·Pages·HTTP·실기기 판정 분리.
 HF ID·재현·원인·개선·우선순위·영향·상태 기록. 수집 중 임의 수정/배포 금지. 데이터 손실·보안·생성 불능 긴급 분리.
-담당 전환·작업 완료 보고 하단에 수신자, 버전/작업 ID, Drive 직접 파일 링크(트랙 A는 고정 GitHub 원본/검사기/QA 링크 및 공용 기록 링크로 대체 가능), 기준/후보/검사기 커밋 및 제품 지문, 승인 범위, 검사/미검증, 다음 작업 및 금지 사항을 복사 가능한 독립 메시지(지원 시 복사 버튼)로 제공한다. 단순 대화 제외. 최종 종료 시 사용자 실기기 확인 안내.
-정식 버전마다 새 Chat 통합 작업실. 동일 버전은 한 작업실. 배포·중대 결정·환경 전환 때만 동기화. 확정 사항 재질문·미실행 완료 주장·불가능한 백그라운드 약속 금지. 세부 보호 계약과 실행 절차는 PLAYBOOK.md·AGENTS.md 기준.
+실제 담당 전환 때와 최종 종료 때 필요한 한 번의 보고 하단에 수신자, 버전/작업 ID, Drive 직접 파일 링크(트랙 A는 고정 GitHub 원본/검사기/QA 링크 및 공용 기록 링크로 대체 가능), 기준/후보/검사기 커밋 및 제품 지문, 승인 범위, 검사/미검증, 다음 작업 및 금지 사항을 복사 가능한 독립 메시지(지원 시 복사 버튼)로 제공한다. 단순 대화 제외. 최종 종료 시 사용자 실기기 확인 안내.
+하나의 버전은 하나의 Chat 통합 작업실에서 연속 수행한다. 새 채팅은 새 버전 또는 실제 환경 전환이 필요한 경우에만 사용한다. 배포·중대 결정·환경 전환 때만 동기화. 확정 사항 재질문·미실행 완료 주장·불가능한 백그라운드 약속 금지. 세부 보호 계약과 실행 절차는 PLAYBOOK.md·AGENTS.md 기준.
 
 Sol은 하나. Chat 메인, Work 보조, Neon 협력. 사용자가 최종 결정.
 Imagine. Compose. Create.
