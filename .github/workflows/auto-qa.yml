@@ -24,6 +24,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
+      - name: Deterministic build and artifact drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f src/app.html || -f src/poses.json || -f tools/build_app.cjs || -f tools/check_build.cjs ]]; then
+            base="$(git rev-parse refs/remotes/origin/main)"
+            basever="$(git show "$base:docs/version.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["web"])')"
+            candidatever="$(python3 -c 'import json; print(json.load(open("docs/version.json"))["web"])')"
+            if [[ "$basever" == "3.5.7" && "$candidatever" == "3.5.8" ]]; then
+              node tools/check_build.cjs --baseline-ref d1adac76395cecf779ba6fdea9b476d40fd3f8f8
+            else
+              node tools/check_build.cjs
+            fi
+          fi
       - name: HTML and JavaScript contracts
         run: python3 tools/check_index.py docs/index.html
       - name: Secret scan

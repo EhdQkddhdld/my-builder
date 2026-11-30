@@ -22,7 +22,9 @@ DEEP_TRACK A(Sol/Work 제작)는 공개 QA 등록 전 보안 검사 후 고정 �
 
 ## 제품 구조
 
-- `docs/index.html`: 단일 HTML 앱 본체
+- `src/app.html`, `src/poses.json`: v3.5.8 전환 이후 편집 원본
+- `tools/build_app.cjs`: 결정론적 자동 인라인 빌드
+- `docs/index.html`: 자동 생성하는 단일 HTML 배포 산출물 (직접 수정 금지)
 - `docs/version.json`: 웹/앱 버전
 - `android/`: WebView 앱 (패키지 app.mybuilder)
 - `CHANGELOG_handoff.md`, `docs/CHANGELOG_handoff.md`: 기술·변경 이력
@@ -31,7 +33,7 @@ DEEP_TRACK A(Sol/Work 제작)는 공개 QA 등록 전 보안 검사 후 고정 �
 
 고정 Auto QA를 사용한다. UI/디자인 전용·보호 블록 15종 불변·Actions 성공 시 빠른 트랙, 그 외 코드 수정은 정밀 트랙(제작자에 따라 Neon 또는 Sol 독립 검수)이다. 사용자 승인 후 Chat Sol이 최신 main을 기준으로 승인된 제품 파일만 단일 커밋에 반영한다. QA 브랜치 전체 병합 금지. 웹 배포는 Android 수정이나 APK 재설치를 요구하지 않는다.
 
-원클릭 버전 갱신 및 poses.json 데이터 분리는 후속 구현 과제다. 세부 절차와 상태는 PLAYBOOK을 확인한다.
+2026-11-30 v3.5.8 소스 분리 + 빌드 자동 인라인 승인. 런타임 fetch 분리 철회, 원클릭 갱신 보류. 전환 후 `node --expose-internals tools/build_app.cjs`로 빌드하고 `node tools/check_build.cjs`로 산출물 일치와 결정론을 검증한다. 단일 HTML·APK·오프라인·HTML 저장 계약 유지. 승인된 소스·빌드 도구·기존 검사 워크플로·운영 지침만 제품과 함께 반영할 수 있다. 세부 절차는 PLAYBOOK 참고.
 
 공식 검사: `python3 tools/scan_secrets.py`, `python3 tools/check_index.py docs/index.html`, `git diff --check`. 실패/미완료 시 배포 금지. NAI 키·토큰·서명키·개인 작품/백업은 공개 QA 브랜치에도 올리지 않는다. 동일 선택의 기존 프롬프트 출력과 보호 계약을 보존한다.
 
