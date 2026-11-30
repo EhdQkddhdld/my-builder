@@ -1,9 +1,9 @@
 {
-  "web": "3.6.0",
+  "web": "3.6.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-11-30",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "OBSIDIAN VISUAL: 차콜·아이보리 UI, Adaptive/Precision 아이콘 및 APERTURE 내부 심벌. 기존 픽토그램과 기능 유지."
+  "note": "OBSIDIAN MOTION: 모션 통합, 모션 줄이기, 정밀 가중치 슬라이더 및 폴더블 3단계 레이아웃. 기존 기능과 픽토그램 유지."
 }
