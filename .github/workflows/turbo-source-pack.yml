@@ -1,0 +1,33 @@
+name: TURBO source pack
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qa/turbo-1.1']
+    paths:
+      - '.github/workflows/turbo-source-pack.yml'
+      - 'tools/turbo_direct.py'
+      - 'tools/test_turbo_direct.py'
+permissions:
+  contents: read
+jobs:
+  source-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Full repository secret scan
+        run: python3 tools/scan_secrets.py
+      - name: DIRECT LINK fixture tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 tools/test_turbo_direct.py -v
+      - name: Pack pinned tracked source
+        run: python3 tools/turbo_direct.py pack --head "$GITHUB_SHA" "$RUNNER_TEMP/source-pack.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-pack-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/source-pack.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
