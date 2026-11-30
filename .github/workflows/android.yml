@@ -1,81 +1,77 @@
 name: Android APK
-
 on:
   push:
     branches: ['qa/android-v1.3-identity-r1']
     paths: ['.github/workflows/android.yml']
-
 permissions:
-  contents: read
-
+  contents: write
+  actions: read
+concurrency:
+  group: android-1.3-r2-release
+  cancel-in-progress: false
 jobs:
-  build:
+  publish-approved-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
-      - name: Pin approved R2 product
+      - name: Verify fixed approval and source
         shell: bash
         run: |
           set -euo pipefail
-          BASE=614543d7c66c1440a535879e7f0f1dce794937ad
-          test "$(git rev-parse HEAD^)" = "$BASE"
-          test "$(git diff --name-only "$BASE" HEAD)" = '.github/workflows/android.yml'
-          test "$(git rev-parse "$BASE^{tree}")" = d3108ad70f706c046bb63e70cda820da7d96741b
-          git diff --check "$BASE" HEAD
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: true
-      - name: Secret scan
-        run: python3 tools/scan_secrets.py
-      - name: Restore existing release keystore
+          test "$(git rev-parse HEAD^1)" = 1757e2e5695755f242710c8d3ea4131dcd83d119
+          test "$(git rev-parse HEAD^2)" = 3a22ec3c9b85cfb94555fd5b394f380f03102802
+          test "$(git rev-parse HEAD:android)" = 50c49d85b628db857bbabfc886c9c4565bffbd61
+          test "$(git diff --name-only HEAD^2 HEAD)" = '.github/workflows/android.yml'
+          git diff --check HEAD^2 HEAD
+          python3 tools/scan_secrets.py
+      - name: Download and verify the exact tested APK
         env:
-          KS_B64: ${{ secrets.RD_KEYSTORE_B64 }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$KS_B64" || { echo 'Existing signing secret unavailable'; exit 1; }
-          umask 077
-          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "RD_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-      - name: Build signed release
-        working-directory: android
-        env:
-          RD_KEYSTORE_PASSWORD: ${{ secrets.RD_KEYSTORE_PASSWORD }}
-          RD_KEY_ALIAS: ${{ secrets.RD_KEY_ALIAS }}
-          RD_KEY_PASSWORD: ${{ secrets.RD_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
-      - name: Verify signature, package, version and SHA-256
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p qa-evidence
-          cp android/app/build/outputs/apk/release/app-release.apk qa-evidence/my-builder-1.3.apk
+          test "$(gh api repos/EhdQkddhdld/my-builder/git/ref/heads/main --jq .object.sha)" = 3a22ec3c9b85cfb94555fd5b394f380f03102802
+          test "$(gh api repos/EhdQkddhdld/my-builder/actions/runs/46428317179 --jq '[.head_sha,.conclusion] | join(" ")')" = '1757e2e5695755f242710c8d3ea4131dcd83d119 success'
+          test "$(gh api repos/EhdQkddhdld/my-builder/actions/runs/46428317141 --jq '[.head_sha,.conclusion] | join(" ")')" = '1757e2e5695755f242710c8d3ea4131dcd83d119 success'
+          test "$(gh api repos/EhdQkddhdld/my-builder/actions/artifacts/15384515653 --jq .expired)" = false
+          gh api repos/EhdQkddhdld/my-builder/actions/artifacts/15384515653/zip > "$RUNNER_TEMP/verified.zip"
+          printf '%s  %s\n' 0b1009aeb1fbaffe95ec8b8c9150a77f093363849a18d698d2e19c0b6722b60a "$RUNNER_TEMP/verified.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/release-apk"
+          APK="$RUNNER_TEMP/release-apk/my-builder-1.3.apk"
+          unzip -p "$RUNNER_TEMP/verified.zip" my-builder-1.3.apk > "$APK"
+          test "$(wc -c < "$APK")" -eq 60781
+          printf '%s  %s\n' 24d344aa7b834aa6cf17b03fde2dc9669449f3576e9991a19b6770bdfcf000ea "$APK" | sha256sum -c -
+          test "$(unzip -p "$RUNNER_TEMP/verified.zip" product-commit.txt)" = 614543d7c66c1440a535879e7f0f1dce794937ad
+          test "$(unzip -p "$RUNNER_TEMP/verified.zip" android-tree.txt)" = 50c49d85b628db857bbabfc886c9c4565bffbd61
+          test "$(unzip -p "$RUNNER_TEMP/verified.zip" qa-commit.txt)" = 1757e2e5695755f242710c8d3ea4131dcd83d119
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           TOOLS="$(find "$SDK/build-tools" -type f -name apksigner -printf '%h\n' | sort -V | tail -n1)"
-          APK=qa-evidence/my-builder-1.3.apk
-          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee qa-evidence/signature.txt
-          grep -Fx 'Number of signers: 1' qa-evidence/signature.txt
-          CERT=$(sed -n 's/.*certificate SHA-256 digest: //p' qa-evidence/signature.txt | sort -u)
-          test "$CERT" = c36bf5c21815490a0c4524a7d700c853caaefd135f2dc179035a829d55175907
-          "$TOOLS/aapt" dump badging "$APK" > qa-evidence/badging.txt
-          grep -F "package: name='app.mybuilder' versionCode='4' versionName='1.3'" qa-evidence/badging.txt
-          (cd qa-evidence && sha256sum my-builder-1.3.apk) | tee qa-evidence/SHA256.txt
-          git rev-parse HEAD > qa-evidence/qa-commit.txt
-          git rev-parse HEAD:android > qa-evidence/android-tree.txt
-          printf '%s\n' 614543d7c66c1440a535879e7f0f1dce794937ad > qa-evidence/product-commit.txt
-      - name: Remove temporary keystore
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-1.3-r2-verified
-          path: qa-evidence/
-          if-no-files-found: error
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/signature.txt"
+          test "$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature.txt" | sort -u)" = c36bf5c21815490a0c4524a7d700c853caaefd135f2dc179035a829d55175907
+          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='app.mybuilder' versionCode='4' versionName='1.3'" "$RUNNER_TEMP/badging.txt"
+      - name: Publish approved existing APK without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: EhdQkddhdld/my-builder
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/EhdQkddhdld/my-builder/git/ref/heads/main --jq .object.sha)" = 3a22ec3c9b85cfb94555fd5b394f380f03102802
+          test "$(gh api repos/EhdQkddhdld/my-builder/releases --paginate --jq '.[] | select(.tag_name == "apk-v1.3") | .id')" = ''
+          test "$(gh api repos/EhdQkddhdld/my-builder/git/matching-refs/tags/apk-v1.3 --jq '.[] | select(.ref == "refs/tags/apk-v1.3") | .ref')" = ''
+          APK="$RUNNER_TEMP/release-apk/my-builder-1.3.apk"
+          gh release create apk-v1.3 "$APK" --draft --target 3a22ec3c9b85cfb94555fd5b394f380f03102802 --title 'My Builder Android 1.3 · OBSIDIAN IDENTITY' --notes 'Android 1.3 (versionCode 4): APERTURE launcher and splash, verified 1.2 native improvements retained. Web v3.6.1 unchanged. Same signing certificate; install over existing app without uninstall. Neon independent review PASS and Fold8 six checks PASS. Exact tested APK SHA-256: 24d344aa7b834aa6cf17b03fde2dc9669449f3576e9991a19b6770bdfcf000ea. QA evidence: issue #8; Android run 46428317179; Auto QA 46428317141.'
+          RID="$(gh release view apk-v1.3 --json databaseId --jq .databaseId)"
+          test "$(gh api "repos/EhdQkddhdld/my-builder/releases/$RID" --jq '.assets | length')" = 1
+          ASSET="$(gh api "repos/EhdQkddhdld/my-builder/releases/$RID" --jq '.assets[] | select(.name == "my-builder-1.3.apk") | .id')"
+          test -n "$ASSET"
+          gh api "repos/EhdQkddhdld/my-builder/releases/assets/$ASSET" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/published.apk"
+          cmp "$APK" "$RUNNER_TEMP/published.apk"
+          sha256sum "$RUNNER_TEMP/published.apk"
+          gh release edit apk-v1.3 --draft=false --latest
+          gh release view apk-v1.3 --json url,isDraft,tagName
