@@ -1,8 +1,8 @@
 # My Builder (젬의 NAI V5 프롬프트 빌더 리디자인)
 
-## RAPID FLOW v4.3 (v3.5.10 배포 이후 · 2026-11-30 사용자 승인)
+## RAPID FLOW v4.3.1 (2026-11-30 사용자 승인 · 협업/NEXT STEP 보완)
 
-Chat Sol 메인·총괄·기획·디자인·제작·검수·GitHub 쓰기·Auto QA 확인·배포 전담. Work는 필요한 제작/실행 검사 보조(필수 경유 아님), Neon Gemini Task는 전문 연구·설계 자문·DEEP 독립 검수 및 양방향 페어 제작. 사용자가 최종 결정. FAST(표시 전용)·STANDARD(입증된 저위험 국소 변경)·DEEP(복합/고위험 및 불확실한 변경). 상세 분류는 공통 지침을 따른다.
+Chat Sol 메인·총괄·기획·디자인·제작·검수·GitHub 쓰기·Auto QA 확인·배포 전담. Work와 Neon Gemini Task는 동등한 선택적 협업 파트너로 기획·연구·설계·제작·실행 검사·검수에 투입한다. 한도·환경·역량에 따라 교체하며 둘 다 필수 경유지가 아니다. DEEP 독립 검수는 제작에 참여하지 않은 다른 AI가 담당한다(같은 Sol의 Chat/Work 전환은 독립 검수가 아니다). 사용자가 최종 결정. FAST(표시 전용)·STANDARD(입증된 저위험 국소 변경)·DEEP(복합/고위험 및 불확실한 변경). 상세 분류는 공통 지침을 따른다.
 
 - 공용 산출물: [COMMON STUDIO](https://drive.google.com/drive/folders/18GNiATP84Mha6rTy2q0ix0b8KeyK09hK)
 - 실기 검증용 HTML: https://drive.google.com/drive/folders/1vkWWylS3iHTaQZPKe8JMvigbMaJL_6Px
@@ -11,6 +11,8 @@ Chat Sol 메인·총괄·기획·디자인·제작·검수·GitHub 쓰기·Auto 
 - 현재 버전은 [docs/version.json](docs/version.json)과 실제 main/Pages를 조회해 판단한다.
 
 승인 → 제작 → 통합 검수 → 배포. 모든 제품 경로는 공식 QA 유지. DEEP은 제작자와 다른 AI의 독립 검수 필수. 원본·검사 근거 재사용, 동일 자료 중복 보관 및 불필요한 중간 승인 금지. 실기용 HTML은 검수 완료 후 원본 보유자가 전용 폴더에 등록한다. 상세 인계·장애 우회는 PLAYBOOK을 따른다.
+
+공동 인계 전 직접 접근 가능한 원본 링크와 지문을 확인한다. GitHub 장애 시 COMMON STUDIO 선등록·재다운로드 대조 후 인계한다. 모든 프로젝트 작업 답변 끝에는 다음 담당자·행동·사용자가 할 일을 제시하며, 진행 가능한 내부 단계는 멈추지 않는다.
 
 ## AI 작업 시작 — 필수
 
