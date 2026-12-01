@@ -1485,14 +1485,15 @@ body.rd-v30:not([data-studio-tab="result"]) .rd-st-head .rd-st-res-act{display:n
 .flow-refine-summary-sheet[hidden],#rd-nai-hist[hidden]{display:none!important}
 .flow-refine-summary-sheet button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);font-size:13px;text-align:left;cursor:pointer}
 .flow-refine-wrap{display:grid;gap:8px;margin-top:6px}
-.flow-refine-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.flow-refine-grid{position:sticky;top:0;z-index:8;background:var(--ob-base);padding:4px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.flow-refine-wrap:has(.flow-refine-drawer:not([hidden])) .flow-refine-grid{padding-bottom:6px;border-bottom:1px solid var(--ob-edge)}
 .flow-refine-cat{position:relative;min-height:44px;min-width:0;padding:6px 4px;border-radius:12px;border:1px solid var(--ob-edge);background:var(--ob-surface);color:var(--ob-text);font-size:13px;font-weight:650;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
 .flow-refine-cat[aria-pressed="true"]{background:var(--ob-selected);border-color:var(--ob-select-edge)}
 .flow-refine-cat .flow-dot{width:6px;height:6px;border-radius:999px;background:var(--ob-text);display:inline-block;flex:0 0 auto}
 .flow-refine-cat .flow-dot[hidden]{display:none}
-.flow-refine-drawer{background:var(--ob-surface);border:1px solid var(--ob-edge);border-radius:14px;padding:12px;max-height:60vh;overflow-y:auto;display:grid;gap:10px;scroll-margin-top:8px}
+.flow-refine-drawer{background:var(--ob-surface);border:1px solid var(--ob-edge);border-radius:14px;padding:12px;max-height:none;overflow:visible;display:grid;gap:10px;scroll-margin-top:8px}
 .flow-refine-drawer[hidden]{display:none!important}
-.flow-refine-drawer [data-d3-inactive]{display:none!important}
+.flow-refine-drawer [data-d3-inactive],.flow-refine-drawer [data-flow-dup="1"]{display:none!important}
 .flow-refine-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--ob-edge)}
 .flow-refine-drawer-head strong{font-size:14px;color:var(--ob-text)}
 .flow-refine-close{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:10px;border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);font-size:16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
@@ -1501,17 +1502,50 @@ body.rd-v30:not([data-studio-tab="result"]) .rd-st-head .rd-st-res-act{display:n
 .flow-refine-drawer>.flow-refine-drawer-head+*>.sub-body>.sub-group:first-child,
 .flow-refine-drawer .sub-group:first-of-type{margin-top:0!important;padding-top:0!important;border-top:0!important}
 .flow-refine-drawer .sub-group{margin-top:10px;padding-top:10px}
-/* v3.7.2: unified 3-column pictogram+label chip grid in ALL 8 refine drawers (0px bbox overlap) */
+/* v3.7.2 HF1: unified bar+title header across refine drawers */
+.flow-refine-drawer :is(.sub-body>label,#wrap-female-hand>label,#wrap-extremity>label,#wrap-gaze>label,.flow-sec-label){display:block;font-size:15px!important;line-height:1.35;font-weight:750;color:var(--text-main);margin:0 0 8px}
+.flow-refine-drawer :is(.sub-body>label,#wrap-female-hand>label,#wrap-extremity>label,#wrap-gaze>label,.flow-sec-label)::before{content:"";display:inline-block;width:4px;height:.95em;vertical-align:-.12em;margin-right:8px;border-radius:2px;background:var(--accent)}
+/* v3.7.2 HF1: unified 3-column pictogram+label chip grid & inverted bright active style across ALL 8 drawers */
 .flow-refine-drawer :is(.btn-group:has(>.chip),#group-tough .btn-group,#group-mood-recipe,#cloth-quick-bar:not(.hidden)){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-items:stretch}
-.flow-refine-drawer :is(.btn-group>.chip,#group-tough .chip,#group-mood-recipe>button,#cloth-quick-bar>button){display:grid!important;grid-template-rows:34px minmax(18px,auto);align-content:center;justify-items:center;gap:5px;min-height:76px;min-width:0;padding:8px 6px;border-radius:12px;text-align:center;font-size:13px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.flow-refine-drawer :is(.btn-group>.chip,#group-tough .chip,#group-mood-recipe>button,#cloth-quick-bar>button):not(.hidden):not([hidden]):not([data-d3-place-hide]):not([data-flow-dup="1"]){display:grid!important;grid-template-rows:34px minmax(18px,auto);align-content:center;justify-items:center;gap:5px;min-height:76px;min-width:0;padding:8px 6px;border-radius:12px;text-align:center;font-size:13px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.flow-refine-drawer :is(.btn-group>.chip,#group-tough .chip,#group-mood-recipe>button,#cloth-quick-bar>button):is(.hidden,[hidden],[data-d3-place-hide],[data-flow-dup="1"]){display:none!important}
 .flow-refine-drawer :is(.chip,#group-mood-recipe>button,#cloth-quick-bar>button)>.d32-icon{width:40px!important;height:32px!important;display:block;flex:none;margin:0;color:var(--ob-text)}
-.flow-refine-drawer :is(.chip.active,#group-mood-recipe>button.d3-pending,#cloth-quick-bar>button[aria-pressed="true"])>.d32-icon{color:var(--ob-ink)}
+body.rd-v30 .flow-refine-drawer :is(.chip.active:not(.locked):not(.dimmed),#group-mood-recipe>button.d3-pending,#cloth-quick-bar>button[aria-pressed="true"]){background:var(--ob-text)!important;border-color:var(--ob-text)!important;color:var(--ob-ink)!important;font-weight:750!important;box-shadow:none!important;outline:none!important}
+body.rd-v30 .flow-refine-drawer .chip.active:not(.locked):not(.dimmed) .ko{color:var(--ob-ink)!important;font-weight:750!important}
+body.rd-v30 .flow-refine-drawer .chip.active:not(.locked):not(.dimmed) .en{color:#3a3d42!important;font-weight:600!important}
+body.rd-v30 .flow-refine-drawer :is(.chip.active:not(.locked):not(.dimmed),#group-mood-recipe>button.d3-pending,#cloth-quick-bar>button[aria-pressed="true"])>.d32-icon{color:var(--ob-ink)!important}
+body.rd-v30 .flow-refine-drawer .chip.active:not(.locked):not(.dimmed):not(.is-fav) .ko::before,
+body.rd-v30 .flow-refine-drawer .chip.active:not(.locked):not(.dimmed):not(:has(.ko)):not([data-who])::before{content:none!important;display:none!important}
+body.rd-v30 .flow-refine-drawer .chip.chip-hard::after{top:5px;right:6px;font-size:13px!important;line-height:1}
+body.rd-v30 .flow-refine-drawer .chip.active.chip-hard::after{color:var(--ob-ink)!important}
+body.rd-v30 .flow-refine-drawer .chip.active[data-who]::before{background:var(--ob-ink)!important;color:var(--ob-text)!important}
 .flow-refine-drawer :is(#group-place,#group-light) .chip:has(>.d32-icon)::before{display:none!important;content:none!important}
 .flow-refine-drawer #group-mood-recipe>button{border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);cursor:pointer;font-weight:650}
 .flow-refine-drawer #group-mood-recipe>button .d3-recipe-thumb{display:none!important}
+/* v3.7.2 HF1: slider tick labels replacing redundant stage chip rows */
+.d3-slider-ticks{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:2px;padding:0 2px;font-size:13px;line-height:1.25;color:var(--ob-muted);font-variant-numeric:tabular-nums}
+.d3-slider-ticks>span{white-space:nowrap;text-align:center}
+.d3-slider-ticks>span[data-active="true"]{color:var(--ob-text);font-weight:750}
 /* v3.7.2: unwrap helpless-fold & cloth-detail-fold inside refine drawers */
 .flow-refine-drawer #helpless-fold,.flow-refine-drawer #cloth-detail-fold{border:0;padding:0;margin:0;background:transparent}
 .flow-refine-drawer #helpless-fold>summary,.flow-refine-drawer #cloth-detail-fold>summary{display:none!important}
+/* v3.7.2 HF1: appearance skin marks unboxed (cloth numbered boxes preserved) */
+.flow-refine-drawer[data-refine-drawer="appearance"] #helpless-fold{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.flow-refine-drawer[data-refine-drawer="appearance"] #group-helpless>.cat-block{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important}
+.flow-refine-drawer[data-refine-drawer="appearance"] #group-helpless>.cat-block>.cat-title{display:none!important}
+/* v3.7.2 HF1: action tab — unbox male touch & merge extremity + helpless block 1 seamlessly */
+.flow-refine-drawer[data-refine-drawer="action"] #group-tough{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-items:stretch}
+.flow-refine-drawer[data-refine-drawer="action"] #group-tough :is(.cat-block,#tough-more-fold,.btn-group):not(.hidden):not([hidden]){display:contents!important}
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge>#wrap-extremity,
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge>#group-helpless,
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge #group-extremity,
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge #group-helpless>.cat-block:not([data-d3-inactive]):not(.hidden),
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge #group-helpless>.cat-block:not([data-d3-inactive]):not(.hidden)>.btn-group{display:contents!important}
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge #wrap-extremity>label,
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge #extremity-limit-notice{grid-column:1/-1;margin:0}
+.flow-refine-drawer[data-refine-drawer="action"] .flow-extremity-merge #group-helpless>.cat-block>.cat-title{display:none!important}
+.flow-refine-drawer[data-refine-drawer="expr"] #wrap-react .row-head{margin-bottom:4px}
 .flow-refine-drawer[data-refine-drawer="cloth"]:has(#cloth-quick-bar:not(.hidden)) #group-cloth-state .cat-base{display:none!important}
 .flow-refine-drawer .flow-sub-fold{border:1px solid var(--ob-edge);border-radius:12px;background:var(--ob-raised);padding:0 10px;margin-top:4px}
 .flow-refine-drawer .flow-sub-fold>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ob-text);cursor:pointer;list-style:none}
@@ -1519,9 +1553,6 @@ body.rd-v30:not([data-studio-tab="result"]) .rd-st-head .rd-st-res-act{display:n
 .flow-refine-drawer .flow-sub-fold>summary::after{content:"▾";color:var(--ob-muted)}
 .flow-refine-drawer .flow-sub-fold[open]>summary::after{transform:rotate(180deg)}
 .flow-refine-drawer .flow-sub-fold[open]{padding-bottom:10px}
-.flow-refine-drawer .flow-place-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.flow-refine-drawer .flow-place-filters button{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);font-size:13px;font-weight:650;cursor:pointer}
-.flow-refine-drawer .flow-place-filters button[aria-pressed="true"]{background:var(--ob-selected);border-color:var(--ob-select-edge)}
 .flow-refine-drawer :is([data-lock="cloth"],[data-lock="place"]){min-height:44px;padding:4px 10px;font-size:13px}
 /* v3.7.2 carryover 1: toast 62px above footer on BOTH cover AND expanded 933x612 */
 body.rd-v30.rd302-detail-open #rd-toasts{bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}
@@ -1549,7 +1580,8 @@ body.rd-v30.rd302-detail-open #rd-toasts{bottom:calc(62px + env(safe-area-inset-
   body.rd-v30 .rd-st-view.flow-refine-layout .flow-regen-btn{min-height:46px}
 }
 @media(min-width:840px){
-  body.rd-v30 .rd-st-view.flow-refine-layout{display:grid;grid-template-columns:minmax(280px,44%) minmax(0,1fr);gap:12px 16px;align-items:start}
+  body.rd-v30[data-rd-workspace="studio"][data-studio-tab="result"] .rd-st-body{overflow-y:auto!important;overflow-x:hidden!important}
+  body.rd-v30[data-rd-workspace="studio"][data-studio-tab="result"] .rd-st-view.flow-refine-layout{display:grid;grid-template-columns:minmax(280px,44%) minmax(0,1fr);gap:12px 16px;align-items:start;overflow:visible!important}
   body.rd-v30 .rd-st-view.flow-refine-layout > :not(.flow-refine-wrap){grid-column:1}
   body.rd-v30 .rd-st-view.flow-refine-layout > .flow-refine-wrap{grid-column:2;grid-row:1 / span 6;margin-top:0;align-self:start}
   body.rd-v30 .rd-st-view.flow-refine-layout .rd-nai-stage.img img{max-height:480px;object-fit:contain}
@@ -15951,23 +15983,34 @@ function makeIndex(){
  finalRefresh=()=>{updateFinal();prevStep.disabled=B.dataset.rdStep==='step-1';const label=B.dataset.rdStep==='step-4'?'스튜디오':'다음 단계';if(nextStep.textContent!==label)nextStep.textContent=label};
  const studioLink=ep(button('스튜디오 열기 →',()=>go('studio')));studioLink.className='rd302-index-card';$('step-4').append(studioLink);
  const labels={expr:['꺼짐','1단계','2단계','3단계','4단계','5단계'],tone:['소프트','부드러움','중립','거침','강렬'],tier:['3단계','4단계','5단계','6단계'],sweat:['꺼짐','약함','보통','강함','극한'],motion:['정적','약함','표준','격렬'],fluid:['1단계','2단계','3단계','4단계']};
+ const tickLabels={expr:['0 꺼짐','1','2','3','4','5 극한'],tone:['소프트','부드러움','중립','거침','강렬'],tier:['3 은은','4 선명','5 기본','6 극대'],sweat:['0 꺼짐','1','2 보통','3','4 극한'],motion:['0 정적','1 약함','2 표준','3 격렬'],fluid:['1단계','2단계','3단계','4단계']};
  for(const [key,names] of Object.entries(labels)){
-  const input=$('rng-'+key);if(!input)continue;input.tabIndex=-1;input.setAttribute('aria-hidden','true');const row=ep(node('div',null,'rd302-range'));row.setAttribute('role','group');row.setAttribute('aria-label',input.getAttribute('aria-label')||key);const buttons=[];
-  for(let v=Number(input.min);v<=Number(input.max);v++){const b=button(names[v-Number(input.min)]||String(v),()=>{
-    if(batch()||input.disabled||input.value===String(v))return;
-    pushUndo();input.value=String(v);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));paintCopybar();refreshIndex();
-   });b.className='chip rd302-stage';b.dataset.val=String(v);b.setAttribute('aria-pressed','false');row.append(b);buttons.push(b)}
+  const input=$('rng-'+key);if(!input)continue;input.tabIndex=-1;input.setAttribute('aria-hidden','true');
+  const min=Number(input.min),max=Number(input.max);
+  const ticks=ep(node('div',null,'d3-slider-ticks'));ticks.setAttribute('aria-hidden','true');
+  const tickEls=[];
+  const tNames=tickLabels[key]||names;
+  for(let v=min;v<=max;v++){
+   const sp=node('span',null,null,tNames[v-min]||String(v));
+   sp.dataset.val=String(v);ticks.append(sp);tickEls.push(sp);
+  }
+  function applyValue(v){
+   const next=String(Math.min(max,Math.max(min,v)));
+   if(batch()||input.disabled||input.value===next)return;
+   pushUndo();input.value=next;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));paintCopybar();refreshIndex();
+  }
   const surface=node('div',null,'d3-slider'),track=node('div',null,'d3-track');
   track.append(node('div',null,'d3-fill'),node('div',null,'d3-thumb'));surface.append(track);
-  surface.tabIndex=0;surface.setAttribute('role','slider');surface.setAttribute('aria-label',row.getAttribute('aria-label'));
+  surface.tabIndex=0;surface.setAttribute('role','slider');surface.setAttribute('aria-label',input.getAttribute('aria-label')||key);
   surface.setAttribute('aria-valuemin',input.min);surface.setAttribute('aria-valuemax',input.max);
-  const min=Number(input.min),max=Number(input.max);
   let pointer=null,level=Number(input.value);
   function show(value){
    level=value;
+   const rounded=Math.round(value);
    surface.style.setProperty('--level',100*(value-min)/(max-min)+'%');
-   surface.setAttribute('aria-valuenow',String(Math.round(value)));
-   surface.setAttribute('aria-valuetext',names[Math.round(value)-min]);
+   surface.setAttribute('aria-valuenow',String(rounded));
+   surface.setAttribute('aria-valuetext',names[rounded-min]||String(rounded));
+   for(const sp of tickEls)sp.setAttribute('data-active',String(sp.dataset.val===String(rounded)));
   }
   function sync(){if(pointer===null)show(Number(input.value));surface.setAttribute('aria-disabled',String(input.disabled));surface.tabIndex=input.disabled?-1:0}
   function drag(e){const rect=track.getBoundingClientRect();show(min+(max-min)*Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)))}
@@ -15979,14 +16022,14 @@ function makeIndex(){
   function end(e){
    if(e.pointerId!==pointer)return;
    pointer=null;surface.classList.remove('drag');
-   if(e.type==='pointerup'){drag(e);buttons[Math.round(level)-min].click()}sync();
+   if(e.type==='pointerup'){drag(e);applyValue(Math.round(level))}sync();
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,end);
   surface.addEventListener('keydown',e=>{
    const value=Number(input.value),v={Home:min,End:max,ArrowLeft:value-1,ArrowDown:value-1,ArrowRight:value+1,ArrowUp:value+1}[e.key];
-   if(v===undefined||input.disabled)return;e.preventDefault();buttons[Math.min(max,Math.max(min,v))-min].click();
+   if(v===undefined||input.disabled)return;e.preventDefault();applyValue(v);
   });
-  input.after(ep(surface),row);rangeRows.push({input,buttons,sync});
+  input.after(ep(surface),ticks);rangeRows.push({input,buttons:[],sync,labelOf:val=>names[Number(val)-min]||String(val)});
  }
  // Preserve existing jump handler contract via view-only routing before its reveal call.
  const reveal=window.revealSelection;if(typeof reveal==='function')window.revealSelection=function(id,block){const target=$(id),shared=target?.closest('#group-helpless')||target===$('helpless-fold');const rawOwner=shared?(target?.matches('.chip')?reactionViewOwner(target):['expr','action','appearance'].includes(detail?.key)?detail.key:'expr'):null;const owner=rawOwner;const hits=[...detailMap].filter(([k,v])=>owner?k===owner:v.ns.some(n=>n===target||n?.contains(target)));const hit=hits.find(([k])=>k==='appearance'&&target&&$('male-custom-fold')?.contains(target))||hits[0];if(hit&&current==='builder'&&detail?.key!==hit[0])openDetail(hit[0],false);detail?.showTarget?.(target);return reveal.apply(this,arguments)};
@@ -16092,7 +16135,7 @@ function installAtelierCategories(){
    const owner=found.reduce((a,b)=>a.roots.some(r=>b.roots.some(q=>r!==q&&r?.contains(q)))?b:a);
    const id=row.input.id.replace(/^rng-/,'');
    const title=({expr:'표현',tone:'분위기',tier:'강도',sweat:'세부 강도',motion:'움직임',fluid:'세부 설정'})[id]||row.input.getAttribute('aria-label')||id;
-   const value=row.buttons.find(b=>b.dataset.val===row.input.value)?.textContent?.trim()||row.input.value;
+   const value=row.labelOf?row.labelOf(row.input.value):(row.buttons.find(b=>b.dataset.val===row.input.value)?.textContent?.trim()||row.input.value);
    settings.push({key:owner.key,detailKey:owner.detailKey,label:title+': '+value});
   }
   const addSetting=(key,detailKey,label)=>settings.push({key,detailKey,label});
@@ -16498,12 +16541,14 @@ function build(){
     for(const [key,label] of REFINE_CATS){
      const b=button('',()=>{
       if(batch())return;
+      const wasOpen=Boolean(activeDrawer);
       if(activeDrawer&&activeDrawer.key===key){closeRefineDrawer();return;}
       closeRefineDrawer();
       if(detail)closeDetail(false,false);
       const moved=[];
       const cleanups=[];
-      const take=n=>{if(n&&n.isConnected){moved.push({n,p:n.parentNode,next:n.nextSibling});drawer.append(n);}};
+      const record=n=>{if(n&&n.isConnected){moved.push({n,p:n.parentNode,next:n.nextSibling});return true;}return false;};
+      const take=n=>{if(record(n))drawer.append(n);};
       const head=node('div',null,'flow-refine-drawer-head');
       const closeBtn=button('✕',()=>closeRefineDrawer());closeBtn.className='flow-refine-close';
       closeBtn.setAttribute('aria-label','서랍 닫기');closeBtn.title='닫기';
@@ -16515,7 +16560,20 @@ function build(){
        take($('wrap-body'));
        take($('wrap-skin-balance'));
        const hf=$('helpless-fold');
-       if(hf){const rc=mountHelplessBlock(2);if(rc)cleanups.push(rc);take(hf);}
+       if(hf){
+        const rc=mountHelplessBlock(2);if(rc)cleanups.push(rc);
+        const secLbl=ep(node('label',null,'flow-sec-label'));
+        secLbl.append(document.createTextNode('피부 흔적 · 자국 '));
+        const tip=node('span','flow-skin-marks-tip','sub-label rd-hint rd-tip','(여캐 피부에 남는 자국 · 복수 선택)');
+        tip.dataset.rdi='1';
+        const infoBtn=node('button',null,'rd-info','ⓘ');
+        infoBtn.type='button';infoBtn.setAttribute('aria-label','설명 보기');
+        infoBtn.setAttribute('aria-expanded','false');infoBtn.setAttribute('aria-controls','flow-skin-marks-tip');
+        secLbl.append(infoBtn,tip);
+        hf.insertBefore(secLbl,$('group-helpless'));
+        cleanups.push(()=>secLbl.remove());
+        take(hf);
+       }
        take($('male-custom-fold'));
       }else if(key==='cloth'){
        const cdf=$('cloth-detail-fold'), oldCdfOpen=cdf?.open;
@@ -16525,24 +16583,48 @@ function build(){
        take($('wrap-outfit-addon'));
       }else if(key==='expr'){
        const hf=$('helpless-fold');
-       if(hf){const rc=mountHelplessBlock(0);if(rc)cleanups.push(rc);take(hf);}
        const wr=$('wrap-react');
+       const exprSliderCard=$('rng-expr')?.closest('.slider-card');
        const hideInExpr=['wrap-extremity','extremity-limit-notice','wrap-female-hand','female-hand-limit-notice'].map($).filter(Boolean);
        hideInExpr.forEach(n=>n.setAttribute('data-d3-inactive',''));
        cleanups.push(()=>hideInExpr.forEach(n=>n.removeAttribute('data-d3-inactive')));
+       /* Record in original DOM order inside #wrap-react so reverse restore puts every node back exactly. */
        const foldNodes=[$('group-expr-mode'),$('wrap-gaze'),$('gaze-limit-notice')].filter(Boolean);
        const presetFold=makeSubFold('3종 표정 프리셋 · 시선',foldNodes,moved);
-       take(wr);
+       const hasSlider=record(exprSliderCard);
+       const hasWr=record(wr);
+       let hasHf=false;
+       if(hf){const rc=mountHelplessBlock(0);if(rc)cleanups.push(rc);hasHf=record(hf);}
+       if(hasSlider)drawer.append(exprSliderCard);
+       if(hasWr)drawer.append(wr);
+       if(hasHf)drawer.append(hf);
        drawer.append(presetFold);
       }else if(key==='action'){
-       take($('wrap-female-hand'));
-       take($('female-hand-limit-notice'));
-       take($('wrap-tough'));
-       take($('wrap-extremity'));
-       take($('extremity-limit-notice'));
-       take($('wrap-bind'));
-       const hf=$('helpless-fold');
-       if(hf){const rc=mountHelplessBlock(1);if(rc)cleanups.push(rc);take(hf);}
+       const wExt=$('wrap-extremity'), nExt=$('extremity-limit-notice');
+       const wFh=$('wrap-female-hand'), nFh=$('female-hand-limit-notice');
+       const gh=$('group-helpless'), wTough=$('wrap-tough'), wBind=$('wrap-bind');
+       /* Record #wrap-react children in original DOM order for exact reverse restore. */
+       const hasExt=record(wExt), hasExtN=record(nExt), hasFh=record(wFh), hasFhN=record(nFh);
+       let hasGh=false;
+       if(gh){const rc=mountHelplessBlock(1);if(rc)cleanups.push(rc);hasGh=record(gh);}
+       const hasTough=record(wTough), hasBind=record(wBind);
+       if(hasFh)drawer.append(wFh);
+       if(hasFhN)drawer.append(nFh);
+       if(hasTough)drawer.append(wTough);
+       const extMerge=ep(node('div',null,'flow-extremity-merge'));
+       if(hasExt)extMerge.append(wExt);
+       if(hasExtN)extMerge.append(nExt);
+       if(hasGh){
+        const extVals=new Set([...($('group-extremity')?.querySelectorAll('.chip:not(.hidden):not([hidden])')||[])].map(c=>(c.dataset.val||'').toLowerCase()).filter(Boolean));
+        const dupMarked=[];
+        for(const ch of gh.querySelectorAll(':scope > .cat-block:nth-child(2) .chip')){
+         if(extVals.has((ch.dataset.val||'').toLowerCase())){ch.setAttribute('data-flow-dup','1');dupMarked.push(ch);}
+        }
+        cleanups.push(()=>dupMarked.forEach(ch=>ch.removeAttribute('data-flow-dup')));
+        extMerge.append(gh);
+       }
+       if(extMerge.childNodes.length)drawer.append(extMerge);
+       if(hasBind)drawer.append(wBind);
       }else if(key==='camFx'){
        take($('wrap-cam-fx'));
        const cf=$('wrap-cine-frame');
@@ -16552,18 +16634,7 @@ function build(){
       }else if(key==='env'){
        const lightSub=$('group-light')?.closest('.sub-group');
        if(lightSub){lightSub.setAttribute('data-d3-inactive','');cleanups.push(()=>lightSub.removeAttribute('data-d3-inactive'));}
-       const chips=[...($('group-place')?.querySelectorAll('.chip')||[])];
-       const filters=ep(node('div',null,'flow-place-filters'));
-       const fLabels={'indoor-win':'창문 있는 실내','indoor':'실내','indoor-nowin':'창문 없는 실내','night-out':'야외 · 야간',outdoor:'야외'};
-       const fKeys=['',...new Set(chips.map(c=>c.dataset.env).filter(Boolean))];
-       for(const fk of fKeys){
-        const pb=button(fLabels[fk]||fk||'전체',()=>{
-         for(const ch of chips)ch.toggleAttribute('data-d3-place-hide',!!fk&&ch.dataset.env!==fk);
-         for(const fb of filters.children)fb.setAttribute('aria-pressed',String(fb===pb));
-        });pb.setAttribute('aria-pressed',String(!fk));filters.append(pb);
-       }
-       cleanups.push(()=>{for(const ch of chips)ch.removeAttribute('data-d3-place-hide');});
-       drawer.append(filters);
+       for(const ch of ($('group-place')?.querySelectorAll('.chip[data-d3-place-hide]')||[]))ch.removeAttribute('data-d3-place-hide');
        take($('wrap-env'));
        const bg=$('wrap-bg-enrich');
        if(bg&&bg.isConnected)drawer.append(makeSubFold('배경 보강 설정',[bg],moved));
@@ -16582,7 +16653,14 @@ function build(){
       activeDrawer=d;
       b.setAttribute('aria-pressed','true');
       requestAnimationFrame(()=>{
-       bar.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'});
+       const scroller=view.closest('.rd-st-body');
+       if(!scroller)return;
+       const gridH=grid.getBoundingClientRect().height;
+       const topInScroller=drawer.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+       const targetTop=Math.max(0,topInScroller-gridH-6);
+       if(wasOpen||scroller.scrollTop>targetTop||window.innerWidth<840){
+        scroller.scrollTo({top:targetTop,behavior:reduced()?'auto':'smooth'});
+       }
       });
      });
      b.className='flow-refine-cat';b.dataset.refineKey=key;b.setAttribute('aria-pressed','false');
