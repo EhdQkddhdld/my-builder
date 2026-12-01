@@ -776,8 +776,11 @@ function buildT5Anchor(shot,count,isAfterSex,hasEyeCover,cineKey="",place="",eff
     case "split_2": return "A two-panel split-screen composition presents two simultaneous views of "+cast+".";
     case "cctv": return "A high corner security camera captures "+cast+(maleCount>=1?" pressed tightly together":"")+" in a wide elevated view of the scene.";
     case "full_room": {
-      const phrase={rear:"rear view from behind",side:"side view",overhead:"high overhead view",
-        low:"low-angle view",POV:"first-person POV view",front:"front view"}[view]||"view";
+      const phrase=/\bfrom behind\b/i.test(tag)?"rear view from behind":
+        /\bfrom side\b/i.test(tag)?"side view":
+        /\bfrom above|from directly above\b/i.test(tag)?"high overhead view":
+        /\bfrom below|from directly below\b/i.test(tag)?"low-angle view":
+        /\bpov\b/i.test(tag)?"first-person POV view":"front view";
       if(!maleCount){
         return isOutdoorPlace(place)
           ?"A wide "+phrase+" shows the surrounding scenery with "+cast+" framed clearly in the distance."
@@ -2482,6 +2485,7 @@ function applyShotRetuneV390(shot, poseObj, count) {
   const isUpper = /\bupper body\b/i.test(dist);
   const isWide = /\bwide shot\b/i.test(dist);
   const isFull = /\bfull body\b/i.test(dist) && !isWide;
+  const noMalePartner = count === "solo" || count === "tentacles";
   if (/\bfrom above\b/i.test(ang)) {
     if (isUpper) {
       shot.angleTag = "from above, high angle, looking down";
@@ -2489,7 +2493,7 @@ function applyShotRetuneV390(shot, poseObj, count) {
       shot.shotAddUc = ["from below", "low angle", "full body", "wide shot"];
     } else if (isFull) {
       shot.angleTag = crowd ? "from above, high angle, wide-angle" : "from above, high angle, bird's-eye view, foreshortening";
-      shot.keepFullDist = true;
+      if (noMalePartner) shot.keepFullDist = true;
       shot.shotAddUc = ["from below", "low angle", "eye-level"];
     } else if (isWide) {
       shot.angleTag = "from above, high angle, wide-angle";
@@ -2521,7 +2525,7 @@ function applyShotRetuneV390(shot, poseObj, count) {
       shot.shotAddUc = ["from front", "from behind", "full body", "wide shot"];
     } else if (isFull) {
       shot.angleTag = crowd ? "from side, side view" : "from side, side view, profile";
-      shot.keepFullDist = true;
+      if (noMalePartner) shot.keepFullDist = true;
       shot.shotAddUc = ["from front", "from behind"];
     } else {
       shot.angleTag = crowd ? "from side, side view" : "from side, profile, dynamic perspective";
@@ -2536,7 +2540,7 @@ function applyShotRetuneV390(shot, poseObj, count) {
       shot.shotAddUc = ["from behind", "from side", "full body", "wide shot"];
     } else if (isFull) {
       shot.angleTag = crowd ? "from front, straight-on" : "from front, straight-on, dramatic perspective";
-      shot.keepFullDist = true;
+      if (noMalePartner) shot.keepFullDist = true;
       shot.shotAddUc = ["from behind", "from side"];
     } else {
       shot.angleTag = crowd ? "from front, straight-on" : "from front, eye-level, straight-on";
@@ -3947,7 +3951,7 @@ function resolveSmartCropTier({femaleFocusCrop,count,pose,shot,cine,isPovShot,mo
   if(isWide||cine?.spec?.suspendMaleHeadOut)return "soft";
   if(maleIndex>=2)return AUX_BG_ROLES.has(roleId)?"aux_bg":"aux_limb";
   const isFullBodyOnly=/\bfull body\b/i.test(shot.distTag||"")&&!/\bwide shot\b/i.test(shot.distTag||"");
-  if(isFullBodyOnly&&(/footjob/i.test(pose?.id||"")||isListedFullBodySoft(pose,shot))){
+  if(isFullBodyOnly&&(/footjob/i.test(pose?.id||"")||isListedFullBodySoft(pose,shot)||Boolean(shot.keepFullDist))){
     if(oralActor)return "strong";
     return "soft";
   }
@@ -3971,7 +3975,7 @@ function getRuntimeShotTouchPools(shot,pose,count,isStrongCrop){
 }
 
 const PULLED_OUT_STRIP_RE = /^(?:penis in pussy|penis in ass|vaginal penetration|anal penetration|deep insertion|deep penetration|sexual intercourse|anal intercourse|insertion|sex from behind|doggystyle|missionary|prone bone|mating press)$/i;
-const PULLED_OUT_EXTRA_STRIP_RE = /^(?:motion lines|double penetration|vaginal dildo|anal dildo|dildo insertion|tentacle in mouth|1girl penetrated by multiple tentacles)$/i;
+const PULLED_OUT_EXTRA_STRIP_RE = /^(?:motion lines|double penetration|simultaneous vaginal and anal penetration|vaginal dildo|anal dildo|dildo insertion|tentacle in mouth|1girl penetrated by multiple tentacles)$/i;
 const PULLED_OUT_LINK_STRIP_RE = /^(?:source|target)#(?:vaginal|anal|penetration)$/i;
 const CUM_FLUID_CHIPS = new Set([
   "cum in pussy", "cum in ass", "cumdrip, cum string", "cum on body, cum on breasts"
@@ -12041,7 +12045,7 @@ function resolveAfterPose(basePose,count,placeSceneKind){
   }
   const baseDisallowed=new Set(basePose.disallowedFluids||[]);
   const insertType=POSE_SHOT_CONFIG[basePose.id]?.insertType;
-  const alternatives=POSE_AFTER_BY_COUNT[sequencePoseGroup(count,"aftersex")]||[];
+  const alternatives=(POSE_AFTER_BY_COUNT[sequencePoseGroup(count,"aftersex")]||[]).map(resolveRetunedPose);
   const alt=alternatives.find(pose=>{
     if(!isPlaceSceneCompatible(placeSceneKind,poseScene(pose)))return false;
     if(pose.hasOral&&!basePose.hasOral&&!/oral|filming/i.test(basePose.id))return false;
@@ -12498,6 +12502,7 @@ function formatDistKo(distText,shot){
   if(/\bfull body\b/i.test(distText))return "전신";
   if(/\bcowboy shot\b/i.test(distText))return "반신";
   if(/\bupper body\b/i.test(distText))return "상반신";
+  if(/\blower body\b/i.test(distText))return /\bfeet focus\b/i.test(distText)?"하체·발 중심":"하체";
   return distText||"기본";
 }
 
