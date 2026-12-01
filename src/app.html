@@ -15410,30 +15410,8 @@ function buildSceneSearch(host){
   left.replaceChildren();right.replaceChildren();progress.replaceChildren();
   for(const k of keys){const segment=node('span');segment.toggleAttribute('data-complete',!!criteria[k]);progress.append(segment)}
   const prior=[];
-  const FREQ_KEY='rd_recent_poses_v1';
-  const readFreq=()=>{try{const a=JSON.parse(localStorage.getItem(FREQ_KEY)||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}};
   const allDist=new Map(),allAng=new Map();
   for(const r of choices){allDist.set(dimension(r,'distance'),r);allAng.set(dimension(r,'angle'),r);}
-  // Quick frequent poses bar before category (1-tap pose selection with standard shot[0])
-  if(choices.length){
-   const freqSec=node('section',null,'mb321-stage');freqSec.dataset.sceneStage='frequent';
-   const fh=node('h3',null,'mb321-heading');fh.append(node('span',null,'mb321-num','★'),node('span',null,null,'자주 쓰는 자세'));
-   const fcards=node('div',null,'d3-visual');
-   const seenP=new Map();for(const r of choices)if(!seenP.has(r.pose.id))seenP.set(r.pose.id,r);
-   const freqIds=[...readFreq().filter(id=>seenP.has(id)),...[...seenP.keys()].filter(id=>!readFreq().includes(id))].slice(0,6);
-   for(const pid of freqIds){
-    const row=seenP.get(pid);
-    const fb=button(row.pose.label.split(' (')[0],()=>{
-     try{const nx=[pid,...readFreq().filter(x=>x!==pid)].slice(0,8);localStorage.setItem(FREQ_KEY,JSON.stringify(nx));}catch(_){}
-     criteria.category=row.pose.type;criteria.pose='';criteria.distance='';criteria.angle='';
-     choose('pose',pid);
-    });
-    fb.className='d32-facet';fb.dataset.dimension='frequent';fb.dataset.option=pid;
-    fb.setAttribute('aria-pressed',String(getActiveSingle('group-pose-preset')===pid));
-    fcards.append(fb);
-   }
-   freqSec.append(fh,fcards);left.append(freqSec);
-  }
   for(const [i,k] of keys.entries()){
    if(prior.some(p=>!criteria[p]))break;
    const section=node('section',null,'mb321-stage'), cards=node('div',null,'d3-visual');
@@ -15450,17 +15428,6 @@ function buildSceneSearch(host){
     const rank=value=>order.includes(value)?order.indexOf(value):order.length;
     displayValues.sort((a,b)=>rank(a[0])-rank(b[0]));
     cards.style.setProperty('--mb321-category-cols',String(Math.max(1,Math.min(3,displayValues.length))));
-   }
-   if(k==='distance'||k==='angle'){
-    const poseRows=choices.filter(r=>matches(r,['category','pose']));
-    const stdRow=poseRows[0];
-    if(stdRow){
-     const stdVal=dimension(stdRow,k);
-     const recBtn=button('★ 추천 ('+stdVal+')',()=>choose(k,stdVal));
-     recBtn.className='d32-facet';recBtn.dataset.dimension=k;recBtn.dataset.option='__rec__';
-     recBtn.setAttribute('aria-pressed',String(criteria[k]===stdVal));
-     cards.append(recBtn);
-    }
    }
    const universe=k==='distance'?allDist:k==='angle'?allAng:null;
    let hasDisabled=false;
@@ -15479,7 +15446,6 @@ function buildSceneSearch(host){
     for(const [v,row] of displayValues){
      const label=k==='pose'?row.pose.label.split(' (')[0]:k==='category'?({standing:'서 있는 자세',sitting:'앉은 자세',lying:'누운 자세'}[v]||v):v;
      const pick=button(label,()=>{
-      if(k==='pose'){try{const nx=[v,...readFreq().filter(x=>x!==v)].slice(0,8);localStorage.setItem(FREQ_KEY,JSON.stringify(nx));}catch(_){}}
       choose(k,v);
       if(k==='category'){
        const sub=new Map();for(const r of choices.filter(x=>matches(x,['category'])))sub.set(r.pose.id,r);
