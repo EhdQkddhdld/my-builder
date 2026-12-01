@@ -134,4 +134,3 @@
   const late=()=>{["rd-toasts","rd-cb-toggle"].forEach(id=>document.querySelectorAll("#"+id).forEach((n,i)=>{if(i)n.remove();}));document.querySelectorAll("#rd-fab").forEach(n=>n.remove());decorateVault();decorateMixer();wrapHints();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(late,0));else setTimeout(late,0);
 })();
-

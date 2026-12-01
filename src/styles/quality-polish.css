@@ -29,6 +29,11 @@ body.rd-v30 :where(#group-pose-preset, #group-shot, #group-char, #group-style, #
   transform: translateY(24px);
   opacity: 0;
 }
+@media (min-width: 840px) {
+  #rd-sheet.closing:not(:has(.rd304-sheet-primary)) .rd-sh-panel {
+    transform: translate(-50%, 24px);
+  }
+}
 body.rd-v27 .rd-sh-head {
   touch-action: none;
   cursor: grab;

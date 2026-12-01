@@ -86,4 +86,3 @@ window.rdShare={
   blob:async(blob,name)=>{try{if(typeof B.shareBase64!=="function")return false;const b64=await blobToB64(blob);B.shareBase64(b64,name||"image.png",mimeOf(name,blob.type));return true;}catch(_){return false;}}
 };
 })();
-

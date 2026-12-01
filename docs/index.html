@@ -1637,6 +1637,11 @@ body.rd-v30 :where(#group-pose-preset, #group-shot, #group-char, #group-style, #
   transform: translateY(24px);
   opacity: 0;
 }
+@media (min-width: 840px) {
+  #rd-sheet.closing:not(:has(.rd304-sheet-primary)) .rd-sh-panel {
+    transform: translate(-50%, 24px);
+  }
+}
 body.rd-v27 .rd-sh-head {
   touch-action: none;
   cursor: grab;
@@ -1787,7 +1792,6 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0));else setTimeout(init,0);
 })();
-
 </script>
 <div id="boot-error" style="display:none;margin:12px;padding:10px 12px;background:#3f1d1d;color:#fecaca;border:1px solid #7f1d1d;border-radius:8px;font-size:13px;white-space:pre-wrap;"></div>
 <script>
@@ -17668,7 +17672,6 @@ bootSequence();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
-
 </script>
 <script id="rd-shell-js">
 /* v2 app shell: moves existing nodes (IDs/handlers untouched) into a 3-column / tab-bar layout.
@@ -17807,7 +17810,6 @@ bootSequence();
   const late=()=>{["rd-toasts","rd-cb-toggle"].forEach(id=>document.querySelectorAll("#"+id).forEach((n,i)=>{if(i)n.remove();}));document.querySelectorAll("#rd-fab").forEach(n=>n.remove());decorateVault();decorateMixer();wrapHints();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(late,0));else setTimeout(late,0);
 })();
-
 </script>
 <script id="pose-shot-ab-js">
 function waitCooldown(ms,signal){
@@ -18664,7 +18666,7 @@ const poseShotAB=(()=>{
     const request=++viewRequest;const img=$("rd-gv-img");
     let url=viewCache.get(r.id)||null;
     if(!url){
-      img.removeAttribute("src");window.rdV28ImagePending?.(img);
+      viewUrl=null;img.removeAttribute("src");window.rdV28ImagePending?.(img);
       let blob=null;try{blob=await galFull(r.id);}catch(_){}
       if(request!==viewRequest||galIdx!==i||v.hidden)return;
       if(blob){url=URL.createObjectURL(blob);viewCache.set(r.id,url);}
@@ -18866,8 +18868,6 @@ const poseShotAB=(()=>{
   let compareOwned=false;
   window.rdNai={leaveGalleryView,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{newRefineGroup();window.rdFlowSyncRefine?.(cur);},getCurRec:()=>cur,showRecById:showFromGallery};
 })();
-
-
 </script>
 <script id="rd-ux-js">
 /* v2.5 UX layer (v2.4 + 캐릭터 ＋ 칩): 하단 시트(추가/수정/삭제 통일), 길게 누르기 · ⋯ 버튼, ⓘ 설명 토글.
@@ -18913,7 +18913,7 @@ function open(title,{nodes=[],top=[],acts=[],primary=acts.find(action=>action.cl
   window.rdHaptic?.("heavy");
   const sh=$("rd-sheet");sh.classList.remove("closing");sh.hidden=false;document.body.classList.add("rd-sheet-open");
   requestAnimationFrame(()=>{if(cur)sh.classList.add("in");});
-  const f=focus&&body.querySelector(focus);if(f)setTimeout(()=>f.focus({preventScroll:true}),60);
+  const f=focus&&body.querySelector(focus);if(f)setTimeout(()=>{if(cur&&f.isConnected)f.focus({preventScroll:true});},60);
 }
 function close(immediate){
   const sync=immediate===true||!!(immediate&&immediate.immediate===true)||!!window.rdObReduced?.();
@@ -18925,7 +18925,12 @@ function close(immediate){
   const finalize=()=>{
     c.primary?.classList.remove("rd304-sheet-primary");
     for(const [n,ph,wasOpen,wasHidden] of c.moved){n.classList.remove("rd-in-sheet");if(ph.parentNode)ph.replaceWith(n);if(wasOpen!==null)n.open=false;n.hidden=wasHidden;}
-    if(sh){sh.hidden=true;sh.classList.remove("in","closing");$("rd-sh-top").replaceChildren();$("rd-sh-acts").replaceChildren();}
+    if(sh){
+      const panel=sh.querySelector(".rd-sh-panel"),back=sh.querySelector(".rd-sh-back");
+      if(panel){panel.style.transition="";panel.style.translate="";}
+      if(back){back.style.transition="";back.style.opacity="";}
+      sh.hidden=true;sh.classList.remove("in","closing");$("rd-sh-top").replaceChildren();$("rd-sh-acts").replaceChildren();
+    }
     if(c.onClose)try{c.onClose();}catch(e){}
   };
   if(sync||!sh){finalize();return;}
@@ -19124,7 +19129,6 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0));else setTimeout(init,0);
 })();
-
 </script>
 <script id="rd-thumbs-js">
 /* v2.5: 샷/앵글 SVG 아이콘 + 체위 「썸네일 만들기」(Opus 무료 크기, 고정 시드/캐릭터, IDB, 429 재시도 없음) */
@@ -19314,7 +19318,6 @@ function init(){wrapSave();decorate();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0));else setTimeout(init,0);
 })();
-
 </script>
 <script id="rd-app-js">
 /* v2.6 앱 대응 레이어 (rd-app-js)
@@ -19405,7 +19408,6 @@ window.rdShare={
   blob:async(blob,name)=>{try{if(typeof B.shareBase64!=="function")return false;const b64=await blobToB64(blob);B.shareBase64(b64,name||"image.png",mimeOf(name,blob.type));return true;}catch(_){return false;}}
 };
 })();
-
 </script>
 <script id="rd-v27-ui-js">
 /* v2.7 shell additions. Builder actions are delegated to existing handlers. */
@@ -19456,9 +19458,9 @@ function init(){
  document.addEventListener("click",schedule);document.addEventListener("change",schedule);document.addEventListener("input",schedule);
  // Phase 2: CSS press feedback replaces the legacy layout-measured ripple.
  // The handle is delegated because the existing sheet is lazily constructed.
- let shDrag=null;document.addEventListener("pointerdown",e=>{const handle=e.target.closest?.("#rd-sheet .rd-sh-grip, #rd-sheet .rd-sh-head");if(!handle||e.target.closest?.("button,input,select,textarea,a"))return;const panel=handle.closest(".rd-sh-panel");const back=panel?.parentElement?.querySelector?.(".rd-sh-back");if(!panel)return;shDrag={id:e.pointerId,y:e.clientY,t:performance.now(),panel,back,dy:0};handle.setPointerCapture?.(e.pointerId);panel.style.transition="none";if(back)back.style.transition="none";},{passive:true});
+ let shDrag=null;document.addEventListener("pointerdown",e=>{if(e.button)return;const handle=e.target.closest?.("#rd-sheet .rd-sh-grip, #rd-sheet .rd-sh-head");if(!handle||e.target.closest?.("button,input,select,textarea,a"))return;const panel=handle.closest(".rd-sh-panel");const back=panel?.parentElement?.querySelector?.(".rd-sh-back");if(!panel)return;shDrag={id:e.pointerId,y:e.clientY,t:performance.now(),panel,back,dy:0};handle.setPointerCapture?.(e.pointerId);panel.style.transition="none";if(back)back.style.transition="none";},{passive:true});
  document.addEventListener("pointermove",e=>{if(!shDrag||e.pointerId!==shDrag.id)return;const d=shDrag;d.dy=Math.max(0,e.clientY-d.y);d.panel.style.translate="0 "+d.dy+"px";if(d.back)d.back.style.opacity=String(Math.max(0.15,1-d.dy/320));},{passive:true});
- function endDrag(e){if(!shDrag||e.pointerId!==shDrag.id)return;const d=shDrag;shDrag=null;const dt=Math.max(1,performance.now()-d.t);const vel=d.dy/dt;d.panel.style.transition="";d.panel.style.translate="";if(d.back){d.back.style.transition="";d.back.style.opacity="";}if(e.type!=="pointercancel"&&(d.dy>90||(d.dy>36&&vel>0.45)))window.rdSheet?.close();}
+ function endDrag(e){if(!shDrag||e.pointerId!==shDrag.id)return;const d=shDrag;shDrag=null;const dt=Math.max(1,performance.now()-d.t);const vel=d.dy/dt;const dismiss=e.type!=="pointercancel"&&(d.dy>90||(d.dy>36&&vel>0.45));d.panel.style.transition="";if(d.back)d.back.style.transition="";if(dismiss){if(d.back)d.back.style.opacity="0";window.rdSheet?.close();}else{d.panel.style.translate="";if(d.back)d.back.style.opacity="";}}
  document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",endDrag);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(show()||body.classList.contains("rd-v27-pip-open"))&&window.rdHandleBack?.())e.preventDefault();});
  summary();
@@ -20884,7 +20886,7 @@ function build(){
  makeIndex();installAtelierCategories();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
 function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){const ret=detail.returnResult;closeDetail(true);if(ret)ret();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&atelier&&atelier.active!=='start'){if(batch())return true;atelier.select('start');return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
-function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;if(detail)closeDetail(false,false);const atelierSaved=atelier?.active||null;if(atelierSaved)atelier.clear();if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close();try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);if(atelierSaved)atelier.select(atelierSaved);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
+function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;if(detail)closeDetail(false,false);const atelierSaved=atelier?.active||null;if(atelierSaved)atelier.clear();if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);if(atelierSaved)atelier.select(atelierSaved);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
 /* HF-015: Presentation-only icons. Keep the original control, label text and handlers. */
 function installIcons() {
  const approvedIcons = {
@@ -21143,7 +21145,6 @@ function installIcons() {
 function init(){const originalCopy=window.copyTracked;if(typeof originalCopy==='function'){window.copyTracked=async function(){const ok=await originalCopy.apply(this,arguments);if(ok)window.rdHaptic?.('copy');return ok}}build();installIcons();setTimeout(wrapSave,0);window.rdHandleBack=back;window.addEventListener('keydown',e=>{if(batch()&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();return}if(e.key==='Escape'&&back()){e.preventDefault();e.stopImmediatePropagation()}},true);for(const evType of ['pointerdown','click'])document.addEventListener(evType,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header,#rd-v27-undo,#rd-v27-chaos')&&!e.target.closest('#rd-thumbs-make,#rd-v30-nav')){e.preventDefault();e.stopImmediatePropagation();window.rdToast?.('썸네일 작업 중에는 설정을 변경할 수 없어요','warn')}},true);for(const type of ['beforeinput','input','change','keydown'])document.addEventListener(type,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header')){e.preventDefault();e.stopImmediatePropagation()}},true);document.addEventListener('click',e=>{if(!batch()&&e.isTrusted&&e.target.closest?.('#btn-chaos')&&current!=='builder')setSpace('builder')},true);for(const type of ['click','input','change','keyup'])document.addEventListener(type,schedule);window.addEventListener('pagehide',saveDraft);window.addEventListener('pageshow',()=>{if(current==='home')refreshHome()});setInterval(()=>{if(document.visibilityState==='visible'){saveDraft();status()}},10000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
-
 </script>
 
 <script id="rd-atelier-r1a-js">

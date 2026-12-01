@@ -755,7 +755,7 @@
     const request=++viewRequest;const img=$("rd-gv-img");
     let url=viewCache.get(r.id)||null;
     if(!url){
-      img.removeAttribute("src");window.rdV28ImagePending?.(img);
+      viewUrl=null;img.removeAttribute("src");window.rdV28ImagePending?.(img);
       let blob=null;try{blob=await galFull(r.id);}catch(_){}
       if(request!==viewRequest||galIdx!==i||v.hidden)return;
       if(blob){url=URL.createObjectURL(blob);viewCache.set(r.id,url);}
@@ -957,5 +957,3 @@
   let compareOwned=false;
   window.rdNai={leaveGalleryView,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{newRefineGroup();window.rdFlowSyncRefine?.(cur);},getCurRec:()=>cur,showRecById:showFromGallery};
 })();
-
-

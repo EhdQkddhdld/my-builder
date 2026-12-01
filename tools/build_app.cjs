@@ -42,7 +42,7 @@ function once(s,marker,value){assert(s.split(marker).length===2,'expected exactl
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const PART_RE=/(?:\/\*@@MB_PART:([^*\r\n]+)@@\*\/|<!--@@MB_PART:([^\r\n]+?)@@-->)/g;
 function expandParts(html){
-  const srcDir=path.resolve(root,'src');
+  const srcDir=fs.realpathSync(path.resolve(root,'src'));
   const seen=new Set();
   return html.replace(PART_RE,(match,codeRel,htmlRel)=>{
     const isHtml=htmlRel!==undefined;
@@ -50,16 +50,19 @@ function expandParts(html){
     assert(typeof rel==='string' && /^[a-zA-Z0-9_./-]+$/.test(rel) && !rel.startsWith('/') && !rel.includes('..'),'invalid part path: '+rel);
     const ext=path.extname(rel).toLowerCase();
     assert(isHtml?ext==='.html':(ext==='.js'||ext==='.css'),'mismatched part marker/ext: '+rel);
-    assert(!seen.has(rel),'duplicate part marker: '+rel);
-    seen.add(rel);
     const full=path.resolve(srcDir,rel);
     assert(full.startsWith(srcDir+path.sep) && fs.existsSync(full) && fs.statSync(full).isFile(),'missing part file: '+rel);
-    const raw=read(full);
-    assert(!raw.includes('\0') && !raw.includes('@@MB_PART:'),'unsafe part content: '+rel);
-    if(ext==='.js')assert(!/<\/script\b/i.test(raw),'script closing tag in js part: '+rel);
-    if(ext==='.css')assert(!/<\/style\b|<script\b/i.test(raw),'unsafe tag in css part: '+rel);
-    if(ext==='.html' && rel.startsWith('styles/'))assert(!/<script\b/i.test(raw),'script tag in style html part: '+rel);
-    return raw.endsWith('\n')?raw.slice(0,-1):raw;
+    const realFull=fs.realpathSync(full);
+    assert(realFull.startsWith(srcDir+path.sep),'symlink escape in part path: '+rel);
+    const norm=path.relative(srcDir,realFull).replace(/\\/g,'/');
+    assert(!seen.has(norm),'duplicate part marker: '+norm);
+    seen.add(norm);
+    const raw=read(realFull);
+    assert(!raw.includes('\0') && !raw.includes('@@MB_PART:'),'unsafe part content: '+norm);
+    if(ext==='.js')assert(!/<\/script\b/i.test(raw),'script closing tag in js part: '+norm);
+    if(ext==='.css')assert(!/<\/style\b|<script\b/i.test(raw),'unsafe tag in css part: '+norm);
+    if(ext==='.html' && norm.startsWith('styles/'))assert(!/<script\b/i.test(raw),'script tag in style html part: '+norm);
+    return raw.replace(/\r?\n$/,'');
   });
 }
 function build(versionFile) {
