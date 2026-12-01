@@ -1,9 +1,9 @@
 {
-  "web": "3.6.1",
+  "web": "3.7.0",
   "web_file": "docs/index.html",
-  "web_updated": "2026-11-30",
+  "web_updated": "2026-12-01",
   "apk": "1.1",
   "apk_version_code": 2,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "OBSIDIAN MOTION: 모션 통합, 모션 줄이기, 정밀 가중치 슬라이더 및 폴더블 3단계 레이아웃. 기존 기능과 픽토그램 유지."
+  "note": "FLOW & REFINE: 필수 4단계(화풍·인원·캐릭터·구도/포즈), 구도/포즈 한 화면 4축, 생성 결과 다듬기 및 그룹 이력."
 }
