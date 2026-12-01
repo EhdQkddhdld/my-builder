@@ -757,7 +757,8 @@ function buildT5Anchor(shot,count,isAfterSex,hasEyeCover,cineKey="",place="",eff
   if(dist===CROP.FACE){
     return "A tight "+view+" close up isolates her "+(hasEyeCover?"face":"expression")+" within the frame and keeps the background soft.";
   }
-  const focus=new Map([[CROP.BREAST,"upper torso"],[CROP.CROTCH,"lower torso"],[CROP.ASS,"hips"],[CROP.THIGH,"thighs"]]).get(dist);
+  const focus=shot.shotId==="handjob-crotch-close"?"hands gripping the penis"
+    :new Map([[CROP.BREAST,"upper torso"],[CROP.CROTCH,"lower torso"],[CROP.ASS,"hips"],[CROP.THIGH,"thighs"]]).get(dist);
   const men={"1:1":"one man","1:2":"two men","1:3":"three men","1:4":"four men","1:5":"five men"}[count];
   if(focus){
     return "The tight "+view+" crop emphasizes the "+focus+" with "+(men?"their heads":"her head")+" remaining outside the composition.";
@@ -2612,8 +2613,8 @@ const POSE_SHOT_COMPOSITION_V390 = {
   },
   "1v1-handjob": {
     add: [
-      S("handjob-face-close", "얼굴·시선 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.ORAL_HEAD }),
-      S("handjob-crotch-close", "손·애무 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, touches: [] })
+      S("handjob-face-close", "얼굴·시선 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 1, touches: TP.ORAL_HEAD }),
+      S("handjob-crotch-close", "손·애무 초근접", "from above", "1.4::close-up, extreme close-up, penis focus, handjob, head out of frame, face out of frame::, cropped, cropped torso, depth of field, blurry background", { isCrop: true, hideFace: true, hideChest: true, maxHands: 0, touches: [] })
     ]
   },
   "1v1-wall": {
@@ -12659,6 +12660,7 @@ function formatAngleKo(angleText,isLookback=false){
 
 function formatDistKo(distText,shot){
   if(shot?.isCrop){
+    if(shot.shotId==="handjob-crotch-close")return "손·애무 초근접";
     if(distText===CROP.FACE)return "얼굴 초근접";
     if(distText===CROP.BREAST)return "가슴 초근접";
     if(distText===CROP.CROTCH)return "결합부 초근접";
@@ -13085,8 +13087,9 @@ function validateAllRegistries(){
   for(const [poseId,shotMap] of Object.entries(SHOT_VARIATION_MAP)){
     const cfg=POSE_SHOT_CONFIG[poseId];
     if(!cfg)throw new Error("Invalid SHOT_VARIATION_MAP pose: "+poseId);
-    const shotIds=new Set([...(SHOT_TEMPLATES[cfg.tpl]||[]).map(s=>s.shotId),...(cfg.extraShots||[])]);
-    for(const rem of cfg.removeShots||[])shotIds.delete(rem);
+    const comp=Object.hasOwn(POSE_SHOT_COMPOSITION_V390,poseId)?POSE_SHOT_COMPOSITION_V390[poseId]:null;
+    const shotIds=new Set([...(SHOT_TEMPLATES[cfg.tpl]||[]).map(s=>s.shotId),...(cfg.extraShots||[]),...((comp?.add||[]).map(s=>s.shotId))]);
+    for(const rem of [...(cfg.removeShots||[]),...(comp?.remove||[])])shotIds.delete(rem);
     for(const [shotId,list] of Object.entries(shotMap)){
       if(!shotIds.has(shotId)||!Array.isArray(list)||!list.length)throw new Error("Invalid SHOT_VARIATION_MAP shot: "+poseId+"/"+shotId);
     }
