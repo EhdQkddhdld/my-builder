@@ -1,0 +1,48 @@
+/* v3.8.1 Native-feel polish: touch feedback, scroll containment, sheet close transition, list perf.
+   Uses :where() so existing explicit touch-action / gesture rules keep priority. */
+:where(button, [role="button"], summary, a, label, .chip, .slot-btn, .vault-chip, .rd-gal-item, .atelier-category, .rd302-index-card) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+body.rd-v30 :where(button, [role="button"], summary, .chip, .slot-btn, .rd-gal-item, .atelier-category, .rd302-index-card, #rd-v30-nav, #step-nav, .rd-sh-head, .rd-sh-grip) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:where(#rd-sh-body, #rd-gal-grid, #rd-gal-viewer .rd-gv-panel, #rd-nai-modal, #rd-v30-detail, #rd-v30-settings, #rd-main, #rd-right) {
+  overscroll-behavior: contain;
+}
+#rd-gal-grid .rd-gal-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 156px;
+  contain: layout style;
+}
+body.rd-v30 :where(#group-pose-preset, #group-shot, #group-char, #group-style, #vault-list) {
+  contain: layout style;
+}
+#rd-sheet.closing {
+  pointer-events: none;
+}
+#rd-sheet.closing .rd-sh-back {
+  opacity: 0;
+}
+#rd-sheet.closing .rd-sh-panel {
+  transform: translateY(24px);
+  opacity: 0;
+}
+@media (min-width: 840px) {
+  #rd-sheet.closing:not(:has(.rd304-sheet-primary)) .rd-sh-panel {
+    transform: translate(-50%, 24px);
+  }
+}
+body.rd-v27 .rd-sh-head {
+  touch-action: none;
+  cursor: grab;
+}
+body.rd-v27 .rd-sh-head button {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+html[data-ob-reduced] #rd-sheet.closing .rd-sh-panel,
+html[data-ob-reduced] #rd-sheet.closing .rd-sh-back {
+  transition: none !important;
+}

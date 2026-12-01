@@ -37,20 +37,41 @@ try{
     assert(Buffer.from(expected,'utf8').equals(fs.readFileSync(a)),'unexpected product change');
     console.log('PASS v3.5.7 byte-for-byte reproduction and v3.5.8 metadata-only delta');
   }
-  const isolated=path.join(temp,'isolated');for(const d of ['src','docs','tools'])fs.mkdirSync(path.join(isolated,d),{recursive:true});
-  for(const file of ['src/app.html','src/poses.json','docs/version.json','tools/build_app.cjs'])fs.copyFileSync(path.join(root,file),path.join(isolated,file));
+  const isolated=path.join(temp,'isolated');for(const d of ['docs','tools'])fs.mkdirSync(path.join(isolated,d),{recursive:true});
+  fs.cpSync(path.join(root,'src'),path.join(isolated,'src'),{recursive:true});
+  for(const file of ['docs/version.json','tools/build_app.cjs'])fs.copyFileSync(path.join(root,file),path.join(isolated,file));
   const dataPath=path.join(isolated,'src/poses.json'),templatePath=path.join(isolated,'src/app.html');
+  const enginePath=path.join(isolated,'src/core/engine.js');
+  const stylePartPath=path.join(isolated,'src/styles/theme-v25.html');
   const raw=fs.readFileSync(dataPath,'utf8'),template=fs.readFileSync(templatePath,'utf8');
+  const engineRaw=fs.existsSync(enginePath)?fs.readFileSync(enginePath,'utf8'):null;
+  const stylePartRaw=fs.existsSync(stylePartPath)?fs.readFileSync(stylePartPath,'utf8'):null;
   const target=path.join(isolated,'docs/index.html'),sentinel=Buffer.from('unchanged');fs.writeFileSync(target,sentinel);
-  function reject(rawData,rawTemplate=template){fs.writeFileSync(dataPath,rawData);fs.writeFileSync(templatePath,rawTemplate);run(isolated,[],false);assert(fs.readFileSync(target).equals(sentinel),'invalid build overwrote output');}
+  function reject(rawData,rawTemplate=template,extraSetup=null){
+    fs.writeFileSync(dataPath,rawData);fs.writeFileSync(templatePath,rawTemplate);
+    if(engineRaw!==null)fs.writeFileSync(enginePath,engineRaw);
+    if(stylePartRaw!==null)fs.writeFileSync(stylePartPath,stylePartRaw);
+    if(extraSetup)extraSetup();
+    run(isolated,[],false);assert(fs.readFileSync(target).equals(sentinel),'invalid build overwrote output');
+  }
   function variant(fn){const d=JSON.parse(raw);fn(d);return JSON.stringify(d,null,2)+'\n';}
   const name=Object.keys(JSON.parse(raw).declarations)[0];
   reject('{');reject(variant(d=>d.schemaVersion=2));reject(variant(d=>delete d.declarations[name]));
   reject(variant(d=>d.declarations[name]=['const '+name+' = fetch("invalid");']));
   reject(variant(d=>d.declarations[name]=['const '+name+' = {"__proto__": null};']));
   reject(variant(d=>d.declarations[name]=['const '+name+' = [];','void 0;']));
-  reject(raw,template.replace('/*@@MB_DATA:'+name+'@@*/',''));
-  reject(raw,template+'\n/*@@MB_DATA:'+name+'@@*/');
-  console.log('PASS 8 malformed/unsafe inputs rejected; existing artifact unchanged');
+  if(engineRaw!==null){
+    reject(raw,template,()=>fs.writeFileSync(enginePath,engineRaw.replace('/*@@MB_DATA:'+name+'@@*/','')));
+    reject(raw,template,()=>fs.writeFileSync(enginePath,engineRaw+'\n/*@@MB_DATA:'+name+'@@*/'));
+    reject(raw,template.replace('/*@@MB_PART:core/engine.js@@*/','/*@@MB_PART:../tools/build_app.cjs@@*/'));
+    reject(raw,template.replace('/*@@MB_PART:core/engine.js@@*/','/*@@MB_PART:core/missing.js@@*/'));
+    reject(raw,template,()=>fs.writeFileSync(enginePath,engineRaw+'\n</script>'));
+    if(stylePartRaw!==null)reject(raw,template,()=>fs.writeFileSync(stylePartPath,stylePartRaw+'\n<script>1</script>'));
+    console.log('PASS 12 malformed/unsafe inputs rejected; existing artifact unchanged');
+  } else {
+    reject(raw,template.replace('/*@@MB_DATA:'+name+'@@*/',''));
+    reject(raw,template+'\n/*@@MB_DATA:'+name+'@@*/');
+    console.log('PASS 8 malformed/unsafe inputs rejected; existing artifact unchanged');
+  }
 }catch(e){console.error('Build verification failed: '+e.message);process.exitCode=1;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}
