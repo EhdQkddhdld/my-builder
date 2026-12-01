@@ -748,8 +748,11 @@ function buildT5Anchor(shot,count,isAfterSex,hasEyeCover,cineKey="",place="",eff
     const focus=shot.hideHip?"her upper body":"her figure at the point of contact";
     return "The first-person camera "+direction+" and frames "+focus+".";
   }
-  const view=/\bfrom above\b/i.test(tag)?"overhead":/\bfrom below\b/i.test(tag)?"low":
-    /\bfrom behind\b/i.test(tag)?"rear":/\bfrom side\b/i.test(tag)?"side":
+  const view=/\bfrom directly above|bird's-eye view\b/i.test(tag)?"steep bird's-eye overhead":
+    /\bfrom directly below|worm's-eye view\b/i.test(tag)?"dramatic ground-level low-angle":
+    /\bover-the-shoulder\b/i.test(tag)?"over-the-shoulder rear":
+    /\bfrom above\b/i.test(tag)?"high-angle overhead":/\bfrom below\b/i.test(tag)?"dramatic low-angle":
+    /\bfrom behind\b/i.test(tag)?"rear":/\bfrom side\b/i.test(tag)?"side profile":
       /\bpov\b/i.test(tag)?"POV":"front";
   if(dist===CROP.FACE){
     return "A tight "+view+" close up isolates her "+(hasEyeCover?"face":"expression")+" within the frame and keeps the background soft.";
@@ -1364,13 +1367,500 @@ function sequencePoseGroup(count,phase){
   return phase==="aftersex"&&(count==="1:3"||count==="1:4") ? "multi" : count;
 }
 
+const POSE_RETUNE_V390 = {
+  // === tentacles (5 active) ===
+  "tentacle-suspend": {
+    mainDesc: "1girl, tentacles, tentacle sex, suspended, bound by tentacles, vaginal penetration, spread legs, deep insertion, coiled tentacles",
+    girlPose: "suspended, lifted in mid-air, bound by tentacles, spread legs, deeply arched back, arms bound, open mouth"
+  },
+  "tentacle-wrap": {
+    mainDesc: "1girl, tentacles, bound by tentacles, tentacle groping, breast grab, coiled tentacles, writhing tentacles, restraint",
+    girlPose: "standing, bound by tentacles, tentacles squeezing breasts, arms pinned, thighs wrapped, arched back"
+  },
+  "tentacle-dp": {
+    mainDesc: "1girl, tentacles, tentacle sex, double penetration, vaginal penetration, anal penetration, tentacle in mouth, deep insertion, bound by tentacles",
+    girlPose: "sitting, spread legs, legs lifted, deeply arched back, open mouth, tentacle in mouth, bound by tentacles"
+  },
+  "tentacle-wall": {
+    mainDesc: "1girl, tentacles, tentacle sex, pressed against wall, pinned, bound by tentacles, vaginal penetration, leg lift, deep insertion",
+    girlPose: "standing, back against wall, pressed against wall, one leg raised, bound by tentacles, arched back, open mouth"
+  },
+  "tentacle-pit": {
+    mainDesc: "1girl, tentacles, tentacle pit, tentacle sex, on back, spread legs, vaginal penetration, deep insertion, surrounded by writhing tentacles",
+    girlPose: "on back, spread legs, legs lifted, bound by tentacles, arched back, arms pinned, open mouth"
+  },
+
+  // === solo (12 active) ===
+  "solo-masturbation": {
+    girlPose: "on back, spread legs, knees apart, masturbation, fingering, hand on own pussy, arched back, touching own body, pussy juice, crotch focus"
+  },
+  "solo-dildo": {
+    girlPose: "on back, spread legs, knees apart, holding dildo, vaginal dildo, dildo insertion, hips lifted, arched back, pussy juice, crotch focus"
+  },
+  "solo-leg-lift": {
+    girlPose: "on back, legs up, spread legs, grabbing own thighs, knees to chest, hips raised, arched back, crotch focus"
+  },
+  "solo-allfours": {
+    girlPose: "all fours, deeply arched back, hips raised, spread knees, looking back over shoulder, ass focus"
+  },
+  "solo-kneel-present": {
+    girlPose: "kneeling, leaning forward, chest pushed out, arched back, arms behind back, breast focus, looking up, looking at viewer"
+  },
+  "solo-sit": {
+    girlPose: "sitting, leaning back, hands behind back for support, wide spread legs, knees apart, arched back, crotch focus"
+  },
+  "solo-squat": {
+    girlPose: "squatting, wide spread legs, hands on knees, leaning forward, hips lowered, looking down, crotch focus"
+  },
+  "solo-wall": {
+    girlPose: "standing, back against wall, leaning against wall, one leg raised, hand on wall, arched back, crotch focus"
+  },
+  "solo-wand": {
+    girlPose: "on back, spread legs, knees apart, hitachi magic wand, vibrator pressed to crotch, holding sex toy, masturbation, arched back, crotch focus"
+  },
+  "solo-machine": {
+    girlPose: "on back, spread legs, legs propped up, sex machine, vaginal object insertion, deep insertion, arched back, pussy juice, crotch focus"
+  },
+  "solo-plug": {
+    girlPose: "on stomach, hips raised, spread legs, arched back, butt plug, anal object insertion, ass focus"
+  },
+  "solo-beads": {
+    girlPose: "kneeling, leaning forward, arched back, looking back over shoulder, anal beads, pulling anal beads, sex toy pull, ass focus"
+  },
+
+  // === 1:1 (26 active) ===
+  "1v1-cowgirl": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, deep insertion, cowgirl position, straddling, facing another, penis in pussy, skin indentation",
+    girlPose: "straddling, sitting, facing another, leaning forward, arched back, spread legs, hips rocking, target#vaginal, target#penetration",
+    boy1Pose: "on back, beneath female, on bed, hands on her hips, source#vaginal, source#penetration"
+  },
+  "1v1-rev-cowgirl": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, deep insertion, reverse cowgirl position, straddling, ass focus, penis in pussy, skin indentation",
+    girlPose: "straddling, reverse cowgirl position, leaning back, deeply arched back, spread legs, looking back, target#vaginal, target#penetration",
+    boy1Pose: "on back, beneath female, on bed, hands on her hips, source#vaginal, source#penetration"
+  },
+  "1v1-missionary": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, missionary, deep insertion, legs up, spread legs, penis in pussy, skin indentation",
+    girlPose: "on back, legs up, spread legs, knees apart, arched back, grabbing sheets, target#vaginal, target#penetration",
+    boy1Pose: "kneeling, on bed, between legs, leaning over, holding her thighs, source#vaginal, source#penetration"
+  },
+  "1v1-mating-press": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, mating press, folded legs, knees to chest, weight on female, deep penetration, penis in pussy, skin indentation",
+    girlPose: "on back, knees to chest, folded legs, legs up, arched back, pinned down, target#vaginal, target#penetration",
+    boy1Pose: "kneeling, on top, between legs, weight on female, pressing legs down, source#vaginal, source#penetration"
+  },
+  "1v1-standing-sex": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, standing sex, sex from behind, bent over, deep insertion, penis in pussy, skin indentation",
+    girlPose: "standing, bent over, deeply arched back, hands braced forward, hips pushed back, target#vaginal, target#penetration",
+    boy1Pose: "standing, behind her hips, hands on her hips, leaning forward, source#vaginal, source#penetration"
+  },
+  "1v1-lotus": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, lotus position, sitting sex, face to face, close embrace, deep insertion, penis in pussy",
+    girlPose: "sitting, straddling, facing another, arms around neck, legs wrapped around waist, chest pressed together, arched back, target#vaginal, target#penetration",
+    boy1Pose: "sitting, cross-legged, facing another, holding her waist, close embrace, source#vaginal, source#penetration"
+  },
+  "1v1-anal": {
+    mainDesc: "hetero, anal penetration, anal intercourse, doggystyle, sex from behind, all fours, deep insertion, penis in ass, skin indentation",
+    girlPose: "all fours, deeply arched back, hips raised, spread knees, looking back, target#anal, target#penetration",
+    boy1Pose: "kneeling, behind her hips, on bed, hands on her hips, source#anal, source#penetration"
+  },
+  "1v1-spooning": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, spooning, lying on side, sex from behind, leg lift, close embrace, deep insertion, penis in pussy",
+    girlPose: "lying on side, top leg lifted, arched back, pressed back against partner, looking back, target#vaginal, target#penetration",
+    boy1Pose: "lying on side, behind her hips, close embrace, hug, holding her thigh, source#vaginal, source#penetration"
+  },
+  "1v1-irrumatio": {
+    mainDesc: "hetero, oral, fellatio, irrumatio, deepthroat, facefuck, kneeling, penis in mouth, saliva",
+    girlPose: "kneeling, leaning forward, open mouth, deepthroat, tongue out, saliva, looking up, target#oral, target#irrumatio",
+    boy1Pose: "standing, in front of her face, hand on back of head, thrusting hips, source#oral, source#irrumatio"
+  },
+  "1v1-wall": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, standing sex, pressed against wall, back against wall, wall, leg lift, deep insertion, penis in pussy",
+    girlPose: "standing, pressed against wall, back against wall, one leg raised, arched back, target#vaginal, target#penetration",
+    boy1Pose: "standing, looming, kabedon, lifting her thigh, pressing close, source#vaginal, source#penetration"
+  },
+  "1v1-desk": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, on desk, sitting sex, leaning back, spread legs, deep insertion, penis in pussy",
+    girlPose: "on desk, sitting on edge of desk, leaning back, hands braced on desk, spread legs, legs lifted, arched back, target#vaginal, target#penetration",
+    boy1Pose: "standing, between legs, leaning over, holding her thighs, source#vaginal, source#penetration"
+  },
+  "1v1-doggy": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, doggystyle, sex from behind, all fours, deep insertion, penis in pussy, skin indentation",
+    girlPose: "all fours, deeply arched back, hips raised, spread knees, looking back, target#vaginal, target#penetration",
+    boy1Pose: "kneeling, behind her hips, on bed, hands on her hips, source#vaginal, source#penetration"
+  },
+  "1v1-prone": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, prone bone, sex from behind, on stomach, weight on female, deep penetration, penis in pussy, skin indentation",
+    girlPose: "on stomach, lying flat, prone bone, legs slightly parted, hips pressed down, ass focus, target#vaginal, target#penetration",
+    boy1Pose: "on top, lying on top, behind her hips, pressing down, weight on female, source#vaginal, source#penetration"
+  },
+  "1v1-cunnilingus": {
+    mainDesc: "hetero, oral, cunnilingus, face between thighs, spread legs, licking pussy, on bed",
+    girlPose: "on back, wide spread legs, knees bent, arched back, hips lifted, looking down, cunnilingus, crotch focus, target#oral",
+    boy1Pose: "kneeling, between legs, on bed, head between thighs, holding her thighs, source#oral"
+  },
+  "1v1-paizuri": {
+    mainDesc: "hetero, paizuri, breasts squeezed together, cleavage, kneeling, breast press",
+    girlPose: "kneeling, leaning forward, breasts squeezed together, hands pressing breasts, looking up, paizuri, source#paizuri",
+    boy1Pose: "standing, in front, hips forward, looking down, target#paizuri"
+  },
+  "1v1-fellatio": {
+    mainDesc: "hetero, oral, fellatio, kneeling, penis in mouth, eye contact",
+    girlPose: "kneeling, leaning forward, fellatio, open mouth, hand on shaft, looking up, source#fellatio, source#oral",
+    boy1Pose: "standing, in front, hand on back of head, looking down, target#fellatio, target#oral"
+  },
+  "1v1-handjob": {
+    mainDesc: "hetero, handjob, stroking penis, kneeling, eye contact",
+    girlPose: "kneeling, leaning forward, handjob, both hands gripping shaft, looking up, source#handjob",
+    boy1Pose: "standing, in front, hips forward, looking down, target#handjob"
+  },
+  "1v1-footjob": {
+    mainDesc: "hetero, footjob, feet on penis, soles, curled toes, sitting, leaning back",
+    girlPose: "sitting, leaning back, hands braced behind, legs extended forward, footjob, soles pressed together, curled toes, source#footjob",
+    boy1Pose: "standing, in front of her feet, looking down, target#footjob"
+  },
+  "1v1-suspend": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, suspended congress, lifted, carrying, deep insertion, penis in pussy",
+    girlPose: "suspended congress, held up in mid-air, facing another, legs wrapped around waist, arms around neck, arched back, target#vaginal, target#penetration",
+    boy1Pose: "standing, lifting person, holding her thighs, supporting her hips, source#vaginal, source#penetration"
+  },
+  "1v1-mirror-standing": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, standing sex, sex from behind, in front of mirror, mirror, reflection, mirror reflection, penis in pussy",
+    girlPose: "standing, bent over, facing mirror, looking at mirror, hands pressed on mirror, deeply arched back, reflection, target#vaginal, target#penetration",
+    boy1Pose: "standing, behind her hips, facing mirror, hands on her hips, source#vaginal, source#penetration"
+  },
+  "1v1-glass-press": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, standing sex, pressed against glass, glass wall, breast press, hands on glass, penis in pussy",
+    girlPose: "standing, pressed flat against glass, breasts pressed against glass, hands on glass, deeply arched back, target#vaginal, target#penetration",
+    boy1Pose: "standing, behind her hips, pressing against glass, hands on her hips, source#vaginal, source#penetration"
+  },
+  "1v1-69": {
+    mainDesc: "hetero, 69, oral, mutual oral, cunnilingus, fellatio, lying on side, entangled bodies, on bed",
+    girlPose: "lying on side, bent body, head between thighs, open mouth, hips tilted, source#fellatio, target#cunnilingus",
+    boy1Pose: "lying on side, head between thighs, holding her hips, on bed, source#cunnilingus, target#fellatio"
+  },
+  "1v1-bent-over": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, standing sex, bent over, sex from behind, deep insertion, penis in pussy, skin indentation",
+    girlPose: "standing, bent over deeply, hands braced on thighs, deeply arched back, hips raised, target#vaginal, target#penetration",
+    boy1Pose: "standing, behind her hips, hands on her hips, leaning forward, source#vaginal, source#penetration"
+  },
+  "1v1-fingering": {
+    mainDesc: "hetero, fingering, face to face, spread legs, intimate foreplay, pussy juice",
+    girlPose: "sitting, leaning back, wide spread legs, knees apart, arched back, crotch focus, target#fingering",
+    boy1Pose: "kneeling, between legs, leaning in, hand between thighs, source#fingering"
+  },
+  "1v1-sitting-lap": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, sitting sex, sitting on lap, straddling, facing another, deep insertion, penis in pussy",
+    girlPose: "sitting on lap, straddling, facing another, leaning in, legs wrapped around waist, arched back, target#vaginal, target#penetration",
+    boy1Pose: "sitting, facing another, holding her hips, supporting her back, source#vaginal, source#penetration"
+  },
+  "1v1-standing-front": {
+    mainDesc: "hetero, vaginal penetration, sexual intercourse, standing sex, face to face, leg lift, close embrace, deep insertion, penis in pussy",
+    girlPose: "standing, facing another, one leg raised, arm around neck, pressed close, arched back, target#vaginal, target#penetration",
+    boy1Pose: "standing, facing another, lifting her thigh, holding her waist, source#vaginal, source#penetration"
+  },
+
+  // === 1:2 (10 active) ===
+  "1v2-dp-cowgirl": {
+    mainDesc: "hetero, group sex, threesome, double penetration, simultaneous vaginal and anal penetration, two distinct penises, cowgirl position, vaginal penetration, anal penetration, two penises, skin indentation",
+    girlPose: "straddling, sitting, leaning back, deeply arched back, spread legs, sandwiched, target#vaginal, target#anal, target#penetration",
+    boy1Pose: "on back, beneath female, on bed, hands on her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
+  },
+  "1v2-spitroast": {
+    mainDesc: "hetero, group sex, threesome, spit roast, vaginal penetration, oral, fellatio, irrumatio, deepthroat, all fours, penis in pussy, penis in mouth",
+    girlPose: "all fours, deeply arched back, hips raised, open mouth, deepthroat, target#vaginal, target#penetration, target#oral, target#irrumatio",
+    boy1Pose: "kneeling, on bed, behind her hips, holding her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, source#oral, source#irrumatio"
+  },
+  "1v2-bed-side": {
+    mainDesc: "hetero, group sex, threesome, vaginal penetration, oral, fellatio, irrumatio, on bed, penis in pussy, penis in mouth",
+    girlPose: "on back, spread legs, legs up, head turned to side, open mouth, arched back, target#vaginal, target#penetration, target#oral",
+    boy1Pose: "kneeling, between legs, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, beside head, on bed, hand on back of head, fellatio, penis in mouth, source#oral"
+  },
+  "1v2-cowgirl-oral": {
+    mainDesc: "hetero, group sex, threesome, cowgirl position, facing another, vaginal penetration, oral, fellatio, penis in pussy, penis in mouth",
+    girlPose: "straddling, leaning forward, arched back, open mouth, fellatio, target#vaginal, target#penetration, source#fellatio, source#oral",
+    boy1Pose: "on back, beneath female, on bed, holding her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, target#fellatio, target#oral"
+  },
+  "1v2-double-oral": {
+    mainDesc: "hetero, group sex, threesome, oral, fellatio, double handjob, kneeling, two penises, penis in mouth",
+    girlPose: "kneeling, leaning forward, open mouth, tongue out, both hands gripping shafts, looking up, source#fellatio, source#oral, source#handjob",
+    boy1Pose: "standing on left, in front of her face, hand on back of head, target#fellatio, target#oral",
+    boy2Pose: "standing on right, beside head, hips forward, target#handjob"
+  },
+  "1v2-doggy": {
+    mainDesc: "hetero, group sex, threesome, vaginal penetration, doggystyle, sex from behind, all fours, pinned, penis in pussy",
+    girlPose: "all fours, deeply arched back, hips raised, looking up forward, target#vaginal, target#penetration",
+    boy1Pose: "kneeling, behind her hips, on bed, holding her hips, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, on bed, in front of her, holding her shoulders"
+  },
+  "1v2-kiss-vaginal": {
+    mainDesc: "hetero, group sex, threesome, kissing, deep kiss, vaginal penetration, sexual intercourse, on bed, penis in pussy",
+    girlPose: "on back, spread legs, legs lifted, head tilted, kissing, arched back, target#kissing, target#vaginal, target#penetration",
+    boy1Pose: "kneeling, between legs, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, beside head, leaning over, facing another, kissing, hand on cheek, source#kissing"
+  },
+  "1v2-paizuri-oral": {
+    mainDesc: "hetero, group sex, threesome, paizuri, breasts squeezed together, oral, fellatio, kneeling, two penises, penis in mouth",
+    girlPose: "kneeling, breasts squeezed together, open mouth, leaning forward, looking up, source#fellatio, source#oral, source#paizuri",
+    boy1Pose: "standing on left, in front of breasts, hips forward, target#paizuri",
+    boy2Pose: "standing on right, in front of face, hand on back of head, target#fellatio, target#oral"
+  },
+  "1v2-cunnilingus-oral": {
+    mainDesc: "hetero, group sex, threesome, cunnilingus, oral, fellatio, on bed, spread legs, penis in mouth",
+    girlPose: "on back, wide spread legs, arched back, head turned to side, open mouth, source#fellatio, source#oral, target#cunnilingus",
+    boy1Pose: "kneeling, between legs, on bed, head between thighs, holding her thighs, source#cunnilingus",
+    boy2Pose: "kneeling, beside head, on bed, hand on back of head, target#fellatio, target#oral"
+  },
+  "1v2-standing-spitroast": {
+    mainDesc: "hetero, group sex, threesome, standing sex, spit roast, bent over, vaginal penetration, oral, fellatio, penis in pussy, penis in mouth",
+    girlPose: "standing, bent over, deeply arched back, open mouth, target#vaginal, target#penetration, source#fellatio, source#oral",
+    boy1Pose: "standing, behind her hips, hands on her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, target#fellatio, target#oral"
+  },
+
+  // === 1:3 (6 active) ===
+  "multi-3p-dp-oral": {
+    mainDesc: "hetero, group sex, cowgirl position, double penetration, simultaneous vaginal and anal penetration, multiple penises, oral, fellatio, on bed",
+    girlPose: "straddling, sitting, leaning forward, arched back, open mouth, target#vaginal, target#anal, target#penetration, source#fellatio",
+    boy1Pose: "on back, beneath female, on bed, hands on her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
+  },
+  "multi-allfours-dp-oral": {
+    mainDesc: "hetero, group sex, all fours, double penetration, simultaneous vaginal and anal penetration, multiple penises, oral, fellatio, on bed",
+    girlPose: "all fours, deeply arched back, hips raised, open mouth, target#vaginal, target#anal, target#penetration, source#fellatio",
+    boy1Pose: "lying on back, underneath her hips, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
+  },
+  "multi-spitroast-hands": {
+    mainDesc: "hetero, group sex, spit roast, all fours, vaginal penetration, oral, fellatio, handjob, multiple penises, on bed",
+    girlPose: "all fours, arched back, open mouth, hand reaching sideways, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "kneeling, behind her hips, on bed, holding her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, target#fellatio"
+  },
+  "multi-missionary-oral-hands": {
+    mainDesc: "hetero, group sex, missionary, on back, vaginal penetration, oral, fellatio, handjob, multiple penises, on bed",
+    girlPose: "on back, spread legs, legs lifted, head turned, open mouth, hand reaching sideways, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "kneeling, between legs, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, beside head, on bed, hand on back of head, target#fellatio"
+  },
+  "multi-prone-oral-hands": {
+    mainDesc: "hetero, group sex, prone bone, on stomach, vaginal penetration, oral, fellatio, handjob, multiple penises, on bed",
+    girlPose: "on stomach, lying flat, head raised, open mouth, hand reaching sideways, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "on top, kneeling behind her hips, pressing down, on bed, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, in front of her face, on bed, hand on back of head, target#fellatio"
+  },
+  "multi-standing-bent-oral": {
+    mainDesc: "hetero, group sex, standing sex, bent over, spit roast, vaginal penetration, oral, fellatio, handjob, multiple penises",
+    girlPose: "standing, bent over, deeply arched back, open mouth, hand reaching sideways, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "standing, behind her hips, hands on her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, target#fellatio"
+  },
+
+  // === 1:4 (6 active) ===
+  "multi-dp-surround": {
+    mainDesc: "hetero, group sex, gangbang, double penetration, simultaneous vaginal and anal penetration, two distinct penises, vaginal penetration, anal penetration, double handjob, multiple penises, on bed",
+    girlPose: "straddling, sitting, leaning back, arched back, spread legs, double handjob, target#anal, target#vaginal, target#penetration, source#handjob",
+    boy1Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration",
+    boy2Pose: "on back, beneath female, on bed, holding her thighs, source#vaginal, source#penetration"
+  },
+  "multi-bukkake": {
+    mainDesc: "hetero, group sex, gangbang, bukkake, facial, cum on body, kneeling, surrounded by men, multiple penises",
+    girlPose: "kneeling, leaning back slightly, looking up, open mouth, tongue out, bukkake, facial, cum on body, source#handjob",
+    boy1Pose: "standing on left, in front, hand on back of head, aiming at face",
+    boy2Pose: "standing on right, beside head, aiming at face"
+  },
+  "1v4-spitroast-double-hand": {
+    mainDesc: "hetero, group sex, gangbang, spit roast, all fours, vaginal penetration, oral, fellatio, double handjob, multiple penises, on bed",
+    girlPose: "all fours, arched back, open mouth, double handjob, both hands gripping shafts, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "kneeling, behind her hips, on bed, holding her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, target#fellatio"
+  },
+  "1v4-missionary-double-hand": {
+    mainDesc: "hetero, group sex, gangbang, missionary, on back, vaginal penetration, oral, fellatio, double handjob, multiple penises, on bed",
+    girlPose: "on back, spread legs, legs lifted, head turned, open mouth, double handjob, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "kneeling, between legs, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, beside head, on bed, hand on back of head, target#fellatio"
+  },
+  "1v4-allfours-double-hand": {
+    mainDesc: "hetero, group sex, gangbang, all fours, double penetration, simultaneous vaginal and anal penetration, multiple penises, oral, fellatio, handjob, on bed",
+    girlPose: "all fours, deeply arched back, hips raised, open mouth, hand reaching sideways, target#vaginal, target#anal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "lying on back, underneath her hips, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
+  },
+  "1v4-standing-quad": {
+    mainDesc: "hetero, group sex, gangbang, standing sex, bent over, spit roast, vaginal penetration, oral, fellatio, double handjob, multiple penises",
+    girlPose: "standing, bent over, deeply arched back, open mouth, double handjob, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "standing, behind her hips, hands on her hips, source#vaginal, source#penetration",
+    boy2Pose: "standing, in front of her face, hand on back of head, target#fellatio"
+  },
+
+  // === 1:5 (6 active) ===
+  "1v5-full-service": {
+    mainDesc: "hetero, group sex, gangbang, double penetration, simultaneous vaginal and anal penetration, two distinct penises, vaginal penetration, anal penetration, oral, fellatio, double handjob, multiple penises, on bed",
+    girlPose: "straddling, arched back, open mouth, double handjob, target#vaginal, target#anal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration",
+    boy2Pose: "on back, beneath female, on bed, holding her thighs, source#vaginal, source#penetration"
+  },
+  "1v5-human-restraint": {
+    mainDesc: "hetero, group sex, gangbang, vaginal penetration, oral, fellatio, irrumatio, spread-eagle, pinned, arms pinned, on bed",
+    girlPose: "on back, spread-eagle, pinned down, arms pinned, arched back, open mouth, target#vaginal, target#penetration, target#oral, target#irrumatio",
+    boy1Pose: "kneeling, between legs, on bed, holding her hips, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, beside head, on bed, hand on back of head, source#oral, source#irrumatio"
+  },
+  "1v5-filming-mix": {
+    mainDesc: "hetero, group sex, gangbang, double penetration, simultaneous vaginal and anal penetration, two distinct penises, vaginal penetration, anal penetration, oral, fellatio, filming, phone, video camera, multiple penises, on bed",
+    girlPose: "straddling, arched back, open mouth, target#vaginal, target#anal, target#penetration, source#fellatio",
+    boy1Pose: "on back, beneath female, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
+  },
+  "1v5-bed-all-hands": {
+    mainDesc: "hetero, group sex, gangbang, missionary, on back, vaginal penetration, oral, fellatio, double handjob, multiple penises, on bed",
+    girlPose: "on back, spread legs, legs lifted, arched back, open mouth, double handjob, target#vaginal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "kneeling, between legs, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, beside head, on bed, hand on back of head, target#fellatio"
+  },
+  "1v5-allfours-full": {
+    mainDesc: "hetero, group sex, gangbang, all fours, double penetration, simultaneous vaginal and anal penetration, multiple penises, oral, fellatio, double handjob, on bed",
+    girlPose: "all fours, deeply arched back, hips raised, open mouth, double handjob, target#vaginal, target#anal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "lying on back, underneath her hips, on bed, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
+  },
+  "1v5-standing-bent-full": {
+    mainDesc: "hetero, group sex, gangbang, standing sex, bent over, double penetration, simultaneous vaginal and anal penetration, multiple penises, oral, fellatio, double handjob",
+    girlPose: "standing, bent over, deeply arched back, open mouth, double handjob, target#vaginal, target#anal, target#penetration, source#fellatio, source#handjob",
+    boy1Pose: "crouching, underneath her hips, holding her thighs, source#vaginal, source#penetration",
+    boy2Pose: "standing, behind her hips, holding her hips, source#anal, source#penetration"
+  },
+
+  // === aftersex (22 poses) ===
+  "solo-after-finger": {
+    girlPose: "on back, limp, spread legs, knees slightly bent, after fingering, exhausted, heavy breathing, trembling"
+  },
+  "solo-after-dildo": {
+    girlPose: "on back, limp, spread legs, after masturbation, exhausted, heavy breathing, messy bed, trembling"
+  },
+  "solo-after-prone": {
+    girlPose: "on stomach, collapsed flat, head turned to side, after masturbation, exhausted, heavy breathing, ass focus"
+  },
+  "solo-after-oral": {
+    girlPose: "kneeling, slumped forward, saliva, looking up, exhausted, heavy breathing, trembling"
+  },
+  "solo-after-wall": {
+    girlPose: "standing, slumping against wall, back against wall, weak knees, exhausted, heavy breathing, trembling"
+  },
+  "1v1-after-missionary": {
+    mainDesc: "hetero, after sex, after vaginal, exhausted, messy bed, collapsed, lying beside partner, on bed",
+    girlPose: "on back, limp, spread legs, after vaginal, exhausted, heavy breathing",
+    boy1Pose: "lying on side, on bed, beside her, resting, arm draped over waist"
+  },
+  "1v1-after-cowgirl": {
+    mainDesc: "hetero, after sex, after vaginal, collapsed on chest, intimate aftermath, exhausted, on bed",
+    girlPose: "straddling, collapsed forward on chest, limp arms, after vaginal, exhausted, heavy breathing",
+    boy1Pose: "on back, on bed, resting, hand on her back"
+  },
+  "1v1-after-doggy": {
+    mainDesc: "hetero, after sex, after vaginal, collapsed flat on stomach, exhausted, messy bed, on bed",
+    girlPose: "on stomach, collapsed flat, head turned on pillow, after vaginal, exhausted, ass focus",
+    boy1Pose: "kneeling, on bed, behind her hips, resting, hand on her hip"
+  },
+  "1v1-after-spoon": {
+    mainDesc: "hetero, after sex, spooning, lying on side, close embrace, intimate aftermath, exhausted, on bed",
+    girlPose: "lying on side, limp, resting in embrace, looking back softly, exhausted, heavy breathing",
+    boy1Pose: "lying on side, behind her, close embrace, hug, resting, on bed"
+  },
+  "1v1-after-oral": {
+    mainDesc: "hetero, after sex, after fellatio, kneeling, exhausted, saliva, intimate aftermath",
+    girlPose: "kneeling, slumped back on heels, after fellatio, saliva, looking up, exhausted, heavy breathing",
+    boy1Pose: "standing, in front, resting, looking down"
+  },
+  "1v1-after-anal": {
+    mainDesc: "hetero, after sex, after anal, collapsed flat on stomach, exhausted, messy bed, on bed",
+    girlPose: "on stomach, collapsed flat, legs parted, after anal, exhausted, trembling, ass focus",
+    boy1Pose: "kneeling, on bed, behind her hips, resting, hand on her hip"
+  },
+  "1v1-after-allfours": {
+    mainDesc: "hetero, after sex, after vaginal, all fours, collapsed elbows, exhausted, messy bed, on bed",
+    girlPose: "all fours, slumped on elbows, head drooping, after vaginal, looking back, exhausted, trembling",
+    boy1Pose: "kneeling, on bed, behind her hips, resting, hand on her hip"
+  },
+  "1v2-after-dp": {
+    mainDesc: "hetero, group sex, threesome, after sex, after vaginal, after anal, exhausted, collapsed, messy bed, on bed",
+    girlPose: "on back, limp, spread legs, legs weak, after vaginal, after anal, exhausted, heavy breathing",
+    boy1Pose: "kneeling, beside body, on bed, resting, hand on her thigh",
+    boy2Pose: "kneeling, on bed, beside her hips, resting, hand on her hip"
+  },
+  "1v2-after-spit": {
+    mainDesc: "hetero, group sex, threesome, after sex, after vaginal, after fellatio, all fours, exhausted, messy bed, on bed",
+    girlPose: "all fours, slumped on elbows, after vaginal, after fellatio, saliva, exhausted, trembling",
+    boy1Pose: "kneeling, on bed, behind her hips, resting, hand on her hip",
+    boy2Pose: "standing, in front, resting, hand on back of head"
+  },
+  "1v2-after-cowgirl": {
+    mainDesc: "hetero, group sex, threesome, after sex, after vaginal, collapsed on chest, exhausted, on bed",
+    girlPose: "straddling, collapsed forward on chest, limp, after vaginal, exhausted, heavy breathing",
+    boy1Pose: "on back, on bed, resting, holding her waist",
+    boy2Pose: "standing, beside bed, resting, hand on her shoulder"
+  },
+  "1v2-after-oral": {
+    mainDesc: "hetero, group sex, threesome, after sex, after fellatio, kneeling, exhausted, saliva",
+    girlPose: "kneeling, slumped forward, after fellatio, saliva, looking up, exhausted, heavy breathing",
+    boy1Pose: "standing on left, in front, resting, hand on back of head",
+    boy2Pose: "standing on right, beside head, resting"
+  },
+  "1v2-after-doggy": {
+    mainDesc: "hetero, group sex, threesome, after sex, after vaginal, all fours, exhausted, messy bed, on bed",
+    girlPose: "all fours, slumped on elbows, after vaginal, looking back, exhausted, trembling",
+    boy1Pose: "kneeling, on bed, behind her hips, resting, hand on her hip",
+    boy2Pose: "kneeling, on bed, in front, resting, hand on her shoulder"
+  },
+  "multi-after-bed": {
+    mainDesc: "hetero, group sex, gangbang, after sex, after vaginal, exhausted, collapsed, messy bed, on bed",
+    girlPose: "on back, limp, spread legs, after vaginal, exhausted, heavy breathing",
+    boy1Pose: "kneeling, beside body, on bed, resting, hand on her thigh",
+    boy2Pose: "sitting, beside bed, resting"
+  },
+  "multi-after-spit": {
+    mainDesc: "hetero, group sex, gangbang, after sex, after vaginal, after fellatio, all fours, exhausted, messy bed, on bed",
+    girlPose: "all fours, slumped on elbows, after vaginal, after fellatio, saliva, exhausted, trembling",
+    boy1Pose: "kneeling, on bed, behind her hips, resting, hand on her hip",
+    boy2Pose: "standing, in front, resting"
+  },
+  "multi-after-wall": {
+    mainDesc: "hetero, group sex, gangbang, after sex, slumping against wall, exhausted, trembling",
+    girlPose: "standing, slumping against wall, back against wall, weak knees, exhausted, trembling",
+    boy1Pose: "standing, beside her, resting, hand on her shoulder",
+    boy2Pose: "standing, in front, resting"
+  },
+  "1v5-after-tangle": {
+    mainDesc: "hetero, group sex, gangbang, after sex, after vaginal, after anal, exhausted, tangled bodies, messy bed, on bed",
+    girlPose: "on back, limp, spread legs, exhausted, heavy breathing, after vaginal, after anal",
+    boy1Pose: "lying on side, beside her, on bed, hug, resting",
+    boy2Pose: "lying on back, beside legs, on bed, resting"
+  },
+  "1v5-after-filming": {
+    mainDesc: "hetero, group sex, gangbang, after sex, after vaginal, after fellatio, filming, phone, video camera, exhausted, collapsed",
+    girlPose: "sitting, collapsed, limp, spread legs, exhausted, heavy breathing, after vaginal, after fellatio, saliva, looking at viewer",
+    boy1Pose: "kneeling, beside her, resting",
+    boy2Pose: "standing, beside her, resting"
+  }
+};
+function resolveRetunedPose(pose){
+  if(!pose)return null;
+  const patch=Object.hasOwn(POSE_RETUNE_V390,pose.id)?POSE_RETUNE_V390[pose.id]:null;
+  return patch?{...pose,...patch}:pose;
+}
+
 function findPoseById(id,count,phase){
   const table=phase==="aftersex" ? POSE_AFTER_BY_COUNT : POSE_BY_COUNT;
   const group=sequencePoseGroup(count,phase);
   const pose=table[group]?.find(candidate=>candidate.id===id);
-  if(pose)return pose;
+  if(pose)return resolveRetunedPose(pose);
   if(table===POSE_BY_COUNT&&(group==="1:3"||group==="multi")&&LEGACY_SHARED_MULTI_IDS.has(id)){
-    return POSE_BY_COUNT["1:4"].find(candidate=>candidate.id===id)||null;
+    return resolveRetunedPose(POSE_BY_COUNT["1:4"].find(candidate=>candidate.id===id)||null);
   }
   return null;
 }
@@ -1670,7 +2160,7 @@ function getCurrentPoseObj(){
   if(poseShotABPass)return poseShotABPass.pose;
   const list=getPoseList();
   const poseId=getActiveSingle('group-pose-preset');
-  return list.find(p=>p.id===poseId)||null;
+  return resolveRetunedPose(list.find(p=>p.id===poseId)||null);
 }
 
 function renderEmptyNotice(container,message){
@@ -1919,6 +2409,143 @@ function patchPool(baseArr, cfg, shot) {
   });
 }
 
+function applyShotRetuneV390(shot, poseObj, count) {
+  if (!shot) return shot;
+  if (poseObj?.id === "tentacle-suspend") {
+    if (shot.shotId === "solo-up-high") {
+      shot.label = "공중 전신 부감";
+      shot.angleTag = "from above, high angle, foreshortening";
+      shot.distTag = "full body";
+      shot.hideHip = false;
+      shot.keepFullDist = true;
+      shot.shotAddUc = ["from below", "low angle", "eye-level"];
+      return shot;
+    }
+    if (shot.shotId === "solo-up-front") {
+      shot.label = "하단 공중 올려다봄";
+      shot.angleTag = "from below, low angle, foreshortening";
+      shot.distTag = "cowboy shot";
+      shot.hideHip = false;
+      shot.shotAddUc = ["from above", "high angle"];
+      return shot;
+    }
+  }
+  if (shot.shotId === "dp-face-close") {
+    shot.angleTag = "from side, close-up, intimate framing";
+    shot.distTag = "cowboy shot, face focus, double penetration";
+    shot.shotAddUc = ["from front", "from behind", "full body", "wide shot"];
+    return shot;
+  }
+  if (shot.shotId === "pressdp-face-close") {
+    shot.angleTag = "from above, high angle, close-up, intimate framing";
+    shot.distTag = "cowboy shot, face focus, double penetration";
+    shot.shotAddUc = ["from below", "low angle", "full body", "wide shot"];
+    return shot;
+  }
+  const crowd = ["1:3", "1:4", "1:5"].includes(count);
+  const ang = (shot.angleTag || "").trim();
+  const dist = (shot.distTag || "").trim();
+  if (shot.isCrop) {
+    if (/\bfrom above\b/i.test(ang)) {
+      shot.angleTag = "from above, high angle";
+      shot.shotAddUc = ["from below", "low angle"];
+    } else if (/\bfrom below\b/i.test(ang)) {
+      if (!/\bforeshortening\b/i.test(ang)) shot.angleTag = "from below, low angle, foreshortening";
+      shot.shotAddUc = ["from above", "high angle"];
+    } else if (/\bfrom behind\b/i.test(ang)) {
+      shot.angleTag = "from behind, tight framing";
+      shot.shotAddUc = ["from front", "from side"];
+    } else if (/\bfrom side\b/i.test(ang)) {
+      shot.angleTag = "from side, profile";
+      shot.shotAddUc = ["from front", "from behind"];
+    }
+    return shot;
+  }
+  if (/\bpov\b/i.test(ang)) {
+    if (/\bfrom above\b/i.test(ang)) {
+      shot.angleTag = "pov, first-person view, from above, high angle, foreshortening";
+      shot.shotAddUc = ["from side", "from below"];
+    } else if (/\bfrom below\b/i.test(ang)) {
+      shot.angleTag = /\blooking up\b/i.test(ang)
+        ? "pov, first-person view, from below, low angle, looking up, foreshortening"
+        : "pov, first-person view, from below, low angle, foreshortening";
+      shot.shotAddUc = ["from above", "high angle", "from side"];
+    } else if (/\bfrom behind\b/i.test(ang)) {
+      shot.angleTag = "pov, first-person view, from behind, high angle, foreshortening";
+      shot.shotAddUc = ["from front", "from side"];
+    } else {
+      shot.angleTag = "pov, first-person view, close-up, foreshortening";
+      shot.shotAddUc = ["from behind", "from side", "full body"];
+    }
+    return shot;
+  }
+  const isUpper = /\bupper body\b/i.test(dist);
+  const isWide = /\bwide shot\b/i.test(dist);
+  const isFull = /\bfull body\b/i.test(dist) && !isWide;
+  if (/\bfrom above\b/i.test(ang)) {
+    if (isUpper) {
+      shot.angleTag = "from above, high angle, looking down";
+      shot.distTag = "upper body, close-up";
+      shot.shotAddUc = ["from below", "low angle", "full body", "wide shot"];
+    } else if (isFull) {
+      shot.angleTag = crowd ? "from above, high angle, wide-angle" : "from above, high angle, bird's-eye view, foreshortening";
+      shot.keepFullDist = true;
+      shot.shotAddUc = ["from below", "low angle", "eye-level"];
+    } else if (isWide) {
+      shot.angleTag = "from above, high angle, wide-angle";
+      shot.shotAddUc = ["from below", "low angle"];
+    } else {
+      shot.angleTag = crowd ? "from above, high angle" : "from above, high angle, foreshortening";
+      shot.shotAddUc = ["from below", "low angle", "eye-level"];
+    }
+  } else if (/\bfrom below\b/i.test(ang)) {
+    shot.angleTag = /\blooking up\b/i.test(ang)
+      ? "from below, low angle, looking up, foreshortening, dramatic perspective"
+      : "from below, low angle, foreshortening, dramatic perspective";
+    shot.shotAddUc = ["from above", "high angle", "bird's-eye view"];
+  } else if (/\bfrom behind\b/i.test(ang)) {
+    if (shot.isLookback) {
+      shot.angleTag = "from behind, over-the-shoulder, foreshortening";
+      shot.shotAddUc = ["from front", "from side"];
+    } else if (/\bhigh angle\b/i.test(ang)) {
+      shot.angleTag = "from behind, high angle, foreshortening";
+      shot.shotAddUc = ["from front", "from side", "from below"];
+    } else {
+      shot.angleTag = "from behind, foreshortening";
+      shot.shotAddUc = ["from front", "from side"];
+    }
+  } else if (/\bfrom side\b/i.test(ang)) {
+    if (isUpper) {
+      shot.angleTag = "from side, profile, intimate framing";
+      shot.distTag = "upper body, close-up";
+      shot.shotAddUc = ["from front", "from behind", "full body", "wide shot"];
+    } else if (isFull) {
+      shot.angleTag = crowd ? "from side, side view" : "from side, side view, profile";
+      shot.keepFullDist = true;
+      shot.shotAddUc = ["from front", "from behind"];
+    } else {
+      shot.angleTag = crowd ? "from side, side view" : "from side, profile, dynamic perspective";
+      shot.shotAddUc = ["from front", "from behind"];
+    }
+  } else {
+    if (isUpper) {
+      shot.angleTag = /\blooking at viewer\b/i.test(ang)
+        ? "from front, eye-level, close-up, looking at viewer"
+        : "from front, eye-level, close-up, intimate framing";
+      shot.distTag = "upper body, close-up";
+      shot.shotAddUc = ["from behind", "from side", "full body", "wide shot"];
+    } else if (isFull) {
+      shot.angleTag = crowd ? "from front, straight-on" : "from front, straight-on, dramatic perspective";
+      shot.keepFullDist = true;
+      shot.shotAddUc = ["from behind", "from side"];
+    } else {
+      shot.angleTag = crowd ? "from front, straight-on" : "from front, eye-level, straight-on";
+      shot.shotAddUc = ["from behind", "from side"];
+    }
+  }
+  return shot;
+}
+
 function getShotsForPose(poseObj, count) {
   if (!poseObj) throw new Error("Missing pose");
   const cfg = POSE_SHOT_CONFIG[poseObj.id];
@@ -1938,6 +2565,7 @@ function getShotsForPose(poseObj, count) {
       if(poseObj.id==="1v1-mirror-standing"&&raw.shotId==="doggy-high-angle"){
         shot.angleTag="from front";
       }
+      applyShotRetuneV390(shot, poseObj, count);
       if (count === "solo" || (cap === 0 && !cfg.allowMouthOnly)) {
         shot.maxHands = 0;
         shot.allowedTouches = [];
@@ -2060,42 +2688,120 @@ const SHOT_VARIATION_MAP = {
     "miss-overhead": [
       {
         id: "overhead_lookup",
-        label: "상단 시선 올림",
-        patch: { angleTag: "from above, high angle", girlPatchAdd: "looking up, looking at viewer" },
-        ucAdd: ["from side", "facing away"],
+        label: "수직 시선 올림",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot, foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "looking straight up, looking at viewer, clutching sheets"
+        },
+        ucAdd: ["from side", "from below", "eye-level", "facing away"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       },
       {
         id: "between_legs_low",
-        label: "다리 사이 로우",
-        patch: { angleTag: "from below, foreshortening", distTag: "cowboy shot, spread legs" },
-        ucAdd: ["from above", "bird's-eye view"],
+        label: "다리 사이 극로우",
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, between legs, dramatic foreshortening",
+          distTag: "cowboy shot, spread legs",
+          girlPatchAdd: "knees raised high, heels lifted"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view", "from side"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      },
+      {
+        id: "chest_face_close",
+        label: "상체·표정 초밀착",
+        patch: {
+          angleTag: "from above, high angle, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "looking up, arms wrapped around shoulders"
+        },
+        ucAdd: ["full body", "wide shot", "from below", "lower body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
+        notice: "상체·표정 집중 변주라 하체 체액·접촉이 자동 보류돼요."
+      }
+    ],
+    "miss-side-full": [
+      {
+        id: "feet_low_persp",
+        label: "발끝 로우 원근",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "full body",
+          showFeet: true,
+          girlPatchAdd: "feet towards viewer, curled toes, arched back"
+        },
+        ucAdd: ["from above", "high angle", "upper body"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ]
   },
   "1v1-doggy": {
+    "doggy-rear-classic": [
+      {
+        id: "over_shoulder_expr",
+        label: "어깨 너머 뒤돌아봄",
+        patch: {
+          angleTag: "from behind, over-the-shoulder, foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "looking back over shoulder, looking at viewer, deeply arched back"
+        },
+        ucAdd: ["from front", "from side", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv", "ots"]
+      },
+      {
+        id: "low_arch",
+        label: "바닥 극로우 아치",
+        patch: {
+          angleTag: "from behind, from below, worm's-eye view, dramatic foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "deeply arched back, hips raised high, looking back"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view", "from front"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "top_down_arch",
+        label: "수직 천장 부감",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot",
+          distTag: "full body",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "deeply arched back, spread knees, looking back"
+        },
+        ucAdd: ["from below", "low angle", "eye-level", "from front"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ],
     "doggy-rear-lookback": [
       {
         id: "over_shoulder_expr",
-        label: "어깨 너머 표정",
+        label: "어깨 너머 표정 클로즈",
         patch: {
-          angleTag: "from behind, over-the-shoulder", distTag: "upper body",
+          angleTag: "from behind, over-the-shoulder, close-up, intimate framing",
+          distTag: "upper body, close-up",
           hideHip: true, hideChest: true, isLookback: true,
           girlPatchAdd: "looking back over shoulder, looking at viewer"
         },
-        ucAdd: ["full body", "facing away", "lower body"],
+        ucAdd: ["full body", "wide shot", "facing away", "lower body"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room", "ots"],
         notice: "상체·표정 집중 변주라 하체 체액·접촉이 자동 보류돼요."
       },
       {
         id: "low_arch",
-        label: "허리 아치 로우",
+        label: "허리 아치 극로우",
         patch: {
-          angleTag: "from behind, from below", distTag: "cowboy shot",
-          isLookback: true, girlPatchAdd: "deeply arched back"
+          angleTag: "from behind, from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          isLookback: true, girlPatchAdd: "deeply arched back, hips raised high"
         },
-        ucAdd: ["from above", "high angle"],
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ]
@@ -2104,56 +2810,114 @@ const SHOT_VARIATION_MAP = {
     "cow-front-cowboy": [
       {
         id: "low_lookup",
-        label: "하단 올려다봄",
+        label: "하단 극로우 올려다봄",
         patch: {
-          angleTag: "from below, foreshortening", distTag: "cowboy shot",
-          girlPatchAdd: "looking down, leaning forward"
+          angleTag: "from below, low angle, worm's-eye view, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "looking down at viewer, leaning forward, towering perspective"
         },
-        ucAdd: ["from above", "high angle"],
+        ucAdd: ["from above", "high angle", "bird's-eye view", "from side"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       },
       {
         id: "lean_in_upper",
-        label: "앞으로 숙여 밀착",
+        label: "앞으로 숙여 초밀착",
         patch: {
-          angleTag: "from front", distTag: "upper body", hideHip: true,
-          girlPatchAdd: "leaning forward, breast press, close-up"
+          angleTag: "from front, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "leaning forward closely, breast press, hands on chest"
         },
-        ucAdd: ["full body", "wide shot", "from above"],
+        ucAdd: ["full body", "wide shot", "from above", "lower body"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
         notice: "상체 밀착 변주라 하체 체액·접촉이 자동 보류돼요."
+      },
+      {
+        id: "lean_back_high",
+        label: "상단 뒤로 젖힘 아치",
+        patch: {
+          angleTag: "from above, high angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "leaning back, deeply arched back, head tilted back, hands braced behind"
+        },
+        ucAdd: ["from below", "low angle", "from behind"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ],
     "cow-side-full": [
       {
         id: "side_arch",
-        label: "측면 허리 아치",
+        label: "측면 허리 아치 실루엣",
         keepFullDist: true,
         patch: {
-          angleTag: "from side", distTag: "full body",
-          girlPatchAdd: "arched back, head back, leaning back"
+          angleTag: "from side, profile, dramatic perspective",
+          distTag: "full body",
+          girlPatchAdd: "deeply arched back, head thrown back, leaning back"
         },
-        ucAdd: ["from front", "from behind"],
+        ucAdd: ["from front", "from behind", "eye-level"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ]
   },
   "1v1-rev-cowgirl": {
+    "revcow-rear-cowboy": [
+      {
+        id: "twist_upper",
+        label: "측후방 비틀림 (가슴·얼굴)",
+        keepFocusTags: true,
+        applyMaleCrop: true,
+        patch: {
+          angleTag: "from behind, from side, 3/4 rear view, dramatic foreshortening",
+          distTag: "cowboy shot, ass focus, crotch focus",
+          hideFace: false, hideChest: false, hideHip: false, isLookback: true,
+          boy1PoseOverride: "on back, beneath female, on bed",
+          girlPatchAdd: "torso twist, sideboob, looking back over shoulder, deeply arched back",
+          touches: ["holding hips", "grabbing another's ass", "spanking", "thigh grab"]
+        },
+        ucAdd: ["from front", "full body", "wide shot", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room", "ots"],
+        notice: "측후방 비틀림 변주에서는 얼굴·가슴·결합부가 한 화면에 담겨요."
+      },
+      {
+        id: "shoulder_high",
+        label: "등·어깨선 하이 부감",
+        patch: {
+          angleTag: "from behind, from above, high angle, foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "deeply arched back, looking back over shoulder"
+        },
+        ucAdd: ["from below", "low angle", "worm's-eye view", "from front"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "low_rear_persp",
+        label: "바닥 극로우 원근",
+        patch: {
+          angleTag: "from behind, from below, worm's-eye view, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "leaning back, deeply arched back, hips raised"
+        },
+        ucAdd: ["from above", "high angle", "from front"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ],
     "revcow-ass-close": [
       {
         id: "twist_upper",
         label: "측후방 비틀림 (가슴·얼굴)",
         mode: "replace_crop",
+        keepFocusTags: true,
         applyMaleCrop: true,
         patch: {
-          angleTag: "from behind, from side, foreshortening",
+          angleTag: "from behind, from side, 3/4 rear view, dramatic foreshortening",
           distTag: "cowboy shot, ass focus, crotch focus",
           isCrop: false, hideFace: false, hideChest: false, hideHip: false, isLookback: true,
           boy1PoseOverride: "on back, beneath female, on bed",
-          girlPatchAdd: "torso twist, sideboob, looking back",
+          girlPatchAdd: "torso twist, sideboob, looking back over shoulder",
           touches: ["holding hips", "grabbing another's ass", "spanking", "thigh grab"]
         },
-        ucAdd: ["full body", "wide shot", "facing away"],
+        ucAdd: ["from front", "full body", "wide shot", "facing away"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room", "ots"],
         notice: "측후방 비틀림 변주에서는 얼굴·가슴·결합부가 한 화면에 담겨요."
       }
@@ -2161,12 +2925,13 @@ const SHOT_VARIATION_MAP = {
     "revcow-rear-lookback": [
       {
         id: "shoulder_high",
-        label: "등·어깨선 하이",
+        label: "등·어깨선 하이 부감",
         patch: {
-          angleTag: "from behind, high angle", distTag: "cowboy shot",
-          isLookback: true, girlPatchAdd: "arched back, looking back over shoulder"
+          angleTag: "from behind, from above, high angle, foreshortening",
+          distTag: "cowboy shot",
+          isLookback: true, girlPatchAdd: "deeply arched back, looking back over shoulder"
         },
-        ucAdd: ["from below", "worm's-eye view"],
+        ucAdd: ["from below", "low angle", "worm's-eye view"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ]
@@ -2175,37 +2940,77 @@ const SHOT_VARIATION_MAP = {
     "spoon-side-full": [
       {
         id: "feet_low_persp",
-        label: "발끝 로우 원근",
+        label: "발끝 극로우 원근",
         keepFullDist: true,
         patch: {
-          angleTag: "from below, from side, foreshortening", distTag: "full body",
-          showFeet: true, girlPatchAdd: "feet towards viewer, curled toes"
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "full body",
+          showFeet: true,
+          girlPatchAdd: "feet towards viewer, curled toes, top leg lifted high"
         },
-        ucAdd: ["from above", "upper body"],
+        ucAdd: ["from above", "high angle", "upper body"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "top_down_tangle",
+        label: "수직 침대 부감",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot",
+          distTag: "full body",
+          girlPatchAdd: "lying on side, arched back, tangled legs, looking back"
+        },
+        ucAdd: ["from below", "low angle", "eye-level"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ],
     "spoon-upper-intimate": [
       {
         id: "neck_ear_close",
-        label: "목덜미·귓가 밀착",
+        label: "목덜미·귓가 초밀착",
         patch: {
-          angleTag: "from side", distTag: "upper body, close-up",
-          hideHip: true, girlPatchAdd: "head tilt, neck focus"
+          angleTag: "from side, profile, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true, girlPatchAdd: "head tilt, neck focus, pressed closely"
         },
-        ucAdd: ["full body", "wide shot", "lower body"],
+        ucAdd: ["full body", "wide shot", "lower body", "from front"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
       }
     ]
   },
   "1v1-standing-sex": {
+    "doggy-rear-classic": [
+      {
+        id: "over_shoulder_expr",
+        label: "어깨 너머 뒤돌아봄",
+        patch: {
+          angleTag: "from behind, over-the-shoulder, foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "looking back over shoulder, looking at viewer, deeply arched back"
+        },
+        ucAdd: ["from front", "sitting", "kneeling", "on bed"],
+        blocksCine: ["top_down", "floor_low", "cctv", "ots"]
+      },
+      {
+        id: "between_legs_low",
+        label: "다리 사이 극로우",
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, between legs, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "standing, bent over deeply, legs braced wide"
+        },
+        ucAdd: ["from above", "high angle", "sitting", "kneeling", "on bed"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ],
     "doggy-ass-close": [
       {
         id: "between_legs_low",
-        label: "다리 사이 로우",
+        label: "다리 사이 극로우",
         mode: "replace_crop",
         patch: {
-          angleTag: "from below, between legs, foreshortening",
+          angleTag: "from below, low angle, between legs, dramatic foreshortening",
           distTag: CROP.CROTCH, isCrop: true, hideFace: true, hideChest: true, hideHip: false
         },
         ucAdd: ["from above", "high angle", "full body", "upper body", "sitting", "kneeling", "on bed"],
@@ -2215,26 +3020,53 @@ const SHOT_VARIATION_MAP = {
     "doggy-rear-lookback": [
       {
         id: "over_shoulder_expr",
-        label: "어깨 너머 표정",
+        label: "어깨 너머 표정 클로즈",
         patch: {
-          angleTag: "from behind, high angle", distTag: "upper body",
+          angleTag: "from behind, over-the-shoulder, close-up, intimate framing",
+          distTag: "upper body, close-up",
           hideHip: true, hideChest: true, isLookback: true,
           girlPatchAdd: "looking back over shoulder, looking at viewer"
         },
-        ucAdd: ["full body", "sitting", "kneeling", "on bed"],
+        ucAdd: ["full body", "wide shot", "sitting", "kneeling", "on bed"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room", "ots"],
         notice: "상체·표정 집중 변주라 하체 체액·접촉이 자동 보류돼요."
       }
     ]
   },
   "1v1-glass-press": {
+    "wall-side-full": [
+      {
+        id: "through_glass_front",
+        label: "유리 너머 정면 압착",
+        patch: {
+          angleTag: "from front, straight-on, close-up",
+          distTag: "cowboy shot",
+          girlPatchAdd: "through glass, breasts flattened against glass, hands pressed on glass, face against glass, condensation"
+        },
+        ucAdd: ["from behind", "from side", "back to viewer"],
+        blocksCine: ["top_down", "floor_low", "cctv", "ots"]
+      },
+      {
+        id: "glass_low_persp",
+        label: "유리벽 극로우 원근",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "breasts pressed against glass, hands high on glass, deeply arched back"
+        },
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ],
     "wall-front-full": [
       {
         id: "through_glass_front",
-        label: "유리 너머 정면",
+        label: "유리 너머 정면 밀착",
         patch: {
-          angleTag: "from front", distTag: "cowboy shot",
-          girlPatchAdd: "through glass, breasts against glass, hands on glass, face against glass"
+          angleTag: "from front, straight-on, intimate framing",
+          distTag: "cowboy shot",
+          girlPatchAdd: "through glass, breasts flattened against glass, hands on glass, face against glass, steam"
         },
         ucAdd: ["from behind", "from side", "back to viewer"],
         blocksCine: ["top_down", "floor_low", "cctv", "ots"]
@@ -2243,12 +3075,14 @@ const SHOT_VARIATION_MAP = {
     "wall-upper-intimate": [
       {
         id: "through_glass_upper",
-        label: "유리 앞면 상체",
+        label: "유리 앞면 상체 초밀착",
         patch: {
-          angleTag: "from front", distTag: "upper body", hideHip: true,
-          girlPatchAdd: "through glass, breasts against glass, hands on glass, steam"
+          angleTag: "from front, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "through glass, breasts flattened against glass, hands on glass, steam"
         },
-        ucAdd: ["from behind", "full body", "lower body"],
+        ucAdd: ["from behind", "from side", "full body", "lower body"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room", "ots"]
       }
     ]
@@ -2257,22 +3091,34 @@ const SHOT_VARIATION_MAP = {
     "solo-sup-overhead": [
       {
         id: "overhead_lookup",
-        label: "상단 시선 올림",
+        label: "수직 시선 올림",
         patch: {
-          angleTag: "from above, high angle", distTag: "cowboy shot",
-          girlPatchAdd: "looking up, looking at viewer"
+          angleTag: "from directly above, bird's-eye view, overhead shot",
+          distTag: "cowboy shot",
+          girlPatchAdd: "looking straight up, looking at viewer, knees apart"
         },
-        ucAdd: ["from side", "facing away"],
+        ucAdd: ["from side", "from below", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "between_legs_low",
+        label: "다리 사이 극로우",
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, between legs, dramatic foreshortening",
+          distTag: "cowboy shot, spread legs",
+          girlPatchAdd: "wide spread legs, arched back"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ],
     "solo-sup-crotch-close": [
       {
         id: "between_legs_low",
-        label: "다리 사이 로우",
+        label: "다리 사이 극로우",
         mode: "replace_crop",
         patch: {
-          angleTag: "from below, foreshortening",
+          angleTag: "from below, low angle, between legs, dramatic foreshortening",
           distTag: CROP.CROTCH, isCrop: true, hideFace: true, hideChest: true
         },
         ucAdd: ["from above", "bird's-eye view", "full body", "upper body"],
@@ -2281,54 +3127,700 @@ const SHOT_VARIATION_MAP = {
     ]
   },
   "solo-allfours": {
-    "solo-rear-lookback": [
+    "solo-rear-behind": [
       {
         id: "over_shoulder_expr",
         label: "어깨 너머 표정",
         patch: {
-          angleTag: "from behind, over-the-shoulder", distTag: "upper body",
+          angleTag: "from behind, over-the-shoulder, foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "looking back over shoulder, looking at viewer, deeply arched back"
+        },
+        ucAdd: ["from front", "from side", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "low_arch",
+        label: "바닥 극로우 아치",
+        patch: {
+          angleTag: "from behind, from below, worm's-eye view, dramatic foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "deeply arched back, hips raised high"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ],
+    "solo-rear-lookback": [
+      {
+        id: "over_shoulder_expr",
+        label: "어깨 너머 표정 클로즈",
+        patch: {
+          angleTag: "from behind, over-the-shoulder, close-up, intimate framing",
+          distTag: "upper body, close-up",
           hideHip: true, hideChest: true, isLookback: true,
           girlPatchAdd: "looking back over shoulder, looking at viewer"
         },
-        ucAdd: ["full body", "facing away", "lower body"],
+        ucAdd: ["full body", "wide shot", "facing away", "lower body"],
         blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
       },
       {
         id: "low_arch",
-        label: "허리 아치 로우",
+        label: "허리 아치 극로우",
         patch: {
-          angleTag: "from behind, from below", distTag: "cowboy shot",
-          isLookback: true, girlPatchAdd: "deeply arched back"
+          angleTag: "from behind, from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          isLookback: true, girlPatchAdd: "deeply arched back, hips raised high"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "solo-leg-lift": {
+    "solo-sup-overhead": [
+      {
+        id: "overhead_close",
+        label: "수직 내려다봄 밀착",
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot",
+          distTag: "cowboy shot",
+          girlPatchAdd: "looking straight up, looking at viewer, knees pulled to chest"
+        },
+        ucAdd: ["from side", "from below", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "feet_low_persp",
+        label: "발끝 극로우 원근",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, dramatic foreshortening",
+          distTag: "full body",
+          showFeet: true,
+          girlPatchAdd: "feet towards viewer, curled toes, legs up high"
+        },
+        ucAdd: ["from above", "high angle", "upper body"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ],
+    "solo-sup-full": [
+      {
+        id: "feet_low_persp",
+        label: "발끝 극로우 원근",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, dramatic foreshortening",
+          distTag: "full body",
+          showFeet: true, girlPatchAdd: "feet towards viewer, curled toes"
+        },
+        ucAdd: ["from above", "high angle", "upper body"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+
+  // === v3.9.0 Flagship Active Pose Expansion (22 poses, all on default shot[0]) ===
+  "1v1-mating-press": {
+    "press-overhead": [
+      {
+        id: "top_down_press",
+        label: "수직 압착 클로즈",
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "knees pressed to chest, looking straight up, pinned flat"
+        },
+        ucAdd: ["from below", "from side", "eye-level"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "low_folded_legs",
+        label: "접힌 다리 극로우",
+        patch: {
+          angleTag: "from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "folded legs framed foreground, curled toes, pinned down"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v1-anal": {
+    "doggy-rear-classic": [
+      {
+        id: "over_shoulder_expr",
+        label: "어깨 너머 뒤돌아봄",
+        patch: {
+          angleTag: "from behind, over-the-shoulder, foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "looking back over shoulder, deeply arched back"
+        },
+        ucAdd: ["from front", "from side", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv", "ots"]
+      },
+      {
+        id: "low_arch",
+        label: "허리 아치 극로우",
+        patch: {
+          angleTag: "from behind, from below, worm's-eye view, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "deeply arched back, hips raised high"
+        },
+        ucAdd: ["from above", "high angle", "from front"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v1-prone": {
+    "prone-rear-press": [
+      {
+        id: "top_down_prone",
+        label: "수직 눌러찍기 부감",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot",
+          distTag: "full body",
+          girlPatchAdd: "pinned flat on stomach, gripping sheets"
+        },
+        ucAdd: ["from below", "low angle", "from front"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "pillow_side_close",
+        label: "베개 고개 돌림 밀착",
+        patch: {
+          angleTag: "from side, low angle, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideFace: false, hideChest: false, hideHip: true,
+          girlPatchAdd: "head turned on pillow, cheek pressed to bed, looking at viewer"
+        },
+        ucAdd: ["from behind", "full body", "wide shot", "lower body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
+        notice: "상체·표정 집중 변주라 하체 체액·접촉이 자동 보류돼요."
+      }
+    ]
+  },
+  "1v1-wall": {
+    "wall-side-full": [
+      {
+        id: "wall_low_lookup",
+        label: "하단 올려다봄 압박",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "pinned high against wall, one leg lifted high, arched back"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "wall_front_upper",
+        label: "정면 벽 밀착 상체",
+        patch: {
+          angleTag: "from front, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "back pressed against wall, head tilted back, looking up"
+        },
+        ucAdd: ["from behind", "full body", "wide shot", "lower body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
+        notice: "상체 밀착 변주라 하체 체액·접촉이 자동 보류돼요."
+      }
+    ]
+  },
+  "1v1-desk": {
+    "cow-front-cowboy": [
+      {
+        id: "desk_low_edge",
+        label: "책상 끝 극로우 원근",
+        patch: {
+          angleTag: "from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "leaning back on desk, legs raised high, looking down"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "desk_high_down",
+        label: "상단 내려다봄",
+        patch: {
+          angleTag: "from above, high angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "leaning back on desk, hands gripping desk edge, looking up"
+        },
+        ucAdd: ["from below", "low angle", "from behind"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v1-lotus": {
+    "cow-front-cowboy": [
+      {
+        id: "lotus_face_close",
+        label: "얼굴·어깨 초밀착 포옹",
+        patch: {
+          angleTag: "from side, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "arms wrapped tight around neck, cheek pressed close, intimate embrace"
+        },
+        ucAdd: ["full body", "wide shot", "lower body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
+        notice: "상체 포옹 집중 변주라 하체 체액·접촉이 자동 보류돼요."
+      },
+      {
+        id: "lotus_low_persp",
+        label: "하단 올려다봄",
+        patch: {
+          angleTag: "from below, low angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "arching back in embrace, legs wrapped tight around waist"
         },
         ucAdd: ["from above", "high angle"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
     ]
   },
-  "solo-leg-lift": {
-    "solo-sup-full": [
+  "1v1-sitting-lap": {
+    "cow-front-cowboy": [
       {
-        id: "feet_low_persp",
-        label: "발끝 로우 원근",
+        id: "lap_low_lookup",
+        label: "하단 올려다봄",
+        patch: {
+          angleTag: "from below, low angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "leaning forward over partner, looking down"
+        },
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "lap_upper_press",
+        label: "가슴 밀착 상체",
+        patch: {
+          angleTag: "from front, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "chest pressed close, arms around neck"
+        },
+        ucAdd: ["full body", "wide shot", "lower body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
+        notice: "상체 밀착 변주라 하체 체액·접촉이 자동 보류돼요."
+      }
+    ]
+  },
+  "1v1-standing-front": {
+    "wall-side-full": [
+      {
+        id: "stand_low_persp",
+        label: "하단 올려다봄 원근",
         keepFullDist: true,
         patch: {
-          angleTag: "from below, foreshortening", distTag: "full body",
-          showFeet: true, girlPatchAdd: "feet towards viewer, curled toes"
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "one leg raised high around waist, arching back"
         },
-        ucAdd: ["from above", "upper body"],
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "stand_hug_upper",
+        label: "정면 밀착 포옹",
+        patch: {
+          angleTag: "from front, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "clinging to shoulders, pressed chest to chest"
+        },
+        ucAdd: ["full body", "wide shot", "lower body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"],
+        notice: "상체 포옹 집중 변주라 하체 체액·접촉이 자동 보류돼요."
+      }
+    ]
+  },
+  "1v1-bent-over": {
+    "doggy-rear-classic": [
+      {
+        id: "over_shoulder_expr",
+        label: "어깨 너머 뒤돌아봄",
+        patch: {
+          angleTag: "from behind, over-the-shoulder, foreshortening",
+          distTag: "cowboy shot",
+          hideFace: false, hideChest: true, isLookback: true,
+          girlPatchAdd: "looking back over shoulder, looking at viewer"
+        },
+        ucAdd: ["from front", "from side", "facing away"],
+        blocksCine: ["top_down", "floor_low", "cctv", "ots"]
+      },
+      {
+        id: "between_legs_low",
+        label: "다리 사이 극로우",
+        patch: {
+          angleTag: "from below, low angle, between legs, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "bent over deeply, hands on knees, hips raised"
+        },
+        ucAdd: ["from above", "high angle"],
         blocksCine: ["top_down", "floor_low", "cctv"]
       }
-    ],
-    "solo-sup-overhead": [
+    ]
+  },
+  "1v1-mirror-standing": {
+    "doggy-side-full": [
       {
-        id: "overhead_close",
-        label: "상단 내려다봄 밀착",
+        id: "mirror_front_expr",
+        label: "거울 정면 표정 집중",
         patch: {
-          angleTag: "from above, high angle", distTag: "cowboy shot",
-          girlPatchAdd: "looking up, looking at viewer, knees to chest"
+          angleTag: "from front, through mirror, close-up",
+          distTag: "cowboy shot",
+          girlPatchAdd: "mirror reflection focus, hands pressed flat on mirror, looking at reflection"
         },
-        ucAdd: ["from side", "facing away"],
+        ucAdd: ["from behind", "back to viewer"],
         blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "mirror_low_diag",
+        label: "거울 대각선 로우",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "mirror reflection, deeply arched back, hands on mirror"
+        },
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v1-fellatio": {
+    "oral-high-upper": [
+      {
+        id: "oral_steep_down",
+        label: "수직 내려다봄 시선",
+        patch: {
+          angleTag: "from directly above, steep high angle, looking down, foreshortening",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "looking straight up into camera, upturned eyes"
+        },
+        ucAdd: ["from below", "from side", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      },
+      {
+        id: "oral_side_close",
+        label: "측면 밀착 프로필",
+        patch: {
+          angleTag: "from side, profile, close-up, intimate framing",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "side profile, cheeks hollowed, hand on shaft"
+        },
+        ucAdd: ["from front", "from behind", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      }
+    ]
+  },
+  "1v1-irrumatio": {
+    "oral-high-upper": [
+      {
+        id: "irrum_steep_down",
+        label: "수직 제압 내려다봄",
+        patch: {
+          angleTag: "from directly above, steep high angle, foreshortening",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "head pushed down, upturned eyes, saliva dripping"
+        },
+        ucAdd: ["from below", "from side", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      },
+      {
+        id: "irrum_side_deep",
+        label: "측면 딥스로트 프로필",
+        patch: {
+          angleTag: "from side, profile, close-up, dramatic perspective",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "side profile, deepthroat, neck arched"
+        },
+        ucAdd: ["from front", "from behind", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      }
+    ]
+  },
+  "1v1-paizuri": {
+    "oral-high-upper": [
+      {
+        id: "paizuri_steep_down",
+        label: "수직 가슴골 내려다봄",
+        patch: {
+          angleTag: "from directly above, steep high angle, foreshortening",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "breasts squeezed tightly, looking straight up, cleavage focus"
+        },
+        ucAdd: ["from below", "from side", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      },
+      {
+        id: "paizuri_low_front",
+        label: "정면 낮은 시선",
+        patch: {
+          angleTag: "from front, low angle, close-up",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "pressing breasts together, looking at viewer"
+        },
+        ucAdd: ["from above", "from behind", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      }
+    ]
+  },
+  "1v1-cunnilingus": {
+    "cunni-side-cowboy": [
+      {
+        id: "cunni_high_thighs",
+        label: "상단 허벅지 사이 부감",
+        patch: {
+          angleTag: "from above, high angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "wide spread thighs, arched back, clutching head"
+        },
+        ucAdd: ["from below", "from behind"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "cunni_low_persp",
+        label: "하단 올려다봄 원근",
+        patch: {
+          angleTag: "from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "knees raised high, looking down, gripping sheets"
+        },
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v1-suspend": {
+    "susp-side-full": [
+      {
+        id: "susp_low_tower",
+        label: "하단 공중 극로우",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, dramatic foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "lifted high off ground, legs wrapped tight around waist, clinging to neck"
+        },
+        ucAdd: ["from above", "high angle", "sitting", "on bed"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "susp_front_hug",
+        label: "정면 공중 밀착",
+        patch: {
+          angleTag: "from front, low angle, dramatic perspective",
+          distTag: "cowboy shot",
+          girlPatchAdd: "facing viewer over shoulder, clinging tightly, arched back"
+        },
+        ucAdd: ["from behind", "from above", "on bed"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v2-dp-cowgirl": {
+    "dp-side-cowboy": [
+      {
+        id: "dp_low_persp",
+        label: "하단 이중삽입 원근",
+        patch: {
+          angleTag: "from below, from side, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "deeply arched back, head thrown back, sandwiched tightly"
+        },
+        ucAdd: ["from above", "high angle", "bird's-eye view"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "dp_high_top",
+        label: "상단 샌드위치 부감",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from above, high angle, bird's-eye view, foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "sandwiched between two men, spread legs"
+        },
+        ucAdd: ["from below", "low angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "1v2-spitroast": {
+    "spit-side-cowboy": [
+      {
+        id: "spit_front_diag",
+        label: "전방 구강 대각선",
+        patch: {
+          angleTag: "from front, from side, low angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "looking up while deepthroating, arched back"
+        },
+        ucAdd: ["from behind", "from above"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "spit_rear_diag",
+        label: "후방 허리 대각선",
+        patch: {
+          angleTag: "from behind, from side, high angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "deeply arched back, hips raised"
+        },
+        ucAdd: ["from front", "from below"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "tentacle-suspend": {
+    "solo-up-high": [
+      {
+        id: "tent_low_tower",
+        label: "하단 공중 극로우",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from below, low angle, worm's-eye view, dramatic foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "suspended high in mid-air, tentacles coiled upward, deeply arched back"
+        },
+        ucAdd: ["from above", "high angle", "sitting", "lying"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "tent_top_down",
+        label: "수직 천장 공중 부감",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from directly above, bird's-eye view, overhead shot",
+          distTag: "full body",
+          girlPatchAdd: "suspended spread-eagle, looking straight up, writhing tentacles"
+        },
+        ucAdd: ["from below", "low angle", "eye-level"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "tentacle-dp": {
+    "solo-sit-front": [
+      {
+        id: "tent_dp_low",
+        label: "하단 올려다봄 원근",
+        patch: {
+          angleTag: "from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "lifted by tentacles, legs spread wide, deeply arched back"
+        },
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "tent_dp_high",
+        label: "상단 전신 포박",
+        keepFullDist: true,
+        patch: {
+          angleTag: "from above, high angle, bird's-eye view, foreshortening",
+          distTag: "full body",
+          girlPatchAdd: "surrounded by coiled tentacles, head thrown back"
+        },
+        ucAdd: ["from below", "low angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "solo-sit": {
+    "solo-sit-front": [
+      {
+        id: "sit_low_persp",
+        label: "하단 올려다봄 원근",
+        patch: {
+          angleTag: "from below, low angle, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "wide spread legs, leaning back, looking down at viewer"
+        },
+        ucAdd: ["from above", "high angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "sit_high_down",
+        label: "상단 내려다봄",
+        patch: {
+          angleTag: "from above, high angle, foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "leaning back, looking up at viewer"
+        },
+        ucAdd: ["from below", "low angle"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "solo-squat": {
+    "solo-sq-low": [
+      {
+        id: "squat_worm_eye",
+        label: "바닥 극로우 원근",
+        patch: {
+          angleTag: "from directly below, worm's-eye view, dramatic foreshortening",
+          distTag: "cowboy shot",
+          girlPatchAdd: "squatting directly over camera, wide spread knees, looking down"
+        },
+        ucAdd: ["from above", "high angle", "eye-level"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      },
+      {
+        id: "squat_front_close",
+        label: "정면 쪼그려 밀착",
+        patch: {
+          angleTag: "from front, eye-level, close-up",
+          distTag: "cowboy shot",
+          girlPatchAdd: "squatting, hands on knees, looking at viewer"
+        },
+        ucAdd: ["from above", "from behind"],
+        blocksCine: ["top_down", "floor_low", "cctv"]
+      }
+    ]
+  },
+  "solo-kneel-present": {
+    "solo-up-high": [
+      {
+        id: "kneel_steep_down",
+        label: "수직 가슴골 내려다봄",
+        patch: {
+          angleTag: "from directly above, steep high angle, bird's-eye view, foreshortening",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "leaning forward deeply, chest thrust forward, looking straight up"
+        },
+        ucAdd: ["from below", "from side", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
+      },
+      {
+        id: "kneel_low_front",
+        label: "정면 낮은 시선",
+        patch: {
+          angleTag: "from front, low angle, close-up",
+          distTag: "upper body, close-up",
+          hideHip: true,
+          girlPatchAdd: "chest pushed out, arms behind back, looking down slightly"
+        },
+        ucAdd: ["from above", "from behind", "full body"],
+        blocksCine: ["top_down", "floor_low", "cctv", "full_room"]
       }
     ]
   }
@@ -2585,6 +4077,8 @@ function resolveShotVariationShot(scopedShot, rawShot, poseObj, count, varId, cr
   next.shotVariationId = spec.id;
   next.shotVariationLabel = spec.label;
   next.keepFullDist = Boolean(spec.keepFullDist);
+  next.keepFocusTags = Boolean(spec.keepFocusTags);
+  next.shotAddUc = [];
   next.variationAddUc = Array.isArray(spec.ucAdd) ? spec.ucAdd.slice() : [];
   next.variationDropUc = Array.isArray(spec.ucDrop) ? spec.ucDrop.slice() : [];
   next.variationBlocksCine = Array.isArray(spec.blocksCine) ? spec.blocksCine.slice() : [];
@@ -2627,7 +4121,7 @@ function renderShots(preferredId) {
     const cine=currentCineFrame({shot,pose,count,isDot:effectiveIsDot()});
     const framing=resolveEffectiveFraming({shot,cine,count,isDot:effectiveIsDot(),pose,
       cropOn:femaleFocusCrop,touches:touchAssignments});
-    chip.textContent = shot.label + " (" + ([shot.angleTag || "정면",shot.isCrop?"초근접":framing?.effectiveDist||shot.distTag,handLabel].filter(Boolean).join(" · ")) + ")";
+    chip.textContent = shot.label + " (" + ([formatAngleKo(shot.angleTag, shot.isLookback), shot.isCrop ? "초근접" : formatDistKo(framing?.baseDist || shot.distTag, shot), handLabel].filter(Boolean).join(" · ")) + ")";
     box.appendChild(chip);
     paintChip(chip);
   }
@@ -3641,8 +5135,8 @@ function stripHiddenSubjectFeatures(text,shotObj,opts={},onDrop=null){
     if(shotObj.hideChest&&/\b(?:small breasts|medium breasts|large breasts|breasts?|boobs|nipples?|areolae|cleavage|sideboob|underboob|flat chest|bare chest|chest focus|bosom|lactation)\b/i.test(norm))return reject("가슴 차폐(hideChest)");
     if(shotObj.hideChest&&shotObj.hideHip&&/\bcum on body\b/i.test(norm))return reject("하체 차폐(hideHip)");
     if(shotObj.hideHip&&(HIDE_HIP_ALWAYS_RE.test(norm)||(!penisVisible&&HIDE_HIP_NO_PENIS_RE.test(norm))))return reject("하체 차폐(hideHip)");
-    if(!shotObj.fullTight&&dist!==CROP.CROTCH&&dist!==CROP.ASS&&/\b(?:crotch focus|pussy focus)\b/i.test(norm))return reject("샷 포커스 정규화");
-    if(!shotObj.fullTight&&dist!==CROP.ASS&&(shotObj.isCrop||isFullOrWide||isSide)&&/\b(?:ass focus|hip focus)\b/i.test(norm))return reject("샷 포커스 정규화");
+    if(!shotObj.fullTight&&!shotObj.keepFocusTags&&dist!==CROP.CROTCH&&dist!==CROP.ASS&&/\b(?:crotch focus|pussy focus)\b/i.test(norm))return reject("샷 포커스 정규화");
+    if(!shotObj.fullTight&&!shotObj.keepFocusTags&&dist!==CROP.ASS&&(shotObj.isCrop||isFullOrWide||isSide)&&/\b(?:ass focus|hip focus)\b/i.test(norm))return reject("샷 포커스 정규화");
     if(dist!==CROP.BREAST&&(shotObj.isCrop||isFullOrWide)&&/\bbreast focus\b/i.test(norm))return reject("샷 포커스 정규화");
     return true;
   },tokens);
@@ -7674,7 +9168,12 @@ function negativeText(skinBal,framing,onDrop=null){
     parts.push(pruneConflictingUcTokens(positiveCustomTags,autoRev).join(", "));
   }
   if(framing?.addRearWideUc)parts.push(REAR_WIDE_UC);
-  if(shot?.variationAddUc?.length)parts.push(pruneConflictingUcTokens(positiveCustomTags,shot.variationAddUc).join(", "));
+  const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist].filter(Boolean).join(", ");
+  if(shot?.variationAddUc?.length)parts.push(pruneConflictingUcTokens(shotPosContext,shot.variationAddUc).join(", "));
+  else if(!framing?.angleOverridden&&shot?.shotAddUc?.length){
+    const baseUc=framing?.distOverridden?shot.shotAddUc.filter(t=>!/^(?:full body|wide shot)$/i.test(t)):shot.shotAddUc;
+    if(baseUc.length)parts.push(pruneConflictingUcTokens(shotPosContext,baseUc).join(", "));
+  }
   if(framing?.isPovShot)parts.push(POV_UC);
   else if(count&&count!=="solo"&&femaleFocusCrop&&!(shot?.isCrop&&shot?.hideFace)&&framing?.cineKey!=="full_room"){
     const pose=getCurrentPoseObj();
@@ -10841,7 +12340,7 @@ function resolveEffectiveFraming({
     addRearWideUc:Boolean(cine?.key==="full_room"&&/\bfrom behind\b/i.test(rawAngle))
   };
 }
-const DIRECTIONAL_ANGLE_RE=/^(?:from above|from directly above|from below|from directly below|from side|from behind|from front|high angle)$/i;
+const DIRECTIONAL_ANGLE_RE=/^(?:from above|from directly above|from below|from directly below|from side|side view|profile|from behind|from front|straight-on|eye-level|high angle|steep high angle|low angle|bird's-eye view|worm's-eye view|overhead shot|over-the-shoulder|3\/4 rear view|foreshortening|dramatic foreshortening|dramatic perspective|dynamic perspective|wide-angle|close-up|intimate framing|tight framing|looking down)$/i;
 let seqIntroMode="same";
 
 function sequencePlaceEnv(place){
