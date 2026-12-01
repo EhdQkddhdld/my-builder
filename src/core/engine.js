@@ -2550,6 +2550,163 @@ function applyShotRetuneV390(shot, poseObj, count) {
   return shot;
 }
 
+const MULTI_TRUE_WIDE_SHOT = S("multi-true-wide", "와이드 전체 풀샷", "from above", "wide shot, full body", {
+  maxHands: { b1: 1, b2: 1 },
+  touches: { b1: TP.CROTCH_STD, b2: TP.ORAL_HEAD }
+});
+const MULTI_STAND_REAR_SHOT = S("multi-stand-rear", "후방 대각선 입위", "from behind", "cowboy shot", {
+  hideChest: true,
+  maxHands: { b1: 2, b2: 1 },
+  touches: { b1: TP.REAR_STD, b2: TP.ORAL_HEAD }
+});
+const POSE_SHOT_COMPOSITION_V390 = {
+  // === 1:1 pose-native shot composition fixes ===
+  "1v1-desk": {
+    patch: { "cow-breast-close": { angleTag: "from above", label: "상단 가슴 초근접" } },
+    add: [
+      S("desk-high-upper", "상단 내려다봄 상체", "from above", "upper body", { hideHip: true, touches: TP.MISS_UPPER })
+    ]
+  },
+  "1v1-lotus": {
+    remove: ["cow-low-lookup", "cow-pov-below", "cow-breast-close"],
+    add: [
+      S("lotus-high-embrace", "상단 밀착 부감", "from above", "cowboy shot", { touches: TP.COW_STD }),
+      S("lotus-face-close", "얼굴·포옹 초근접", "from side", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-sitting-lap": {
+    remove: ["cow-low-lookup", "cow-pov-below", "cow-breast-close"],
+    add: [
+      S("lap-upper-hug", "정면 밀착 포옹", "from front", "upper body", { hideHip: true, touches: TP.MISS_UPPER }),
+      S("lap-high-cowboy", "상단 내려다봄 반신", "from above", "cowboy shot", { touches: TP.COW_STD }),
+      S("lap-face-close", "얼굴·표정 초근접", "from front", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-69": {
+    remove: ["cunni-pov-crotch"],
+    add: [
+      S("sixtynine-side-full", "측면 69 전신", "from side", "full body", { touches: TP.CUNNI_HAND }),
+      S("sixtynine-face-close", "구강·표정 초근접", "from side", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-fingering": {
+    remove: ["cunni-pov-crotch"],
+    add: [
+      S("finger-front-cowboy", "정면 마주앉음 반신", "from front", "cowboy shot", { touches: TP.CUNNI_HAND }),
+      S("finger-upper-intimate", "상체·표정 밀착", "from front", "upper body", { hideHip: true, touches: TP.MISS_UPPER }),
+      S("finger-face-close", "얼굴·표정 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-glass-press": {
+    add: [
+      S("glass-rear-lookback", "후방 뒤돌아보기", "from behind", "cowboy shot", { isLookback: true, hideChest: true, touches: TP.REAR_STD }),
+      S("glass-face-close", "유리 밀착 표정 초근접", "from front", CROP.FACE, { isCrop: true, hideHip: true, girlPatchAdd: "through glass, cheek pressed against glass, condensation", touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-mirror-standing": {
+    add: [
+      S("mirror-front-upper", "거울 속 표정 밀착", "from front", "upper body", { hideHip: true, girlPatchAdd: "mirror reflection focus, hands pressed on mirror", touches: TP.REAR_FRONT }),
+      S("mirror-rear-lookback", "후방 거울 뒤돌아봄", "from behind", "cowboy shot", { isLookback: true, hideChest: true, touches: TP.REAR_STD }),
+      S("mirror-ass-close", "후방 결합부 초근접", "from behind", CROP.ASS, { isCrop: true, hideFace: true, hideChest: true, touches: TP.REAR_CROP })
+    ]
+  },
+  "1v1-handjob": {
+    add: [
+      S("handjob-face-close", "얼굴·시선 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.ORAL_HEAD }),
+      S("handjob-crotch-close", "손·애무 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, touches: [] })
+    ]
+  },
+  "1v1-wall": {
+    add: [
+      S("wall-low-cowboy", "하단 올려다봄 압박", "from below", "cowboy shot", { touches: TP.WALL_1H })
+    ]
+  },
+  "1v1-standing-front": {
+    add: [
+      S("standfront-low-cowboy", "하단 올려다봄 입위", "from below", "cowboy shot", { touches: TP.WALL_1H })
+    ]
+  },
+
+  // === tentacles pose-native shot composition fixes ===
+  "tentacle-suspend": {
+    add: [
+      S("tent-susp-crotch-close", "공중 결합부 초근접", "from below", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: 0, touches: [] })
+    ]
+  },
+  "tentacle-wrap": {
+    remove: ["solo-wall-crotch-close"],
+    add: [
+      S("tent-wrap-breast-close", "가슴 휘감기 초근접", "from front", CROP.BREAST, { isCrop: true, hideFace: true, hideHip: true, maxHands: 0, touches: [] }),
+      S("tent-wrap-face-close", "얼굴 포박 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 0, touches: [] })
+    ]
+  },
+  "tentacle-dp": {
+    add: [
+      S("tent-dp-face-close", "구강·표정 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 0, touches: [] })
+    ]
+  },
+  "tentacle-wall": {
+    add: [
+      S("tent-wall-face-close", "벽 압착 얼굴 초근접", "from front", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 0, touches: [] })
+    ]
+  },
+
+  // === 1:2 pose-native shot composition fixes ===
+  "1v2-kiss-vaginal": {
+    add: [
+      S("kissvag-crotch-close", "하체 결합부 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.CROTCH_STD, b2: [] } })
+    ]
+  },
+  "1v2-cunnilingus-oral": {
+    add: [
+      S("cunnioral-crotch-close", "하체 커닐 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.CROTCH_STD, b2: [] } })
+    ]
+  },
+  "1v2-paizuri-oral": {
+    add: [
+      S("paizoral-breast-close", "가슴·파이즈리 초근접", "from above", CROP.BREAST, { isCrop: true, hideFace: true, hideHip: true, maxHands: { b1: 1, b2: 1 }, touches: { b1: TP.BREAST_ONLY, b2: [] } })
+    ]
+  },
+  "1v2-standing-spitroast": {
+    add: [
+      S("standspit-rear-diag", "후방 대각선", "from behind", "cowboy shot", { hideChest: true, maxHands: { b1: 2, b2: 1 }, touches: { b1: TP.REAR_STD, b2: TP.ORAL_HEAD } }),
+      S("standspit-crotch-close", "결합부 초근접", "from behind", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.REAR_CROP, b2: [] } })
+    ]
+  },
+  "1v2-doggy": {
+    add: [
+      S("doggy2-rear-lookback", "후방 뒤돌아보기", "from behind", "cowboy shot", { isLookback: true, hideChest: true, maxHands: { b1: 2, b2: 1 }, touches: { b1: TP.REAR_STD, b2: TP.ORAL_HEAD } }),
+      S("doggy2-ass-close", "엉덩이·결합부 초근접", "from behind", CROP.ASS, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.REAR_CROP, b2: [] } })
+    ]
+  },
+
+  // === 1:3 ~ 1:5 label accuracy & standing-bent rear shot ===
+  "multi-prone-oral-hands": {
+    relabel: { "multi-press-high": "상단 전신 엎드림", "multi-press-side": "측면 전신 엎드림" }
+  },
+  "multi-missionary-oral-hands": {
+    relabel: { "multi-press-high": "상단 전신 눕기", "multi-press-side": "측면 전신 눕기" }
+  },
+  "1v4-missionary-double-hand": {
+    relabel: { "multi-press-high": "상단 전신 눕기", "multi-press-side": "측면 전신 눕기" }
+  },
+  "1v5-bed-all-hands": {
+    relabel: { "multi-press-high": "상단 전신 눕기", "multi-press-side": "측면 전신 눕기" }
+  },
+  "1v4-allfours-double-hand": {
+    relabel: { "multi-dp-cowboy": "네발 반신 DP", "multi-dp-side": "네발 측면 전신 DP" }
+  },
+  "1v5-allfours-full": {
+    relabel: { "multi-dp-cowboy": "네발 반신 DP", "multi-dp-side": "네발 측면 전신 DP" }
+  },
+  "1v5-filming-mix": {
+    relabel: { "multi-dp-cowboy": "촬영 반신 DP", "multi-dp-side": "촬영 측면 전신" }
+  },
+  "multi-standing-bent-oral": { add: [MULTI_STAND_REAR_SHOT] },
+  "1v4-standing-quad": { add: [MULTI_STAND_REAR_SHOT] },
+  "1v5-standing-bent-full": { add: [MULTI_STAND_REAR_SHOT] }
+};
+
 function getShotsForPose(poseObj, count) {
   if (!poseObj) throw new Error("Missing pose");
   const cfg = POSE_SHOT_CONFIG[poseObj.id];
@@ -2558,13 +2715,23 @@ function getShotsForPose(poseObj, count) {
     if (!Object.hasOwn(EXTRA_SHOT_DEFS, id)) throw new Error("Unknown extra shot: " + id);
     return EXTRA_SHOT_DEFS[id];
   });
+  const comp = Object.hasOwn(POSE_SHOT_COMPOSITION_V390, poseObj.id) ? POSE_SHOT_COMPOSITION_V390[poseObj.id] : null;
   const multi = ["1:2","1:3","1:4","1:5"].includes(count);
-  return SHOT_TEMPLATES[cfg.tpl].concat(extra)
-    .filter(shot => !(cfg.removeShots || []).includes(shot.shotId) && !(multi && /\bpov\b/i.test(shot.angleTag)))
+  const crowdActive = ["1:3","1:4","1:5"].includes(count) && !/after/i.test(poseObj.id);
+  const baseList = SHOT_TEMPLATES[cfg.tpl].concat(extra, comp?.add || []);
+  if (crowdActive && !baseList.some(s => /\bwide shot\b/i.test(s.distTag))) {
+    baseList.push(MULTI_TRUE_WIDE_SHOT);
+  }
+  const removeSet = new Set([...(cfg.removeShots || []), ...(comp?.remove || [])]);
+  return baseList
+    .filter(shot => !removeSet.has(shot.shotId) && !(multi && /\bpov\b/i.test(shot.angleTag)))
     .map(raw => {
       const cap = cfg.maxHands ?? raw.maxHands;
-      const shot = { ...raw, label: POSE_SHOT_LABEL_OVERRIDES[poseObj.id]?.[raw.shotId] || (count === "1:5" && SHOT_LABELS_1V5[raw.shotId]) || raw.label, maxHands: typeof cap === "number" ? cap : {...cap},
-        hideChest: raw.hideChest || !!cfg.forceHideChest,
+      const patch = comp?.patch?.[raw.shotId];
+      const shot = { ...raw, ...(patch || {}),
+        label: comp?.relabel?.[raw.shotId] || patch?.label || POSE_SHOT_LABEL_OVERRIDES[poseObj.id]?.[raw.shotId] || (count === "1:5" && SHOT_LABELS_1V5[raw.shotId]) || raw.label,
+        maxHands: typeof cap === "number" ? cap : {...cap},
+        hideChest: (patch?.hideChest ?? raw.hideChest) || !!cfg.forceHideChest,
         showFeet: cfg.showFeetOn ? cfg.showFeetOn.includes(raw.shotId) : (cfg.showFeet ?? raw.showFeet) };
       if(poseObj.id==="1v1-mirror-standing"&&raw.shotId==="doggy-high-angle"){
         shot.angleTag="from front";

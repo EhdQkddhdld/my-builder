@@ -8521,6 +8521,163 @@ function applyShotRetuneV390(shot, poseObj, count) {
   return shot;
 }
 
+const MULTI_TRUE_WIDE_SHOT = S("multi-true-wide", "와이드 전체 풀샷", "from above", "wide shot, full body", {
+  maxHands: { b1: 1, b2: 1 },
+  touches: { b1: TP.CROTCH_STD, b2: TP.ORAL_HEAD }
+});
+const MULTI_STAND_REAR_SHOT = S("multi-stand-rear", "후방 대각선 입위", "from behind", "cowboy shot", {
+  hideChest: true,
+  maxHands: { b1: 2, b2: 1 },
+  touches: { b1: TP.REAR_STD, b2: TP.ORAL_HEAD }
+});
+const POSE_SHOT_COMPOSITION_V390 = {
+  // === 1:1 pose-native shot composition fixes ===
+  "1v1-desk": {
+    patch: { "cow-breast-close": { angleTag: "from above", label: "상단 가슴 초근접" } },
+    add: [
+      S("desk-high-upper", "상단 내려다봄 상체", "from above", "upper body", { hideHip: true, touches: TP.MISS_UPPER })
+    ]
+  },
+  "1v1-lotus": {
+    remove: ["cow-low-lookup", "cow-pov-below", "cow-breast-close"],
+    add: [
+      S("lotus-high-embrace", "상단 밀착 부감", "from above", "cowboy shot", { touches: TP.COW_STD }),
+      S("lotus-face-close", "얼굴·포옹 초근접", "from side", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-sitting-lap": {
+    remove: ["cow-low-lookup", "cow-pov-below", "cow-breast-close"],
+    add: [
+      S("lap-upper-hug", "정면 밀착 포옹", "from front", "upper body", { hideHip: true, touches: TP.MISS_UPPER }),
+      S("lap-high-cowboy", "상단 내려다봄 반신", "from above", "cowboy shot", { touches: TP.COW_STD }),
+      S("lap-face-close", "얼굴·표정 초근접", "from front", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-69": {
+    remove: ["cunni-pov-crotch"],
+    add: [
+      S("sixtynine-side-full", "측면 69 전신", "from side", "full body", { touches: TP.CUNNI_HAND }),
+      S("sixtynine-face-close", "구강·표정 초근접", "from side", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-fingering": {
+    remove: ["cunni-pov-crotch"],
+    add: [
+      S("finger-front-cowboy", "정면 마주앉음 반신", "from front", "cowboy shot", { touches: TP.CUNNI_HAND }),
+      S("finger-upper-intimate", "상체·표정 밀착", "from front", "upper body", { hideHip: true, touches: TP.MISS_UPPER }),
+      S("finger-face-close", "얼굴·표정 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-glass-press": {
+    add: [
+      S("glass-rear-lookback", "후방 뒤돌아보기", "from behind", "cowboy shot", { isLookback: true, hideChest: true, touches: TP.REAR_STD }),
+      S("glass-face-close", "유리 밀착 표정 초근접", "from front", CROP.FACE, { isCrop: true, hideHip: true, girlPatchAdd: "through glass, cheek pressed against glass, condensation", touches: TP.FACE_INT })
+    ]
+  },
+  "1v1-mirror-standing": {
+    add: [
+      S("mirror-front-upper", "거울 속 표정 밀착", "from front", "upper body", { hideHip: true, girlPatchAdd: "mirror reflection focus, hands pressed on mirror", touches: TP.REAR_FRONT }),
+      S("mirror-rear-lookback", "후방 거울 뒤돌아봄", "from behind", "cowboy shot", { isLookback: true, hideChest: true, touches: TP.REAR_STD }),
+      S("mirror-ass-close", "후방 결합부 초근접", "from behind", CROP.ASS, { isCrop: true, hideFace: true, hideChest: true, touches: TP.REAR_CROP })
+    ]
+  },
+  "1v1-handjob": {
+    add: [
+      S("handjob-face-close", "얼굴·시선 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, touches: TP.ORAL_HEAD }),
+      S("handjob-crotch-close", "손·애무 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, touches: [] })
+    ]
+  },
+  "1v1-wall": {
+    add: [
+      S("wall-low-cowboy", "하단 올려다봄 압박", "from below", "cowboy shot", { touches: TP.WALL_1H })
+    ]
+  },
+  "1v1-standing-front": {
+    add: [
+      S("standfront-low-cowboy", "하단 올려다봄 입위", "from below", "cowboy shot", { touches: TP.WALL_1H })
+    ]
+  },
+
+  // === tentacles pose-native shot composition fixes ===
+  "tentacle-suspend": {
+    add: [
+      S("tent-susp-crotch-close", "공중 결합부 초근접", "from below", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: 0, touches: [] })
+    ]
+  },
+  "tentacle-wrap": {
+    remove: ["solo-wall-crotch-close"],
+    add: [
+      S("tent-wrap-breast-close", "가슴 휘감기 초근접", "from front", CROP.BREAST, { isCrop: true, hideFace: true, hideHip: true, maxHands: 0, touches: [] }),
+      S("tent-wrap-face-close", "얼굴 포박 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 0, touches: [] })
+    ]
+  },
+  "tentacle-dp": {
+    add: [
+      S("tent-dp-face-close", "구강·표정 초근접", "from above", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 0, touches: [] })
+    ]
+  },
+  "tentacle-wall": {
+    add: [
+      S("tent-wall-face-close", "벽 압착 얼굴 초근접", "from front", CROP.FACE, { isCrop: true, hideHip: true, maxHands: 0, touches: [] })
+    ]
+  },
+
+  // === 1:2 pose-native shot composition fixes ===
+  "1v2-kiss-vaginal": {
+    add: [
+      S("kissvag-crotch-close", "하체 결합부 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.CROTCH_STD, b2: [] } })
+    ]
+  },
+  "1v2-cunnilingus-oral": {
+    add: [
+      S("cunnioral-crotch-close", "하체 커닐 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.CROTCH_STD, b2: [] } })
+    ]
+  },
+  "1v2-paizuri-oral": {
+    add: [
+      S("paizoral-breast-close", "가슴·파이즈리 초근접", "from above", CROP.BREAST, { isCrop: true, hideFace: true, hideHip: true, maxHands: { b1: 1, b2: 1 }, touches: { b1: TP.BREAST_ONLY, b2: [] } })
+    ]
+  },
+  "1v2-standing-spitroast": {
+    add: [
+      S("standspit-rear-diag", "후방 대각선", "from behind", "cowboy shot", { hideChest: true, maxHands: { b1: 2, b2: 1 }, touches: { b1: TP.REAR_STD, b2: TP.ORAL_HEAD } }),
+      S("standspit-crotch-close", "결합부 초근접", "from behind", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.REAR_CROP, b2: [] } })
+    ]
+  },
+  "1v2-doggy": {
+    add: [
+      S("doggy2-rear-lookback", "후방 뒤돌아보기", "from behind", "cowboy shot", { isLookback: true, hideChest: true, maxHands: { b1: 2, b2: 1 }, touches: { b1: TP.REAR_STD, b2: TP.ORAL_HEAD } }),
+      S("doggy2-ass-close", "엉덩이·결합부 초근접", "from behind", CROP.ASS, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.REAR_CROP, b2: [] } })
+    ]
+  },
+
+  // === 1:3 ~ 1:5 label accuracy & standing-bent rear shot ===
+  "multi-prone-oral-hands": {
+    relabel: { "multi-press-high": "상단 전신 엎드림", "multi-press-side": "측면 전신 엎드림" }
+  },
+  "multi-missionary-oral-hands": {
+    relabel: { "multi-press-high": "상단 전신 눕기", "multi-press-side": "측면 전신 눕기" }
+  },
+  "1v4-missionary-double-hand": {
+    relabel: { "multi-press-high": "상단 전신 눕기", "multi-press-side": "측면 전신 눕기" }
+  },
+  "1v5-bed-all-hands": {
+    relabel: { "multi-press-high": "상단 전신 눕기", "multi-press-side": "측면 전신 눕기" }
+  },
+  "1v4-allfours-double-hand": {
+    relabel: { "multi-dp-cowboy": "네발 반신 DP", "multi-dp-side": "네발 측면 전신 DP" }
+  },
+  "1v5-allfours-full": {
+    relabel: { "multi-dp-cowboy": "네발 반신 DP", "multi-dp-side": "네발 측면 전신 DP" }
+  },
+  "1v5-filming-mix": {
+    relabel: { "multi-dp-cowboy": "촬영 반신 DP", "multi-dp-side": "촬영 측면 전신" }
+  },
+  "multi-standing-bent-oral": { add: [MULTI_STAND_REAR_SHOT] },
+  "1v4-standing-quad": { add: [MULTI_STAND_REAR_SHOT] },
+  "1v5-standing-bent-full": { add: [MULTI_STAND_REAR_SHOT] }
+};
+
 function getShotsForPose(poseObj, count) {
   if (!poseObj) throw new Error("Missing pose");
   const cfg = POSE_SHOT_CONFIG[poseObj.id];
@@ -8529,13 +8686,23 @@ function getShotsForPose(poseObj, count) {
     if (!Object.hasOwn(EXTRA_SHOT_DEFS, id)) throw new Error("Unknown extra shot: " + id);
     return EXTRA_SHOT_DEFS[id];
   });
+  const comp = Object.hasOwn(POSE_SHOT_COMPOSITION_V390, poseObj.id) ? POSE_SHOT_COMPOSITION_V390[poseObj.id] : null;
   const multi = ["1:2","1:3","1:4","1:5"].includes(count);
-  return SHOT_TEMPLATES[cfg.tpl].concat(extra)
-    .filter(shot => !(cfg.removeShots || []).includes(shot.shotId) && !(multi && /\bpov\b/i.test(shot.angleTag)))
+  const crowdActive = ["1:3","1:4","1:5"].includes(count) && !/after/i.test(poseObj.id);
+  const baseList = SHOT_TEMPLATES[cfg.tpl].concat(extra, comp?.add || []);
+  if (crowdActive && !baseList.some(s => /\bwide shot\b/i.test(s.distTag))) {
+    baseList.push(MULTI_TRUE_WIDE_SHOT);
+  }
+  const removeSet = new Set([...(cfg.removeShots || []), ...(comp?.remove || [])]);
+  return baseList
+    .filter(shot => !removeSet.has(shot.shotId) && !(multi && /\bpov\b/i.test(shot.angleTag)))
     .map(raw => {
       const cap = cfg.maxHands ?? raw.maxHands;
-      const shot = { ...raw, label: POSE_SHOT_LABEL_OVERRIDES[poseObj.id]?.[raw.shotId] || (count === "1:5" && SHOT_LABELS_1V5[raw.shotId]) || raw.label, maxHands: typeof cap === "number" ? cap : {...cap},
-        hideChest: raw.hideChest || !!cfg.forceHideChest,
+      const patch = comp?.patch?.[raw.shotId];
+      const shot = { ...raw, ...(patch || {}),
+        label: comp?.relabel?.[raw.shotId] || patch?.label || POSE_SHOT_LABEL_OVERRIDES[poseObj.id]?.[raw.shotId] || (count === "1:5" && SHOT_LABELS_1V5[raw.shotId]) || raw.label,
+        maxHands: typeof cap === "number" ? cap : {...cap},
+        hideChest: (patch?.hideChest ?? raw.hideChest) || !!cfg.forceHideChest,
         showFeet: cfg.showFeetOn ? cfg.showFeetOn.includes(raw.shotId) : (cfg.showFeet ?? raw.showFeet) };
       if(poseObj.id==="1v1-mirror-standing"&&raw.shotId==="doggy-high-angle"){
         shot.angleTag="from front";
@@ -19064,7 +19231,7 @@ bootSequence();
     <summary>기록</summary>
     <details class="patch-section">
       <summary><span>패치</span><span class="step-badge">v3.67.0</span></summary>
-      <div class="patch-box"><strong>My Builder v3.9.0 (2026-12-01)</strong><br>• 전 인원대 체위(활성 71종·사후여운 22종) 프롬프트 전면 리튜닝(체위 묘사 보강·상호작용 링크 정합·남캐 위치 충돌 및 촉수 공중 하체차폐 버그 수정), 전 샷 앵글·원근 대비 강화 및 역회귀 차단 UC 자동 보강, 32종 대표 체위 기본 샷 즉시 앵글 변주 확장.<br><strong>My Builder v3.6.1 (2026-11-30)</strong><br>• OBSIDIAN MOTION: 모션 통합, 모션 줄이기, 정밀 가중치 슬라이더 및 폴더블 3단계 레이아웃.<br><strong>My Builder v3.6.0 (2026-11-30)</strong><br>• OBSIDIAN VISUAL: 차콜·아이보리 UI, Adaptive/Precision 아이콘 및 APERTURE 내부 심벌. 기존 픽토그램과 기능 유지.<br><strong>My Builder v3.5.10 (2026-11-30)</strong><br>• 연구소 통합: 작가 도감 → 화풍 연구 → 나의 그림체.<br><strong>My Builder v3.5.9 (2026-11-30)</strong><br>• Project PALETTE / Weight Lab(단독·조합·균형 가중치 연구) 추가.<br><strong>My Builder v3.5.8 (2026-11-30)</strong><br>• 소스 구조 분리 및 자동 빌드 전환.<br><strong>My Builder v3.5.7 (2026-11-30)</strong><br>• 데이터 패치 JSON 불러오기·초기화·백업 연동 추가.<br><strong>My Builder v3.5.6 (2026-11-30)</strong><br>• 4탭 12단계 편집 흐름 정리.<br><strong>My Builder v3.5.5 (2026-11-29)</strong><br>• 포즈 ID 기반 프롬프트 보정(JSON 불러오기·내보내기·초기화) 및 백업 연동 추가.<br><strong>My Builder v3.5.4 (2026-11-29)</strong><br>• 정면 좌위·기승위 계열 4종 방향 고정 및 역방향 네거티브 필터 보강.<br><strong>My Builder v3.5.3 (2026-11-29)</strong><br>• 세부 연출 설정 버튼 위치 및 색상 개선.<br><strong>My Builder v3.5.2 (2026-11-29)</strong><br>• 다인원 샷 7종을 여캐 중심 밀착 반신 구도로 변경.<br><strong>My Builder v3.5.1 (2026-11-29)</strong><br>• 알림 표시 시간 단축 및 중복 알림 방지.<br><strong>My Builder v3.5.0 (2026-11-29)</strong><br>• 체위 71종 정예화, 1:3·1:4 구성 분리, 장소 태그 정리와 픽토그램 갱신.<br><strong>My Builder v3.4.5 (2026-11-29)</strong><br>• 상세 상단 간소화, 화풍 관리 버튼 제거, 길게 누르기 썸네일 관리 통합.<br><strong>My Builder v3.4.4 (2026-11-29)</strong><br>• 상세 편집 화면의 4개 퀵레일 통합, 세부 탭 및 이전·다음 유지.<br><strong>My Builder v3.4.3 (2026-11-29)</strong><br>• SCENE DESIGN 첫 진입 화면 간소화, 순서대로 시작과 기존 4개 퀵레일 유지.<br><strong>My Builder v3.4.2 (2026-11-29)</strong><br>• 구도에서 연출로 이동할 때 멈추는 문제 수정, 장소 목록 즉시 표시, 편집 화면 갱신 부담 완화.<br><strong>My Builder v3.4.1 (2026-11-29)</strong><br>• 초근접 샷 보강과 시네마틱 조합 제한, 적용 구도 및 해제 안내.<br><strong>My Builder v3.4.0 (2026-11-28)</strong><br>• 촉수 장면 5종, 삽입 상태 전환, 남성 바리에이션.<br><strong>My Builder v3.3.17 (2026-11-28)</strong><br>• A/B 비교 생성에서 서로 다른 랜덤 시드 사용, 결과별 시드 기록 유지.<br><strong>My Builder v3.3.16 (2026-11-28)</strong><br>• 공식 코스튬 상단 배치 오류 수정, A/B 비교 단일 토글.<br><strong>My Builder v3.3.15 (2026-11-28)</strong><br>• 캐릭터 상단 코스튬, 외형·행동 통합, 선택형 이동, 장면·카메라 화면 정리.<br><strong>My Builder v3.3.14 (2026-11-28)</strong><br>• 순서대로 시작 CTA 상단 배치, 50px 컴팩트 상태판, 캐릭터 공식 코스튬 인라인 통합.<br><strong>My Builder v3.3.13 (2026-11-28)</strong><br>• 기본·인물·구도·연출 연속 이동, 분류별 탐색, 선택/스크롤 유지, 컴팩트 화풍 카드와 스튜디오 이동.<br><strong>My Builder v3.3.12 (2026-11-28)</strong><br>• 구도 A/B 토글, 연속 편집, 결과 전체 폭 및 선택 요약 정돈.<br><strong>My Builder v3.3.11 (2026-11-28)</strong><br>• 남성 추가 손길·여캐 손동작·말단 신체 반응을 자동 기본 및 단일 선택으로 정리.<br><strong>My Builder v3.3.10 (2026-11-28)</strong><br>• 체위·샷 A/B 프롬프트 비교와 동일 시드 생성 추가.<br><strong>My Builder v3.3.9 (2026-11-28)</strong><br>• 표정·강도·시선 단일 화면, 동작 및 상호작용 4개 탭, 인물 피부 상태, 장면 구성 내 카메라 설정 통합.<br><strong>My Builder v3.3.8 (2026-11-28)</strong><br>• 장면 촬영 거리·카메라 각도 R3 픽토그램 14종 적용. 기존 38종 및 선택 동작 유지.<br><strong>My Builder v3.3.7 (2026-11-28)</strong><br>• 제공된 SVG 픽토그램 38종 적용, 기존 옵션 값과 선택 동작 유지.<br><strong>My Builder v3.3.6 (2026-11-28)</strong><br>• 빌더 진입 시 기본 설정 바로 표시, 일반 장면 탐색에서 기존 통합 목차 생략. 완성 프롬프트 및 상세 편집 경로 유지.<br><strong>My Builder v3.3.5 (2026-11-28)</strong><br>• 그림체 카드 2열 고정. 등장 인원 및 일반 옵션 레이아웃 유지.<br><strong>My Builder v3.3.4 (2026-11-28)</strong><br>• 그림체 3열 고정, 기본 설정에 등장 인원 이동, 선택 요약 분류 연동.<br><strong>My Builder v3.3.3 (2026-11-28)</strong><br>• 홈/빌더/연구소/갤러리 고정 작업공간 바 숨김 및 예약 공간 회수. 홈 진입 카드와 뒤로가기 유지.<br><strong>My Builder v3.3.2 (2026-11-28)</strong><br>• 하단 프롬프트/생성 Dock 숨김, 장면 편집 공간 확대. 기존 상단 메뉴와 이미지 생성 탭 유지.<br><strong>My Builder v3.3.1 (2026-11-28)</strong><br>• ATELIER Compact: 커버 가로 퀵바, 중복 스튜디오 제거, 현재 장면 원터치 생성.<br><strong>My Builder v3.3.0 (2026-11-28)</strong><br>• ATELIER 퀵레일 · 선택 요약 · 생성 설정 및 복사 Dock.<br><strong>My Builder v3.2.1 (2026-11-28)</strong><br>• 선택 카드 정렬 및 장면 편집 화면 정리.<br><strong>My Builder v3.2.0 (2026-11-28)</strong><br>• 선택 픽토그램 및 양방향 장면 탐색.<br><strong>My Builder v3.1.0 (2026-11-27)</strong><br>• 빌더 단계 편집, 무드 미리보기 및 최종 확인 적용.<br><strong>My Builder v3.0.5 (2026-11-27)</strong><br>• 홈 브랜드 및 내부 아이콘 시스템 적용.<br><strong>My Builder v3.0.4 (2026-11-27)</strong><br>• 상세 편집·선택 화면의 완료 및 주요 확정 버튼을 우측 하단에 배치.<br><strong>My Builder v3.0.3 (2026-11-27)</strong><br>• Design 2.5: 홈·빌더·스튜디오·연구소·갤러리 통합 디자인 개편, 장면 양방향 탐색, A~D 화풍 비교, 대표 이미지 및 연구 ID 호환성 보완. Android 1.1 및 코어 v3.67.0 유지.</div>
+      <div class="patch-box"><strong>My Builder v3.9.0 (2026-12-01)</strong><br>• 전 인원대 체위(활성 71종·사후여운 22종) 프롬프트 전면 리튜닝, 체위별 샷 구성 정밀 정비(1:1·촉수·1:2 어색한 샷 교체·누락 샷 보강 및 1:3~1:5 와이드 전체 풀샷 추가), 전 샷 앵글·원근 대비 강화 및 역회귀 차단 UC 자동 보강, 32종 대표 체위 기본 샷 즉시 앵글 변주 확장.<br><strong>My Builder v3.6.1 (2026-11-30)</strong><br>• OBSIDIAN MOTION: 모션 통합, 모션 줄이기, 정밀 가중치 슬라이더 및 폴더블 3단계 레이아웃.<br><strong>My Builder v3.6.0 (2026-11-30)</strong><br>• OBSIDIAN VISUAL: 차콜·아이보리 UI, Adaptive/Precision 아이콘 및 APERTURE 내부 심벌. 기존 픽토그램과 기능 유지.<br><strong>My Builder v3.5.10 (2026-11-30)</strong><br>• 연구소 통합: 작가 도감 → 화풍 연구 → 나의 그림체.<br><strong>My Builder v3.5.9 (2026-11-30)</strong><br>• Project PALETTE / Weight Lab(단독·조합·균형 가중치 연구) 추가.<br><strong>My Builder v3.5.8 (2026-11-30)</strong><br>• 소스 구조 분리 및 자동 빌드 전환.<br><strong>My Builder v3.5.7 (2026-11-30)</strong><br>• 데이터 패치 JSON 불러오기·초기화·백업 연동 추가.<br><strong>My Builder v3.5.6 (2026-11-30)</strong><br>• 4탭 12단계 편집 흐름 정리.<br><strong>My Builder v3.5.5 (2026-11-29)</strong><br>• 포즈 ID 기반 프롬프트 보정(JSON 불러오기·내보내기·초기화) 및 백업 연동 추가.<br><strong>My Builder v3.5.4 (2026-11-29)</strong><br>• 정면 좌위·기승위 계열 4종 방향 고정 및 역방향 네거티브 필터 보강.<br><strong>My Builder v3.5.3 (2026-11-29)</strong><br>• 세부 연출 설정 버튼 위치 및 색상 개선.<br><strong>My Builder v3.5.2 (2026-11-29)</strong><br>• 다인원 샷 7종을 여캐 중심 밀착 반신 구도로 변경.<br><strong>My Builder v3.5.1 (2026-11-29)</strong><br>• 알림 표시 시간 단축 및 중복 알림 방지.<br><strong>My Builder v3.5.0 (2026-11-29)</strong><br>• 체위 71종 정예화, 1:3·1:4 구성 분리, 장소 태그 정리와 픽토그램 갱신.<br><strong>My Builder v3.4.5 (2026-11-29)</strong><br>• 상세 상단 간소화, 화풍 관리 버튼 제거, 길게 누르기 썸네일 관리 통합.<br><strong>My Builder v3.4.4 (2026-11-29)</strong><br>• 상세 편집 화면의 4개 퀵레일 통합, 세부 탭 및 이전·다음 유지.<br><strong>My Builder v3.4.3 (2026-11-29)</strong><br>• SCENE DESIGN 첫 진입 화면 간소화, 순서대로 시작과 기존 4개 퀵레일 유지.<br><strong>My Builder v3.4.2 (2026-11-29)</strong><br>• 구도에서 연출로 이동할 때 멈추는 문제 수정, 장소 목록 즉시 표시, 편집 화면 갱신 부담 완화.<br><strong>My Builder v3.4.1 (2026-11-29)</strong><br>• 초근접 샷 보강과 시네마틱 조합 제한, 적용 구도 및 해제 안내.<br><strong>My Builder v3.4.0 (2026-11-28)</strong><br>• 촉수 장면 5종, 삽입 상태 전환, 남성 바리에이션.<br><strong>My Builder v3.3.17 (2026-11-28)</strong><br>• A/B 비교 생성에서 서로 다른 랜덤 시드 사용, 결과별 시드 기록 유지.<br><strong>My Builder v3.3.16 (2026-11-28)</strong><br>• 공식 코스튬 상단 배치 오류 수정, A/B 비교 단일 토글.<br><strong>My Builder v3.3.15 (2026-11-28)</strong><br>• 캐릭터 상단 코스튬, 외형·행동 통합, 선택형 이동, 장면·카메라 화면 정리.<br><strong>My Builder v3.3.14 (2026-11-28)</strong><br>• 순서대로 시작 CTA 상단 배치, 50px 컴팩트 상태판, 캐릭터 공식 코스튬 인라인 통합.<br><strong>My Builder v3.3.13 (2026-11-28)</strong><br>• 기본·인물·구도·연출 연속 이동, 분류별 탐색, 선택/스크롤 유지, 컴팩트 화풍 카드와 스튜디오 이동.<br><strong>My Builder v3.3.12 (2026-11-28)</strong><br>• 구도 A/B 토글, 연속 편집, 결과 전체 폭 및 선택 요약 정돈.<br><strong>My Builder v3.3.11 (2026-11-28)</strong><br>• 남성 추가 손길·여캐 손동작·말단 신체 반응을 자동 기본 및 단일 선택으로 정리.<br><strong>My Builder v3.3.10 (2026-11-28)</strong><br>• 체위·샷 A/B 프롬프트 비교와 동일 시드 생성 추가.<br><strong>My Builder v3.3.9 (2026-11-28)</strong><br>• 표정·강도·시선 단일 화면, 동작 및 상호작용 4개 탭, 인물 피부 상태, 장면 구성 내 카메라 설정 통합.<br><strong>My Builder v3.3.8 (2026-11-28)</strong><br>• 장면 촬영 거리·카메라 각도 R3 픽토그램 14종 적용. 기존 38종 및 선택 동작 유지.<br><strong>My Builder v3.3.7 (2026-11-28)</strong><br>• 제공된 SVG 픽토그램 38종 적용, 기존 옵션 값과 선택 동작 유지.<br><strong>My Builder v3.3.6 (2026-11-28)</strong><br>• 빌더 진입 시 기본 설정 바로 표시, 일반 장면 탐색에서 기존 통합 목차 생략. 완성 프롬프트 및 상세 편집 경로 유지.<br><strong>My Builder v3.3.5 (2026-11-28)</strong><br>• 그림체 카드 2열 고정. 등장 인원 및 일반 옵션 레이아웃 유지.<br><strong>My Builder v3.3.4 (2026-11-28)</strong><br>• 그림체 3열 고정, 기본 설정에 등장 인원 이동, 선택 요약 분류 연동.<br><strong>My Builder v3.3.3 (2026-11-28)</strong><br>• 홈/빌더/연구소/갤러리 고정 작업공간 바 숨김 및 예약 공간 회수. 홈 진입 카드와 뒤로가기 유지.<br><strong>My Builder v3.3.2 (2026-11-28)</strong><br>• 하단 프롬프트/생성 Dock 숨김, 장면 편집 공간 확대. 기존 상단 메뉴와 이미지 생성 탭 유지.<br><strong>My Builder v3.3.1 (2026-11-28)</strong><br>• ATELIER Compact: 커버 가로 퀵바, 중복 스튜디오 제거, 현재 장면 원터치 생성.<br><strong>My Builder v3.3.0 (2026-11-28)</strong><br>• ATELIER 퀵레일 · 선택 요약 · 생성 설정 및 복사 Dock.<br><strong>My Builder v3.2.1 (2026-11-28)</strong><br>• 선택 카드 정렬 및 장면 편집 화면 정리.<br><strong>My Builder v3.2.0 (2026-11-28)</strong><br>• 선택 픽토그램 및 양방향 장면 탐색.<br><strong>My Builder v3.1.0 (2026-11-27)</strong><br>• 빌더 단계 편집, 무드 미리보기 및 최종 확인 적용.<br><strong>My Builder v3.0.5 (2026-11-27)</strong><br>• 홈 브랜드 및 내부 아이콘 시스템 적용.<br><strong>My Builder v3.0.4 (2026-11-27)</strong><br>• 상세 편집·선택 화면의 완료 및 주요 확정 버튼을 우측 하단에 배치.<br><strong>My Builder v3.0.3 (2026-11-27)</strong><br>• Design 2.5: 홈·빌더·스튜디오·연구소·갤러리 통합 디자인 개편, 장면 양방향 탐색, A~D 화풍 비교, 대표 이미지 및 연구 ID 호환성 보완. Android 1.1 및 코어 v3.67.0 유지.</div>
       <div class="patch-box"><strong>My Builder v3.0.2 (2026-11-26)</strong><br>• 빌더 상세 페이지, 원터치 단계 선택, 화면 전환 모션. Android 1.1 유지.</div>
       <div class="patch-box"><strong>My Builder v3.0.1 (2026-11-26)</strong><br>• 미리보기 접힘 시 복사 숨김, 화면 공간 개선, Android 1.1 터치 피드백 설정.</div>
       <div class="patch-box"><strong>My Builder v3.0 — Workspace Edition Phase 1</strong><br>• 홈과 독립 작업 공간, 시작 설정, 보관함 배치 개선.</div>
