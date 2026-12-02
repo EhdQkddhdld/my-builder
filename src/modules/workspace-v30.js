@@ -104,7 +104,14 @@ function buildSceneSearch(host){
  const criteria={category:'',pose:'',distance:'',angle:''};
  let choices=[],context='',actual='',pending=false;
  function available(){
-  const count=getActiveSingle('group-count'),phase=getActiveSingle('group-scene-phase'),rows=[];
+  const count=getActiveSingle('group-count');
+  let phase=getActiveSingle('group-scene-phase');
+  if(count&&!phase){
+   chipByVal('#group-scene-phase .chip','active')?.classList.add('active');
+   phase=getActiveSingle('group-scene-phase');
+   if(phase&&!document.querySelector('#group-pose-preset .chip'))updateOptionsByCount();
+  }
+  const rows=[];
   for(const pose of getPoseList()){
    const chip=chipByVal('#group-pose-preset .chip',pose.id);
    if(!chip||chip.matches('.filtered,.hidden,.locked,.dimmed'))continue;
@@ -947,16 +954,18 @@ function syncPreviewPanel(){
 function snapshot(){return {version:1,state:captureState(),manualEdits:exportManualEdits(),copiedKeys:exportCopiedKeys(),cutId:activeSequenceCut()?.id||null,step:B.dataset.rdStep||'step-1'}}
 function saveDraft(){if(!ready||saving||!prefs.restoreDraft||batch()||isRestoringState)return;try{const data=JSON.stringify(snapshot());if(data===lastDraft)return;if(write(DRAFT,JSON.parse(data))){lastDraft=data;draftStatus='임시 저장됨'}else draftStatus='임시 저장 실패'}catch(_){draftStatus='임시 저장 실패'}}
 let draftTimer;function schedule(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{saveDraft();status()},350)}
-function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId=defaultArtStyleIdV29();d.state.style=d.state.artId;}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=idx;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
+function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId=defaultArtStyleIdV29();d.state.style=d.state.artId;}if(d.state.count&&!d.state.phase){d.state.phase='active';}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=idx;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
 function card(parent,title){const n=node('section',null,'rd-v30-card');n.append(node('h2',null,null,title));parent.append(n);return n}
 async function newScene(opts){
  if(busy())return window.rdToast?.('생성 작업 중에는 초기화할 수 없어요','warn');
  if(!await rdConfirm({title:'새 장면 시작',body:'현재 선택, 믹스 설정과 연속 컷을 초기화합니다. 되돌리기로 복구할 수 있습니다.',confirmText:'초기화',danger:true}))return;
  if(busy())return;
+ window.rdFlowCloseRefineDrawer?.();
+ if(detail)closeDetail(false,false);
+ try{localStorage.setItem('rd_builder_last_tab_v1','style');}catch(_){}
  window.rdNai?.resetRefineSession?.();
  window.resetAllSelections();
  if(opts&&opts.stayHome){schedule();refreshHome();return;}
- if(detail)closeDetail(false,false);
  if(current!=='builder')go('builder');
  if(atelier)atelier.select('style');
  openDetail('style',false);

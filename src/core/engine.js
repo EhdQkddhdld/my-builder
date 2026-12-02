@@ -7738,7 +7738,7 @@ function buildSceneDescription({
 
 function hasAnySelection(){
   return Boolean(selectedArtId || getActiveSingle("group-common-outfit") ||
-    Array.from(document.querySelectorAll(".section .chip.active")).some(isShown) ||
+    Array.from(document.querySelectorAll(".section .chip.active, #rd-v30-detail .chip.active, .flow-refine-drawer .chip.active")).some(isShown) ||
     Number(document.getElementById("rng-expr").value)>0 || Object.values(readCustomTags()).some(tag=>tag.trim()));
 }
 const POSE_SHOT_AB_PATCHES = {
@@ -11242,7 +11242,7 @@ window.resetAllSelections=function(){
   openCharFolders.clear();
   setAutoRoll(false);
   touchAssignments={b1:[],b2:[]};
-  document.querySelectorAll(".section .chip.active").forEach(chip=>{
+  document.querySelectorAll(".section .chip.active, #rd-v30-detail .chip.active, .flow-refine-drawer .chip.active").forEach(chip=>{
     chip.classList.remove("active");
     chip.removeAttribute("data-who");
   });
