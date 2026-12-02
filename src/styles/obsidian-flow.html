@@ -370,16 +370,18 @@ body.rd-v30 #r25-source button[aria-pressed="true"]{background:var(--ob-selected
 .rd-fs-nav[hidden]{display:none!important}
 /* v3.11.0: Editorial Anatomical Silhouette cutout contours & scene-phase / mood-recipe icons */
 body.rd-v30 :is(.chip,.d32-facet,#group-mood-recipe>button,#cloth-quick-bar>button){--rd-sil-bg:var(--ob-raised)}
-body.rd-v30 :is(.chip.active:not(.locked):not(.dimmed),.d32-facet[aria-pressed="true"],#group-mood-recipe>button.active,#cloth-quick-bar>button[aria-pressed="true"]){--rd-sil-bg:var(--ob-selected)}
-body.rd-v30 #group-mood-recipe>button.d3-pending{--rd-sil-bg:var(--r25-hi)}
+body.rd302 #rd-v30-detail :is(.mb321-scene .d32-facet,#cloth-quick-bar>button):not([aria-pressed="true"]){--rd-sil-bg:var(--ob-surface)}
+body.rd-v30 :is(.chip.active:not(.locked):not(.dimmed),.d32-facet[aria-pressed="true"],#group-mood-recipe>button[aria-pressed="true"],#group-mood-recipe>button.d3-pending,#cloth-quick-bar>button[aria-pressed="true"]){--rd-sil-bg:var(--ob-selected)}
+body.rd302 #rd-v30-detail #group-mood-recipe>button.d3-pending{background:var(--ob-selected)!important;border-color:var(--ob-select-edge)!important;color:var(--ob-text)!important}
+body.rd302 #rd-v30-detail #group-mood-recipe>button.d3-pending>.d32-icon{color:var(--ob-text)!important}
 body.rd-v30 .flow-refine-drawer :is(.chip.active:not(.locked):not(.dimmed),#group-mood-recipe>button.d3-pending,#cloth-quick-bar>button[aria-pressed="true"]){--rd-sil-bg:var(--ob-text)}
 body.rd302 #rd-v30-detail :is(.mb321-scene .d32-facet,#cloth-quick-bar>button)[aria-pressed="true"]>.d32-icon{color:var(--ob-text)!important}
 body.rd302 #rd-v30-detail :is(.mb321-scene .d32-facet,#cloth-quick-bar>button)[aria-pressed="true"]::after{color:var(--ob-text)!important}
 body.rd-v30 .d32-icon .d32-cutout{stroke:var(--rd-sil-bg,#24272b);paint-order:stroke fill}
 body.rd302 #rd-v30-detail .mb321-stage[data-scene-stage="pose"] .d3-visual .d32-facet{grid-template-rows:38px minmax(18px,auto)}
 body.rd302 #rd-v30-detail .mb321-stage[data-scene-stage="pose"] .d3-visual .d32-facet>.d32-icon{width:48px!important;height:36px!important}
-body.rd302 #rd-v30-detail #group-scene-phase .chip:has(>.d32-icon){display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 12px}
-body.rd302 #rd-v30-detail #group-scene-phase .chip>.d32-icon{width:30px!important;height:22px!important;flex:none;display:block}
+body.rd302 #rd-v30-detail #group-scene-phase .chip:has(>.d32-icon){display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:8px 12px}
+body.rd302 #rd-v30-detail #group-scene-phase .chip>.d32-icon{width:32px!important;height:24px!important;flex:none;display:block}
 body.rd302 #rd-v30-detail #group-mood-recipe>button:has(>.d32-icon){display:inline-flex;align-items:center;gap:8px;min-height:44px}
 body.rd302 #rd-v30-detail #group-mood-recipe>button:has(>.d32-icon)>.d3-recipe-thumb{display:none!important}
 body.rd302 #rd-v30-detail #group-mood-recipe>button>.d32-icon{width:34px;height:26px;flex:none;display:block}
