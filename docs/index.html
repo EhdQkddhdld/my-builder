@@ -1651,7 +1651,8 @@ body.rd-v30 .r25-settings-adv[open]{padding-bottom:10px}
 /* v3.10.0: Home appbar removal, unfolded detail rail cleanup, 01 기본 compact grid, pose search, auto-size, quick camera & fullscreen viewer */
 body.rd-v30[data-rd-workspace="home"] #rd-v27-appbar{display:none!important}
 body.rd-v30[data-rd-workspace="home"] #rd-shell{top:0!important;bottom:0!important;left:0!important;right:0!important}
-body.rd-v30.rd302.rd302-detail-open[data-rd-workspace="builder"] #rd-atelier-compact-nav{display:none!important}
+body.rd-v30.rd302.rd302-detail-open[data-rd-workspace="builder"] :is(#rd-atelier-compact-nav,#rd-atelier-rail-side){display:none!important}
+@media(max-width:839px){body.rd-v30.rd302[data-rd-workspace="builder"]:not(.rd302-detail-open) #rd-atelier-compact-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 body.rd-v30.rd302.rd302-detail-open[data-rd-workspace="builder"] #rd-shell,
 body.rd-v30.rd302.rd302-detail-open[data-rd-workspace="builder"]:has(#rd-atelier-rail-side[data-side=left]) #rd-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
 body.rd-v30.rd302.rd302-detail-open[data-rd-workspace="builder"] #rd-main,
@@ -1693,7 +1694,7 @@ body.rd-v30 #r25-source button[aria-pressed="true"]{background:var(--ob-selected
 /* Result stage image tap affordance */
 #rd-nai-img,#rd-gv-img{cursor:zoom-in}
 /* Fullscreen Image Viewer (#rd-fs-viewer) */
-.rd-fs-viewer{position:fixed;inset:0;z-index:260;background:#08090b;color:var(--ob-text);display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100vw;height:100dvh;overflow:hidden;touch-action:none}
+.rd-fs-viewer{position:fixed;inset:0;z-index:2300;background:#08090b;color:var(--ob-text);display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100vw;height:100dvh;overflow:hidden;touch-action:none}
 .rd-fs-viewer[hidden]{display:none!important}
 .rd-fs-top,.rd-fs-bottom{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:rgba(8,9,11,.78);transition:opacity var(--ob-nav) var(--ob-ease),transform var(--ob-nav) var(--ob-ease)}
 .rd-fs-bottom{padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));justify-content:center;gap:10px}
@@ -10729,9 +10730,9 @@ function bootV360Controls(){
     const raw=getRawCurrentShot(),pose=getCurrentPoseObj();
     const nextVar=varBtn.dataset.var||"";
     if(nextVar&&!isValidShotVariation(pose,raw,nextVar))return;
-    if(nextVar===shotVariation&&closeupScope==="tight")return;
+    if(nextVar===shotVariation&&(!isLowerCropShot(raw)||closeupScope==="tight"))return;
     pushUndo();
-    closeupScope="tight";
+    if(isLowerCropShot(raw))closeupScope="tight";
     shotVariation=nextVar;
     updateAllDynamicFilters();generate();paintCopybar();
   });
@@ -10986,7 +10987,7 @@ function updateAllDynamicFilters(){
   const rawShot=getRawCurrentShot();
   if(!isLowerCropShot(rawShot))closeupScope="full_tight";
   if(!isValidShotVariation(poseObj,rawShot,shotVariation))shotVariation="";
-  if(shotVariation)closeupScope="full_tight";
+  if(shotVariation)closeupScope="tight";
   if(!isInsertStateEligible(poseObj,phase))insertState="inserted";
   paintV360Controls();
   const isAfterSex=phase==='aftersex';
@@ -16889,8 +16890,8 @@ function collectActiveTrayItems(){
   const activeVarSpec=findShotVariation(getCurrentPoseObj(),getRawCurrentShot(),shotVariation);
   if(activeVarSpec){
     add("shotVariation","앵글 변주",activeVarSpec.label,()=>{shotVariation="";paintV360Controls();});
-  }else if(closeupScope==="full_tight"&&isLowerCropShot(getRawCurrentShot())){
-    add("closeupScope","클로즈업","결합부+상체 풀밀착",()=>{closeupScope="tight";paintV360Controls();});
+  }else if(closeupScope==="tight"&&isLowerCropShot(getRawCurrentShot())){
+    add("closeupScope","클로즈업","결합부 단독 크롭",()=>{closeupScope="full_tight";paintV360Controls();});
   }
   if(isPulledOutFor()){
     add("insertState","삽입 상태","방금 뽑음",()=>{insertState="inserted";paintV360Controls();});
@@ -20619,9 +20620,9 @@ const poseShotAB=(()=>{
   });
   document.addEventListener("keydown",ev=>{
     if(document.body.classList.contains("rd-fs-open")){
-      if(ev.key==="Escape"){ev.preventDefault();closeFullscreen();}
-      else if(ev.key==="ArrowLeft"){ev.preventDefault();fsStep(-1);}
-      else if(ev.key==="ArrowRight"){ev.preventDefault();fsStep(1);}
+      if(ev.key==="Escape"){ev.preventDefault();ev.stopImmediatePropagation();closeFullscreen();}
+      else if(ev.key==="ArrowLeft"){ev.preventDefault();ev.stopImmediatePropagation();fsStep(-1);}
+      else if(ev.key==="ArrowRight"){ev.preventDefault();ev.stopImmediatePropagation();fsStep(1);}
       return;
     }
     if(ev.key==="Escape"&&document.body.classList.contains("rd-nai-open")&&!document.body.classList.contains("rd-gal-open"))closeModal();
@@ -23138,7 +23139,7 @@ function build(){
          const qb=button(text,()=>{
           if(batch()||getActiveSingle('group-shot')===s.shotId)return;
           pushUndo();
-          renderShots(s.shotId);updateAllDynamicFilters();generate();
+          renderShots(s.shotId);updateAllDynamicFilters();generate();paintCopybar();
           window.rdNai?.syncAutoSize?.();
           paintQuick();
           const varBox=drawer.querySelector('.flow-var-section');
@@ -23268,7 +23269,7 @@ function build(){
 
  makeIndex();installAtelierCategories();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
-function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}closeDetail(true);return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
+function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}closeDetail(true);return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
 function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;if(detail)closeDetail(false,false);const atelierSaved=atelier?.active||null;if(atelierSaved)atelier.clear();if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);if(atelierSaved)atelier.select(atelierSaved);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
 /* HF-015: Presentation-only icons. Keep the original control, label text and handlers. */
 function installIcons() {

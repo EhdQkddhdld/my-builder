@@ -775,9 +775,9 @@
   });
   document.addEventListener("keydown",ev=>{
     if(document.body.classList.contains("rd-fs-open")){
-      if(ev.key==="Escape"){ev.preventDefault();closeFullscreen();}
-      else if(ev.key==="ArrowLeft"){ev.preventDefault();fsStep(-1);}
-      else if(ev.key==="ArrowRight"){ev.preventDefault();fsStep(1);}
+      if(ev.key==="Escape"){ev.preventDefault();ev.stopImmediatePropagation();closeFullscreen();}
+      else if(ev.key==="ArrowLeft"){ev.preventDefault();ev.stopImmediatePropagation();fsStep(-1);}
+      else if(ev.key==="ArrowRight"){ev.preventDefault();ev.stopImmediatePropagation();fsStep(1);}
       return;
     }
     if(ev.key==="Escape"&&document.body.classList.contains("rd-nai-open")&&!document.body.classList.contains("rd-gal-open"))closeModal();

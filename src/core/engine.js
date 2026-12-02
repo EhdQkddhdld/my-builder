@@ -4649,9 +4649,9 @@ function bootV360Controls(){
     const raw=getRawCurrentShot(),pose=getCurrentPoseObj();
     const nextVar=varBtn.dataset.var||"";
     if(nextVar&&!isValidShotVariation(pose,raw,nextVar))return;
-    if(nextVar===shotVariation&&closeupScope==="tight")return;
+    if(nextVar===shotVariation&&(!isLowerCropShot(raw)||closeupScope==="tight"))return;
     pushUndo();
-    closeupScope="tight";
+    if(isLowerCropShot(raw))closeupScope="tight";
     shotVariation=nextVar;
     updateAllDynamicFilters();generate();paintCopybar();
   });
@@ -4906,7 +4906,7 @@ function updateAllDynamicFilters(){
   const rawShot=getRawCurrentShot();
   if(!isLowerCropShot(rawShot))closeupScope="full_tight";
   if(!isValidShotVariation(poseObj,rawShot,shotVariation))shotVariation="";
-  if(shotVariation)closeupScope="full_tight";
+  if(shotVariation)closeupScope="tight";
   if(!isInsertStateEligible(poseObj,phase))insertState="inserted";
   paintV360Controls();
   const isAfterSex=phase==='aftersex';
@@ -10809,8 +10809,8 @@ function collectActiveTrayItems(){
   const activeVarSpec=findShotVariation(getCurrentPoseObj(),getRawCurrentShot(),shotVariation);
   if(activeVarSpec){
     add("shotVariation","앵글 변주",activeVarSpec.label,()=>{shotVariation="";paintV360Controls();});
-  }else if(closeupScope==="full_tight"&&isLowerCropShot(getRawCurrentShot())){
-    add("closeupScope","클로즈업","결합부+상체 풀밀착",()=>{closeupScope="tight";paintV360Controls();});
+  }else if(closeupScope==="tight"&&isLowerCropShot(getRawCurrentShot())){
+    add("closeupScope","클로즈업","결합부 단독 크롭",()=>{closeupScope="full_tight";paintV360Controls();});
   }
   if(isPulledOutFor()){
     add("insertState","삽입 상태","방금 뽑음",()=>{insertState="inserted";paintV360Controls();});
