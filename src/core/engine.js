@@ -2446,6 +2446,9 @@ function applyShotRetuneV390(shot, poseObj, count) {
     shot.shotAddUc = ["from below", "low angle", "full body", "wide shot"];
     return shot;
   }
+  if (shot.shotId === "aft-wall-front" || shot.shotId === "aft-wall-side") {
+    shot.keepFullDist = true;
+  }
   const crowd = ["1:3", "1:4", "1:5"].includes(count);
   const ang = (shot.angleTag || "").trim();
   const dist = (shot.distTag || "").trim();
@@ -2708,6 +2711,191 @@ const POSE_SHOT_COMPOSITION_V390 = {
   "1v5-standing-bent-full": { add: [MULTI_STAND_REAR_SHOT] }
 };
 
+function getDirectionPlanV391(poseObj, count) {
+  const id = poseObj.id;
+  const isAfter = /after/i.test(id);
+  const crowd = ["1:3", "1:4", "1:5"].includes(count);
+  const is1v2 = count === "1:2";
+  const isRearPose = /(?:doggy|anal|prone|rev-cowgirl|allfours|bent-over|standing-sex|spitroast|spit|plug|beads|mirror-standing|glass-press|spoon)/i.test(id);
+  const isFrontStraddle = ["1v1-cowgirl", "1v1-sitting-lap", "1v1-lotus", "1v2-cowgirl-oral"].includes(id);
+  const isOralKneel = ["1v1-fellatio", "1v1-irrumatio", "1v1-paizuri", "1v1-handjob", "1v2-double-oral", "1v2-paizuri-oral", "multi-bukkake", "solo-kneel-present", "solo-after-oral", "1v1-after-oral", "1v2-after-oral"].includes(id);
+
+  if (isAfter) {
+    if (isOralKneel) return { cow: ["front", "side", "above"], upper: ["above", "front", "side"] };
+    if (isRearPose) return { cow: ["behind", "lookback", "side", "above"], full: ["side", "above", "behind"], upper: ["side", "above"] };
+    if (crowd) return { cow: ["side", "front", "above"], full: ["side", "above", "front"], wide: ["above", "front"] };
+    return { cow: ["front", "side", "above"], full: ["side", "above", "front"], upper: ["above", "front", "side"] };
+  }
+  if (count === "solo") {
+    if (id === "solo-kneel-present") return { cow: ["front", "side", "above", "below"], upper: ["above", "front", "side", "below"] };
+    if (["solo-allfours", "solo-plug", "solo-beads"].includes(id)) {
+      return { cow: ["behind", "lookback", "side", "above", "below"], full: ["side", "behind", "above"], upper: ["lookback", "side"] };
+    }
+    if (["solo-sit", "solo-squat"].includes(id)) {
+      return { cow: ["front", "side", "above", "below"], full: ["front", "side", "above", "below"], upper: ["front", "above"] };
+    }
+    if (id === "solo-wall") {
+      return { cow: ["front", "side", "above", "below"], full: ["front", "side", "below"], upper: ["front", "side"] };
+    }
+    return { cow: ["front", "side", "above", "below"], full: ["above", "side", "below"], upper: ["above", "front", "side"] };
+  }
+  if (count === "tentacles") {
+    if (id === "tentacle-suspend") return { cow: ["front", "side", "above", "below"], full: ["above", "front", "side", "below"] };
+    if (id === "tentacle-wrap" || id === "tentacle-wall") return { cow: ["front", "side", "above", "below"], full: ["front", "side", "above", "below"], upper: ["front", "side"] };
+    if (id === "tentacle-dp") return { cow: ["front", "side", "above", "below"], full: ["above", "front", "side", "below"] };
+    return { cow: ["front", "side", "above", "below"], full: ["above", "side", "below"] };
+  }
+  if (crowd) {
+    return {
+      cow: isRearPose ? ["side", "front", "above", "below", "behind"] : ["side", "front", "above", "below"],
+      full: ["side", "above", "front"],
+      wide: ["above", "front"]
+    };
+  }
+  if (is1v2) {
+    if (isOralKneel) return { cow: ["front", "side", "above", "below"], upper: ["above", "front", "side"] };
+    if (isRearPose) return { cow: ["side", "front", "above", "below", "behind"], full: ["side", "above", "front"] };
+    return { cow: ["side", "front", "above", "below"], full: ["side", "above", "front"] };
+  }
+  // === 1:1 active poses ===
+  if (id === "1v1-cowgirl") return { cow: ["front", "side", "above", "below", "lookback"], full: ["front", "side", "above", "below"], upper: ["front", "side", "above"] };
+  if (id === "1v1-rev-cowgirl") return { cow: ["behind", "lookback", "side", "above", "below"], full: ["behind", "side", "above", "below"], upper: ["lookback", "side"] };
+  if (id === "1v1-missionary") return { cow: ["front", "side", "above", "below"], full: ["above", "side", "below"], upper: ["front", "above", "side"] };
+  if (id === "1v1-mating-press") return { cow: ["above", "side", "below"], full: ["above", "side", "below"], upper: ["above", "side"] };
+  if (["1v1-doggy", "1v1-anal", "1v1-standing-sex", "1v1-bent-over"].includes(id)) {
+    return { cow: ["lookback", "side", "above", "below"], full: ["side", "above", "behind", "below"], upper: ["lookback", "side"] };
+  }
+  if (id === "1v1-prone") return { cow: ["lookback", "side", "above"], full: ["side", "above", "behind"], upper: ["side", "above"] };
+  if (id === "1v1-spooning") return { cow: ["behind", "lookback", "side", "above"], full: ["side", "above", "below"], upper: ["side", "above"] };
+  if (isFrontStraddle) return { cow: ["front", "side", "above", "lookback"], full: ["front", "side", "above"], upper: ["front", "side", "above"] };
+  if (id === "1v1-desk") return { cow: ["front", "side", "above", "below"], full: ["front", "side", "above"], upper: ["front", "side", "above"] };
+  if (id === "1v1-glass-press") return { cow: ["front", "side", "above", "below", "lookback"], full: ["front", "side", "below"], upper: ["front", "side", "lookback"] };
+  if (id === "1v1-mirror-standing") return { cow: ["front", "side", "below", "lookback"], full: ["front", "side", "above"], upper: ["front", "side"] };
+  if (["1v1-wall", "1v1-standing-front", "1v1-suspend"].includes(id)) {
+    return { cow: ["front", "side", "above", "below"], full: ["front", "side", "below"], upper: ["front", "side", "above"] };
+  }
+  if (isOralKneel) return { cow: ["front", "side", "above", "below"], upper: ["above", "front", "side"] };
+  if (id === "1v1-69") return { cow: ["side", "above", "below"], full: ["side", "above"] };
+  if (id === "1v1-footjob") return { cow: ["front", "side", "below"], full: ["front", "side", "above", "below"] };
+  if (id === "1v1-cunnilingus") return { cow: ["front", "side", "above", "below"], full: ["above", "side"] };
+  if (id === "1v1-fingering") return { cow: ["front", "side", "above", "below"], full: ["above", "side"], upper: ["front", "above"] };
+  return { cow: ["front", "side", "above"], full: ["side", "above"] };
+}
+
+function buildExpandedShotV391(poseObj, count, cfg, distKey, angKey) {
+  const multi = ["1:2", "1:3", "1:4", "1:5"].includes(count);
+  const noHands = count === "solo" || count === "tentacles";
+  const distSpecs = {
+    cow: { distTag: "cowboy shot", ko: "반신", hideHip: false, keepFullDist: false },
+    full: { distTag: "full body", ko: "전신", hideHip: false, keepFullDist: true },
+    upper: { distTag: "upper body", ko: "상체 밀착", hideHip: true, keepFullDist: false },
+    wide: { distTag: "wide shot, full body", ko: "와이드 풀샷", hideHip: false, keepFullDist: false }
+  };
+  const angSpecs = {
+    front: { angleTag: "from front", ko: "정면", hideFace: false, hideChest: false, isLookback: false },
+    side: { angleTag: "from side", ko: "측면", hideFace: false, hideChest: false, isLookback: false },
+    above: { angleTag: "from above", ko: "상단", hideFace: false, hideChest: false, isLookback: false },
+    below: { angleTag: "from below", ko: "하단", hideFace: false, hideChest: false, isLookback: false },
+    behind: { angleTag: "from behind", ko: "후방", hideFace: true, hideChest: true, isLookback: false },
+    lookback: { angleTag: "from behind", ko: "후방 뒤돌아보기", hideFace: false, hideChest: true, isLookback: true }
+  };
+  const d = distSpecs[distKey], a = angSpecs[angKey];
+  const suffix = distKey === "full" && angKey === "side" ? "-side-full" : "-" + distKey + "-" + angKey;
+  const shotId = "v391-" + poseObj.id + suffix;
+  const label = a.ko + " " + d.ko;
+  const isRear = angKey === "behind" || angKey === "lookback";
+  let girlPatchAdd = "";
+  if (poseObj.id === "1v1-glass-press" && angKey === "front") {
+    girlPatchAdd = "through glass, breasts flattened against glass, hands pressed on glass";
+  } else if (poseObj.id === "1v1-mirror-standing" && angKey === "front") {
+    girlPatchAdd = "mirror reflection focus, hands pressed on mirror";
+  } else if (angKey === "below" && ["1v1-missionary", "1v1-standing-sex", "1v1-bent-over"].includes(poseObj.id)) {
+    girlPatchAdd = "between legs perspective";
+  }
+  const touches1v1 = d.hideHip ? (isRear ? TP.REAR_FRONT : TP.MISS_UPPER)
+    : isRear ? TP.REAR_STD
+    : cfg.insertType === null && poseObj.hasOral ? TP.ORAL_HEAD
+    : TP.COW_STD;
+  const touchesMulti = {
+    b1: isRear ? TP.REAR_STD : (d.hideHip ? TP.MISS_UPPER : TP.CROTCH_STD),
+    b2: d.hideHip ? TP.ORAL_HEAD : TP.ORAL_HEAD
+  };
+  const maxHands = noHands ? 0 : (multi ? { b1: 2, b2: 1 } : 2);
+  const raw = S(shotId, label, a.angleTag, d.distTag, {
+    hideFace: a.hideFace,
+    hideChest: a.hideChest,
+    hideHip: d.hideHip,
+    isLookback: a.isLookback,
+    girlPatchAdd,
+    maxHands,
+    touches: noHands ? [] : (multi ? touchesMulti : touches1v1)
+  });
+  const cap = cfg.maxHands ?? raw.maxHands;
+  const shot = {
+    ...raw,
+    maxHands: typeof cap === "number" ? cap : { ...cap },
+    hideChest: raw.hideChest || !!cfg.forceHideChest,
+    showFeet: distKey === "full" && Boolean(cfg.showFeet),
+    keepFullDist: d.keepFullDist
+  };
+  applyShotRetuneV390(shot, poseObj, count);
+  if (d.keepFullDist) shot.keepFullDist = true;
+  if (count === "solo" || count === "tentacles" || (cap === 0 && !cfg.allowMouthOnly)) {
+    shot.maxHands = 0;
+    shot.allowedTouches = [];
+  } else if (cap === 0 && cfg.allowMouthOnly) {
+    const mouthOnly = pool => patchPool(pool, cfg, shot).filter(key => {
+      const { hands, mouth } = TOUGH_ACTION_LIB[key].cost;
+      return hands === 0 && mouth > 0;
+    });
+    shot.allowedTouches = Array.isArray(raw.allowedTouches) ? mouthOnly(raw.allowedTouches)
+      : { b1: mouthOnly(raw.allowedTouches.b1), b2: mouthOnly(raw.allowedTouches.b2) };
+  } else if (Array.isArray(raw.allowedTouches)) {
+    shot.allowedTouches = patchPool(raw.allowedTouches, cfg, shot);
+  } else {
+    shot.allowedTouches = { b1: patchPool(raw.allowedTouches.b1, cfg, shot), b2: patchPool(raw.allowedTouches.b2, cfg, shot) };
+  }
+  return shot;
+}
+
+function expandPoseDirectionsV391(shots, poseObj, count, cfg) {
+  if (!poseObj || ARCHIVED_POSE_IDS.has(poseObj.id)) return shots;
+  const plan = getDirectionPlanV391(poseObj, count);
+  if (!plan) return shots;
+  const distBucketOf = shot => {
+    if (shot.isCrop) return "crop";
+    if (/\bwide shot\b/i.test(shot.distTag)) return "wide";
+    if (/\bfull body\b/i.test(shot.distTag)) return "full";
+    if (/\bupper body\b/i.test(shot.distTag)) return "upper";
+    if (/\bcowboy shot\b/i.test(shot.distTag)) return "cow";
+    return "other";
+  };
+  const angBucketOf = shot => {
+    const a = String(shot.angleTag || "").toLowerCase();
+    if (/\bpov\b/.test(a)) return "pov";
+    if (/\bfrom behind\b/.test(a)) return shot.isLookback ? "lookback" : "behind";
+    if (/\bfrom side\b/.test(a)) return "side";
+    if (/\bfrom above\b/.test(a)) return "above";
+    if (/\bfrom below\b/.test(a)) return "below";
+    return "front";
+  };
+  const existing = new Set(shots.map(s => distBucketOf(s) + ":" + angBucketOf(s)));
+  const existingIds = new Set(shots.map(s => s.shotId));
+  const out = shots.slice();
+  for (const distKey of ["cow", "full", "upper", "wide"]) {
+    for (const angKey of plan[distKey] || []) {
+      const cell = distKey + ":" + angKey;
+      if (existing.has(cell)) continue;
+      const added = buildExpandedShotV391(poseObj, count, cfg, distKey, angKey);
+      if (existingIds.has(added.shotId)) continue;
+      existing.add(cell);
+      existingIds.add(added.shotId);
+      out.push(added);
+    }
+  }
+  return out;
+}
+
 function getShotsForPose(poseObj, count) {
   if (!poseObj) throw new Error("Missing pose");
   const cfg = POSE_SHOT_CONFIG[poseObj.id];
@@ -2724,7 +2912,7 @@ function getShotsForPose(poseObj, count) {
     baseList.push(MULTI_TRUE_WIDE_SHOT);
   }
   const removeSet = new Set([...(cfg.removeShots || []), ...(comp?.remove || [])]);
-  return baseList
+  const mapped = baseList
     .filter(shot => !removeSet.has(shot.shotId) && !(multi && /\bpov\b/i.test(shot.angleTag)))
     .map(raw => {
       const cap = cfg.maxHands ?? raw.maxHands;
@@ -2755,6 +2943,7 @@ function getShotsForPose(poseObj, count) {
       }
       return shot;
     });
+  return expandPoseDirectionsV391(mapped, poseObj, count, cfg);
 }
 
 function validateShotRegistry() {
@@ -7403,10 +7592,22 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   return { mode: "grid", reason: "", coords };
 }
 
+const CAMERA_ANGLE_BODY_RE = /^(?:pov|from above|from directly above|from below|from directly below|from side|from behind|from front)\b/i;
 function formatWeighted(weight, body, isDot) {
   if (!body || weight <= 0) return "";
-  if (isDot || weight === 1) return body;
-  return String(Number(weight.toFixed(2))) + "::" + body + "::";
+  if (isDot) return body;
+  let eff = weight;
+  if (!String(body).includes("::") && CAMERA_ANGLE_BODY_RE.test(String(body).trim())) {
+    if (/\b(?:from directly above|from directly below|bird's-eye view|worm's-eye view|steep high angle)\b/i.test(body)) {
+      eff = Math.max(eff, 1.55);
+    } else if (/\bwide-angle\b/i.test(body)) {
+      eff = Math.max(eff, 1.35);
+    } else {
+      eff = Math.max(eff, 1.45);
+    }
+  }
+  if (eff === 1) return body;
+  return String(Number(eff.toFixed(2))) + "::" + body + "::";
 }
 
 function computeWeightBudget(text) {
@@ -9341,10 +9542,16 @@ function negativeText(skinBal,framing,onDrop=null){
   }
   if(framing?.addRearWideUc)parts.push(REAR_WIDE_UC);
   const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist].filter(Boolean).join(", ");
-  if(shot?.variationAddUc?.length)parts.push(pruneConflictingUcTokens(shotPosContext,shot.variationAddUc).join(", "));
+  const emitAngleUc=list=>{
+    const pruned=pruneConflictingUcTokens(shotPosContext,list);
+    if(!pruned.length)return;
+    const joined=pruned.join(", ");
+    parts.push(!isDot&&!joined.includes("::")?"1.35::"+joined+"::":joined);
+  };
+  if(shot?.variationAddUc?.length)emitAngleUc(shot.variationAddUc);
   else if(!framing?.angleOverridden&&shot?.shotAddUc?.length){
     const baseUc=framing?.distOverridden?shot.shotAddUc.filter(t=>!/^(?:full body|wide shot)$/i.test(t)):shot.shotAddUc;
-    if(baseUc.length)parts.push(pruneConflictingUcTokens(shotPosContext,baseUc).join(", "));
+    if(baseUc.length)emitAngleUc(baseUc);
   }
   if(framing?.isPovShot)parts.push(POV_UC);
   else if(count&&count!=="solo"&&femaleFocusCrop&&!(shot?.isCrop&&shot?.hideFace)&&framing?.cineKey!=="full_room"){
@@ -12498,8 +12705,15 @@ function resolveEffectiveFraming({
     stabilizeWeights&&shot.isCrop?baseDist.replace(/^(?:1\.4|1\.5)::/,"1.35::"):baseDist;
   const isWideOverride=spec?.overrideDist==="wide shot";
   const showFeet=!isWideOverride&&!smartTightened&&shot.showFeet;
-  const effectiveDist=showFeet&&/\b(?:full body|wide shot)\b/i.test(baseDist)
+  const rawEffectiveDist=showFeet&&/\b(?:full body|wide shot)\b/i.test(baseDist)
     ?normalizedDist+", feet, toes":normalizedDist;
+  let effectiveDist=rawEffectiveDist;
+  if(!isDot&&!shot.isCrop&&rawEffectiveDist&&!rawEffectiveDist.includes("::")){
+    const distW=/\bwide shot\b/i.test(baseDist)?1.35
+      :/\b(?:upper body|full body)\b/i.test(baseDist)?1.3
+      :1.25;
+    effectiveDist=distW+"::"+rawEffectiveDist+"::";
+  }
   return {
     baseShot:shot,
     effectiveShot:{...shot,angleTag:rawAngle,distTag:baseDist,showFeet},
