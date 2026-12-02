@@ -178,7 +178,7 @@ function wrapSave(){
   };
   w.__rdThumbs=true;for(const k in o)w[k]=o[k];window.downloadSelfHTML=w;
 }
-function decorate(){ensureBtn();decorateShots();decoratePoses();}
+function decorate(){decorateShots();decoratePoses();}
 (window.__rdDecorators=window.__rdDecorators||[]).push(decorate);
 function init(){wrapSave();decorate();
   window.rdThumbs={decorate,runBatch,iconFor,_SEED:SEED,_SIZE:SIZE};

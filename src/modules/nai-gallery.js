@@ -298,20 +298,56 @@
   const opt=(list,v)=>list.map(([k,l])=>'<option value="'+k+'"'+(k===v?" selected":"")+">"+esc(l)+"</option>").join("");
   function mask(k){return k?(k.slice(0,4)+"…"+k.slice(-4)):"";}
   const sizeFree=s=>{const [w,h]=s.split("x").map(Number);return w*h<=FREE_PIXELS;};
-  function sizeTile(val,label){
-    const [w,h]=val.split("x").map(Number);const m=Math.max(w,h);const bw=Math.round(34*w/m),bh=Math.round(34*h/m);
-    return '<button type="button" class="rd-sz" role="radio" aria-checked="false" data-size="'+val+'" aria-label="'+esc(label)+' '+w+'×'+h+(sizeFree(val)?" 무료":" Anlas 소모")+'">'+
-      '<span class="rd-sz-frame"><span class="rd-sz-box" style="width:'+bw+'px;height:'+bh+'px"></span></span>'+
-      '<span class="rd-sz-l">'+esc(label)+'</span><span class="rd-sz-px">'+w+'×'+h+'</span>'+
-      '<span class="rd-sz-b '+(sizeFree(val)?"free":"paid")+'">'+(sizeFree(val)?"✓ 무료":"Anlas")+'</span></button>';
+  function sizeTileEl(val,label,compact){
+    const [w,h]=val.split("x").map(Number);const m=Math.max(w,h);
+    const szMax=compact?22:30, bw=Math.round(szMax*w/m), bh=Math.round(szMax*h/m);
+    const free=sizeFree(val);
+    const btn=document.createElement("button");
+    btn.type="button";btn.className=compact?"rd-sz rd-sz-compact":"rd-sz";
+    btn.setAttribute("role","radio");btn.setAttribute("aria-checked","false");
+    btn.dataset.size=val;
+    btn.setAttribute("aria-label",label+" "+w+"×"+h+(free?" 무료":" Anlas 소모"));
+    const frame=studioNode("span",undefined,"rd-sz-frame");
+    const boxEl=studioNode("span",undefined,"rd-sz-box");
+    boxEl.style.width=bw+"px";boxEl.style.height=bh+"px";
+    frame.append(boxEl);
+    btn.append(frame,studioNode("span",label,"rd-sz-l"),studioNode("span",w+"×"+h,"rd-sz-px"));
+    if(!compact){
+      btn.append(studioNode("span",free?"✓ 무료":"Anlas","rd-sz-b "+(free?"free":"paid")));
+    }
+    return btn;
   }
   function paintSizes(){
     const box=$("rd-nai-sizes");if(!box)return;const v=$("rd-nai-size").value;
-    let html="";let grp="";
-    SIZE_TILES.forEach(([val,l,g])=>{if(g!==grp){if(grp)html+="</div>";html+='<div class="rd-sz-row" data-g="'+esc(g)+'"><span class="rd-sz-g">'+esc(g)+'</span>';grp=g;}html+=sizeTile(val,l);});
-    html+="</div>";
-    if(!SIZE_TILES.some(t=>t[0]===v)&&/^\d+x\d+$/.test(v))html+='<div class="rd-sz-row" data-g="사용자"><span class="rd-sz-g">불러온 크기</span>'+sizeTile(v,"사용자")+"</div>";
-    box.innerHTML=html;
+    const prevMore=box.querySelector(".rd-sz-more");
+    const wasOpen=Boolean(prevMore&&prevMore.open);
+    const primaryTiles=SIZE_TILES.filter(t=>t[2]==="일반");
+    const extraTiles=SIZE_TILES.filter(t=>t[2]!=="일반");
+    const isCustom=!SIZE_TILES.some(t=>t[0]===v)&&/^\d+x\d+$/.test(v);
+    const inExtra=extraTiles.some(t=>t[0]===v)||isCustom;
+    const frag=document.createDocumentFragment();
+    const priRow=studioNode("div",undefined,"rd-sz-row rd-sz-primary");priRow.dataset.g="일반";
+    for(const [val,l] of primaryTiles)priRow.append(sizeTileEl(val,l,true));
+    frag.append(priRow);
+    const more=document.createElement("details");more.className="rd-sz-more";
+    if(wasOpen||inExtra)more.open=true;
+    const sum=document.createElement("summary");
+    const curExtra=extraTiles.find(t=>t[0]===v);
+    sum.append(studioNode("span","다른 해상도 더 보기 (소형 · 대형 Anlas · 배경)"),studioNode("span",curExtra?curExtra[1]:isCustom?v:"▾","rd-sz-more-meta"));
+    more.append(sum);
+    const extraBody=studioNode("div",undefined,"rd-sz-more-body");
+    let grp="", row=null;
+    for(const [val,l,g] of extraTiles){
+      if(g!==grp){grp=g;row=studioNode("div",undefined,"rd-sz-row");row.dataset.g=g;row.append(studioNode("span",g,"rd-sz-g"));extraBody.append(row);}
+      row.append(sizeTileEl(val,l,false));
+    }
+    if(isCustom){
+      const crow=studioNode("div",undefined,"rd-sz-row");crow.dataset.g="사용자";
+      crow.append(studioNode("span","불러온 크기","rd-sz-g"),sizeTileEl(v,"사용자",false));
+      extraBody.append(crow);
+    }
+    more.append(extraBody);frag.append(more);
+    box.replaceChildren(frag);
     box.querySelectorAll(".rd-sz").forEach(b=>{const on=b.dataset.size===v;b.setAttribute("aria-checked",String(on));b.classList.toggle("on",on);});
   }
   function buildSettings(){ /* ☰ 메뉴에는 진입 버튼만, 설정은 스튜디오 안에 */
