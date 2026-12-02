@@ -52,7 +52,7 @@ document.addEventListener("keydown",e=>{if(!dialog)return;if(e.key==="Escape"){e
 // All undo actions expire when a different snapshot is pushed or popped.
 let undoAction=null;
 window.rdV28UndoChanged=function(){if(undoAction){undoAction.disabled=true;undoAction=null;}};
-window.rdV28OfferUndo=function(message,before){const snap=undoStack[undoStack.length-1];if(!snap||snap===before)return;window.rdToast?.(message,"ok",{label:"실행 취소",undo:true,action:()=>{if(undoStack[undoStack.length-1]===snap)window.undoLast();}});};
+window.rdV28OfferUndo=function(){};
 function showToast(msg,kind,option){
  const host=$("rd-toasts");if(!host)return;
  if(kind==="warn")window.rdHaptic("warn");

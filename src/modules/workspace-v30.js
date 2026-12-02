@@ -78,13 +78,19 @@ function refreshIndex(){
 }
 function queueIndex(){if(!uiFrame)uiFrame=requestAnimationFrame(()=>{uiFrame=0;refreshIndex()})}
 function setDetailChrome(on){
- B.classList.toggle('rd302-detail-open',on);hide($('rd-v27-appbar'),false);hide($('rd-v30-nav'),on||current==='home');hide($('step-nav'),on||current!=='builder');
+ B.classList.toggle('rd302-detail-open',on);hide($('rd-v27-appbar'),current==='home');hide($('rd-v30-nav'),on||current==='home');hide($('step-nav'),on||current!=='builder');
  if(on){window.rdV27ClosePip?.();hide($('rd-v30-preview-handle'),true);hide($('rd-right'),true);hide($('rd-v27-copy'),true)}else syncPreviewPanel();
  atelier?.layout();
 }
 function buildSceneSearch(host){
  const panel=node('section',null,'mb321-scene'), progress=node('div',null,'mb321-progress');
  progress.setAttribute('aria-hidden','true');
+ const searchWrap=node('div',null,'mb321-search-wrap');
+ const poseSearch=node('input',null,'mb321-pose-search');
+ poseSearch.type='search';poseSearch.placeholder='포즈 검색 (예: 기승위, 후배위, 정상위…)';
+ poseSearch.setAttribute('aria-label','포즈 검색');
+ const searchHits=node('div',null,'d3-visual mb321-search-hits');searchHits.hidden=true;
+ searchWrap.append(poseSearch,searchHits);
  const layout=node('div',null,'mb321-layout'), left=node('div',null,'mb321-column'), right=node('div',null,'mb321-column');
  const status=node('p',null,'mb321-status');status.setAttribute('role','status');
  const extras=node('details',null,'mb321-extra');extras.append(node('summary',null,null,'세부 카메라 설정'));
@@ -97,12 +103,40 @@ function buildSceneSearch(host){
  const anchors=[...legacy,...cameraNodes,...scopeNodes].map(n=>({n,p:n.parentNode,next:n.nextSibling}));
  for(const n of legacy)management.append(n);
  for(const n of cameraNodes)extras.append(n);
- layout.append(left,right);panel.append(progress,layout,status);phase.after(panel,...scopeNodes,management);cameraBody.append(extras);
+ layout.append(left,right);panel.append(progress,searchWrap,layout,status);phase.after(panel,...scopeNodes,management);cameraBody.append(extras);
  host.setAttribute('data-mb321-scene','');
  const keys=['category','pose','distance','angle'];
  const names={category:'자세 대분류',pose:'세부 자세',distance:'촬영 범위',angle:'촬영 방향'};
  const criteria={category:'',pose:'',distance:'',angle:''};
  let choices=[],context='',actual='',pending=false;
+ function paintSearchHits(){
+  const q=poseSearch.value.trim().toLowerCase();
+  searchHits.replaceChildren();
+  if(!q){searchHits.hidden=true;return;}
+  const uniquePoses=new Map();
+  for(const row of choices){
+   if(uniquePoses.has(row.pose.id))continue;
+   const hay=(row.pose.label+' '+row.pose.id+' '+(row.pose.type||'')).toLowerCase();
+   if(hay.includes(q))uniquePoses.set(row.pose.id,row);
+  }
+  searchHits.hidden=false;
+  if(!uniquePoses.size){
+   searchHits.append(node('p',null,'mb321-disabled-hint','일치하는 자세가 없어요'));
+   return;
+  }
+  for(const [pid,row] of uniquePoses){
+   const label=row.pose.label.split(' (')[0];
+   const pick=button(label,()=>{
+    poseSearch.value='';searchHits.hidden=true;
+    criteria.category=row.pose.type;criteria.pose='';criteria.distance='';criteria.angle='';
+    choose('pose',pid);
+   });
+   pick.className='d32-facet';pick.dataset.dimension='pose';pick.dataset.option=pid;
+   pick.setAttribute('aria-pressed',String(criteria.pose===pid));
+   searchHits.append(pick);
+  }
+ }
+ poseSearch.addEventListener('input',paintSearchHits);
  function available(){
   const count=getActiveSingle('group-count');
   let phase=getActiveSingle('group-scene-phase');
@@ -223,6 +257,7 @@ function buildSceneSearch(host){
   status.hidden=!status.textContent;
   // Optional advanced controls remain reachable without completing every facet.
   extras.removeAttribute('data-mb321-deferred');
+  if(poseSearch.value.trim())paintSearchHits();
   if(focusKey){const target=[...panel.querySelectorAll('.d32-facet')].find(b=>b.dataset.dimension===focusKey&&b.dataset.option===focusValue);target?.focus({preventScroll:true})}
  }
  function commit(requested){
@@ -250,7 +285,7 @@ function buildSceneSearch(host){
   const active=new Set(collectActiveTrayItems().map(item=>item.key));
   const dropped=priorTray.filter(item=>!active.has(item.key)&&!['체위','샷'].includes(item.category));
   window.rdV28OfferUndo('장면 변경'+(dropped.length?' · 해제 '+dropped.map(x=>x.label).join(', '):''),previous);
-  window.rdHaptic?.('tap');syncActual();paint();return true;
+  window.rdHaptic?.('tap');syncActual();paint();window.rdNai?.syncAutoSize?.();return true;
  }
  const obs=new MutationObserver(()=>{
   const next=available(),nextContext=next.map(key).join('|');
@@ -258,8 +293,8 @@ function buildSceneSearch(host){
   else if(nextContext!==context){choices=next;context=nextContext;reconcile();paint();}
  });
  for(const id of ['group-pose-preset','group-shot','group-scene-phase','group-count'])obs.observe($(id),{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
- syncActual();paint();return ()=>{
-  obs.disconnect();
+ syncActual();paint();window.rdNai?.syncAutoSize?.();return ()=>{
+  obs.disconnect();poseSearch.removeEventListener('input',paintSearchHits);
   for(const a of [...anchors].reverse())a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);
   management.remove();panel.remove();extras.remove();
  };
@@ -390,8 +425,7 @@ function mountReactionView(d){
 const detailGroups=[
  ['style','01 기본',['style']],
  ['person','02 인물',['char','cloth','appearance']],
- ['composition','03 장면',['pose','expr','action','intensity']],
- ['direction','04 연출',['env','light','advanced']]
+ ['composition','03 장면·연출',['pose','expr','action','intensity','env','light','advanced']]
 ];
 const detailChain=detailGroups.flatMap(g=>g[2]);
 const detailCategories=Object.fromEntries(detailGroups.flatMap(([group,,keys])=>keys.map(key=>[key,group])));
@@ -497,12 +531,22 @@ function mountStages(d){
  const prevKey=inCore?FLOW_CORE[coreIdx-1]:detailChain[chainIndex-1];
  const nextKey=inCore?FLOW_CORE[coreIdx+1]:detailChain[chainIndex+1];
  const main=$('rd-main');
- const previous=button(prevKey?'이전 · '+detailItemLabels[prevKey]:'이전',()=>{if(!batch()&&prevKey)jumpDetail(prevKey)});
+ const isFirstCore=d.key==='style';
+ const previous=button(isFirstCore?'‹ 홈':(prevKey?'이전 · '+detailItemLabels[prevKey]:'이전'),()=>{
+  if(batch())return;
+  if(isFirstCore){closeDetail(false,false);setSpace('home');return;}
+  if(prevKey)jumpDetail(prevKey);
+ });
  const hasKey=(()=>{try{return Boolean(localStorage.getItem('rd_nai_key_v1'));}catch(_){return false;}})();
- const nextLabel=nextKey?'다음 · '+detailItemLabels[nextKey]:(hasKey?'이미지 생성':'API 키 등록 후 생성');
+ const poseCtaText=()=>{
+  if(!hasKey)return 'API 키 등록 후 생성';
+  const info=window.rdNai?.getAutoSizeInfo?.();
+  return info?.label?('이미지 생성 · '+info.label):'이미지 생성';
+ };
+ const nextLabel=nextKey?'다음 · '+detailItemLabels[nextKey]:poseCtaText();
  const next=button(nextLabel,()=>{if(batch())return;if(nextKey){jumpDetail(nextKey);return;}if(hasKey){document.querySelectorAll('#rd-toasts .rd-toast:not(.warn)').forEach(t=>t.remove());closeDetail(false,false);window.rdNai?.openModal?.();$('rd-nai-go')?.click();}else detailStudio();});
  const moreBtn=button('더 보기',()=>{if(!batch())closeDetail(true)});moreBtn.className='flow-more-btn';
- previous.disabled=!prevKey;previous.className='mb-flow-prev';next.className='d3-primary mb-flow-next';
+ previous.disabled=!isFirstCore&&!prevKey;previous.className='mb-flow-prev';next.className='d3-primary mb-flow-next';
  if(!nextKey){const tip=hasKey?'현재 선택으로 바로 이미지 생성':'API 키 등록 화면 열기';next.setAttribute('aria-label',tip);next.title=tip;}
  if(d.returnResult){
   const retBtn=button('↩ 결과로',()=>{if(!batch()){const fn=d.returnResult;closeDetail(false,false);fn();}});retBtn.className='flow-return-result';
@@ -524,6 +568,7 @@ function mountStages(d){
  d.host.append(summary);
  function paint(){
   if(male)male.toggleAttribute('data-d3-inactive',!hasMalePartner(getActiveSingle('group-count')));
+  if(!nextKey){const lbl=poseCtaText();if(next.textContent!==lbl)next.textContent=lbl;}
   const value=d.key==='pose'&&!getActiveSingle('group-pose-preset')&&!getActiveSingle('group-shot')?'미선택':currentSummary(detailMap.get(d.key).def);
   const label=structured?value:'현재 선택 · '+value;
   if(label!==summaryValue.textContent)summaryValue.textContent=label;
@@ -689,8 +734,8 @@ function makeIndex(){
  const jump=window.jumpToStep;window.jumpToStep=function(id){
   if(detail&&id!==detail.step)closeDetail(false,false);
   if(atelier&&!atelier.navigating){
-   // Ordinary design navigation uses the category index, not the legacy overview.
-   const category={'step-1':'style','step-2':'composition','step-3':'direction'}[id];
+   // Ordinary design navigation uses the 3-step category index.
+   const category={'step-1':'style','step-2':'composition','step-3':'composition'}[id];
    if(current==='builder'&&!detail&&category){
     if(batch())return;
     if(atelier.active===category)return atelier.step(id);
@@ -704,15 +749,14 @@ function makeIndex(){
  const observer=new MutationObserver(queueIndex);observer.observe($('rd-main'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-pressed','disabled']});for(const ev of ['input','change','click'])document.addEventListener(ev,queueIndex);refreshIndex();
 }
 
-/* ATELIER R1b: category index and rail. Existing card nodes and events are reused. */
+/* ATELIER R1b: 3-step category index and rail. Existing card nodes and events are reused. */
 function installAtelierCategories(){
  const nav=$('step-nav'),main=$('rd-main');
  if(!nav||!main||$('rd-atelier-category-panel'))return;
  const defs=[
   ['style','기본',['style'],'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3 7 12l5 9m0-18 5 9-5 9M3 12h18'],
   ['person','인물',detailGroups[1][2],'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-2a8 8 0 0 1 16 0v2'],
-  ['composition','장면',detailGroups[2][2],'M3 7h4l2-3h6l2 3h4v13H3ZM12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
-  ['direction','연출',detailGroups[3][2],'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2']
+  ['composition','장면·연출',detailGroups[2][2],'M3 7h4l2-3h6l2 3h4v13H3ZM12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z']
  ];
  const byKey=new Map(defs.map(d=>[d[0],d]));
  const anchors=[];
@@ -726,14 +770,7 @@ function installAtelierCategories(){
  const panel=ep(node('section','rd-atelier-category-panel'));
  const heading=node('header',null,'d3-index-heading'),eyebrow=node('small'),title=node('h2'),grid=node('div',null,'rd302-index');
  heading.append(eyebrow,title);
- const startPanel=node('section',null,'mb-flow-start');
- const startButton=button('',()=>{if(batch())return;select('style');openDetail('style')});
- startButton.append(node('strong',null,null,'순서대로 시작 →'),node('small',null,null,'기본 → 인물 → 장면 → 연출'));
- const brand=node('div',null,'mb-scene-brand');
- const brandIcon=document.createElementNS('http://www.w3.org/2000/svg','svg'),brandPath=document.createElementNS(brandIcon.namespaceURI,'path');
- brandIcon.setAttribute('viewBox','0 0 24 24');brandIcon.setAttribute('aria-hidden','true');brandPath.setAttribute('d','M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5');brandIcon.append(brandPath);
- brand.append(brandIcon,node('h2',null,null,'SCENE DESIGN'),node('p',null,null,'Imagine. Compose. Create.'));
- startPanel.append(brand,startButton);startPanel.hidden=true;panel.append(startPanel,heading,grid);panel.hidden=true;main.append(panel);
+ panel.append(heading,grid);panel.hidden=true;main.append(panel);
  const controls=new Map(),scrolls=new Map();let active=null,navigating=false,legacyTop=0,legacyStep='',expanded=false,lastView='';
  const step=id=>{const top=main.scrollTop;navigating=true;try{return window.jumpToStep(id)}finally{navigating=false;if(active)main.scrollTop=top}};
  function restoreCards(){
@@ -746,14 +783,11 @@ function installAtelierCategories(){
   paint();
  }
  function select(key){
-  if(batch()||current!=='builder'||detail||(key!=='start'&&!byKey.has(key))||key===active)return;
+  if(key==='direction')key='composition';
+  if(batch()||current!=='builder'||detail||!byKey.has(key)||key===active)return;
   if(active){scrolls.set(active,main.scrollTop);restoreCards()}
   else{legacyTop=main.scrollTop;legacyStep=B.dataset.rdStep}
   active=key;
-  if(key==='start'){
-   panel.dataset.sceneLanding='true';startPanel.hidden=false;panel.hidden=false;step('step-1');main.scrollTop=0;paint();return;
-  }
-  delete panel.dataset.sceneLanding;startPanel.hidden=true;
   const d=byKey.get(key);
   step('step-'+detailMap.get(d[2][0]).def[1]);
   for(const a of anchors)if(a.key===key)grid.append(a.n);
@@ -792,10 +826,10 @@ function installAtelierCategories(){
   }
   const addSetting=(key,detailKey,label)=>settings.push({key,detailKey,label});
   addSetting('style','style','도트 모드: '+(effectiveIsDot()?'켜짐':'꺼짐'));
-  addSetting('direction','advanced','배경 보강: '+(bgEnrich?'켜짐':'꺼짐'));
+  addSetting('composition','advanced','배경 보강: '+(bgEnrich?'켜짐':'꺼짐'));
   addSetting('style','style','가중치 안정화: '+(stabilizeWeights?'켜짐':'꺼짐'));
   const customCount=Object.values(readCustomTags()).filter(value=>value.trim()).length;
-  if(customCount)addSetting('direction','intensity','직접 입력: '+customCount+'개 슬롯');
+  if(customCount)addSetting('composition','intensity','직접 입력: '+customCount+'개 슬롯');
   return {items,settings};
  }
  const summary=ep(node('aside','rd-atelier-summary')),toggle=button('',()=>{if(!wide.matches)setExpanded(!expanded)});
@@ -915,15 +949,17 @@ function setSpace(next,restoreView=false){
  if(next!=='lab')cardThumbs.release();
  if(next==='lab'&&$('rd210-compare')?.open&&!$('rd210-compare').hidden)window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));
  if(next==='lab'&&!labVisited){labVisited=true;$('artist-vault-fold').open=true}
- hide($('rd-v30-nav'),next==='home');hide($('rd-v30-back'),next==='home');hide($('rd-v27-undo'),!builder);hide($('rd-v30-reset'),!builder&&next!=='studio');syncPreviewPanel();
+ hide($('rd-v27-appbar'),next==='home');hide($('rd-v30-nav'),next==='home');hide($('rd-v30-back'),next==='home');hide($('rd-v27-undo'),!builder);hide($('rd-v30-reset'),!builder&&next!=='studio');syncPreviewPanel();
  if(next==='home')refreshHome();
  if(next==='builder'){window.rdV27SyncNav?.();window.rdV30BuilderSummary?.();atelier?.paint();}
  const p=pos();if(p)p.scrollTop=positions.get(posKey())??(next==='builder'?window.rdV28StepPosition?.(B.dataset.rdStep)||0:0);if(next==='studio'){const f=document.querySelector('.rd-st-form');if(f)f.scrollTop=positions.get('studio-form')||0}
- if(builder&&!restoreView&&atelier&&(previousSpace!=='studio'||!atelier.active)){
-  const FLOW_CORE=['style','char','pose'];
-  let savedTab='style';try{const t=localStorage.getItem('rd_builder_last_tab_v1');if(t==='count')savedTab='style';else if(FLOW_CORE.includes(t))savedTab=t;}catch(_){}
-  atelier.select(detailCategories[savedTab]||'style');
-  openDetail(savedTab,false);
+ if(builder&&!restoreView&&atelier){
+  if(previousSpace==='studio'){
+   if(!atelier.active)atelier.select('style');
+  }else{
+   atelier.select('style');
+   openDetail('style',false);
+  }
  }
  if(ready){prefs.last=next;write(PREF,prefs);motionSpace(next)}
 }
@@ -1219,11 +1255,7 @@ function build(){
     wrap=ep(node('section',null,'flow-refine-wrap'));wrap.setAttribute('aria-label','결과 다듬기');
     const bar=node('div',null,'flow-refine-bar');
     const sumBtn=button('',()=>{sheet.hidden=!sheet.hidden;});sumBtn.className='flow-refine-summary-btn';
-    const moreBtn=button('⋯',()=>{
-     closeRefineDrawer();
-     go('builder');openDetail('intensity',false,{returnResult:()=>{go('studio');B.dataset.studioTab='result';window.rdDesignTabs?.();ensureRefineUI(window.rdNai?.getCurRec?.());}});
-    });moreBtn.className='flow-refine-more-btn';moreBtn.setAttribute('aria-label','기타 설정(추가 태그·UC·고급)');
-    bar.append(sumBtn,moreBtn);
+    bar.append(sumBtn);
 
     const sheet=node('div',null,'flow-refine-summary-sheet');sheet.hidden=true;
     for(const [k,lbl] of [['style','01 기본'],['char','02 캐릭터'],['pose','03 구도/포즈']]){
@@ -1346,9 +1378,44 @@ function build(){
        if(extMerge.childNodes.length)drawer.append(extMerge);
        if(hasBind)drawer.append(wBind);
       }else if(key==='camFx'){
+       const curPoseId=getActiveSingle('group-pose-preset');
+       const curCount=getActiveSingle('group-count');
+       const curPoseObj=typeof getPoseList==='function'?getPoseList().find(p=>p.id===curPoseId):null;
+       const poseShots=curPoseObj&&typeof getShotsForPose==='function'?getShotsForPose(curPoseObj,curCount):[];
+       if(poseShots.length>1){
+        const quickSec=ep(node('div',null,'flow-cam-quick'));
+        quickSec.append(makeFlowSecLabel('촬영 범위 · 방향 빠른 전환','flow-cam-quick-tip','(현재 포즈에서 지원하는 샷으로 바로 전환)'));
+        const row=node('div',null,'flow-cam-quick-row');
+        const paintQuick=()=>{
+         const activeShot=getActiveSingle('group-shot');
+         for(const btn of row.children)btn.setAttribute('aria-pressed',String(btn.dataset.shotId===activeShot));
+        };
+        for(const s of poseShots){
+         const dist=formatDistKo(s.distTag,s), ang=formatAngleKo(s.angleTag,s.isLookback);
+         const text=[dist,ang].filter(Boolean).join(' · ')||s.label;
+         const qb=button(text,()=>{
+          if(batch()||getActiveSingle('group-shot')===s.shotId)return;
+          pushUndo();
+          renderShots(s.shotId);updateAllDynamicFilters();generate();paintCopybar();
+          window.rdNai?.syncAutoSize?.();
+          paintQuick();
+          const varBox=drawer.querySelector('.flow-var-section');
+          const sbNow=$('closeup-scope-bar');
+          if(varBox&&sbNow)varBox.hidden=sbNow.classList.contains('hidden');
+          ensureRefineUI(window.rdNai?.getCurRec?.());
+         });
+         qb.className='flow-cam-quick-btn';qb.dataset.shotId=s.shotId;
+         row.append(qb);
+        }
+        paintQuick();
+        quickSec.append(row);
+        drawer.append(quickSec);
+        cleanups.push(()=>quickSec.remove());
+       }
        const sb=$('closeup-scope-bar'), sn=$('closeup-scope-notice');
-       if(sb&&sb.isConnected&&!sb.classList.contains('hidden')){
+       if(sb&&sb.isConnected){
         const varSec=ep(node('div',null,'flow-var-section'));
+        varSec.hidden=sb.classList.contains('hidden');
         const varLbl=makeFlowSecLabel('이 샷의 앵글 변주','flow-shot-var-tip','(현재 체위·샷에서 자연스럽게 성립하는 구도 변주)');
         varSec.append(varLbl);
         if(record(sb))varSec.append(sb);
@@ -1459,7 +1526,7 @@ function build(){
 
  makeIndex();installAtelierCategories();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
-function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){const ret=detail.returnResult;closeDetail(true);if(ret)ret();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&atelier&&atelier.active!=='start'){if(batch())return true;atelier.select('start');return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
+function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}closeDetail(true);return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
 function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;if(detail)closeDetail(false,false);const atelierSaved=atelier?.active||null;if(atelierSaved)atelier.clear();if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);if(atelierSaved)atelier.select(atelierSaved);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
 /* HF-015: Presentation-only icons. Keep the original control, label text and handlers. */
 function installIcons() {
@@ -1514,7 +1581,7 @@ function installIcons() {
  const workspaceIcons = {home:'home',builder:'builder',studio:'studio',lab:'lab',gallery:'gallery'};
  const glyphIcons = new Map([
   ['🎲','random'],['🔒','lock'],['🔓','unlock'],['📌','pin'],['⬇','download'],['💾','save'],['🗑','trash'],['🎨','generate'],
-  ['🔑','key'],['🕒','history'],['🔍','search'],['📋','copy'],['＋','plus'],['⚙','settings'],['🖼','image'],['↩','undo'],['↺','reset'],['↻','reset'],['‹','back'],['›','forward'],['⋮','more'],['⋯','more'],['✕','close'],['×','close'],['🕰','history'],['←','arrow-left'],['→','arrow-right'],['ⓘ','info'],['⚠','warning'],['✓','check'],['✔','check']
+  ['🔑','key'],['🕒','history'],['🔍','search'],['📋','copy'],['＋','plus'],['⚙','settings'],['🖼','image'],['↩','undo'],['↺','reset'],['↻','reset'],['‹','back'],['›','forward'],['⋮','more'],['⋯','more'],['✕','close'],['×','close'],['🕰','history'],['←','arrow-left'],['→','arrow-right'],['ⓘ','info'],['⚠','warning'],['✓','check'],['✔','check'],['⛶','expand']
  ]);
  const labelIcons = [
   [/^(?:완료|확인|선택 완료|.* 적용|적용)$/,'check'],
@@ -1551,7 +1618,7 @@ function installIcons() {
  const productionPictures={"light":{"bright lighting":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"9","fill":"currentColor"}],["path",{"d":"M32 7 V11 M32 37 V41 M15 24 H19 M45 24 H49 M20 12 L23 15 M41 33 L44 36 M44 12 L41 15 M23 33 L20 36","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"dark, dim lighting, dark background":["0 0 64 48",[["path",{"d":"M22 10 H42 L46 21 H18 Z","fill":"currentColor"}],["path",{"d":"M32 21 V39 M24 39 H40","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M18 21 L9 41 H55 L46 21 Z","fill":"currentColor","opacity":".2"}]]],"window light":["0 0 64 48",[["rect",{"x":"14","y":"8","width":"36","height":"30","rx":"3","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M32 8 V38 M14 23 H50","stroke":"currentColor","stroke-width":"2"}],["path",{"d":"M18 14 L8 38 M34 14 L22 42 M48 18 L36 42","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","opacity":".32"}]]],"sunset":["0 0 64 48",[["path",{"d":"M10 31 H54","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M21 31 A11 11 0 0 1 43 31 Z","fill":"currentColor"}],["path",{"d":"M32 10 V15 M17 16 L20 19 M47 16 L44 19","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M16 36 H48 M22 41 H42","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","opacity":".42"}]]]},"gaze":{"looking at another":["0 0 64 48",[["path",{"d":"M8 24 Q20 14 32 24 Q20 34 8 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linejoin":"round"}],["circle",{"cx":"24","cy":"24","r":"3.6","fill":"currentColor"}],["path",{"d":"M35 24 H42 M39 21 L42 24 L39 27","fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","opacity":".7"}],["circle",{"cx":"51","cy":"18","r":"4.5","fill":"currentColor","opacity":".45"}],["path",{"d":"M44 35 C45 28 48 26 51 26 C54 26 57 28 58 35 Z","fill":"currentColor","opacity":".45"}]]],"looking back":["0 0 64 48",[["circle",{"cx":"28","cy":"17","r":"6.5","fill":"currentColor"}],["path",{"d":"M16 39 C18 29 22 26 28 26 C34 26 38 29 40 39 Z","fill":"currentColor","opacity":".48"}],["path",{"d":"M39 14 C50 16 51 27 40 29 M44 25 L40 29 L44 33","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}]]]},"expr-mode":{"pleasure":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M21 20 Q24.5 16.5 28 20 M36 20 Q39.5 16.5 43 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M19 25 L22 27 M23 25 L26 27 M38 25 L41 27 M42 25 L45 27","stroke":"currentColor","stroke-width":"1.6","stroke-linecap":"round","opacity":".5"}],["ellipse",{"cx":"32","cy":"31","rx":"4.2","ry":"3.2","fill":"currentColor"}]]],"resist":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M21 17 L27 20 L21 23 M43 17 L37 20 L43 23","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M26 32 Q29 29.5 32 32 Q35 34.5 38 32","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round"}],["path",{"d":"M44 25 C46 28 46 30 44 31.5 C42 30 42 28 44 25 Z","fill":"currentColor","opacity":".75"}]]],"tease":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["circle",{"cx":"24.5","cy":"20","r":"2.2","fill":"currentColor"}],["path",{"d":"M36 20 Q39.5 17 43 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M24 29 Q32 34 40 29","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M31 32 C31 36.5 36 36.5 36 31.5","fill":"currentColor","opacity":".75"}]]]},"bind":{"bound wrists":["0 0 64 48",[["path",{"d":"M18 10 L25 22 V38 M46 10 L39 22 V38","fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","opacity":".38"}],["path",{"d":"M21 22 H43 M21 26.5 H43 M21 31 H43","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"26.5","r":"3","fill":"currentColor"}]]],"bound arms, arms behind back":["0 0 64 48",[["circle",{"cx":"32","cy":"11","r":"4.5","fill":"currentColor","opacity":".45"}],["path",{"d":"M23 19 L17 28 L27 33 M41 19 L47 28 L37 33","fill":"none","stroke":"currentColor","stroke-width":"3.6","stroke-linecap":"round","stroke-linejoin":"round","opacity":".5"}],["path",{"d":"M25 31 H39 M25 35 H39","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round"}]]],"bound ankles":["0 0 64 48",[["path",{"d":"M23 10 V31 L16 38 M41 10 V31 L48 38","fill":"none","stroke":"currentColor","stroke-width":"4","stroke-linecap":"round","stroke-linejoin":"round","opacity":".38"}],["path",{"d":"M19 24 H45 M19 28.5 H45","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"26.2","r":"2.8","fill":"currentColor"}]]],"rope":["0 0 64 48",[["ellipse",{"cx":"32","cy":"24","rx":"16","ry":"11","fill":"none","stroke":"currentColor","stroke-width":"3.2"}],["ellipse",{"cx":"32","cy":"24","rx":"11","ry":"6.5","fill":"none","stroke":"currentColor","stroke-width":"2.4","opacity":".55"}],["path",{"d":"M44 31 L52 38 M20 17 L13 11","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"shibari":["0 0 64 48",[["path",{"d":"M20 9 H44 L47 39 H17 Z","fill":"currentColor","opacity":".18"}],["path",{"d":"M20 14 H44 M19 24 H45 M18 34 H46 M32 10 L21 24 L32 38 L43 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linejoin":"round"}]]],"handcuffs":["0 0 64 48",[["circle",{"cx":"19","cy":"26","r":"9","fill":"none","stroke":"currentColor","stroke-width":"3"}],["circle",{"cx":"45","cy":"26","r":"9","fill":"none","stroke":"currentColor","stroke-width":"3"}],["path",{"d":"M28 24 H36 M29 21 L35 21","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["circle",{"cx":"19","cy":"26","r":"2","fill":"currentColor","opacity":".5"}],["circle",{"cx":"45","cy":"26","r":"2","fill":"currentColor","opacity":".5"}]]],"ball gag":["0 0 64 48",[["path",{"d":"M9 24 H55","stroke":"currentColor","stroke-width":"3","stroke-linecap":"round","opacity":".5"}],["circle",{"cx":"32","cy":"24","r":"9.5","fill":"currentColor"}],["rect",{"x":"13","y":"20","width":"5","height":"8","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2"}],["rect",{"x":"46","y":"20","width":"5","height":"8","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2"}]]],"blindfold":["0 0 64 48",[["path",{"d":"M8 23 H56","stroke":"currentColor","stroke-width":"2.2","opacity":".45"}],["path",{"d":"M14 18 H50 C51 26 46 31 39 31 C35 31 33 28 32 26 C31 28 29 31 25 31 C18 31 13 26 14 18 Z","fill":"currentColor"}]]],"leash":["0 0 64 48",[["ellipse",{"cx":"32","cy":"17","rx":"15","ry":"6","fill":"none","stroke":"currentColor","stroke-width":"3"}],["circle",{"cx":"32","cy":"25","r":"3.5","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M32 28.5 C32 35 39 38 49 38","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"spreader bar":["0 0 64 48",[["path",{"d":"M14 24 H50","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"}],["circle",{"cx":"14","cy":"24","r":"6","fill":"none","stroke":"currentColor","stroke-width":"2.8"}],["circle",{"cx":"50","cy":"24","r":"6","fill":"none","stroke":"currentColor","stroke-width":"2.8"}],["path",{"d":"M26 20 V28 M38 20 V28","stroke":"currentColor","stroke-width":"2","opacity":".45"}]]],"crotch rope":["0 0 64 48",[["path",{"d":"M18 11 H46 L50 28 L44 39 H35 L32 29 L29 39 H20 L14 28 Z","fill":"currentColor","opacity":".2"}],["path",{"d":"M17 16 H47 M32 16 V36","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"23","r":"2.6","fill":"currentColor"}],["circle",{"cx":"32","cy":"30","r":"2.6","fill":"currentColor"}]]],"breast bondage":["0 0 64 48",[["circle",{"cx":"25","cy":"24","r":"8","fill":"currentColor","opacity":".28"}],["circle",{"cx":"39","cy":"24","r":"8","fill":"currentColor","opacity":".28"}],["path",{"d":"M15 15 H49 M15 33 H49 M32 12 V36","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]]},"place":{"bedroom, bed sheet":["0 0 64 48",[["path",{"d":"M10 15 V38 M54 25 V38 M10 31 H54","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["rect",{"x":"14","y":"23","width":"11","height":"5","rx":"2.5","fill":"currentColor"}],["path",{"d":"M27 25 H52 V31 H27 Z","fill":"currentColor","opacity":".45"}]]],"hotel room, bed sheet":["0 0 64 48",[["rect",{"x":"12","y":"8","width":"40","height":"14","rx":"2","fill":"currentColor","opacity":".22"}],["path",{"d":"M16 18 V12 H22 V18 M28 18 V10 H36 V18 M42 18 V13 H48 V18","fill":"none","stroke":"currentColor","stroke-width":"1.8","opacity":".6"}],["path",{"d":"M10 26 V39 M54 28 V39 M10 34 H54","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["rect",{"x":"14","y":"28","width":"12","height":"4","rx":"2","fill":"currentColor"}],["rect",{"x":"28","y":"29","width":"24","height":"5","rx":"1.5","fill":"currentColor","opacity":".5"}]]],"bathroom, steam":["0 0 64 48",[["path",{"d":"M10 25 H54 V31 C54 35 50 38 45 38 H19 C14 38 10 35 10 31 Z","fill":"currentColor","opacity":".7"}],["path",{"d":"M16 25 V12 C16 10 18 9 20 9 H25 L28 13","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M36 19 C35 16 38 14 37 11 M44 19 C43 16 46 14 45 11","fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","opacity":".5"}]]],"onsen, steam":["0 0 64 48",[["ellipse",{"cx":"32","cy":"34","rx":"21","ry":"6.5","fill":"currentColor","opacity":".32"}],["path",{"d":"M11 34 C11 38 20 41 32 41 C44 41 53 38 53 34","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["path",{"d":"M22 26 C20 21 24 18 22 13 M32 24 C30 19 34 16 32 10 M42 26 C40 21 44 18 42 13","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"office, office chair":["0 0 64 48",[["rect",{"x":"13","y":"10","width":"22","height":"14","rx":"2","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M24 24 V28 M10 28 H40 M14 28 V39 M36 28 V39","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M46 17 V30 H54 M50 30 V39 M45 39 H55","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","opacity":".65"}]]],"classroom, school desk":["0 0 64 48",[["rect",{"x":"10","y":"8","width":"44","height":"16","rx":"2","fill":"currentColor","opacity":".24","stroke":"currentColor","stroke-width":"2"}],["path",{"d":"M17 15 H31 M17 19 H26","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".7"}],["path",{"d":"M18 30 H46 M22 30 V40 M42 30 V40","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"alley, night":["0 0 64 48",[["path",{"d":"M8 8 L24 16 V36 L8 42 Z M56 8 L40 16 V36 L56 42 Z","fill":"currentColor","opacity":".28"}],["path",{"d":"M24 36 H40 M24 16 V36 M40 16 V36","stroke":"currentColor","stroke-width":"2"}],["circle",{"cx":"32","cy":"14","r":"3","fill":"currentColor"}],["path",{"d":"M32 17 L25 36 H39 Z","fill":"currentColor","opacity":".18"}]]],"living room, couch":["0 0 64 48",[["path",{"d":"M15 24 V16 C15 14 17 13 19 13 H45 C47 13 49 14 49 16 V24","fill":"currentColor","opacity":".32"}],["rect",{"x":"11","y":"23","width":"42","height":"12","rx":"3.5","fill":"currentColor","opacity":".82"}],["path",{"d":"M15 35 V39 M49 35 V39","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"kitchen, counter":["0 0 64 48",[["path",{"d":"M22 8 H42 L46 16 H18 Z","fill":"currentColor","opacity":".3"}],["path",{"d":"M10 26 H54 V39 H10 Z","fill":"currentColor","opacity":".22"}],["path",{"d":"M10 26 H54 M26 26 V39 M38 26 V39","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M18 26 V20 C18 18 21 18 22 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}]]],"locker room, steam":["0 0 64 48",[["rect",{"x":"11","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["rect",{"x":"25.5","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["rect",{"x":"40","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["path",{"d":"M14.5 14 H20.5 M29 14 H35 M43.5 14 H49.5 M14.5 18 H20.5 M29 18 H35 M43.5 18 H49.5","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".55"}],["circle",{"cx":"21","cy":"25","r":"1.3","fill":"currentColor"}],["circle",{"cx":"35.5","cy":"25","r":"1.3","fill":"currentColor"}],["circle",{"cx":"50","cy":"25","r":"1.3","fill":"currentColor"}]]],"car interior":["0 0 64 48",[["path",{"d":"M12 22 L17 11 H47 L52 22 Z","fill":"currentColor","opacity":".2","stroke":"currentColor","stroke-width":"2.2","stroke-linejoin":"round"}],["path",{"d":"M10 24 H54 V38 H10 Z","fill":"currentColor","opacity":".18"}],["circle",{"cx":"23","cy":"30","r":"7","fill":"none","stroke":"currentColor","stroke-width":"2.5"}],["path",{"d":"M17 30 H29 M23 30 V37","stroke":"currentColor","stroke-width":"2"}],["rect",{"x":"37","y":"25","width":"12","height":"12","rx":"3","fill":"currentColor","opacity":".55"}]]],"rooftop, night":["0 0 64 48",[["path",{"d":"M10 22 H54 M10 38 H54 M16 22 V38 M26 22 V38 M38 22 V38 M48 22 V38","stroke":"currentColor","stroke-width":"2","opacity":".65"}],["path",{"d":"M10 28 L20 38 M22 22 L38 38 M38 22 L54 38 M20 22 L10 32 M38 22 L22 38 M54 22 L38 38","stroke":"currentColor","stroke-width":"1.4","opacity":".28"}],["path",{"d":"M44 8 A6.5 6.5 0 1 0 50 16 A5 5 0 1 1 44 8 Z","fill":"currentColor"}],["circle",{"cx":"20","cy":"12","r":"1.8","fill":"currentColor","opacity":".75"}]]]}};
  for(const [group,pictures] of Object.entries(productionPictures))Object.assign(optionPictures[group]??={},pictures);
  // Scene R3: approved camera distance and angle pictograms, UI only.
- const scenePictures={"distance":{"가슴 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M35 11 H45 V16 C53 17 59 22 61 30 L57 56 H23 L19 30 C21 22 27 17 35 16 Z","fill":"currentColor","opacity":".28"}],["circle",{"cx":"31.5","cy":"36.5","r":"9.5","fill":"currentColor"}],["circle",{"cx":"48.5","cy":"36.5","r":"9.5","fill":"currentColor"}],["path",{"d":"M22.5 39 C25 47 36 47 40 41 C44 47 55 47 57.5 39","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"결합부 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M27 13 H53 C57 21 61 29 61 38 L57 57 H47 L40 42 L33 57 H23 L19 38 C19 29 23 21 27 13 Z","fill":"currentColor","opacity":".32"}],["path",{"d":"M25 27 L40 44 L55 27","fill":"none","stroke":"currentColor","stroke-width":"3","stroke-linecap":"round","stroke-linejoin":"round"}],["circle",{"cx":"40","cy":"36","r":"4.2","fill":"currentColor"}],["path",{"d":"M40 42 V50","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"엉덩이 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M30 13 H50 L54 24 C61 32 62 47 52 54 C46 57 42 54 40 50 C38 54 34 57 28 54 C18 47 19 32 26 24 Z","fill":"currentColor","opacity":".88"}],["path",{"d":"M40 22 V48","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","opacity":".3"}]]],"허벅지 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M21 14 H59 C60 28 57 44 54 57 H44 C43 44 42 33 40 26 C38 33 37 44 36 57 H26 C23 44 20 28 21 14 Z","fill":"currentColor","opacity":".9"}]]],"와이드 전신":["0 0 80 70",[["path",{"d":"M7 18 V10 H16 M64 10 H73 V18 M73 52 V60 H64 M16 60 H7 V52","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M13 52 H67","fill":"none","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".3"}],["circle",{"cx":"40","cy":"21","r":"4.5","fill":"currentColor"}],["path",{"d":"M36 27 H44 L47 41 H43 L42.5 52 H37.5 L37 41 H33 Z","fill":"currentColor"}],["path",{"d":"M18 35 H26 M54 35 H62","fill":"none","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".35"}]]]},"angle":{"1인칭 POV":["0 0 80 70",[["path",{"d":"M12 24 Q40 7 68 24 Q40 41 12 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.5","stroke-linejoin":"round"}],["circle",{"cx":"40","cy":"24","r":"6.5","fill":"currentColor"}],["path",{"d":"M24 60 C27 48 33 44 40 44 C47 44 53 48 56 60 Z","fill":"currentColor","opacity":".38"}]]],"1인칭 뒤에서":["0 0 80 70",[["path",{"d":"M10 15 Q19 8.5 28 15 Q19 21.5 10 15 Z","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linejoin":"round"}],["circle",{"cx":"19","cy":"15","r":"2.7","fill":"currentColor"}],["circle",{"cx":"48","cy":"26","r":"9.5","fill":"currentColor","opacity":".88"}],["path",{"d":"M31 60 C34 44 40 39 48 39 C56 39 62 44 65 60 Z","fill":"currentColor","opacity":".48"}],["path",{"d":"M14 48 L29 41 M23 38 L29 41 L26 47","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round"}]]],"1인칭 아래에서":["0 0 80 70",[["path",{"d":"M10 15 Q19 8.5 28 15 Q19 21.5 10 15 Z","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linejoin":"round"}],["circle",{"cx":"19","cy":"15","r":"2.7","fill":"currentColor"}],["circle",{"cx":"49","cy":"19","r":"8.5","fill":"currentColor"}],["path",{"d":"M35 41 C37 32 42 29 49 29 C56 29 61 32 63 41 Z","fill":"currentColor","opacity":".6"}],["path",{"d":"M26 60 L41 45 M34 45 H41 V52","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}]]],"1인칭 위에서":["0 0 80 70",[["path",{"d":"M10 15 Q19 8.5 28 15 Q19 21.5 10 15 Z","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linejoin":"round"}],["circle",{"cx":"19","cy":"15","r":"2.7","fill":"currentColor"}],["path",{"d":"M26 24 L41 38 M41 31 V38 H34","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}],["circle",{"cx":"51","cy":"43","r":"8","fill":"currentColor"}],["path",{"d":"M38 62 C40 54 45 51 51 51 C57 51 62 54 64 62 Z","fill":"currentColor","opacity":".6"}]]],"뒤에서(뒤돌아봄)":["0 0 80 70",[["circle",{"cx":"38","cy":"24","r":"11","fill":"currentColor","opacity":".9"}],["path",{"d":"M18 62 C21 44 29 38 38 38 C47 38 55 44 58 62 Z","fill":"currentColor","opacity":".42"}],["path",{"d":"M54 17 C65 21 65 34 51 36 M56 31 L51 36 L56 41","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}]]],"뒤에서(약부감)":["0 0 80 70",[["path",{"d":"M12 13 L28 26 M28 19 V26 H21","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}],["circle",{"cx":"47","cy":"27","r":"10.5","fill":"currentColor","opacity":".9"}],["path",{"d":"M27 62 C30 46 38 41 47 41 C56 41 64 46 67 62 Z","fill":"currentColor","opacity":".42"}]]],"정면":["0 0 80 70",[["circle",{"cx":"40","cy":"22","r":"12","fill":"currentColor"}],["path",{"d":"M20 62 C23 44 31 38 40 38 C49 38 57 44 60 62 Z","fill":"currentColor","opacity":".88"}],["path",{"d":"M13 22 H19 M61 22 H67","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","opacity":".4"}]]],"아래에서":["0 0 80 70",[["circle",{"cx":"40","cy":"18","r":"10","fill":"currentColor"}],["path",{"d":"M23 43 C26 33 32 30 40 30 C48 30 54 33 57 43 Z","fill":"currentColor","opacity":".78"}],["path",{"d":"M40 62 V47 M33 53 L40 46 L47 53","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}]]],"위에서":["0 0 80 70",[["path",{"d":"M40 8 V23 M33 17 L40 24 L47 17","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}],["ellipse",{"cx":"40","cy":"46","rx":"22","ry":"11","fill":"currentColor","opacity":".42"}],["circle",{"cx":"40","cy":"44","r":"10.5","fill":"currentColor"}]]]}};
+ const scenePictures={"distance":{"원근 밀착":["0 0 80 70",[["path",{"d":"M10 17 V9 H18 M62 9 H70 V17 M70 53 V61 H62 M18 61 H10 V53","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","stroke-linejoin":"round","opacity":".55"}],["path",{"d":"M15 62 L32 22 M65 62 L48 22","fill":"none","stroke":"currentColor","stroke-width":"1.3","stroke-dasharray":"2.5 3","opacity":".22"}],["circle",{"cx":"40","cy":"16.5","r":"5.2","fill":"currentColor","opacity":".42"}],["path",{"d":"M30 28 C32 24 36 23 40 23 C44 23 48 24 50 28 L53 38 H27 Z","fill":"currentColor","opacity":".36"}],["circle",{"cx":"34.5","cy":"33.5","r":"5","fill":"currentColor","opacity":".68"}],["circle",{"cx":"45.5","cy":"33.5","r":"5","fill":"currentColor","opacity":".68"}],["path",{"d":"M16 62 L24 44 C29 49 34 51 40 51 C46 51 51 49 56 44 L64 62 H50 L44 53 H36 L30 62 Z","fill":"currentColor","opacity":".95"}],["circle",{"cx":"40","cy":"50.5","r":"3.6","fill":"none","stroke":"currentColor","stroke-width":"2.2"}]]],"가슴 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M35 11 H45 V16 C53 17 59 22 61 30 L57 56 H23 L19 30 C21 22 27 17 35 16 Z","fill":"currentColor","opacity":".28"}],["circle",{"cx":"31.5","cy":"36.5","r":"9.5","fill":"currentColor"}],["circle",{"cx":"48.5","cy":"36.5","r":"9.5","fill":"currentColor"}],["path",{"d":"M22.5 39 C25 47 36 47 40 41 C44 47 55 47 57.5 39","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"결합부 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M27 13 H53 C57 21 61 29 61 38 L57 57 H47 L40 42 L33 57 H23 L19 38 C19 29 23 21 27 13 Z","fill":"currentColor","opacity":".32"}],["path",{"d":"M25 27 L40 44 L55 27","fill":"none","stroke":"currentColor","stroke-width":"3","stroke-linecap":"round","stroke-linejoin":"round"}],["circle",{"cx":"40","cy":"36","r":"4.2","fill":"currentColor"}],["path",{"d":"M40 42 V50","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"엉덩이 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M30 13 H50 L54 24 C61 32 62 47 52 54 C46 57 42 54 40 50 C38 54 34 57 28 54 C18 47 19 32 26 24 Z","fill":"currentColor","opacity":".88"}],["path",{"d":"M40 22 V48","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","opacity":".3"}]]],"허벅지 초근접":["0 0 80 70",[["path",{"d":"M12 17 V8 H21 M59 8 H68 V17 M68 53 V62 H59 M21 62 H12 V53","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M21 14 H59 C60 28 57 44 54 57 H44 C43 44 42 33 40 26 C38 33 37 44 36 57 H26 C23 44 20 28 21 14 Z","fill":"currentColor","opacity":".9"}]]],"와이드 전신":["0 0 80 70",[["path",{"d":"M7 18 V10 H16 M64 10 H73 V18 M73 52 V60 H64 M16 60 H7 V52","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M13 52 H67","fill":"none","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".3"}],["circle",{"cx":"40","cy":"21","r":"4.5","fill":"currentColor"}],["path",{"d":"M36 27 H44 L47 41 H43 L42.5 52 H37.5 L37 41 H33 Z","fill":"currentColor"}],["path",{"d":"M18 35 H26 M54 35 H62","fill":"none","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".35"}]]]},"angle":{"1인칭 POV":["0 0 80 70",[["path",{"d":"M12 24 Q40 7 68 24 Q40 41 12 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.5","stroke-linejoin":"round"}],["circle",{"cx":"40","cy":"24","r":"6.5","fill":"currentColor"}],["path",{"d":"M24 60 C27 48 33 44 40 44 C47 44 53 48 56 60 Z","fill":"currentColor","opacity":".38"}]]],"1인칭 뒤에서":["0 0 80 70",[["path",{"d":"M10 15 Q19 8.5 28 15 Q19 21.5 10 15 Z","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linejoin":"round"}],["circle",{"cx":"19","cy":"15","r":"2.7","fill":"currentColor"}],["circle",{"cx":"48","cy":"26","r":"9.5","fill":"currentColor","opacity":".88"}],["path",{"d":"M31 60 C34 44 40 39 48 39 C56 39 62 44 65 60 Z","fill":"currentColor","opacity":".48"}],["path",{"d":"M14 48 L29 41 M23 38 L29 41 L26 47","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round"}]]],"1인칭 아래에서":["0 0 80 70",[["path",{"d":"M10 15 Q19 8.5 28 15 Q19 21.5 10 15 Z","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linejoin":"round"}],["circle",{"cx":"19","cy":"15","r":"2.7","fill":"currentColor"}],["circle",{"cx":"49","cy":"19","r":"8.5","fill":"currentColor"}],["path",{"d":"M35 41 C37 32 42 29 49 29 C56 29 61 32 63 41 Z","fill":"currentColor","opacity":".6"}],["path",{"d":"M26 60 L41 45 M34 45 H41 V52","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}]]],"1인칭 위에서":["0 0 80 70",[["path",{"d":"M10 15 Q19 8.5 28 15 Q19 21.5 10 15 Z","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linejoin":"round"}],["circle",{"cx":"19","cy":"15","r":"2.7","fill":"currentColor"}],["path",{"d":"M26 24 L41 38 M41 31 V38 H34","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}],["circle",{"cx":"51","cy":"43","r":"8","fill":"currentColor"}],["path",{"d":"M38 62 C40 54 45 51 51 51 C57 51 62 54 64 62 Z","fill":"currentColor","opacity":".6"}]]],"뒤에서(뒤돌아봄)":["0 0 80 70",[["circle",{"cx":"38","cy":"24","r":"11","fill":"currentColor","opacity":".9"}],["path",{"d":"M18 62 C21 44 29 38 38 38 C47 38 55 44 58 62 Z","fill":"currentColor","opacity":".42"}],["path",{"d":"M54 17 C65 21 65 34 51 36 M56 31 L51 36 L56 41","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}]]],"뒤에서(약부감)":["0 0 80 70",[["path",{"d":"M12 13 L28 26 M28 19 V26 H21","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}],["circle",{"cx":"47","cy":"27","r":"10.5","fill":"currentColor","opacity":".9"}],["path",{"d":"M27 62 C30 46 38 41 47 41 C56 41 64 46 67 62 Z","fill":"currentColor","opacity":".42"}]]],"정면":["0 0 80 70",[["circle",{"cx":"40","cy":"22","r":"12","fill":"currentColor"}],["path",{"d":"M20 62 C23 44 31 38 40 38 C49 38 57 44 60 62 Z","fill":"currentColor","opacity":".88"}],["path",{"d":"M13 22 H19 M61 22 H67","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","opacity":".4"}]]],"아래에서":["0 0 80 70",[["circle",{"cx":"40","cy":"18","r":"10","fill":"currentColor"}],["path",{"d":"M23 43 C26 33 32 30 40 30 C48 30 54 33 57 43 Z","fill":"currentColor","opacity":".78"}],["path",{"d":"M40 62 V47 M33 53 L40 46 L47 53","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}]]],"위에서":["0 0 80 70",[["path",{"d":"M40 8 V23 M33 17 L40 24 L47 17","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round"}],["ellipse",{"cx":"40","cy":"46","rx":"22","ry":"11","fill":"currentColor","opacity":".42"}],["circle",{"cx":"40","cy":"44","r":"10.5","fill":"currentColor"}]]]}};
  for(const [group,pictures] of Object.entries(scenePictures))Object.assign(optionPictures[group]??={},pictures);
  const tentaclePictures={"count":{"tentacles":["-10 0 100 70",[["g",{"opacity":".48"},[["path",{"d":"M5 62 C12 46 22 44 26 36 C28 31 23 26 16 28 C12 29 11 34 15 35","fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round"},[]],["path",{"d":"M75 62 C68 46 58 44 54 36 C52 31 57 26 64 28 C68 29 69 34 65 35","fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round"},[]],["path",{"d":"M14 64 C20 55 26 54 31 48 M66 64 C60 55 54 54 49 48","fill":"none","stroke":"currentColor","stroke-width":"3.6","stroke-linecap":"round"},[]]]],["g",{},[["g",{"transform":"translate(32.5 9)"},[["circle",{"cx":"7.5","cy":"7","r":"4.7","fill":"currentColor"},[]],["path",{"d":"M5 15 H10 L14.8 39 H0.2Z","fill":"currentColor"},[]],["path",{"d":"M4.2 38 V50 M10.8 38 V50","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"},[]]]]]]]]},"pose-preset":{"tentacle-suspend":["0 0 64 48",[["g",{"opacity":".48"},[["path",{"d":"M8 6 C14 14 20 15 24 18 M56 6 C50 14 44 15 40 18 M10 42 C18 35 22 33 26 31 M54 42 C46 35 42 33 38 31 M32 45 C32 39 32 35 32 31","fill":"none","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"},[]]]],["g",{},[["circle",{"cx":"32","cy":"12","r":"3.8","fill":"currentColor"},[]],["path",{"fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","stroke-linejoin":"round","d":"M32 17v11M32 20l-9-3M32 20l9-3M32 28l-8 8M32 28l8 8"},[]]]]]],"tentacle-wrap":["0 0 64 48",[["g",{},[["circle",{"cx":"32","cy":"10","r":"3.8","fill":"currentColor"},[]],["path",{"fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","d":"M32 15v15M32 30l-5 12M32 30l5 12"},[]]]],["g",{"opacity":".48"},[["path",{"d":"M12 18 C22 15 42 15 52 20 C44 25 20 23 14 28 C22 33 44 31 50 37","fill":"none","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"},[]]]]]],"tentacle-dp":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"1.6","opacity":".28","d":"M5 41h54"},[]],["g",{"opacity":".48"},[["path",{"d":"M8 14 C16 14 21 16 26 17 M10 38 C20 38 26 34 30 30 M54 20 C46 22 42 26 37 29 M54 38 C46 36 41 33 36 30","fill":"none","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"},[]]]],["g",{},[["circle",{"cx":"30","cy":"14","r":"3.8","fill":"currentColor"},[]],["path",{"fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","stroke-linejoin":"round","d":"M30 19l2 10-8 9M32 29l9 8M30 22l-8 4"},[]]]]]],"tentacle-wall":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.6","opacity":".32","d":"M11 5v37"},[]],["g",{"opacity":".48"},[["path",{"d":"M54 12 C42 15 34 17 24 18 M54 28 C44 28 36 28 28 29 M54 40 C44 37 36 35 28 34","fill":"none","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"},[]]]],["g",{},[["circle",{"cx":"21","cy":"12","r":"3.8","fill":"currentColor"},[]],["path",{"fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","stroke-linejoin":"round","d":"M21 17v12l-1 12M21 29l11-4 2 10"},[]]]]]],"tentacle-pit":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"1.6","opacity":".28","d":"M5 41h54"},[]],["g",{"opacity":".48"},[["path",{"d":"M6 39 C10 32 16 32 20 35 M14 24 C18 28 24 30 28 32 M44 24 C40 28 36 30 34 32 M58 39 C54 32 48 32 44 35 M32 41 V32","fill":"none","stroke":"currentColor","stroke-width":"3","stroke-linecap":"round"},[]]]],["g",{},[["circle",{"cx":"15","cy":"30","r":"3.6","fill":"currentColor"},[]],["path",{"fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","stroke-linejoin":"round","d":"M20 34h14l7-11 7 11"},[]]]]]]}};
  for(const [group,pictures] of Object.entries(tentaclePictures))Object.assign(optionPictures[group]??={},pictures);

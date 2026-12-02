@@ -939,7 +939,7 @@ function filterCustomTagSlot(rawText, shotObj, opts = {}, onDrop = null) {
 
 /*@@MB_DATA:CORE_BED_1V1_IDS@@*/
 /*@@MB_DATA:ARCHIVED_POSE_IDS@@*/
-let showPoseVariations = false;
+let showPoseVariations = true;
 
 function isCuratedPose(id,count,phase){
   return !ARCHIVED_POSE_IDS.has(id)&&
@@ -3041,7 +3041,7 @@ let touchAssignments = { b1: [], b2: [] };
 let autoRollTouch = false;
 let isRestoringState = false;
 let currentShots = [];
-let closeupScope = "tight";
+let closeupScope = "full_tight";
 let shotVariation = "";
 let insertState = "inserted";
 const SHOT_VARIATION_MAP = {
@@ -4380,14 +4380,17 @@ function resolveCloseupScopeShot(rawShot,poseObj,count,scope,cropOn=femaleFocusC
     /(?:^|-)rev-cowgirl|doggy|anal|prone/i.test(poseObj?.id||"");
   const fallbackFocus=rawShot.distTag===CROP.ASS?"ass focus, crotch focus":"crotch focus";
   const focusTag=presetPatch?.focusTag??(preset?.focusTag||fallbackFocus);
-  const baseAngle=preset?.angleTag||(isRearFallback?"from behind, foreshortening":(rawShot.angleTag||"from front"));
-  const angleTag=/\bforeshortening\b/i.test(baseAngle)?baseAngle:baseAngle+", foreshortening";
+  const rawBaseAngle=preset?.angleTag||(isRearFallback?"from behind, dramatic foreshortening, perspective":(rawShot.angleTag&&!/\bfrom front\b/i.test(rawShot.angleTag)?rawShot.angleTag:"from below, dramatic foreshortening, perspective"));
+  const angleWithForeshort=/\bforeshortening\b/i.test(rawBaseAngle)?rawBaseAngle:rawBaseAngle+", dramatic foreshortening";
+  const angleTag=/\bperspective\b/i.test(angleWithForeshort)?angleWithForeshort:angleWithForeshort+", perspective";
   const isLookback=basePreset?basePreset.isLookback:(isRearFallback&&!poseObj?.hasOral);
+  const hideChestVal=basePreset?basePreset.hideChest:(isRearFallback||Boolean(cfg.forceHideChest));
+  const depthLayer=hideChestVal?", lower body foreground, looking back, face visible":", lower body foreground, breasts, upper body, face visible";
   const next={...rawShot,
     angleTag,
-    distTag:"cowboy shot, "+focusTag,
+    distTag:"cowboy shot, "+focusTag+depthLayer,
     isCrop:false,hideFace:false,hideHip:false,showFeet:false,
-    hideChest:basePreset?basePreset.hideChest:(isRearFallback||Boolean(cfg.forceHideChest)),
+    hideChest:hideChestVal,
     isLookback,
     frontBoost:false,boy1Headless:count!=="solo"&&cropOn,
     boy1PoseOverride:presetPatch?.boy1PoseOverride??(preset?.boy1PoseOverride||rawShot.boy1PoseOverride||""),
@@ -4520,15 +4523,15 @@ function paintV360Controls(root=document,scope=closeupScope,insertion=insertStat
   if(labelEl)labelEl.textContent=showLower?(vars.length?"촬영 범위 · 앵글 변주":"촬영 범위"):"이 샷의 앵글 변주";
   const desired=[];
   if(showLower){
-    desired.push({attr:"scope",val:"tight",text:"결합부 단독",on:!activeVarId&&scope==="tight"});
-    desired.push({attr:"scope",val:"full_tight",text:"결합부 + 상체·얼굴 풀밀착",on:!activeVarId&&scope==="full_tight"});
+    desired.push({attr:"scope",val:"full_tight",text:"원근 밀착 (결합부→가슴→얼굴)",on:!activeVarId&&scope==="full_tight"});
+    desired.push({attr:"scope",val:"tight",text:"결합부 단독 크롭",on:!activeVarId&&scope==="tight"});
     for(const v of vars)desired.push({attr:"var",val:v.id,text:v.label,on:activeVarId===v.id});
   }else if(vars.length){
     desired.push({attr:"var",val:"",text:"기본",on:!activeVarId});
     for(const v of vars)desired.push({attr:"var",val:v.id,text:v.label,on:activeVarId===v.id});
   }else if(root!==document){
-    desired.push({attr:"scope",val:"tight",text:"결합부 단독",on:false});
-    desired.push({attr:"scope",val:"full_tight",text:"결합부 + 상체·얼굴 풀밀착",on:false});
+    desired.push({attr:"scope",val:"full_tight",text:"원근 밀착 (결합부→가슴→얼굴)",on:false});
+    desired.push({attr:"scope",val:"tight",text:"결합부 단독 크롭",on:false});
   }
   const existingBtns=[...scopeBar.querySelectorAll("button")];
   const sig=list=>list.map(d=>d.attr+":"+d.val+":"+d.text).join("|");
@@ -4646,9 +4649,9 @@ function bootV360Controls(){
     const raw=getRawCurrentShot(),pose=getCurrentPoseObj();
     const nextVar=varBtn.dataset.var||"";
     if(nextVar&&!isValidShotVariation(pose,raw,nextVar))return;
-    if(nextVar===shotVariation&&closeupScope==="tight")return;
+    if(nextVar===shotVariation&&(!isLowerCropShot(raw)||closeupScope==="tight"))return;
     pushUndo();
-    closeupScope="tight";
+    if(isLowerCropShot(raw))closeupScope="tight";
     shotVariation=nextVar;
     updateAllDynamicFilters();generate();paintCopybar();
   });
@@ -4901,7 +4904,7 @@ function updateAllDynamicFilters(){
   const poseObj=getCurrentPoseObj();
   const phase=getActiveSingle("group-scene-phase");
   const rawShot=getRawCurrentShot();
-  if(!isLowerCropShot(rawShot))closeupScope="tight";
+  if(!isLowerCropShot(rawShot))closeupScope="full_tight";
   if(!isValidShotVariation(poseObj,rawShot,shotVariation))shotVariation="";
   if(shotVariation)closeupScope="tight";
   if(!isInsertStateEligible(poseObj,phase))insertState="inserted";
@@ -10806,8 +10809,8 @@ function collectActiveTrayItems(){
   const activeVarSpec=findShotVariation(getCurrentPoseObj(),getRawCurrentShot(),shotVariation);
   if(activeVarSpec){
     add("shotVariation","앵글 변주",activeVarSpec.label,()=>{shotVariation="";paintV360Controls();});
-  }else if(closeupScope==="full_tight"&&isLowerCropShot(getRawCurrentShot())){
-    add("closeupScope","클로즈업","결합부+상체 풀밀착",()=>{closeupScope="tight";paintV360Controls();});
+  }else if(closeupScope==="tight"&&isLowerCropShot(getRawCurrentShot())){
+    add("closeupScope","클로즈업","결합부 단독 크롭",()=>{closeupScope="full_tight";paintV360Controls();});
   }
   if(isPulledOutFor()){
     add("insertState","삽입 상태","방금 뽑음",()=>{insertState="inserted";paintV360Controls();});
@@ -11066,7 +11069,7 @@ window.applyChaos=function(){
     return;
   }
   pushUndo();
-  closeupScope="tight";shotVariation="";insertState="inserted";
+  closeupScope="full_tight";shotVariation="";insertState="inserted";
   paintChaosNotice();
   const pick=list=>list.length?list[randInt(0,list.length-1)]:null;
   const pickVisible=selector=>pick(shownChips(selector).filter(chip=>
@@ -11209,13 +11212,13 @@ window.applyChaos=function(){
 window.resetAllSelections=function(){
   pushUndo();
 
-  closeupScope="tight";shotVariation="";insertState="inserted";
+  closeupScope="full_tight";shotVariation="";insertState="inserted";
   lastAutoDroppedAddons.clear();
   resetSequenceState();
   document.getElementById("sequence-fold").open=false;
   resetManualEdits();
   paintSequenceIntroMode("same");
-  showPoseVariations=false;
+  showPoseVariations=true;
 
   copiedTextByKey.clear();
   copySlotIndex=0;
@@ -12877,7 +12880,7 @@ function formatDistKo(distText,shot){
     if(shot.shotId==="handjob-crotch-close")return "손·애무 초근접";
     if(distText===CROP.FACE)return "얼굴 초근접";
     if(distText===CROP.BREAST)return "가슴 초근접";
-    if(distText===CROP.CROTCH)return "결합부 초근접";
+    if(distText===CROP.CROTCH)return "원근 밀착";
     if(distText===CROP.ASS)return "엉덩이 초근접";
     if(distText===CROP.THIGH)return "허벅지 초근접";
   }
