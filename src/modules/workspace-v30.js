@@ -35,7 +35,7 @@ const detailDefs=[
  ['advanced',3,'분위기',()=>[$('wrap-mood-recipe'),$('wrap-bg-enrich')],[]]
 ];
 let finalRefresh=null,atelier=null;
-const detailMap=new Map(),sourceNodes=new Set(),rangeRows=[],summaryNodes=new Map();
+const detailMap=new Map(),sourceNodes=new Set(),rangeRows=[];
 let detail=null,detailExit=null,previewExit=null,previewDone=false,uiFrame=0;
 const reduced=()=>window.rdObReduced();
 const motionEase='cubic-bezier(.2,.8,.2,1)';
@@ -71,7 +71,6 @@ function currentSummary(def){
 }
 function refreshIndex(){
  detail?.paint?.();finalRefresh?.();
- if(!atelier)for(const [key,n] of summaryNodes){const t=currentSummary(detailMap.get(key).def);if(n.textContent!==t)n.textContent=t}
  for(const row of rangeRows){row.sync();for(const b of row.buttons){const on=b.dataset.val===row.input.value;if(b.classList.contains('active')!==on)b.classList.toggle('active',on);if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));if(b.disabled!==row.input.disabled)b.disabled=row.input.disabled}}
  atelier?.paint();
  const effective=$('rd302-effective');if(effective){const badge=$('cam-effective-badge');const text=badge?.textContent?.trim()||'현재 적용 구도: 미선택';if(effective.textContent!==text)effective.textContent=text;effective.classList.toggle('hidden',!!badge&&!badge.classList.contains('hidden')&&!!badge.textContent.trim());}
@@ -447,13 +446,13 @@ const detailChain=detailGroups.flatMap(g=>g[2]);
 const detailCategories=Object.fromEntries(detailGroups.flatMap(([group,,keys])=>keys.map(key=>[key,group])));
 const detailItemLabels={style:'기본',char:'캐릭터',cloth:'복장',appearance:'외형',pose:'구도·포즈',expr:'표정·시선',action:'동작·접촉',intensity:'강도',env:'장소',light:'조명',advanced:'분위기'};
 const detailStageMemory=new Map();
+const FLOW_CORE=['style','char','pose'];
+let lastCoreTab='style',jumpBuilderStep;
 function detailStudio(){if(batch())return;go('studio');}
 function jumpDetail(key){
  if(!detail||detail.key===key||batch()||!detailMap.has(key))return;
- const {returnIndex,returnLab}=detail;
- closeDetail(false,false);
- if(atelier)atelier.select(detailCategories[key]);
- if(openDetail(key,false)){Object.assign(detail,{returnIndex,returnLab});detail.jump.querySelector('[aria-current=page]')?.focus({preventScroll:true});}
+ const {returnIndex,returnLab,returnResult}=detail;
+ if(openDetail(key,false,{returnResult})){Object.assign(detail,{returnIndex,returnLab});detail.jump.querySelector('[aria-current=page]')?.focus({preventScroll:true});}
 }
 function mountCharacterInline(d){
  const list=d.host.querySelector('#group-char'),skin=d.host.querySelector('#wrap-skin');
@@ -540,7 +539,6 @@ function mountStages(d){
  if(male)male.open=false;
  if(['appearance','expr','action'].includes(d.key))mountReactionView(d);
  const foot=ep(node('footer',null,'d3-foot'));
- const FLOW_CORE=['style','char','pose'];
  const coreIdx=FLOW_CORE.indexOf(d.key);
  const inCore=coreIdx>=0;
  const chainIndex=detailChain.indexOf(d.key);
@@ -561,7 +559,7 @@ function mountStages(d){
  };
  const nextLabel=nextKey?'다음 · '+detailItemLabels[nextKey]:poseCtaText();
  const next=button(nextLabel,()=>{if(batch())return;if(nextKey){jumpDetail(nextKey);return;}if(hasKey){document.querySelectorAll('#rd-toasts .rd-toast:not(.warn)').forEach(t=>t.remove());closeDetail(false,false);window.rdNai?.openModal?.();$('rd-nai-go')?.click();}else detailStudio();});
- const moreBtn=button('더 보기',()=>{if(!batch())closeDetail(true)});moreBtn.className='flow-more-btn';
+ const moreBtn=button('더 보기',()=>openMore(d));moreBtn.className='flow-more-btn';moreBtn.setAttribute('aria-haspopup','dialog');
  previous.disabled=!isFirstCore&&!prevKey;previous.className='mb-flow-prev';next.className='d3-primary mb-flow-next';
  if(!nextKey){const tip=hasKey?'현재 선택으로 바로 이미지 생성':'API 키 등록 화면 열기';next.setAttribute('aria-label',tip);next.title=tip;}
  if(d.returnResult){
@@ -598,18 +596,43 @@ function mountStages(d){
  d.dropStages=()=>{if(male){male.removeAttribute('data-d3-inactive');male.open=oldMaleOpen}d.dropReactionView?.();d.dropChar?.();foot.remove()};
  paint();
 }
+function openMore(d){
+ if(batch()||d.more)return;
+ const dialog=ep(node('dialog',null,'d3-picker mb-more-picker'));
+ dialog.setAttribute('aria-label','장면 세부 설정');
+ const list=node('div');
+ const add=(label,action)=>list.append(button(label,()=>{
+  if(batch())return;
+  dialog.close();
+  action();
+ }));
+ for(const key of detailChain.filter(key=>!FLOW_CORE.includes(key))){
+  add(detailItemLabels[key],()=>{
+   if(openDetail(key))detail.returnIndex=d.returnIndex||d.returnLab||(()=>openDetail(lastCoreTab));
+  });
+ }
+ add('최종 확인 · 프롬프트',()=>openReview());
+ add('연속 컷 · 스토리 · 멀티 앵글',()=>openReview('sequence-fold'));
+ const close=button('닫기',()=>dialog.close());close.autofocus=true;
+ dialog.append(node('h3',null,null,'장면 세부 설정'),list,close);
+ dialog.addEventListener('close',()=>{dialog.remove();if(d.more===dialog)d.more=null},{once:true});
+ d.more=dialog;B.append(dialog);dialog.showModal();
+}
+function finishDetail(){
+ if(detail?.returnIndex||detail?.returnLab)closeDetail(true);
+ else openDetail(lastCoreTab);
+}
 function openDetail(key,focus=true,opts=null){
  if(key==='count')key='style';
  if(batch()||current!=='builder'||!detailMap.has(key))return false;
  if(detail)closeDetail(false,false);
- const {def,ns}=detailMap.get(key);const step='step-'+def[1];if(B.dataset.rdStep!==step){if(atelier)atelier.step(step);else window.jumpToStep(step)}
+ const {def,ns}=detailMap.get(key);const step='step-'+def[1];if(B.dataset.rdStep!==step)jumpBuilderStep(step);
  const main=$('rd-main'),trigger=document.activeElement,top=main.scrollTop;
  const host=ep(node('div','rd-v30-detail','rd302-detail'));const bar=ep(node('div','rd302-detail-bar','rd302-detail-bar'));
  const jump=ep(node('nav',null,'mb-detail-jump'));jump.setAttribute('aria-label','현재 분류 세부 항목');
- const FLOW_CORE=['style','char','pose'];
  const FLOW_CORE_LABELS={style:'01 기본',char:'02 캐릭터',pose:'03 구도/포즈'};
  const isCoreFlow=FLOW_CORE.includes(key);
- if(isCoreFlow){try{localStorage.setItem('rd_builder_last_tab_v1',key);}catch(_){}}
+ if(isCoreFlow){lastCoreTab=key;try{localStorage.setItem('rd_builder_last_tab_v1',key);}catch(_){}}
  const group=detailGroups.find(g=>g[0]===detailCategories[key]);
  // Essential 3-step progress chips for core flow; full group chips for optional details
  if(isCoreFlow){
@@ -617,7 +640,7 @@ function openDetail(key,focus=true,opts=null){
  }else{
   for(const k of group?.[2]||[key]){const b=button(detailItemLabels[k]||detailMap.get(k).def[2],()=>jumpDetail(k));if(k===key)b.setAttribute('aria-current','page');jump.append(b)}
  }
- const backBtn=button('목록',()=>closeDetail(true));backBtn.className='mb-flow-back';backBtn.setAttribute('aria-label','편집 목록으로 돌아가기');const title=node('h2',null,null,(group?group[1].slice(3)+' · ':'')+def[2]);const done=button('완료',()=>closeDetail(true));bar.append(backBtn,title);
+ const backBtn=button('목록',finishDetail);backBtn.className='mb-flow-back';backBtn.setAttribute('aria-label','편집 화면으로 돌아가기');const title=node('h2',null,null,(group?group[1].slice(3)+' · ':'')+def[2]);const done=button('완료',finishDetail);bar.append(backBtn,title);
  done.id='rd304-detail-done';
  ep(done);
  const moved=ns.filter(n=>n?.isConnected).map(n=>({n,p:n.parentNode,next:n.nextSibling}));
@@ -640,6 +663,7 @@ function closeDetail(animate=false,restoreFocus=true){
  const finish=()=>{
   if(detail!==d)return;
   detailExit=null;
+  d.more?.remove();
   for(const hook of ['dropPlace','dropMood','dropStages','releaseSelects','restoreAB','cleanup']){
    try{d[hook]?.()}catch(error){console.error(error)}
   }
@@ -654,15 +678,19 @@ function closeDetail(animate=false,restoreFocus=true){
  finish();return true;
 }
 window.rdV302DetailOpen=()=>!!detail;
+function openReview(id){
+ go('builder');window.jumpToStep('step-4');
+ if(!id)return;
+ const target=$(id);
+ if(target.tagName==='DETAILS')target.open=true;
+ if(target.classList.contains('hidden')){window.rdToast?.('현재 설정에 표시할 내용이 없습니다.');return}
+ requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
+}
 function makeIndex(){
  markSources();B.classList.add('rd302');
  for(const chip of $('group-count').querySelectorAll('.chip')){
   const count=chip.dataset.val;
   if(count==='solo'||/^1:[1-5]$/.test(count))chip.dataset.people='●'+'○'.repeat(count==='solo'?0:Number(count.slice(2)));
- }
- for(let i=1;i<=3;i++){const step=$('step-'+i),index=ep(node('div',null,'rd302-index'));step.querySelector('.section-title').after(index);
-  const head=ep(node('header',null,'d3-index-heading'));head.append(node('small',null,null,'BUILDER / 0'+i),node('h2',null,null,['기본','장면','환경'][i-1]));index.before(head);
-  for(const def of detailDefs.filter(d=>d[1]===i)){const b=button('',()=>openDetail(def[0]));b.className='rd302-index-card';b.dataset.detail=def[0];const tile=node('span',null,'d3-tile');tile.dataset.symbol=({style:'edit',count:'user',char:'basic',cloth:'builder',appearance:'settings',pose:'scene',cam:'studio',expr:'basic',action:'user',env:'home',light:'environment',intensity:'settings',advanced:'environment'})[def[0]];b.append(tile);const texts=node('span',null,'rd302-index-text'),summary=node('small');texts.append(node('b',null,null,def[2]),summary);summaryNodes.set(def[0],summary);b.append(texts,node('span',null,'rd302-arrow','›'));index.append(b)}
  }
  const scope=$('closeup-scope-bar');if(scope){const label=ep(node('div',null,'rd302-scope-label','촬영 범위'));scope.prepend(label);const eff=ep(node('p','rd302-effective','rd302-effective'));$('group-shot').after(eff)}
  const fluid=$('group-fluids');if(fluid)fluid.before(ep(node('h3',null,'rd302-field-label','체액 종류 · 부위 (다중 선택)')));
@@ -681,16 +709,9 @@ function makeIndex(){
  function updateFinal(){for(const [def,value] of finalValues){const text=currentSummary(def);if(value.textContent!==text)value.textContent=text}}
  $('step-4').querySelector('.section-title').after(ep(final));
  const reviewLinks=ep(node('div',null,'d3-links'));
- function toolsAt(id){
-  go('builder');window.jumpToStep('step-4');const target=$(id);
-  if(target.tagName==='DETAILS')target.open=true;
-  if(target.classList.contains('hidden')){window.rdToast?.('현재 설정에 표시할 내용이 없습니다.');return}
-  requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
- }
- for(const [text,id] of [['프롬프트 · UC','output-blocks'],['장면 브리핑','out-briefing']])reviewLinks.append(button(text,()=>toolsAt(id)));
+ for(const [text,id] of [['프롬프트 · UC','output-blocks'],['장면 브리핑','out-briefing']])reviewLinks.append(button(text,()=>openReview(id)));
  final.after(reviewLinks);
- const sceneLink=ep(button('연속 컷 · 스토리 · 멀티 앵글',()=>toolsAt('sequence-fold')));$('step-2').querySelector('.rd302-index').append(sceneLink);
- const history=ep(button('최근 복사 기록',()=>{window.rdV27Menu?.(false);toolsAt('history-fold')}));$('rd-v27-menu-extra').append(history);
+ const history=ep(button('최근 복사 기록',()=>{window.rdV27Menu?.(false);openReview('history-fold')}));$('rd-v27-menu-extra').append(history);
  const indexFoot=ep(node('footer',null,'d3-index-foot d3-foot'));
  const goStep=delta=>{const i=Number(B.dataset.rdStep.slice(-1));if(i===4&&delta===1)go('studio');else window.jumpToStep('step-'+(i+delta))};
  const prevStep=button('이전',()=>goStep(-1)),nextStep=button('다음 단계',()=>goStep(1));nextStep.className='d3-primary';indexFoot.append(prevStep,nextStep);B.append(indexFoot);
@@ -747,70 +768,20 @@ function makeIndex(){
  }
  // Preserve existing jump handler contract via view-only routing before its reveal call.
  const reveal=window.revealSelection;if(typeof reveal==='function')window.revealSelection=function(id,block){const target=$(id),shared=target?.closest('#group-helpless')||target===$('helpless-fold');const rawOwner=shared?(target?.matches('.chip')?reactionViewOwner(target):['expr','action','appearance'].includes(detail?.key)?detail.key:'expr'):null;const owner=rawOwner;const hits=[...detailMap].filter(([k,v])=>owner?k===owner:v.ns.some(n=>n===target||n?.contains(target)));const hit=hits.find(([k])=>k==='appearance'&&target&&$('male-custom-fold')?.contains(target))||hits[0];if(hit&&current==='builder'&&detail?.key!==hit[0])openDetail(hit[0],false);detail?.showTarget?.(target);return reveal.apply(this,arguments)};
- const jump=window.jumpToStep;window.jumpToStep=function(id){
+ jumpBuilderStep=window.jumpToStep;
+ window.jumpToStep=function(id){
+  const key={'step-1':'style','step-2':'pose','step-3':'pose'}[id];
+  if(current==='builder'&&key&&detail?.step!==id)return openDetail(key,false);
   if(detail&&id!==detail.step)closeDetail(false,false);
-  if(atelier&&!atelier.navigating){
-   // Ordinary design navigation uses the 3-step category index.
-   const category={'step-1':'style','step-2':'composition','step-3':'composition'}[id];
-   if(current==='builder'&&!detail&&category){
-    if(batch())return;
-    if(atelier.active===category)return atelier.step(id);
-    return atelier.select(category);
-   }
-   atelier.clear();
-  }
-  return jump.apply(this,arguments);
+  return jumpBuilderStep.apply(this,arguments);
  };
  const oldComplete=window.rdV28Complete;window.rdV28Complete=function(kind){oldComplete?.apply(this,arguments);if(kind==='preview'&&(previewHidden()||detail||current!=='builder')){previewDone=true;paintPreviewDone(true)}};
  const observer=new MutationObserver(queueIndex);observer.observe($('rd-main'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-pressed','disabled']});for(const ev of ['input','change','click'])document.addEventListener(ev,queueIndex);refreshIndex();
 }
 
-/* ATELIER R1b: 3-step category index and rail. Existing card nodes and events are reused. */
-function installAtelierCategories(){
- const nav=$('step-nav'),main=$('rd-main');
- if(!nav||!main||$('rd-atelier-category-panel'))return;
- const defs=[
-  ['style','기본',['style'],'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3 7 12l5 9m0-18 5 9-5 9M3 12h18'],
-  ['person','인물',detailGroups[1][2],'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-2a8 8 0 0 1 16 0v2'],
-  ['composition','장면·연출',detailGroups[2][2],'M3 7h4l2-3h6l2 3h4v13H3ZM12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z']
- ];
- const byKey=new Map(defs.map(d=>[d[0],d]));
- const anchors=[];
- for(const d of defs)for(const k of d[2]){
-  const card=document.querySelector('.rd302-index-card[data-detail="'+k+'"]');
-  if(!card) return;
-  anchors.push({key:d[0],n:card,p:card.parentNode,next:card.nextSibling});
- }
- const sceneLink=$('step-2')?.querySelector('.rd302-index > button:not([data-detail])');
- if(sceneLink)anchors.push({key:'composition',n:sceneLink,p:sceneLink.parentNode,next:sceneLink.nextSibling});
- const panel=ep(node('section','rd-atelier-category-panel'));
- const heading=node('header',null,'d3-index-heading'),eyebrow=node('small'),title=node('h2'),grid=node('div',null,'rd302-index');
- heading.append(eyebrow,title);
- panel.append(heading,grid);panel.hidden=true;main.append(panel);
- const controls=new Map(),scrolls=new Map();let active=null,navigating=false,legacyTop=0,legacyStep='',expanded=false,lastView='';
- const step=id=>{const top=main.scrollTop;navigating=true;try{return window.jumpToStep(id)}finally{navigating=false;if(active)main.scrollTop=top}};
- function restoreCards(){
-  for(const a of [...anchors].reverse())if(a.n.parentNode===grid)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);
- }
- function clear(){
-  if(!active)return;
-  scrolls.set(active,main.scrollTop);restoreCards();panel.hidden=true;active=null;
-  if(B.dataset.rdStep===legacyStep)main.scrollTop=legacyTop;
-  paint();
- }
- function select(key){
-  if(key==='direction')key='composition';
-  if(batch()||current!=='builder'||detail||!byKey.has(key)||key===active)return;
-  if(active){scrolls.set(active,main.scrollTop);restoreCards()}
-  else{legacyTop=main.scrollTop;legacyStep=B.dataset.rdStep}
-  active=key;
-  const d=byKey.get(key);
-  step('step-'+detailMap.get(d[2][0]).def[1]);
-  for(const a of anchors)if(a.key===key)grid.append(a.n);
-  eyebrow.textContent='SCENE DESIGN / '+String(defs.indexOf(d)+1).padStart(2,'0');
-  title.textContent=key==='style'?'기본 설정':d[1];panel.hidden=false;
-  main.scrollTop=scrolls.get(key)||0;paint();motionByNode.get(main)?.cancel();animateIn(panel,'y',6);
- }
+function installSelectionSummary(){
+ const defs=detailGroups.map(([key,label,keys])=>[key,label.slice(3),keys]);
+ let expanded=false,lastView='';
  function readSelection(){
   // Count each actual, logically available selected option once, even if source roots overlap.
   const owners=new Map();
@@ -856,7 +827,6 @@ function installAtelierCategories(){
  const compact=node('div',null,'atelier-compact'),full=node('div','rd-atelier-selection-list','atelier-full');
  summary.append(toggle,compact,full);summary.setAttribute('aria-label','현재 선택 요약');
  const dock=ep(node('footer','rd-atelier-dock'));
- const compactNav=ep(node('nav','rd-atelier-compact-nav'));compactNav.setAttribute('aria-label','장면 설계 분류');
  const prompts=button('프롬프트',()=>{if(batch())return;setExpanded(false);window.jumpToStep('step-4')});
  prompts.className='atelier-prompts';
  const run=button('이미지 생성',()=>{
@@ -872,19 +842,20 @@ function installAtelierCategories(){
  });
  run.className='atelier-run';run.setAttribute('aria-label','현재 장면 이미지 생성');
  const actions=node('div',null,'atelier-dock-actions');actions.append(prompts,run);
- dock.append(actions);$('rd-shell').append(compactNav,summary,dock);
+ dock.append(actions);$('rd-shell').append(summary,dock);
  function paintGenerationInfo(){
   const locked=busy();if(run.disabled!==locked)run.disabled=locked;
  }
  function setExpanded(on){expanded=!!on;summary.dataset.expanded=String(expanded);toggle.setAttribute('aria-expanded',String(wide.matches||expanded));toggleLabel.textContent=expanded?'접기':'전체 보기'}
- function layout(){toggle.disabled=wide.matches;setExpanded(expanded);const host=wide.matches&&!detail?nav:compactNav;for(const {b} of controls.values())if(b.parentNode!==host)host.append(b)}
+ function layout(){toggle.disabled=wide.matches;setExpanded(expanded)}
  wide.addEventListener('change',layout);layout();
- function openFromSummary(key,detailKey){
+ function openFromSummary(key){
   if(batch()||current!=='builder'||detail)return;
-  setExpanded(false);select(key);
-  if(detailKey)openDetail(detailKey);
+  setExpanded(false);
+  if(openDetail(key))detail.returnIndex=()=>openReview();
  }
  function paint(){
+  if(current!=='builder'||B.dataset.rdStep!=='step-4')return;
   paintGenerationInfo();
   const {items,settings}=readSelection(),counts=new Map();
   for(const item of items)counts.set(item.key,(counts.get(item.key)||0)+1);
@@ -896,11 +867,11 @@ function installAtelierCategories(){
    if(items.length>3)compact.append(node('span',null,'atelier-tag atelier-more','+'+(items.length-3)));
    for(const [key,label,keys] of defs){
     if(!keys.length)continue;
-    const section=node('section',null,'atelier-group'),head=button('',()=>openFromSummary(key));
+    const section=node('section',null,'atelier-group'),head=button('',()=>openFromSummary(keys[0]));
     head.className='atelier-group-button';head.append(node('b',null,null,label),node('span',null,'atelier-summary-total',(counts.get(key)||0)+'개 ›'));section.append(head);
     for(const k of keys){
      const values=items.filter(item=>item.detailKey===k),extra=settings.filter(item=>item.detailKey===k);
-     const link=button('',()=>openFromSummary(key,k));link.className='atelier-detail-link';
+     const link=button('',()=>openFromSummary(k));link.className='atelier-detail-link';
      const content=node('span',null,'atelier-detail-text');content.append(node('span',null,'atelier-detail-title',detailMap.get(k).def[2]));
      const tags=node('span',null,'atelier-tags');
      for(const item of values)tags.append(node('span',null,'atelier-tag',item.label));
@@ -912,30 +883,8 @@ function installAtelierCategories(){
     full.append(section);
    }
   }
-  for(const [k,n] of summaryNodes){
-   const values=items.filter(item=>item.detailKey===k),extra=settings.filter(item=>item.detailKey===k);
-   const value=[...values.map(item=>item.label),...extra.map(item=>item.label)].join(' · ')||'미선택';
-   if(n.textContent!==value)n.textContent=value;
-   if(n.title!==value)n.title=value;
-   const card=n.closest('.rd302-index-card');const selected=String(!!values.length);
-   if(card&&card.getAttribute('data-atelier-selected')!==selected)card.setAttribute('data-atelier-selected',selected);
-  }
-  for(const [key,{b,c}] of controls){
-   const count=counts.get(key)||0,on=String((detail?detailCategories[detail.key]:active)===key),label=byKey.get(key)[1]+' · 선택 '+count+'개';
-   if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on);
-   if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
-   if(c.textContent!==String(count))c.textContent=String(count);
-   if(c.hidden!==!count)c.hidden=!count;
-  }
  }
- for(const [key,label,,path] of defs){
-  const b=ep(button('',()=>{if(detail){if(detailCategories[detail.key]!==key)jumpDetail(byKey.get(key)[2][0]);return}select(key)}));b.className='atelier-category';b.dataset.atelierCategory=key;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(svg.namespaceURI,'path');
-  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',path);svg.append(p);
-  const c=node('span',null,'atelier-count');c.hidden=true;c.setAttribute('aria-hidden','true');
-  b.append(svg,node('span',null,'rd-tab-label',label),c);(wide.matches?nav:compactNav).append(b);controls.set(key,{b,c});
- }
- atelier={get active(){return active},get navigating(){return navigating},select,clear,step,paint,layout,collapse:()=>{if(!expanded||wide.matches)return false;setExpanded(false);return true}};
+ atelier={paint,layout,collapse:()=>{if(!expanded||wide.matches)return false;setExpanded(false);return true}};
  paint();
 }
 
@@ -969,14 +918,7 @@ function setSpace(next,restoreView=false){
  if(next==='home')refreshHome();
  if(next==='builder'){window.rdV27SyncNav?.();window.rdV30BuilderSummary?.();atelier?.paint();}
  const p=pos();if(p)p.scrollTop=positions.get(posKey())??(next==='builder'?window.rdV28StepPosition?.(B.dataset.rdStep)||0:0);if(next==='studio'){const f=document.querySelector('.rd-st-form');if(f)f.scrollTop=positions.get('studio-form')||0}
- if(builder&&!restoreView&&atelier){
-  if(previousSpace==='studio'){
-   if(!atelier.active)atelier.select('style');
-  }else{
-   atelier.select('style');
-   openDetail('style',false);
-  }
- }
+ if(builder&&!restoreView)openDetail(previousSpace==='studio'?lastCoreTab:'style',false);
  if(ready){prefs.last=next;write(PREF,prefs);motionSpace(next)}
 }
 function go(next){if(next===current)return;if(next==='studio')return window.rdNai.openModal();if(next==='gallery')return window.rdNai.galOpen(null);setSpace(next)}
@@ -1019,9 +961,42 @@ async function newScene(opts){
  window.resetAllSelections();
  if(opts&&opts.stayHome){schedule();refreshHome();return;}
  if(current!=='builder')go('builder');
- if(atelier)atelier.select('style');
  openDetail('style',false);
  schedule();
+}
+function installStudioTools(){
+ const head=$('rd-nai-modal')?.querySelector('.rd-st-head');
+ if(!head||head.classList.contains('mb-studio-tools'))return;
+ const actions=[
+  ['#rd-nai-again','다시 생성',true],
+  ['#rd-nai-pin','갤러리 핀',true],
+  ['#rd-nai-togal','현재 결과 기록 보기',true],
+  ['[data-gal-open]','갤러리 열기',false],
+  ['[data-nai-close]','스튜디오 닫기',false]
+ ].map(([selector,label,resultOnly])=>({control:head.querySelector(selector),label,resultOnly}));
+ const more=button('⋯',()=>{
+  if(head.querySelector('dialog[open]'))return;
+  const dialog=node('dialog',null,'d3-picker mb-more-picker');
+  dialog.setAttribute('aria-label','스튜디오 더 보기');
+  const list=node('div');
+  for(const {control,label,resultOnly} of actions){
+   if(resultOnly&&B.dataset.studioTab!=='result')continue;
+   const action=button(label,()=>{dialog.close();control.click()});
+   action.disabled=control.disabled;
+   const pressed=control.getAttribute('aria-pressed');
+   if(pressed!==null)action.setAttribute('aria-pressed',pressed);
+   list.append(action);
+  }
+  const close=button('닫기',()=>dialog.close());close.autofocus=true;
+  dialog.append(node('h3',null,null,'스튜디오 더 보기'),list,close);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  head.append(dialog);dialog.showModal();
+ });
+ more.className='rd-st-ic mb-studio-more';
+ more.setAttribute('aria-label','스튜디오 더 보기');
+ more.setAttribute('aria-haspopup','dialog');
+ for(const {control} of actions)control.hidden=true;
+ head.classList.add('mb-studio-tools');head.append(more);
 }
 function build(){
  B.classList.add('rd-v30');const nav=ep(node('nav','rd-v30-nav'));nav.setAttribute('aria-label','작업 공간');for(const s of spaces.filter(s=>s!=='studio')){const b=button('',()=>go(s));b.dataset.space=s;b.append(node('span',null,'rd-v30-icon',glyph[s]),node('span',null,null,labels[s]));nav.append(b)}B.append(nav);
@@ -1152,10 +1127,10 @@ function build(){
  }
  labTab('vault');
  const tabs=ep(node('nav','r25-tabs','r25-tabs'));tabs.setAttribute('aria-label','빌더 작업');
- const switchTab=(mode)=>{if(batch())return;if(detail){closeDetail(false,false);saveDraft();}if(mode==='design'){window.rdFlowCloseRefineDrawer?.();go('builder');return}const already=current==='studio';if(already&&B.dataset.studioTab===mode)return;if(!already)go('studio');B.dataset.studioTab=mode;paintTabs();if(mode==='generate')window.rdFlowSyncGenTop?.();if(mode==='result')window.rdFlowSyncRefine?.(window.rdNai?.getCurRec?.());if(already)animateIn(document.querySelector(mode==='result'?'.rd-st-view':'.rd-st-form'),'y',6)};
+ const switchTab=(mode)=>{if(batch())return;if(mode==='design'){window.rdFlowCloseRefineDrawer?.();if(current==='builder'){if(!detail||!FLOW_CORE.includes(detail.key))openDetail(lastCoreTab,false);}else go('builder');return}if(detail){closeDetail(false,false);saveDraft();}const already=current==='studio';if(already&&B.dataset.studioTab===mode)return;if(!already)go('studio');B.dataset.studioTab=mode;paintTabs();if(mode==='generate')window.rdFlowSyncGenTop?.();if(mode==='result')window.rdFlowSyncRefine?.(window.rdNai?.getCurRec?.());if(already)animateIn(document.querySelector(mode==='result'?'.rd-st-view':'.rd-st-form'),'y',6)};
  const tabNames={design:'장면 설계',generate:'이미지 생성',result:'결과 확인'};
  for(const [mode,title] of Object.entries(tabNames)){const tab=button(title,()=>switchTab(mode));tab.dataset.mode=mode;tabs.append(tab)}
- function paintTabs(){const mode=current==='studio'?(B.dataset.studioTab||'generate'):'design';for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode))}
+ function paintTabs(){if(current==='studio')installStudioTools();const mode=current==='studio'?(B.dataset.studioTab||'generate'):'design';for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode))}
  window.rdDesignTabs=paintTabs;window.rdOpenDesignTab=switchTab;$('rd-v27-appbar').after(tabs);
 
  /* v3.8.0 FLOW & REFINE: 4x2 8-drawer Refine panel (zero folds, unified headers, shot variation bar). */
@@ -1540,10 +1515,10 @@ function build(){
   window.rdFlowSyncRefine=ensureRefineUI;
  })();
 
- makeIndex();installAtelierCategories();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
+ makeIndex();installSelectionSummary();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
-function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}closeDetail(true);return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
-function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;if(detail)closeDetail(false,false);const atelierSaved=atelier?.active||null;if(atelierSaved)atelier.clear();if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);if(atelierSaved)atelier.select(atelierSaved);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
+function back(){const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}finishDetail();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&B.dataset.rdStep==='step-4'){openDetail(lastCoreTab,false);return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current!=='home'){setSpace('home');return true}return false}
+function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;if(detail)closeDetail(false,false);if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
 /* HF-015: Presentation-only icons. Keep the original control, label text and handlers. */
 function installIcons() {
  const approvedIcons = {

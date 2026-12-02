@@ -1,16 +1,7 @@
 <style id="rd-atelier-r1b-css">
-/* Category navigation is a presentation-only view of the existing index cards. */
-body.rd-v30.rd302 #step-nav:has(>.atelier-category) > button:nth-child(-n+3),
-body.rd-v30.rd302 #step-nav:has(>.atelier-category) > #rd-v30-step4{display:none!important}
-body.rd-v30.rd302 :is(#step-nav,#rd-atelier-compact-nav) > .atelier-category{order:-1;position:relative;isolation:isolate}
-body.rd-v30.rd302 :is(#step-nav,#rd-atelier-compact-nav) > .atelier-category svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-body.rd-v30.rd302 :is(#step-nav,#rd-atelier-compact-nav) > .atelier-category[aria-pressed="true"]{color:var(--accent);background:#2a2d33;border:1px solid #6b7280}
-body.rd-v30.rd302 :is(#step-nav,#rd-atelier-compact-nav) > .atelier-category .atelier-count{position:absolute;top:2px;right:2px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 2px;border-radius:9px;background:#e3e5e8;color:#171819;font-size:11px;font-weight:700;line-height:1}
-body.rd-v30.rd302 :is(#step-nav,#rd-atelier-compact-nav) > .atelier-category .atelier-count[hidden]{display:none!important}
-#rd-atelier-category-panel[hidden],body.rd302.rd302-detail-open #rd-atelier-category-panel{display:none!important}
-body.rd-v30.rd302:not(.rd302-detail-open) #rd-main:has(>#rd-atelier-category-panel:not([hidden]))>.section{display:none!important}
-#rd-atelier-category-panel{min-width:0;padding:2px 0 12px}
-#rd-atelier-category-panel .rd302-index{margin:0}
+body.rd-v30.rd302 #step-nav{display:none!important}
+.mb-more-picker.d3-picker[open]{grid-template-rows:auto minmax(0,1fr) auto}
+.mb-more-picker>div{gap:4px}
 </style>
 
 <style id="rd-atelier-r1a-css">
@@ -137,10 +128,7 @@ body.rd-v30.rd302[data-rd-workspace="builder"]:not(.rd302-detail-open) #rd-ateli
 #rd-atelier-dock button{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #41454b;background:#191b1e;color:#e3e5e8;font:inherit;font-size:13px;padding:6px 10px}
 #rd-atelier-dock .atelier-prompts{flex:1}#rd-atelier-dock .atelier-run{flex:2;background:#e3e5e8;color:#171819;font-weight:700;border-color:#e3e5e8}
 #rd-atelier-dock button:disabled{opacity:.55}
-body.rd302 #rd-atelier-category-panel .rd302-index-card[data-atelier-selected="true"]{border-color:#6b7280;background:#2a2d33}
-body.rd302 #rd-atelier-category-panel .rd302-index-card[data-atelier-selected="true"] .rd302-index-text small{color:#e3e5e8}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .rd302-index-text small{display:block;overflow-wrap:anywhere;line-height:1.45}
-body.rd302 #rd-atelier-category-panel .rd302-index-card:focus-visible,#rd-atelier-dock button:focus-visible,#rd-atelier-summary button:focus-visible{outline:2px solid #e3e5e8;outline-offset:2px}
+#rd-atelier-dock button:focus-visible,#rd-atelier-summary button:focus-visible{outline:2px solid #e3e5e8;outline-offset:2px}
 @media(min-width:840px){
  body.rd-v30.rd302[data-rd-workspace="builder"]:not(.rd302-detail-open):has(#rd-atelier-summary) #rd-shell{
   grid-template-columns:minmax(0,1fr) minmax(250px,35%)!important;
@@ -286,27 +274,10 @@ body.rd-v30.rd302 #rd-v30-detail #group-style>.rd-more{font-size:13px;gap:6px}
 </style>
 
 <style id="mb-compact-hub-css">
-body.rd302 #rd-atelier-category-panel>.mb-flow-start{margin:0 0 12px;padding:0;border:0;background:transparent;display:block}
-body.rd302 #rd-atelier-category-panel .mb-flow-start button{width:100%;min-height:56px;display:grid;place-content:center;justify-items:center;gap:3px;padding:8px 12px;background:#e3e5e8;color:#171819;border:1px solid #e3e5e8;border-radius:14px;font-size:15px;font-weight:750}
-body.rd302 #rd-atelier-category-panel .mb-flow-start button small{color:inherit;font-size:13px;font-weight:500;line-height:1.35}
-body.rd302 #rd-atelier-category-panel[data-scene-landing]{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px 0}
-body.rd302 #rd-atelier-category-panel[data-scene-landing]>.mb-flow-start{width:100%;max-width:460px;margin:0;display:grid;gap:24px}
-body.rd302 #rd-atelier-category-panel[data-scene-landing]>.d3-index-heading,body.rd302 #rd-atelier-category-panel[data-scene-landing]>.rd302-index{display:none!important}
-body.rd302 #rd-atelier-category-panel>.mb-flow-start[hidden]{display:none!important}
 .mb-scene-brand{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#e3e5e8}
 .mb-scene-brand svg{width:44px;height:44px;fill:none;stroke:#e3e5e8;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .mb-scene-brand h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:.045em;font-weight:750}
 .mb-scene-brand p{color:#a5aab2;font-size:13px;line-height:1.5}
-body.rd302 #rd-atelier-category-panel .d3-index-heading{margin:4px 0 8px;gap:2px}
-body.rd302 #rd-atelier-category-panel .rd302-index{grid-template-columns:minmax(0,1fr);gap:4px}
-body.rd302 #rd-atelier-category-panel .rd302-index-card{box-sizing:border-box;height:50px;min-height:50px;max-height:50px;padding:4px 9px;gap:8px;border-radius:10px;display:flex;align-items:center;min-width:0}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .d3-tile{width:30px;height:30px;border-radius:7px;flex:0 0 30px}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .d3-tile svg{width:18px;height:18px}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .rd302-index-text{display:flex;align-items:center;gap:10px;min-width:0;flex:1;overflow:hidden}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .rd302-index-text b{font-size:13px;line-height:1.4;min-width:0;max-width:49%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .rd302-index-text small{font-size:13px;line-height:1.4;min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right}
-body.rd302 #rd-atelier-category-panel .rd302-index-card .rd302-arrow{width:16px;height:30px;flex:0 0 16px;background:transparent}
-body.rd302 #rd-atelier-category-panel .rd302-index>button:not(.rd302-index-card){min-height:48px}
 body.rd302 #rd-v30-detail #wrap-char>.sub-body>#wrap-skin[data-rd302-source]:not(.hidden):has(#group-skin>.chip[data-val]~.chip[data-val]){display:block!important;margin:12px 0 8px;padding:0;border:0}
 body.rd302 #rd-v30-detail #wrap-char>.sub-body>#wrap-skin[data-rd302-source]:not(:has(#group-skin>.chip[data-val]~.chip[data-val])){display:none!important}
 body.rd302 #rd-v30-detail #wrap-char>.sub-body>#wrap-skin>.sub-body{padding:0!important}

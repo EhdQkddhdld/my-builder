@@ -126,6 +126,11 @@ body.rd302 #rd-v30-detail .mb-scene-management{margin-top:8px}
 .rd-st-head .rd-st-res-act:disabled{opacity:.38;cursor:not-allowed}
 #rd-nai-pin.rd-st-res-act[aria-pressed="true"]{background:var(--ob-selected);border-color:var(--ob-select-edge);color:var(--ob-text)}
 body.rd-v30:not([data-studio-tab="result"]) .rd-st-head .rd-st-res-act{display:none!important}
+body.rd-v30 #rd-nai-modal .mb-studio-tools{gap:4px;padding:2px 8px;min-height:48px}
+.mb-studio-tools > b,.mb-studio-tools > button[hidden],
+body[data-studio-tab="result"] .mb-studio-tools #rd-nai-keystate{display:none!important}
+.mb-studio-tools #rd-nai-keystate{white-space:nowrap;margin-inline-start:4px}
+.mb-studio-tools > .mb-studio-more{min-width:44px;min-height:44px}
 .flow-return-result{min-height:44px;padding:8px 12px;border-radius:11px;border:1px solid var(--ob-select-edge);background:var(--ob-selected);color:var(--ob-text);font-size:13px;font-weight:700}
 /* Studio generate top summary & quick CTA */
 .flow-gen-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;background:var(--ob-surface);border:1px solid var(--ob-edge);margin-bottom:10px}
