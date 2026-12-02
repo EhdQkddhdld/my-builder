@@ -25,9 +25,11 @@ function init(){
  body.classList.add("rd-v27");body.classList.remove("rd-menu-open","rd-v27-pip-open","rd-cb-open");
  const bar=ephemeral(node("div","rd-v27-appbar","top-bar"));const label=node("div","rd-v27-summary",null,"선택 없음");label.setAttribute("aria-live","polite");
  const undo=btn("rd-v27-undo","되돌리기","icon-btn",()=>$("btn-undo").click());
+ const reset=btn("rd-v30-reset","초기화","icon-btn",()=>{if(window.rdV30NewScene)return window.rdV30NewScene();window.resetAllSelections?.();summary();});
+ reset.setAttribute("aria-label","장면 초기화");
  const chaos=btn("rd-v27-chaos","카오스","icon-btn",()=>{if(window.rd210PoseBusy?.())return;window.rdV30Route?.("builder");$("btn-chaos").click();});
  const mb=btn("rd-v27-menu","☰","icon-btn",()=>menu(!show()));mb.setAttribute("aria-label","메뉴");mb.setAttribute("aria-expanded","false");
- bar.append(label,undo,chaos,mb);body.append(bar);
+ bar.append(label,undo,reset,chaos,mb);body.append(bar);
  const scr=ephemeral(node("div","rd-v27-menu-scrim"));scr.addEventListener("click",()=>menu(false));body.append(scr);
  const ps=ephemeral(node("div","rd-v27-pip-scrim"));ps.addEventListener("click",()=>pip(false));body.append(ps);
  const header=document.querySelector("#rd-left header");const extras=ephemeral(node("div","rd-v27-menu-extra"));extras.append(node("b",null,null,"My Builder v@@MB_VERSION@@"),node("small",null,null,"코어 v3.67.0"));

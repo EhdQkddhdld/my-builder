@@ -258,4 +258,48 @@ body.rd-v30.rd302-detail-open #rd-toasts{bottom:calc(62px + env(safe-area-inset-
   body.rd-v30 .rd-st-view.flow-refine-layout > .flow-refine-wrap{grid-column:2;grid-row:1 / span 6;margin-top:0;align-self:start}
   body.rd-v30 .rd-st-view.flow-refine-layout .rd-nai-stage.img img{max-height:480px;object-fit:contain}
 }
+/* v3.9.2 UI/UX OPTIMIZATION: Home Reset & Summary, 3-Step Compact Builder, Studio Resolution Diet, Clean Menu */
+body.rd-v30 .r25-home-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+body.rd-v30 .r25-home-actions button{min-height:44px;padding:6px 12px;font-size:13px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+body.rd-v30 #rd-v30-home-reset{background:var(--ob-surface);border-color:var(--ob-edge);color:var(--ob-text)}
+body.rd-v30 .r25-home-scene-summary{display:inline-block;max-width:calc(100% - 36px);margin-top:6px;padding:5px 10px;border-radius:9px;background:var(--ob-raised);border:1px solid var(--ob-edge);color:var(--ob-text);font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.rd-v30 #rd-v27-appbar #rd-v30-reset{font-family:inherit;font-size:13px;font-weight:600;min-height:44px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;gap:5px;background:transparent;border-color:transparent;color:var(--ob-text);white-space:nowrap}
+body.rd-v30 #rd-v27-appbar #rd-v30-reset[hidden]{display:none!important}
+body.rd-v30 #rd-v27-appbar #rd-v30-reset .hf015-icon{width:20px;height:20px}
+/* Builder detail clutter cleanup & tighter vertical rhythm */
+body.rd302 #rd-v30-detail .lock-btn{display:none!important}
+body.rd302 #rd-v30-detail > .d3-summary{display:none!important}
+body.rd302 #rd-v30-detail[data-mb321-scene] #wrap-cam-fx{margin-top:0!important;padding-top:0!important;border-top:0!important}
+body.rd302 #rd-v30-detail #wrap-style .row-head{margin-bottom:8px}
+body.rd302 #rd-v30-detail #wrap-style #dot-toggle{min-height:44px;padding:6px 12px;font-size:13px;margin-top:0;margin-bottom:8px}
+body.rd302 #rd-v30-detail #wrap-style #art-result{font-size:13px;margin-top:6px!important}
+body.rd302 #rd-v30-detail #wrap-count{margin-top:14px!important;padding-top:14px!important}
+body.rd302 #rd-v30-detail #wrap-count .row-head{margin-bottom:8px}
+body.rd302 #rd-v30-detail #group-count .chip{min-height:66px!important;padding:6px 4px!important;gap:2px!important}
+body.rd302 #rd-v30-detail #group-count .chip > .d32-icon{height:34px!important}
+/* Studio generate compact resolution wall & slim summary */
+.flow-gen-top{padding:9px 12px;margin-bottom:8px}
+#rd-nai-sizes .rd-sz-primary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+#rd-nai-sizes .rd-sz-compact{min-height:68px!important;padding:8px 6px!important;gap:3px!important;flex:1 1 0;min-width:0}
+#rd-nai-sizes .rd-sz-compact .rd-sz-frame{width:24px;height:24px;margin-bottom:1px}
+#rd-nai-sizes .rd-sz-compact .rd-sz-l{font-size:13px;font-weight:700}
+#rd-nai-sizes .rd-sz-compact .rd-sz-px{font-size:13px}
+#rd-nai-sizes .rd-sz-more{margin-top:8px;border:1px solid var(--ob-edge);border-radius:12px;background:var(--ob-surface);padding:0 10px}
+#rd-nai-sizes .rd-sz-more > summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;color:var(--ob-muted);cursor:pointer}
+#rd-nai-sizes .rd-sz-more > summary::-webkit-details-marker{display:none}
+#rd-nai-sizes .rd-sz-more[open] > summary{color:var(--ob-text)}
+#rd-nai-sizes .rd-sz-more-meta{font-size:13px;color:var(--ob-text);flex:0 0 auto}
+#rd-nai-sizes .rd-sz-more-body{display:grid;gap:10px;padding:4px 0 10px}
+/* Clean ⋮ Menu drawer: hide legacy duplicate header controls & style advanced JSON disclosure */
+body.rd-v30.rd-menu-open #rd-left header > .header-actions{display:block!important;margin:0!important;padding:0!important;min-height:0!important;border:0!important;gap:0!important}
+body.rd-v30.rd-menu-open #rd-left header > .header-actions > button{display:none!important}
+body.rd-v30.rd-menu-open #rd-left header > .preset-row,
+body.rd-v30.rd-menu-open #rd-left header > #rd-nai-open{display:none!important}
+body.rd-v30 .r25-settings-adv{border:1px solid var(--ob-edge);border-radius:12px;background:var(--ob-surface);padding:0 12px;margin:8px 0}
+body.rd-v30 .r25-settings-adv > summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--ob-muted);cursor:pointer}
+body.rd-v30 .r25-settings-adv > summary::-webkit-details-marker{display:none}
+body.rd-v30 .r25-settings-adv > summary::after{content:"▾";color:var(--ob-muted);transition:transform var(--ob-touch) var(--ob-ease)}
+body.rd-v30 .r25-settings-adv[open] > summary{color:var(--ob-text)}
+body.rd-v30 .r25-settings-adv[open] > summary::after{transform:rotate(180deg)}
+body.rd-v30 .r25-settings-adv[open]{padding-bottom:10px}
 </style>
