@@ -93,6 +93,16 @@ function buildSceneSearch(host){
  searchWrap.append(poseSearch,searchHits);
  const layout=node('div',null,'mb321-layout'), left=node('div',null,'mb321-column'), right=node('div',null,'mb321-column');
  const status=node('p',null,'mb321-status');status.setAttribute('role','status');
+ const chooseCount=button('등장 인원 선택',()=>window.revealSelection('group-count','center'));
+ const legacySearch=$('pose-search'), favoritesOnly=$('pose-fav-only');
+ const clearFilters=button('체위 필터 해제',()=>{
+  if(legacySearch.value){
+   legacySearch.value='';
+   legacySearch.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  if(favoritesOnly.getAttribute('aria-pressed')==='true')favoritesOnly.click();
+ });
+ chooseCount.className=clearFilters.className='mini';
  const extras=node('details',null,'mb321-extra');extras.append(node('summary',null,null,'세부 카메라 설정'));
  const poseWrap=$('wrap-pose'),poseBody=poseWrap.querySelector(':scope > .sub-body'),phase=$('group-scene-phase');
  const management=node('details',null,'mb-scene-management');management.append(node('summary',null,null,'장면 관리'));
@@ -103,7 +113,7 @@ function buildSceneSearch(host){
  const anchors=[...legacy,...cameraNodes,...scopeNodes].map(n=>({n,p:n.parentNode,next:n.nextSibling}));
  for(const n of legacy)management.append(n);
  for(const n of cameraNodes)extras.append(n);
- layout.append(left,right);panel.append(progress,searchWrap,layout,status);phase.after(panel,...scopeNodes,management);cameraBody.append(extras);
+ layout.append(left,right);panel.append(progress,searchWrap,layout,status,chooseCount,clearFilters);phase.after(panel,...scopeNodes,management);cameraBody.append(extras);
  host.setAttribute('data-mb321-scene','');
  const keys=['category','pose','distance','angle'];
  const names={category:'자세 대분류',pose:'세부 자세',distance:'촬영 범위',angle:'촬영 방향'};
@@ -201,7 +211,7 @@ function buildSceneSearch(host){
   const allDist=new Map(),allAng=new Map();
   for(const r of choices){allDist.set(dimension(r,'distance'),r);allAng.set(dimension(r,'angle'),r);}
   for(const [i,k] of keys.entries()){
-   if(prior.some(p=>!criteria[p]))break;
+   if(!choices.length||prior.some(p=>!criteria[p]))break;
    const section=node('section',null,'mb321-stage'), cards=node('div',null,'d3-visual');
    section.dataset.sceneStage=k;
    const heading=node('h3',null,'mb321-heading');heading.append(node('span',null,'mb321-num',String(i+1).padStart(2,'0')),node('span',null,null,names[k]));
@@ -253,7 +263,13 @@ function buildSceneSearch(host){
    for(const row of exact){const pick=button(row.shot.label,()=>commit(row));pick.setAttribute('aria-pressed',String(!!current&&key(current)===key(row)));variants.append(pick)}
    right.append(variants);
   }
-  status.textContent=!choices.length?'등장 인원과 세부 설정을 확인해 주세요.':pending?'현재 구성 유지 · 다음 항목을 선택하면 변경됩니다.':'';
+  const count=getActiveSingle('group-count');
+  chooseCount.hidden=!!count;
+  clearFilters.hidden=!(count&&!choices.length&&$('group-pose-preset').querySelector('.chip.filtered'));
+  status.textContent=!count?'등장 인원을 선택하면 체위 목록이 표시됩니다.':
+   !clearFilters.hidden?'현재 필터에 맞는 체위가 없습니다.':
+   !choices.length?'현재 장면에 표시할 체위가 없습니다.':
+   pending?'현재 구성 유지 · 다음 항목을 선택하면 변경됩니다.':'';
   status.hidden=!status.textContent;
   // Optional advanced controls remain reachable without completing every facet.
   extras.removeAttribute('data-mb321-deferred');
@@ -290,7 +306,7 @@ function buildSceneSearch(host){
  const obs=new MutationObserver(()=>{
   const next=available(),nextContext=next.map(key).join('|');
   if(stateKey()!==actual){syncActual();paint();}
-  else if(nextContext!==context){choices=next;context=nextContext;reconcile();paint();}
+  else if(nextContext!==context){choices=next;context=nextContext;if(choices.length)reconcile();paint();}
  });
  for(const id of ['group-pose-preset','group-shot','group-scene-phase','group-count'])obs.observe($(id),{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
  syncActual();paint();window.rdNai?.syncAutoSize?.();return ()=>{
