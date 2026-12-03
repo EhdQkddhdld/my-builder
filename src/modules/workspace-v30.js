@@ -190,9 +190,9 @@ function buildSceneSearch(host){
   const options=choices.filter(row=>matches(row));
   const current=currentRow();
   if(current&&options.some(row=>key(row)===key(current))){pending=false;paint();return;}
-  let target=options.length===1?options[0]:null;
-  // Keep the existing standard default when a pose is explicitly chosen; do not guess an ambiguous later facet.
-  if(!target&&k==='pose'){
+  let target=options[0];
+  // Camera facets apply the first matching shot. Other matching variants remain selectable.
+  if(options.length!==1&&k==='pose'){
    const poseRows=choices.filter(row=>row.pose.id===v&&matches(row,['category','pose']));
    const preferred=poseRows.find(row=>row.shot.shotId===getActiveSingle('group-shot')&&options.includes(row));
    const standard=poseRows[0];target=preferred||(standard&&options.includes(standard)?standard:null);
@@ -448,7 +448,16 @@ const detailItemLabels={style:'기본',char:'캐릭터',cloth:'복장',appearanc
 const detailStageMemory=new Map();
 const FLOW_CORE=['style','char','pose'];
 let lastCoreTab='style',jumpBuilderStep;
-function detailStudio(){if(batch())return;go('studio');}
+function useBuilderSource(){
+ const source=$('r25-source')?.querySelector('button[data-source="builder"]');
+ if(source&&source.getAttribute('aria-pressed')!=='true')source.click();
+ return Boolean(source);
+}
+function runBuilderGeneration(){
+ if(busy())return;
+ go('studio');
+ if(useBuilderSource())$('rd-nai-go')?.click();
+}
 function jumpDetail(key){
  if(!detail||detail.key===key||batch()||!detailMap.has(key))return;
  const {returnIndex,returnLab,returnResult}=detail;
@@ -558,7 +567,18 @@ function mountStages(d){
   return info?.label?('이미지 생성 · '+info.label):'이미지 생성';
  };
  const nextLabel=nextKey?'다음 · '+detailItemLabels[nextKey]:poseCtaText();
- const next=button(nextLabel,()=>{if(batch())return;if(nextKey){jumpDetail(nextKey);return;}if(hasKey){document.querySelectorAll('#rd-toasts .rd-toast:not(.warn)').forEach(t=>t.remove());closeDetail(false,false);window.rdNai?.openModal?.();$('rd-nai-go')?.click();}else detailStudio();});
+ const next=button(nextLabel,()=>{
+  if(batch())return;
+  if(nextKey){jumpDetail(nextKey);return;}
+  if(hasKey){
+   if(busy())return;
+   document.querySelectorAll('#rd-toasts .rd-toast:not(.warn)').forEach(t=>t.remove());
+   runBuilderGeneration();
+  }else{
+   go('studio');
+   useBuilderSource();
+  }
+ });
  const moreBtn=button('더 보기',()=>openMore(d));moreBtn.className='flow-more-btn';moreBtn.setAttribute('aria-haspopup','dialog');
  previous.disabled=!isFirstCore&&!prevKey;previous.className='mb-flow-prev';next.className='d3-primary mb-flow-next';
  if(!nextKey){const tip=hasKey?'현재 선택으로 바로 이미지 생성':'API 키 등록 화면 열기';next.setAttribute('aria-label',tip);next.title=tip;}
@@ -832,13 +852,7 @@ function installSelectionSummary(){
  const run=button('이미지 생성',()=>{
   if(busy())return;
   setExpanded(false);
-  go('studio');
-  // Reuse the original source selector and explicit generation action.
-  const source=$('r25-source')?.querySelector('button[data-source="builder"]');
-  const action=$('rd-nai-go');
-  if(!source||!action||action.disabled)return;
-  if(source.getAttribute('aria-pressed')!=='true')source.click();
-  action.click();
+  runBuilderGeneration();
  });
  run.className='atelier-run';run.setAttribute('aria-label','현재 장면 이미지 생성');
  const actions=node('div',null,'atelier-dock-actions');actions.append(prompts,run);
@@ -1127,7 +1141,7 @@ function build(){
  }
  labTab('vault');
  const tabs=ep(node('nav','r25-tabs','r25-tabs'));tabs.setAttribute('aria-label','빌더 작업');
- const switchTab=(mode)=>{if(batch())return;if(mode==='design'){window.rdFlowCloseRefineDrawer?.();if(current==='builder'){if(!detail||!FLOW_CORE.includes(detail.key))openDetail(lastCoreTab,false);}else go('builder');return}if(detail){closeDetail(false,false);saveDraft();}const already=current==='studio';if(already&&B.dataset.studioTab===mode)return;if(!already)go('studio');B.dataset.studioTab=mode;paintTabs();if(mode==='generate')window.rdFlowSyncGenTop?.();if(mode==='result')window.rdFlowSyncRefine?.(window.rdNai?.getCurRec?.());if(already)animateIn(document.querySelector(mode==='result'?'.rd-st-view':'.rd-st-form'),'y',6)};
+ const switchTab=(mode)=>{if(batch())return;if(mode==='design'){window.rdFlowCloseRefineDrawer?.();if(current==='builder'){if(!detail||!FLOW_CORE.includes(detail.key))openDetail(lastCoreTab,false);}else go('builder');return}if(detail){closeDetail(false,false);saveDraft();}const already=current==='studio',fromBuilder=current==='builder';if(already&&B.dataset.studioTab===mode)return;if(!already)go('studio');if(fromBuilder&&mode==='generate')useBuilderSource();B.dataset.studioTab=mode;paintTabs();if(mode==='generate')window.rdFlowSyncGenTop?.();if(mode==='result')window.rdFlowSyncRefine?.(window.rdNai?.getCurRec?.());if(already)animateIn(document.querySelector(mode==='result'?'.rd-st-view':'.rd-st-form'),'y',6)};
  const tabNames={design:'장면 설계',generate:'이미지 생성',result:'결과 확인'};
  for(const [mode,title] of Object.entries(tabNames)){const tab=button(title,()=>switchTab(mode));tab.dataset.mode=mode;tabs.append(tab)}
  function paintTabs(){if(current==='studio')installStudioTools();const mode=current==='studio'?(B.dataset.studioTab||'generate'):'design';for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode))}
@@ -1369,40 +1383,6 @@ function build(){
        if(extMerge.childNodes.length)drawer.append(extMerge);
        if(hasBind)drawer.append(wBind);
       }else if(key==='camFx'){
-       const curPoseId=getActiveSingle('group-pose-preset');
-       const curCount=getActiveSingle('group-count');
-       const curPoseObj=typeof getPoseList==='function'?getPoseList().find(p=>p.id===curPoseId):null;
-       const poseShots=curPoseObj&&typeof getShotsForPose==='function'?getShotsForPose(curPoseObj,curCount):[];
-       if(poseShots.length>1){
-        const quickSec=ep(node('div',null,'flow-cam-quick'));
-        quickSec.append(makeFlowSecLabel('촬영 범위 · 방향 빠른 전환','flow-cam-quick-tip','(현재 포즈에서 지원하는 샷으로 바로 전환)'));
-        const row=node('div',null,'flow-cam-quick-row');
-        const paintQuick=()=>{
-         const activeShot=getActiveSingle('group-shot');
-         for(const btn of row.children)btn.setAttribute('aria-pressed',String(btn.dataset.shotId===activeShot));
-        };
-        for(const s of poseShots){
-         const dist=formatDistKo(s.distTag,s), ang=formatAngleKo(s.angleTag,s.isLookback);
-         const text=[dist,ang].filter(Boolean).join(' · ')||s.label;
-         const qb=button(text,()=>{
-          if(batch()||getActiveSingle('group-shot')===s.shotId)return;
-          pushUndo();
-          renderShots(s.shotId);updateAllDynamicFilters();generate();paintCopybar();
-          window.rdNai?.syncAutoSize?.();
-          paintQuick();
-          const varBox=drawer.querySelector('.flow-var-section');
-          const sbNow=$('closeup-scope-bar');
-          if(varBox&&sbNow)varBox.hidden=sbNow.classList.contains('hidden');
-          ensureRefineUI(window.rdNai?.getCurRec?.());
-         });
-         qb.className='flow-cam-quick-btn';qb.dataset.shotId=s.shotId;
-         row.append(qb);
-        }
-        paintQuick();
-        quickSec.append(row);
-        drawer.append(quickSec);
-        cleanups.push(()=>quickSec.remove());
-       }
        const sb=$('closeup-scope-bar'), sn=$('closeup-scope-notice');
        if(sb&&sb.isConnected){
         const varSec=ep(node('div',null,'flow-var-section'));
@@ -1470,7 +1450,14 @@ function build(){
     });regenBtn.className='flow-regen-btn';regenBtn.id='rd-flow-regen';
     actions.append(seedBtn,regenBtn);
 
-    wrap.append(bar,sheet,grid,drawer,actions);
+    const refinements=node('details',null,'flow-refine-options');
+    refinements.append(node('summary',null,null,'다듬기'),bar,sheet,grid,drawer);
+    refinements.addEventListener('toggle',()=>{
+     if(refinements.open)return;
+     sheet.hidden=true;
+     closeRefineDrawer();
+    });
+    wrap.append(refinements,actions);
     view.append(wrap);
    }
    wrap.querySelector('.flow-refine-summary-btn').textContent=buildSceneSummaryText();

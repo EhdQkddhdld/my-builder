@@ -1566,9 +1566,9 @@ const POSE_RETUNE_V390 = {
 
   // === 1:2 (10 active) ===
   "1v2-dp-cowgirl": {
-    mainDesc: "hetero, group sex, threesome, double penetration, simultaneous vaginal and anal penetration, two distinct penises, cowgirl position, vaginal penetration, anal penetration, two penises, skin indentation",
-    girlPose: "straddling, sitting, leaning back, deeply arched back, spread legs, sandwiched, target#vaginal, target#anal, target#penetration",
-    boy1Pose: "on back, beneath female, on bed, hands on her thighs, source#vaginal, source#penetration",
+    mainDesc: "hetero, group sex, threesome, double penetration, simultaneous vaginal and anal penetration, two distinct penises, cowgirl position, face to face, vaginal penetration, anal penetration, two penises, skin indentation",
+    girlPose: "straddling, sitting, facing another, leaning forward, spread legs, sandwiched, target#vaginal, target#anal, target#penetration",
+    boy1Pose: "on back, beneath female, facing another, on bed, hands on her thighs, source#vaginal, source#penetration",
     boy2Pose: "kneeling, behind her hips, on bed, holding her hips, source#anal, source#penetration"
   },
   "1v2-spitroast": {
@@ -2154,9 +2154,11 @@ function getPoseList(preferredId=getActiveSingle('group-pose-preset')){
   if(!phase)return [];
   const table=phase==='aftersex'?POSE_AFTER_BY_COUNT:POSE_BY_COUNT;
   const poses=table[sequencePoseGroup(count,phase)]||[];
-  if(count==='1:3'&&phase==='active'&&LEGACY_SHARED_MULTI_IDS.has(preferredId)){
-    const legacy=findPoseById(preferredId,count,phase);
-    if(legacy)return [...poses,legacy];
+  if(count==='1:3'&&phase==='active'){
+    const shared=[...LEGACY_SHARED_MULTI_IDS]
+      .filter(id=>(ARCHIVED_POSE_IDS.has(id)||id===preferredId)&&!poses.some(pose=>pose.id===id))
+      .map(id=>findPoseById(id,count,phase)).filter(Boolean);
+    return [...poses,...shared];
   }
   return poses;
 }
@@ -2656,6 +2658,9 @@ const POSE_SHOT_COMPOSITION_V390 = {
   },
 
   // === 1:2 pose-native shot composition fixes ===
+  "1v2-dp-cowgirl": {
+    patch: { "dp-high-full": { keepFullDist: true } }
+  },
   "1v2-kiss-vaginal": {
     add: [
       S("kissvag-crotch-close", "하체 결합부 초근접", "from above", CROP.CROTCH, { isCrop: true, hideFace: true, hideChest: true, maxHands: { b1: 2, b2: 0 }, touches: { b1: TP.CROTCH_STD, b2: [] } })
@@ -4894,9 +4899,10 @@ function assignTough(list,count,poseObj){
   return {b1Hands:b1Hands,b2Hands:b2Hands,b1Mouth:b1Mouth,b2Mouth:b2Mouth,unassigned:unassigned};
 }
 function updateAllDynamicFilters(){
-  const archivedChip=document.querySelector('#group-pose-preset [data-archived="true"]:not(.active)');
-  if(archivedChip){
-    archivedChip.remove();
+  const restoredLegacy=[...document.querySelectorAll('#group-pose-preset [data-archived="true"]:not(.active)')]
+    .filter(chip=>!ARCHIVED_POSE_IDS.has(chip.dataset.val));
+  if(restoredLegacy.length){
+    for(const chip of restoredLegacy)chip.remove();
     applyPoseFilter();
   }
   updateMaleCustomControls();
@@ -5067,7 +5073,7 @@ function updateOptionsByCount(
   }
   const typeOrder={standing:0,sitting:1,lying:2};
   const isLegacy=pose=>ARCHIVED_POSE_IDS.has(pose.id)||(count==="1:3"&&LEGACY_SHARED_MULTI_IDS.has(pose.id));
-  const poses=getPoseList(preferredPose).filter(pose=>isCuratedPose(pose.id,count,phase)||
+  const poses=getPoseList(preferredPose).filter(pose=>ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
     (pose.id===preferredPose&&isLegacy(pose))).sort((a,b)=>
     (typeOrder[a.type]??3)-(typeOrder[b.type]??3));
   const favorites=new Set(readFavorites().poses);
@@ -5083,7 +5089,7 @@ function updateOptionsByCount(
     paintChip(chip);
     if(isLegacy(pose)){
       chip.dataset.archived="true";
-      chip.querySelector(".ko").textContent+=" (호환)";
+      chip.querySelector(".ko").textContent+=ARCHIVED_POSE_IDS.has(pose.id)?" (아카이브)":" (호환)";
     }
   }
   applyPoseFilter();
@@ -9539,18 +9545,28 @@ function negativeText(skinBal,framing,onDrop=null){
     ?"portrait, face focus, headshot, looking at viewer, upper body, cowboy shot, full body"
     :"upper body, cowboy shot, full body");
   const frontStraddlePose=getCurrentPoseObj();
+  const isCowgirlDp=!isAfterSex&&frontStraddlePose?.id==="1v2-dp-cowgirl";
+  const poseOvUc=getActivePoseOverride(frontStraddlePose,isAfterSex);
+  const dpOverrides=isCowgirlDp?["addMain","addGirl","addBoy1","addBoy2"]
+    .flatMap(slot=>poseOvUc?.[slot]||[]).join(", "):"";
+  if(isCowgirlDp)parts.push(pruneConflictingUcTokens([positiveCustomTags,dpOverrides].join(", "),["reverse cowgirl position"]).join(", "));
   if(!isAfterSex&&frontStraddlePose&&["1v1-cowgirl","1v1-sitting-lap","1v1-lotus","1v2-cowgirl-oral"].includes(frontStraddlePose.id)){
     const autoRev=frontStraddlePose.id==="1v2-cowgirl-oral"?["reverse cowgirl position"]:["reverse cowgirl position","facing away"];
     parts.push(pruneConflictingUcTokens(positiveCustomTags,autoRev).join(", "));
   }
   if(framing?.addRearWideUc)parts.push(REAR_WIDE_UC);
   const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist].filter(Boolean).join(", ");
-  const emitAngleUc=list=>{
-    const pruned=pruneConflictingUcTokens(shotPosContext,list);
+  const emitAngleUc=(list,positiveContext=shotPosContext)=>{
+    const pruned=pruneConflictingUcTokens(positiveContext,list);
     if(!pruned.length)return;
     const joined=pruned.join(", ");
     parts.push(!isDot&&!joined.includes("::")?"1.35::"+joined+"::":joined);
   };
+  if(isCowgirlDp&&!cineSpec&&!shot?.isCrop&&!shot?.fullTight){
+    const dpShotContext=[shotPosContext,dpOverrides].filter(Boolean).join(", ");
+    if(framing?.baseDist==="full body")emitAngleUc(["cowboy shot","upper body","close-up"],dpShotContext);
+    else if(/^cowboy shot\b/.test(framing?.baseDist||""))emitAngleUc(["full body","wide shot"],dpShotContext);
+  }
   if(shot?.variationAddUc?.length)emitAngleUc(shot.variationAddUc);
   else if(!framing?.angleOverridden&&shot?.shotAddUc?.length){
     const baseUc=framing?.distOverridden?shot.shotAddUc.filter(t=>!/^(?:full body|wide shot)$/i.test(t)):shot.shotAddUc;
@@ -9567,7 +9583,6 @@ function negativeText(skinBal,framing,onDrop=null){
   parts.push(document.getElementById("custom-tag-uc").value.trim());
   if(skinBal?.addUc.length)parts.push(skinBal.addUc.join(", "));
   if(!isDot&&cineSpec?.addUcNonDot.length)parts.push(cineSpec.addUcNonDot.join(", "));
-  const poseOvUc=getActivePoseOverride(getCurrentPoseObj(),isAfterSex);
   if(poseOvUc?.addUc?.length)parts.push(pruneConflictingUcTokens(positiveCustomTags,poseOvUc.addUc).join(", "));
   const extraDropKeys=new Set([...(skinBal?.dropUcKeys||[]),...(cineSpec?.dropUcKeys||[]),...((poseOvUc?.removeUc||[]).map(k=>k.toLowerCase())),...((shot?.variationDropUc||[]).map(k=>k.toLowerCase()))]);
   if(!isBaStyle){
