@@ -748,6 +748,16 @@ function buildT5Anchor(shot,count,isAfterSex,hasEyeCover,cineKey="",place="",eff
     const focus=shot.hideHip?"her upper body":"her figure at the point of contact";
     return "The first-person camera "+direction+" and frames "+focus+".";
   }
+  if(shot.cameraCard){
+    const views={F:"front three-quarter",S:"side",R:"rear three-quarter",T:"overhead",L:"low-angle"};
+    const view=views[shot.cameraDirection];
+    if(shot.cameraRange==="C"){
+      const subject={face:"her expression",action:"the central movement",wrap:"her torso",wall:"the point of contact with the wall",
+        floor:"her position on the floor",prop:"her hands and the prop",cloth:"her hands and clothing",feet:"her feet",mirror:"her reflection"};
+      return "A "+view+" close-up emphasizes "+subject[shot.cameraSubject]+".";
+    }
+    return "A "+view+" view centers on the girl and frames her "+(shot.cameraRange==="W"?"from head to toe":"from the thighs up")+".";
+  }
   const view=/\bfrom directly above|bird's-eye view\b/i.test(tag)?"steep bird's-eye overhead":
     /\bfrom directly below|worm's-eye view\b/i.test(tag)?"dramatic ground-level low-angle":
     /\bover-the-shoulder\b/i.test(tag)?"over-the-shoulder rear":
@@ -1855,7 +1865,7 @@ const POSE_RETUNE_V390 = {
 function resolveRetunedPose(pose){
   if(!pose)return null;
   const patch=Object.hasOwn(POSE_RETUNE_V390,pose.id)?POSE_RETUNE_V390[pose.id]:null;
-  return patch?{...pose,...patch}:pose;
+  return retuneCameraPoseV312(patch?{...pose,...patch}:pose);
 }
 
 function findPoseById(id,count,phase){
@@ -2948,7 +2958,8 @@ function getShotsForPose(poseObj, count) {
       }
       return shot;
     });
-  return expandPoseDirectionsV391(mapped, poseObj, count, cfg);
+  const legacy=expandPoseDirectionsV391(mapped,poseObj,count,cfg);
+  return [...buildCameraCardsV312(poseObj,count,cfg,legacy),...legacy];
 }
 
 function validateShotRegistry() {
@@ -4313,7 +4324,7 @@ function resolveSmartCropTier({femaleFocusCrop,count,pose,shot,cine,isPovShot,mo
   if(isWide||cine?.spec?.suspendMaleHeadOut)return "soft";
   if(maleIndex>=2)return AUX_BG_ROLES.has(roleId)?"aux_bg":"aux_limb";
   const isFullBodyOnly=/\bfull body\b/i.test(shot.distTag||"")&&!/\bwide shot\b/i.test(shot.distTag||"");
-  if(isFullBodyOnly&&(/footjob/i.test(pose?.id||"")||isListedFullBodySoft(pose,shot)||Boolean(shot.keepFullDist))){
+  if(isFullBodyOnly){
     if(oralActor)return "strong";
     return "soft";
   }
@@ -4376,7 +4387,7 @@ function stripInsertionForPulledOut(text,onDrop=null){
   });
 }
 function resolveCloseupScopeShot(rawShot,poseObj,count,scope,cropOn=femaleFocusCrop){
-  if(scope!=="full_tight"||!isLowerCropShot(rawShot))return rawShot;
+  if(rawShot?.cameraCard||scope!=="full_tight"||!isLowerCropShot(rawShot))return rawShot;
   const cfg=POSE_SHOT_CONFIG[poseObj?.id]||{};
   const basePreset=FULL_TIGHT_POSE_MAP[poseObj?.id];
   const presetPatch=readDataPatch()?.fullTightPresets?.[poseObj?.id];
@@ -4478,9 +4489,7 @@ function renderShots(preferredId) {
   box.replaceChildren();
   if(!pose){renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
   const selected=preferredId === "" ? "" : (currentShots.find(s=>s.shotId===preferredId)||currentShots[0])?.shotId;
-  const ordered=currentShots.length ? [currentShots[0],
-    ...currentShots.slice(1).filter(isLowerCropShot),
-    ...currentShots.slice(1).filter(shot=>!isLowerCropShot(shot))] : [];
+  const ordered=preferredCameraShots(currentShots,selected);
   for (const shot of ordered) {
     const chip = document.createElement("div");
     chip.className = shot.shotId === selected ? "chip active" : "chip";
@@ -4490,7 +4499,7 @@ function renderShots(preferredId) {
     const cine=currentCineFrame({shot,pose,count,isDot:effectiveIsDot()});
     const framing=resolveEffectiveFraming({shot,cine,count,isDot:effectiveIsDot(),pose,
       cropOn:femaleFocusCrop,touches:touchAssignments});
-    chip.textContent = shot.label + " (" + ([formatAngleKo(shot.angleTag, shot.isLookback), shot.isCrop ? "초근접" : formatDistKo(framing?.baseDist || shot.distTag, shot), handLabel].filter(Boolean).join(" · ")) + ")";
+    chip.textContent = shot.cameraCard ? shot.label : shot.label + " (" + ([formatAngleKo(shot.angleTag, shot.isLookback), shot.isCrop ? "초근접" : formatDistKo(framing?.baseDist || shot.distTag, shot), handLabel].filter(Boolean).join(" · ")) + ")";
     box.appendChild(chip);
     paintChip(chip);
   }
@@ -4588,12 +4597,8 @@ function bootV360Controls(){
     head.appendChild(button);
   }
   const shotHead=document.getElementById("btn-quick-full-tight")?.parentElement;
-  const femaleCropBtn=document.getElementById("male-head-out");
   const femaleCropNotice=document.getElementById("male-head-out-notice");
-  if(shotHead&&femaleCropBtn&&femaleCropBtn.parentElement!==shotHead){
-    shotHead.appendChild(femaleCropBtn);
-    if(femaleCropNotice)shotHead.after(femaleCropNotice);
-  }
+  if(shotHead&&femaleCropNotice)shotHead.after(femaleCropNotice);
   if(!document.getElementById("closeup-scope-bar")){
     const bar=document.createElement("div");
     bar.id="closeup-scope-bar";
@@ -7536,33 +7541,35 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   if (!count || count === "solo" || !poseObj || !shotObj) {
     return { mode: "ai", reason: count === "solo" ? "단독 구도" : "구도 미확정", coords: [] };
   }
-  if (shotObj.isCrop) {
+  if (shotObj.isCrop&&!shotObj.cameraCard) {
     return { mode: "ai", reason: "초근접 샷은 전역 AI's choice 권장", coords: [] };
   }
   if (/\bpov\b/i.test(shotObj.angleTag||"")) {
-    return {mode:"ai",reason:"1인칭 POV 구도는 전역 AI's choice 권장",coords:[]};
+    return shotObj.cameraCard?{mode:"grid",reason:"",coords:["C3"]}:
+      {mode:"ai",reason:"1인칭 POV 구도는 전역 AI's choice 권장",coords:[]};
   }
   const maleCount = Math.max(0, parseInt(String(count).split(":")[1] || "0", 10));
   const isFullOrWide = /\b(?:full body|wide shot)\b/i.test(shotObj.distTag || "");
-  if (["1:3","1:4","1:5"].includes(count) && !isFullOrWide) {
+  if (!shotObj.cameraCard&&["1:3","1:4","1:5"].includes(count) && !isFullOrWide) {
     return { mode: "ai", reason: "다인원 근·반신 구도는 전역 AI's choice 권장", coords: [] };
   }
   const isSide = /\bfrom side\b/i.test(shotObj.angleTag || "");
   const isHorizontal=isSide||(count!=="1:1"&&/\bfrom above\b/i.test(shotObj.angleTag||""));
   const id = poseObj.id || "";
   if(count==="1:5"){
-    const coords=POSE_1V5_COORDS[id];
+    const original=POSE_1V5_COORDS[id];
+    const coords=shotObj.cameraCard&&original?["C3",...original.slice(1).map(cell=>cell==="C3"?original[0]:cell)]:original;
     return coords?{mode:"grid",reason:"빌더 내부 5×5 배치 가이드",coords:coords.slice()}:
       {mode:"ai",reason:"구도 미확정",coords:[]};
   }
-  if (count === "1:1" && !isSide && /doggy|anal|prone|standing|wall|spoon|thigh|full-nelson|suspend|lotus|pussyjob|cowgirl|amazon|missionary|mating-press|folded|piledriver|plug-sex|after-doggy|after-anal|after-allfours|after-spoon|after-cowgirl|foreplay-tip|foreplay-grope|intercrural|glass-press|car-backseat|facesitting/.test(id)) {
+  if (!shotObj.cameraCard&&count === "1:1" && !isSide && /doggy|anal|prone|standing|wall|spoon|thigh|full-nelson|suspend|lotus|pussyjob|cowgirl|amazon|missionary|mating-press|folded|piledriver|plug-sex|after-doggy|after-anal|after-allfours|after-spoon|after-cowgirl|foreplay-tip|foreplay-grope|intercrural|glass-press|car-backseat|facesitting/.test(id)) {
     return { mode: "ai", reason: "전후·상하 밀착 중첩 구도는 전역 AI's choice 권장", coords: [] };
   }
 
   const isKneelOral = /irrumatio|fellatio|paizuri|handjob|double-oral|bukkake|after-oral/.test(id);
   const isCowgirlTop = !isSide && /cowgirl|amazon|lotus|pussyjob/.test(id) && count === "1:1";
   const isBedBottom = !isSide && /missionary|mating-press|folded|piledriver|plug-sex|cunnilingus|dildo-use|vibrator|after-missionary/.test(id) && count === "1:1";
-  const girlCell = isKneelOral ? "C4" : isCowgirlTop ? "C2" : isBedBottom ? "C4" : "C3";
+  const girlCell = shotObj.cameraCard ? "C3" : isKneelOral ? "C4" : isCowgirlTop ? "C2" : isBedBottom ? "C4" : "C3";
 
   function roleCell(roleStr) {
     const role = String(roleStr || "");
@@ -8355,7 +8362,7 @@ function generate(){
   const closeupOut = [...new Set(overlayTags)].join(", ");
   const isCutIn = overlayTags.length > 0;
   const cineDropsLens=Boolean(cine.spec?.dropLenses.includes(lensChoice));
-  const lensOut=lensChoice==="none"||cineDropsLens||(isExtremeCloseup&&CROP_DROP_LENSES.has(lensChoice))?"":lensChoice;
+  const lensOut=shot?.cameraCard||lensChoice==="none"||cineDropsLens||(isExtremeCloseup&&CROP_DROP_LENSES.has(lensChoice))?"":lensChoice;
   const cineTags=cineFrameTags(cine.key,cine.spec,place,isDot);
   const bgEnrichRes=resolveBgEnrich({shot,framing,place,light,isDot,lensOut});
   paintUiNotice("bg-enrich-notice",bgEnrichRes.notice);
@@ -8515,7 +8522,7 @@ function generate(){
   const crowd = ["1:3","1:4","1:5"].includes(count);
   const isPlainFront=/^from front$/i.test(angle.trim());
   const angleW=isPlainFront?(baseShot?.frontBoost?1.2:1):capWeight(crowd&&!bodyCrop?1.2:1.5,1.2);
-  const angleOut = formatWeighted(angleW, angle, isDot);
+  const angleOut = baseShot?.cameraCard?formatCameraCardAngle(angle,isDot):formatWeighted(angleW,angle,isDot);
   const distSummary = shot?.label ? shot.label+(shot?.fullTight?" [풀밀착]":"") : "샷 미선택";
   const singleTitle = count === "solo" ? "메인 프롬프트 (solo 1칸)" : "메인 프롬프트";
   const phaseLabel=isAfterSex?`사후여운(nsfw ${nsfwWeight})`:`수위 ${tier}단계(nsfw ${nsfwWeight})`;
@@ -8684,7 +8691,7 @@ function generate(){
     const head=count==="solo"?"1girl, solo":count==="tentacles"||selectedChar?"1girl":"";
     const tentacleTags=count==="tentacles" ? [activePose?mainDescOut:"tentacles", tentaclePulloutTags(isPulledOut,insertType,shot)] : [];
     const parts=[cropUse.trim(),safeBaseTags,bodyTag,customSkinTag,
-      effectiveSkinTags,addonRes.tagsText,clothStateStr,...tentacleTags,girlPoseOut,pulledOutGirl,femaleHandTag,expTags.join(', '),
+      effectiveSkinTags,addonRes.tagsText,clothStateStr,...tentacleTags,shot?.cameraCard?"female focus":"",girlPoseOut,pulledOutGirl,femaleHandTag,expTags.join(', '),
       helplessUse.join(', '),gazeTag,bindUse,fluidStr,closeupOut,lensOut,angleOut,effectiveDist,cineTags,place,bgEnrichRes.tags,light,toneOut];
     renderMain(singleTitle,head,parts,[customMainFiltered.text,safeCustomChar]);
   }else{
@@ -8700,7 +8707,7 @@ function generate(){
     const sizeDiffMain=!isPovShot&&maleBuildKey==="bara"&&(count==="1:1"||count==="1:2")&&!shot?.isCrop&&!shot?.fullTight&&baseSmartTier!=="strong"?"size difference":"";
     const quickBase=isPovShot?[]:resolveMaleQuickBase(maleQuickKey,count,shot,baseSmartTier);
     const silhouetteTags=[...new Set([sizeDiffMain,...quickBase].filter(Boolean))].join(", ");
-    const injectMainFemaleFocus=Boolean(count&&count!=="solo"&&!isPovShot&&femaleFocusCrop&&
+    const injectMainFemaleFocus=Boolean(shot?.cameraCard||count&&count!=="solo"&&!isPovShot&&femaleFocusCrop&&
       !(shot?.isCrop&&shot?.hideFace)&&cine.key!=="full_room"&&
       (baseSmartTier==="strong"||baseSmartTier==="soft"||(count==="1:1"&&shot?.hideHip)));
     const femaleFocusText=injectMainFemaleFocus
@@ -8865,9 +8872,8 @@ function generate(){
       else maleNotice="광각 또는 원경 시네마틱 구도에서는 비율 유지를 위해 여캐 중심 크롭이 자동 보류돼요.";
     }
     else if(anySmartMouthExempt)maleNotice="입·안면 접촉은 머리 프레임 아웃의 예외로 유지돼요.";
-    else if(smartNoticeTier==="strong"&&maleQuickKey)maleNotice="여캐 중심 크롭이 켜져 있어 남캐 상체·실루엣이 일부 생략돼요. 전체 체격을 보려면 크롭을 끄세요.";
+    else if(smartNoticeTier==="strong"&&maleQuickKey)maleNotice="여캐 중심 반신에서 남캐 상체·실루엣이 일부 생략돼요.";
   }
-  if(framing?.smartTightened)maleNotice=[maleNotice,"여캐 중심 크롭 적용을 위해 전신(full body) 구도를 반신(cowboy shot)으로 자동 타이트닝했어요. 양측 전신을 원하면 크롭을 끄세요."].filter(Boolean).join(" ");
   paintMaleHeadOutNotice(maleNotice);
   if(maleNotice)pushAuditNote(audit,"여캐 중심 크롭: "+maleNotice);
   renderBlock("UC (부정 프롬프트 - "+((styleObj&&styleObj.name)||"공통")+")",negativeText(skinBal,framing,logDrop("UC")),true,false,{slotKey:"UC",isDot});
@@ -9911,7 +9917,7 @@ const LEGACY_TOUCH_MAP = {
 function migrateLegacyState(s, pose, count) {
   const close = s.closeup || "";
   const angle = s.angle === "low angle" ? "from below" : s.angle === "dutch angle" ? "" : s.angle || "";
-  const shots = pose ? getShotsForPose(pose,count) : [];
+  const shots = pose ? getShotsForPose(pose,count).filter(shot=>!shot.cameraCard) : [];
   let best = "", high = -1;
   for (const shot of shots) {
     let score = 0;
@@ -9978,7 +9984,6 @@ function applyState(inputState,opts={}){
       else if(idSet.has("custom_mig_"+s.artIndex))resolved="custom_mig_"+s.artIndex;
       else if(styles[s.artIndex])resolved=styles[s.artIndex].id;
     }
-    femaleFocusCrop=typeof s.femaleFocusCrop==="boolean"?s.femaleFocusCrop:true;
     dotToggleMode=s.dotToggleMode===true;
     t5Anchor=s.t5Anchor===true;
     bgEnrich=typeof s.bgEnrich==="boolean"?s.bgEnrich:true;
@@ -9990,7 +9995,6 @@ function applyState(inputState,opts={}){
     }
     paintChaosLocks();
     paintChaosNotice();
-    paintMaleHeadOut();
     stabilizeWeights=typeof s.stabilizeWeights==="boolean"?s.stabilizeWeights:true;
     selectedArtId=resolved;
     paintStabilizeWeights();
@@ -10614,7 +10618,7 @@ const TRAY_SLIDERS=[
   ["tone","분위기","2"],["tier","수위","5"],["fluid","체액량","2"],
   ["sweat","땀","3"],["motion","모션","2"]
 ];
-let femaleFocusCrop=true;
+const femaleFocusCrop=true;
 
 function paintChaosLocks(root=document, locks=chaosLocks){
   for(const button of root.querySelectorAll(".lock-btn[data-lock]")){
@@ -10633,14 +10637,6 @@ function paintChaosNotice(message=""){
   const notice=document.getElementById("chaos-lock-notice");
   notice.textContent=message;
   notice.classList.toggle("hidden",!message);
-}
-
-function paintMaleHeadOut(root=document,enabled=femaleFocusCrop){
-  const button=root.querySelector("#male-head-out");
-  button.setAttribute("aria-pressed",String(enabled));
-  button.textContent="여캐 중심 크롭 "+(enabled?"켜짐":"꺼짐");
-  const count=root===document?getActiveSingle("group-count"):"";
-  button.classList.toggle("hidden",!hasMalePartner(count));
 }
 
 function paintMaleHeadOutNotice(message=""){
@@ -10706,7 +10702,7 @@ function paintSelectionSummaries(){
   if(clothBadge)clothBadge.textContent=activeClothNames.length?activeClothNames.join(" · "):"기본";
   paintUiNotice("common-outfit-badge",common ? "선택: "+common : "");
   const maleSummary=isShown(document.getElementById("male-custom-controls")) ?
-    [chipKo("group-male-build"),chipKo("group-male-quick"),chipKo("group-male-size"),femaleFocusCrop?"여캐 중심 크롭":"크롭 꺼짐"].filter(Boolean).join(" · ") : "";
+    [chipKo("group-male-build"),chipKo("group-male-quick"),chipKo("group-male-size")].filter(Boolean).join(" · ") : "";
   paintUiNotice("male-custom-badge",maleSummary);
   const filled=Object.values(readCustomTags()).filter(value=>value.trim()).length;
   paintUiNotice("custom-tags-badge",filled ? filled+"칸 입력됨" : "");
@@ -10741,14 +10737,6 @@ function initSelectionControls(){
       finishRoll();
     });
   }
-  document.getElementById("male-head-out").addEventListener("click",()=>{
-    if(!isShown(document.getElementById("male-head-out")))return;
-    pushUndo();
-    femaleFocusCrop=!femaleFocusCrop;
-    renderShots(getActiveSingle("group-shot"));
-    paintMaleHeadOut();
-    finishRoll();
-  });
   const bar=document.getElementById("cloth-quick-bar");
   bar.replaceChildren();
   for(const preset of CLOTH_QUICK_PRESETS){
@@ -10835,12 +10823,6 @@ function collectActiveTrayItems(){
     ["male-size","남캐 크기"],["bind","구속"],["helpless","세부반응"],
     ["fluids","체액"],["place","장소"],["light","조명"]
   ])addChips("group-"+group,category);
-  if(!femaleFocusCrop&&isShown(document.getElementById("male-head-out"))){
-    add("male-head-out","옵션","여캐 중심 크롭 꺼짐",()=>{
-      femaleFocusCrop=true;
-      paintMaleHeadOut();
-    });
-  }
   addChips("group-cine-frame","시네마틱");
   addChips("group-female-hand","여캐 손동작");
   addChips("group-male-quick","남캐 실루엣");
@@ -11242,7 +11224,6 @@ window.resetAllSelections=function(){
   artEditorNewMode=false;
   pendingExtractedSkin="";
   stabilizeWeights=true;
-  femaleFocusCrop=true;
   dotToggleMode=false;
   paintDotToggle();
   artistMixerSlots=Array.from({length:4},()=>({tag:"",weight:1,locked:false}));
@@ -11254,7 +11235,6 @@ window.resetAllSelections=function(){
   chaosLocks.clear();
   paintChaosLocks();
   paintChaosNotice();
-  paintMaleHeadOut();
   charEditorNewMode=false;
   poseFavOnly=false;
   openCharFolders.clear();
@@ -11668,7 +11648,6 @@ window.downloadSelfHTML=function(){
     el.classList.add("hidden");
   }
   paintChaosLocks(clone,new Set());
-  paintMaleHeadOut(clone,true);
   const quickBar=clone.querySelector("#cloth-quick-bar");
   quickBar.classList.add("hidden");
   quickBar.replaceChildren();
@@ -11912,7 +11891,6 @@ function hasMalePartner(count){return /^1:[1-5]$/.test(count);}
 
 function updateMaleCustomControls() {
   const count = getActiveSingle("group-count");
-  paintMaleHeadOut();
   const hasMale=hasMalePartner(count);
   document.getElementById("male-custom-controls").classList.toggle("hidden",!hasMale);
   document.getElementById("male-custom-notice").classList.toggle("hidden",hasMale);
@@ -12312,14 +12290,15 @@ function sanitizeCutCineFrame(state,pose,shot){
 }
 
 function sanitizeCutState(state,pose,shot,disallowedExtra=[]){
+  state.femaleFocusCrop=femaleFocusCrop;
   const count=state.count;
   const rawShot=shot;
   state.shotVariation=typeof state.shotVariation==="string"&&isValidShotVariation(pose,rawShot,state.shotVariation)?state.shotVariation:"";
   state.closeupScope=!state.shotVariation&&state.closeupScope==="full_tight"&&isLowerCropShot(rawShot)?"full_tight":"tight";
   state.insertState=state.insertState==="pulled_out"&&isInsertStateEligible(pose,state.phase)
     ?"pulled_out":"inserted";
-  shot=resolveCloseupScopeShot(rawShot,pose,count,state.closeupScope,state.femaleFocusCrop!==false);
-  shot=resolveShotVariationShot(shot,rawShot,pose,count,state.shotVariation,state.femaleFocusCrop!==false);
+  shot=resolveCloseupScopeShot(rawShot,pose,count,state.closeupScope,femaleFocusCrop);
+  shot=resolveShotVariationShot(shot,rawShot,pose,count,state.shotVariation,femaleFocusCrop);
   const isAfterSex=state.phase==="aftersex";
   const cloth=Array.isArray(state.cloth)?state.cloth:[];
   if(!pose||!shot){
@@ -12331,7 +12310,7 @@ function sanitizeCutState(state,pose,shot,disallowedExtra=[]){
     }
     return sanitizeCutCineFrame(state,pose,shot);
   }
-  const {assign}=allocateTouchesWithAdapter(state.tough||[],count,pose,shot,cloth,state.touchAssignments||{b1:[],b2:[]},state.femaleFocusCrop!==false);
+  const {assign}=allocateTouchesWithAdapter(state.tough||[],count,pose,shot,cloth,state.touchAssignments||{b1:[],b2:[]},femaleFocusCrop);
   state.touchAssignments={b1:assign.b1.slice(),b2:assign.b2.slice()};
   const assigned=new Set([...assign.b1,...assign.b2]);
   // Preserve the builder capture order, which follows the contact chip registry.
@@ -12348,9 +12327,9 @@ function sanitizeCutState(state,pose,shot,disallowedExtra=[]){
   sanitizeCutCineFrame(state,pose,shot);
   const style=readArtStyles().find(item=>item.id===(state.artId||state.style));
   const isDot=effectiveIsDot(style);
-  const spec=CINE_FRAME_PRESETS[state.cineFrame];
+  const spec=shot.cameraCard?null:CINE_FRAME_PRESETS[state.cineFrame];
   const cine=spec&&!(isDot&&spec.suspendInDot)?{key:state.cineFrame,spec}:null;
-  const effectiveShot=resolveEffectiveFraming({shot,cine,count:state.count,isDot,isAfterSex,pose,cropOn:state.femaleFocusCrop!==false,touches:state.touchAssignments}).effectiveShot;
+  const effectiveShot=resolveEffectiveFraming({shot,cine,count:state.count,isDot,isAfterSex,pose,cropOn:femaleFocusCrop,touches:state.touchAssignments}).effectiveShot;
   const {hasEyeCover,isFurryChar}=sanitizeV356CutOptions(state,pose,effectiveShot,count,isAfterSex,cloth,activeTouches);
   const effectiveHelpless=resolveEffectiveHelplessTagsForState(state,pose,isAfterSex,hasEyeCover);
   const gaze=evaluateGazeRules({shot:effectiveShot,pose,count,hasEyeCover,helplessTags:effectiveHelpless,activeTouches});
@@ -12662,6 +12641,9 @@ const CINE_ROLE_LABELS={
 
 function closeupPromptDistance(distance,shot,pose,count,pulledOut,afterScene){
   if(!shot?.isCrop||!pose||afterScene)return distance;
+  if(shot.cameraCard&&shot.cameraSubject==="action"&&!pulledOut&&POSE_SHOT_CONFIG[pose.id]?.insertType==="dp"){
+    return distance+", double penetration";
+  }
   if(shot.shotId==="multi-oral-face-close"&&pose.id==="multi-bukkake"){
     return distance.replace(", eye focus","");
   }
@@ -12703,30 +12685,17 @@ function resolveEffectiveFraming({
   const isRearShot=Boolean(count&&count!=="solo"&&!isPovShot&&/\bfrom behind\b/i.test(rawAngle));
   const origDist=shot.distTag||"";
   const distOverridden=Boolean(spec?.overrideDist&&!/\bwide shot\b/i.test(origDist));
-  let baseDist=distOverridden?spec.overrideDist:origDist;
-  const isFullBodyOnly=/\bfull body\b/i.test(baseDist)&&!/\bwide shot\b/i.test(baseDist);
-  const isFootjob=/footjob/i.test(pose?.id||"");
-  const keepFullDist=isFullBodyOnly&&(isFootjob||isListedFullBodySoft(pose,shot)||Boolean(shot.keepFullDist));
-  const leadRolePose=shot.boy1PoseOverride||pose?.boy1Pose||"";
-  const maleMouthExempt=hasMalePartner(count)&&(
-    hasMouthTouch(touches?.b1)||FIXED_MALE_MOUTH_RE.test(leadRolePose)||
-    (count!=="1:1"&&(hasMouthTouch(touches?.b2)||
-      /\b(?:fellatio|irrumatio|oral)\b/i.test([leadRolePose,shot.boy2PoseOverride||pose?.boy2Pose,pose?.mainDesc].join(" "))||
-      FIXED_MALE_MOUTH_RE.test(shot.boy2PoseOverride||pose?.boy2Pose||"")))
-  );
-  const smartTightened=Boolean(
-    cropOn&&count&&count!=="solo"&&!isPovShot&&
-    !spec?.suspendMaleHeadOut&&isFullBodyOnly&&!keepFullDist&&!maleMouthExempt
-  );
-  if(smartTightened)baseDist="cowboy shot";
+  const baseDist=distOverridden?spec.overrideDist:origDist;
   const normalizedDist=isDot?baseDist.replace(/-?\d+(?:\.\d+)?::|::/g,""):
     stabilizeWeights&&shot.isCrop?baseDist.replace(/^(?:1\.4|1\.5)::/,"1.35::"):baseDist;
   const isWideOverride=spec?.overrideDist==="wide shot";
-  const showFeet=!isWideOverride&&!smartTightened&&shot.showFeet;
+  const showFeet=!isWideOverride&&shot.showFeet;
   const rawEffectiveDist=showFeet&&/\b(?:full body|wide shot)\b/i.test(baseDist)
     ?normalizedDist+", feet, toes":normalizedDist;
   let effectiveDist=rawEffectiveDist;
-  if(!isDot&&!shot.isCrop&&rawEffectiveDist&&!rawEffectiveDist.includes("::")){
+  if(shot.cameraCard&&rawEffectiveDist&&!isDot){
+    effectiveDist=(shot.isCrop?"1.25":"1.2")+"::"+rawEffectiveDist+"::";
+  }else if(!isDot&&!shot.isCrop&&rawEffectiveDist&&!rawEffectiveDist.includes("::")){
     const distW=/\bwide shot\b/i.test(baseDist)?1.35
       :/\b(?:upper body|full body)\b/i.test(baseDist)?1.3
       :1.25;
@@ -12737,14 +12706,14 @@ function resolveEffectiveFraming({
     effectiveShot:{...shot,angleTag:rawAngle,distTag:baseDist,showFeet},
     cineKey:cine?.key||"",cineSpec:spec,cineNotice:cine?.notice||"",
     roleLabel:spec?CINE_ROLE_LABELS[spec.role]:"",
-    originalAngle,rawAngle,angleOverridden,origDist,distOverridden,smartTightened,
+    originalAngle,rawAngle,angleOverridden,origDist,distOverridden,smartTightened:false,
     baseDist,effectiveDist,isPovShot,isRearShot,
-    suppressDynamicAngle:Boolean((spec&&cine.key!=="extreme_wide")||shot.isCrop||isAfterSex),
+    suppressDynamicAngle:Boolean(shot.cameraCard||(spec&&cine.key!=="extreme_wide")||shot.isCrop||isAfterSex),
     stripUpperFocus:distOverridden||isWideOverride,
     addRearWideUc:Boolean(cine?.key==="full_room"&&/\bfrom behind\b/i.test(rawAngle))
   };
 }
-const DIRECTIONAL_ANGLE_RE=/^(?:from above|from directly above|from below|from directly below|from side|side view|profile|from behind|from front|straight-on|eye-level|high angle|steep high angle|low angle|bird's-eye view|worm's-eye view|overhead shot|over-the-shoulder|3\/4 rear view|foreshortening|dramatic foreshortening|dramatic perspective|dynamic perspective|wide-angle|close-up|intimate framing|tight framing|looking down)$/i;
+const DIRECTIONAL_ANGLE_RE=/^(?:three-quarter view|from above|from directly above|from below|from directly below|from side|side view|profile|from behind|from front|straight-on|eye-level|high angle|steep high angle|low angle|bird's-eye view|worm's-eye view|overhead shot|over-the-shoulder|3\/4 rear view|foreshortening|dramatic foreshortening|dramatic perspective|dynamic perspective|wide-angle|close-up|intimate framing|tight framing|looking down)$/i;
 let seqIntroMode="same";
 
 function sequencePlaceEnv(place){
@@ -12803,6 +12772,7 @@ function currentCineFrame({shot=getCurrentShot(),pose=getCurrentPoseObj(),count=
   isDot=effectiveIsDot()}={}){
   const key=getActiveSingle("group-cine-frame");
   const spec=CINE_FRAME_PRESETS[key];
+  if(shot?.cameraCard&&spec)return {key:"",spec:null,notice:spec.ko+" 연출 보류"};
   if(!spec||!evaluateCineFrameRules({shot,pose,count,place}).allowed.has(key)||
     (spec.blocksOverlay&&overlays.length))return {key:"",spec:null,notice:""};
   if(isDot&&spec.suspendInDot)return {key:"",spec:null,notice:"도트 화풍에서는 "+spec.ko+" 연출이 자동 보류됩니다."};

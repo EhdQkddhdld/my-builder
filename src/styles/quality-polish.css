@@ -46,3 +46,14 @@ html[data-ob-reduced] #rd-sheet.closing .rd-sh-panel,
 html[data-ob-reduced] #rd-sheet.closing .rd-sh-back {
   transition: none !important;
 }
+
+.legacy-camera-control,#wrap-cine-frame,#btn-quick-full-tight,#closeup-scope-bar,#closeup-scope-notice{display:none!important}
+.mb312-category{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mb312-category button,.mb312-shot-cards button{min-height:44px;padding:8px 12px;border:1px solid var(--outline);border-radius:10px;background:var(--surf-1);color:var(--text);font:inherit;font-size:14px}
+.mb312-category button[aria-pressed=true],.mb312-shot-cards button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:750}
+.mb312-shot-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mb312-shot-cards button{min-width:0;text-align:start;overflow-wrap:anywhere}
+.mb312-poses{max-height:min(38dvh,320px);overflow:auto;overscroll-behavior:contain}
+.d3-foot.mb312-shot-footer{flex-wrap:wrap;row-gap:5px}
+.mb312-applied-shot{flex:0 0 100%;margin:0;font-size:13px;line-height:20px;color:var(--text-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.rd302.rd302-detail-open:has(.mb312-shot-footer) #rd-shell{bottom:calc(91px + env(safe-area-inset-bottom,0px))!important}

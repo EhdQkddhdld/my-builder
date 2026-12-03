@@ -3,6 +3,7 @@
 // Byte-exact source guard for the 15 approved core declarations.
 // Node 22.16.0 provides the bundled Acorn parser; no application dependency.
 const fs = require('node:fs');
+const {createHash} = require('node:crypto');
 const acorn = require('internal/deps/acorn/acorn/dist/acorn');
 const names = [
   'assignTough', 'scanFlatGroups', 'validateShotRegistry', 'rd210ValidSlots',
@@ -11,6 +12,13 @@ const names = [
   'CORE_BED_1V1_IDS', 'ARCHIVED_POSE_IDS', 'TOUGH_ACTION_LIB'
 ];
 const wanted = new Set(names);
+// User-approved v3.12.0 camera integration. Only this exact generate transition is allowed.
+const approvedCameraTransition = {
+  from: '3f707e3389ea3e1d672ed22fc6a3c5f504e0047177bea912370d7709dc77ff35',
+  to: 'b4c38f39f91c0ee652094c6f72941a0bc1962c643bb06b259b34b3f35a12b2e2'
+};
+const digest = source => createHash('sha256').update(source).digest('hex');
+
 const jsTypes = new Set(['','text/javascript','application/javascript','module','text/ecmascript','application/ecmascript']);
 function collect(path) {
   const html = fs.readFileSync(path,'utf8');
@@ -61,11 +69,13 @@ try {
   const base=collect(process.argv[2]), candidate=collect(process.argv[3]);
   let pass=0;
   for (const name of names) {
-    const equal=base.get(name)[0]===candidate.get(name)[0];
-    console.log((equal?'PASS ':'CHANGED ')+name);
-    if (equal) pass++;
+    const from=base.get(name)[0], to=candidate.get(name)[0];
+    const equal=from===to;
+    const approved=!equal&&name==='generate'&&digest(from)===approvedCameraTransition.from&&digest(to)===approvedCameraTransition.to;
+    console.log((equal?'PASS ':approved?'PASS approved v3.12.0 transition ':'CHANGED ')+name);
+    if (equal||approved) pass++;
   }
-  console.log('Protected blocks unchanged: '+pass+'/'+names.length);
+  console.log('Protected blocks verified: '+pass+'/'+names.length);
   if (pass!==names.length) process.exitCode=1;
 } catch (err) {
   console.error('Protected block check failed:',err.message);
