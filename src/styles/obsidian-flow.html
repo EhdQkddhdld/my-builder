@@ -188,12 +188,6 @@ body.rd-v30 .flow-refine-drawer .chip.active[data-who]::before{background:var(--
 .flow-refine-drawer #group-mood-recipe>button{border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);cursor:pointer;font-weight:650}
 .flow-refine-drawer #group-mood-recipe>button .d3-recipe-thumb{display:none!important}
 /* v3.8.0: lightweight shot variation chip bar (builder pose screen & refine camera tab) */
-#closeup-scope-bar:not(.hidden){display:flex!important;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 4px}
-#closeup-scope-bar>.chip{min-height:44px;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.25;font-weight:650;white-space:normal;word-break:keep-all;display:inline-flex!important;align-items:center;justify-content:center;flex:0 1 auto;max-width:100%}
-#closeup-scope-bar>.chip.active{background:var(--ob-text)!important;border-color:var(--ob-text)!important;color:var(--ob-ink)!important;font-weight:750!important}
-#closeup-scope-bar>.chip.active::before{content:none!important;display:none!important}
-.flow-refine-drawer #closeup-scope-bar .rd302-scope-label{display:none!important}
-.flow-refine-drawer .flow-var-section{padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:2px}
 /* v3.7.2 HF1: slider tick labels replacing redundant stage chip rows */
 .d3-slider-ticks{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:2px;padding:0 2px;font-size:13px;line-height:1.25;color:var(--ob-muted);font-variant-numeric:tabular-nums}
 .d3-slider-ticks>span{white-space:nowrap;text-align:center}
@@ -350,7 +344,6 @@ body.rd302 #rd-v30-detail #group-count .chip > .d32-icon{height:30px!important}
 body.rd-v30 #r25-source{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--ob-surface);border:1px solid var(--ob-edge);margin-bottom:6px}
 body.rd-v30 #r25-source button{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ob-muted);font-size:13px;font-weight:650;flex:0 1 auto}
 body.rd-v30 #r25-source button[aria-pressed="true"]{background:var(--ob-selected)!important;color:var(--ob-text)!important;border-color:var(--ob-select-edge)!important}
-.flow-refine-drawer .flow-var-section[hidden]{display:none!important}
 /* Result stage image tap affordance */
 #rd-nai-img,#rd-gv-img{cursor:zoom-in}
 /* Fullscreen Image Viewer (#rd-fs-viewer) */
