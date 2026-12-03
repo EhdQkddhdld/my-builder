@@ -15,9 +15,9 @@ function node(tag,id,cls,text){const n=document.createElement(tag);if(id)n.id=id
 function ep(n){n.setAttribute('data-rd-ephemeral','');return n}
 function button(text,fn){const n=node('button',null,null,text);n.type='button';n.addEventListener('click',fn);return n}
 function hide(n,on){if(!n)return;n.hidden=!!on;n.inert=!!on;}
-function move(n,p){if(!n||!p)return;if(!anchors.some(a=>a.n===n))anchors.push({n,p:n.parentNode,next:n.nextSibling});p.append(n)}
+function move(n,p){if(!n||!p)return;if(!anchors.some(a=>a.n===n))anchors.push({n,p:n.parentNode,next:n.nextSibling,destination:p});p.append(n)}
 function restoreNodes(){for(const a of [...anchors].reverse()){a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);}}
-function remount(){for(const a of anchors){if(a.n.id==='step-nav')B.append(a.n);else if(a.n.id==='rd-nai-modal'||a.n.id==='rd-gal')$('rd-v30-pane').append(a.n);else $('rd-v30-lab').append(a.n)}}
+function remount(){for(const {n,destination} of anchors)destination.append(n)}
 function pos(){return current==='builder'?$('rd-main'):current==='gallery'?$('rd-gal-grid'):current==='studio'?document.querySelector('.rd-st-body'):$('rd-v30-pane')}
 function posKey(){return current==='builder'?'builder:'+B.dataset.rdStep:current}function storePos(){const p=pos();if(current&&p)positions.set(posKey(),p.scrollTop);if(current==='studio')positions.set('studio-form',document.querySelector('.rd-st-form')?.scrollTop||0)}
 /* v3.0.2: view-only index/detail and discrete range proxies. */
@@ -834,7 +834,6 @@ function installSelectionSummary(){
   const addSetting=(key,detailKey,label)=>settings.push({key,detailKey,label});
   addSetting('style','style','도트 모드: '+(effectiveIsDot()?'켜짐':'꺼짐'));
   addSetting('composition','advanced','배경 보강: '+(bgEnrich?'켜짐':'꺼짐'));
-  addSetting('style','style','가중치 안정화: '+(stabilizeWeights?'켜짐':'꺼짐'));
   const customCount=Object.values(readCustomTags()).filter(value=>value.trim()).length;
   if(customCount)addSetting('composition','intensity','직접 입력: '+customCount+'개 슬롯');
   return {items,settings};
@@ -1093,15 +1092,19 @@ function build(){
   if(n.tagName==='H3'){group=node('section',null,'r25-settings-group');n.before(group);group.append(n);}
   else if(group)group.append(n);
  }
- // Collapse advanced JSON patch/override groups into one tidy disclosure.
+ // Keep prompt and data controls inside the advanced settings disclosure.
  const advTargets=[...settings.querySelectorAll(':scope > .r25-settings-group')].filter(s=>{
   const t=s.querySelector(':scope > h3')?.textContent||'';
   return t==='데이터 패치 JSON'||t==='프롬프트 보정 (JSON)';
  });
  if(advTargets.length){
   const adv=node('details',null,'r25-settings-adv');
-  const advSum=node('summary',null,null,'고급 · JSON 패치 / 보정');
+  const advSum=node('summary',null,null,'고급 설정');
   adv.append(advSum);
+  const promptSettings=node('section',null,'r25-settings-group');
+  promptSettings.append(node('h3',null,null,'프롬프트 가중치'));
+  move($('stabilize-weights'),promptSettings);
+  adv.append(promptSettings);
   advTargets[0].before(adv);
   for(const s of advTargets)adv.append(s);
  }
