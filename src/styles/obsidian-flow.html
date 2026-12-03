@@ -144,6 +144,12 @@ body[data-studio-tab="result"] .mb-studio-tools #rd-nai-keystate{display:none!im
 .flow-refine-summary-sheet[hidden],#rd-nai-hist[hidden]{display:none!important}
 .flow-refine-summary-sheet button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);font-size:13px;text-align:left;cursor:pointer}
 .flow-refine-wrap{display:grid;gap:8px;margin-top:6px}
+.flow-refine-options>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:1px solid var(--ob-edge);border-radius:12px;background:var(--ob-surface);color:var(--ob-text);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
+.flow-refine-options>summary::-webkit-details-marker{display:none}
+.flow-refine-options>summary::after{content:"▾";color:var(--ob-muted)}
+.flow-refine-options:not([open])>:not(summary){display:none}
+.flow-refine-options[open]>summary{margin-bottom:6px}
+.flow-refine-options[open]>summary::after{content:"▴"}
 .flow-refine-grid{position:sticky;top:0;z-index:8;background:var(--ob-base);padding:4px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .flow-refine-wrap:has(.flow-refine-drawer:not([hidden])) .flow-refine-grid{padding-bottom:6px;border-bottom:1px solid var(--ob-edge)}
 .flow-refine-cat{position:relative;min-height:44px;min-width:0;padding:6px 4px;border-radius:12px;border:1px solid var(--ob-edge);background:var(--ob-surface);color:var(--ob-text);font-size:13px;font-weight:650;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}

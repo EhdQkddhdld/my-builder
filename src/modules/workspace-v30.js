@@ -1470,7 +1470,14 @@ function build(){
     });regenBtn.className='flow-regen-btn';regenBtn.id='rd-flow-regen';
     actions.append(seedBtn,regenBtn);
 
-    wrap.append(bar,sheet,grid,drawer,actions);
+    const refinements=node('details',null,'flow-refine-options');
+    refinements.append(node('summary',null,null,'다듬기'),bar,sheet,grid,drawer);
+    refinements.addEventListener('toggle',()=>{
+     if(refinements.open)return;
+     sheet.hidden=true;
+     closeRefineDrawer();
+    });
+    wrap.append(refinements,actions);
     view.append(wrap);
    }
    wrap.querySelector('.flow-refine-summary-btn').textContent=buildSceneSummaryText();
