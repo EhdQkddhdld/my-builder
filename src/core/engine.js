@@ -749,11 +749,10 @@ function buildT5Anchor(shot,count,isAfterSex,hasEyeCover,cineKey="",place="",eff
     return "The first-person camera "+direction+" and frames "+focus+".";
   }
   if(shot.cameraCard){
-    const views={F:"front three-quarter",S:"side",R:"rear three-quarter",T:"overhead",L:"low-angle"};
+    const views={F:"front three-quarter",S:"side",R:"rear three-quarter",T:"overhead"};
     const view=views[shot.cameraDirection];
     if(shot.cameraRange==="C"){
-      const subject={face:"her expression",action:"the central movement",wrap:"her torso",wall:"the point of contact with the wall",
-        floor:"her position on the floor",prop:"her hands and the prop",cloth:"her hands and clothing",feet:"her feet",mirror:"her reflection"};
+      const subject={face:"her expression",action:"the central movement",feet:"her feet",mirror:"her reflection"};
       return "A "+view+" close-up emphasizes "+subject[shot.cameraSubject]+".";
     }
     return "A "+view+" view centers on the girl and frames her "+(shot.cameraRange==="W"?"from head to toe":"from the thighs up")+".";
@@ -4488,7 +4487,10 @@ function renderShots(preferredId) {
   const box = document.getElementById("group-shot");
   box.replaceChildren();
   if(!pose){renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
-  const selected=preferredId === "" ? "" : (currentShots.find(s=>s.shotId===preferredId)||currentShots[0])?.shotId;
+  const id=typeof preferredId==="string"&&preferredId.startsWith("v312-"+pose.id+"-")
+    ?preferredId.replace(/-([srt])cprop$/,"-$1caction"):preferredId;
+  const preferred=currentShots.find(shot=>shot.shotId===id);
+  const selected=id===""?"":(preferred&&cameraLegacyDirection(preferred)!=="L"?preferred:currentShots[0])?.shotId;
   const ordered=preferredCameraShots(currentShots,selected);
   for (const shot of ordered) {
     const chip = document.createElement("div");

@@ -1,25 +1,25 @@
-// Ordered camera cards from the v3.12.0 specification. The first card is the default.
-// F/S/R/T/L/P = front three-quarter / side / rear three-quarter / above / below / POV.
+// Ordered camera cards from the v3.12.4 specification. The first card is the default.
+// F/S/R/T/P = front three-quarter / side / rear three-quarter / above / POV.
 // H/W/C = half / full / close-up, followed by the close-up subject when applicable.
 const CAMERA_CARDS_V312 = {
-  "tentacle-suspend": "SW FW TW LW",
-  "tentacle-wrap": "FW SW FH SCwrap",
+  "tentacle-suspend": "SW FW TW",
+  "tentacle-wrap": "FW SW FH",
   "tentacle-dp": "SH SW TW SCaction",
-  "tentacle-wall": "SW FW FH SCwall",
-  "tentacle-pit": "TW SW TH TCfloor",
+  "tentacle-wall": "SW FW FH",
+  "tentacle-pit": "TW SW TH",
   "solo-masturbation": "TH SH TW TCaction",
-  "solo-dildo": "TH SW SH SCprop",
+  "solo-dildo": "TH SW SH SCaction",
   "solo-leg-lift": "TW FW SW",
   "solo-allfours": "RH SW TH RCface",
   "solo-kneel-present": "FH FW SH FCface",
   "solo-sit": "FH SW TH",
-  "solo-squat": "FW SW TH LH LW",
-  "solo-wall": "SW FW SH SCwall",
-  "solo-wand": "TH SH SW TCprop",
-  "solo-machine": "SW TW SH SCprop",
-  "solo-plug": "RH SW TW RCprop",
-  "solo-beads": "SH RW FW SCprop",
-  "solo-foreplay-undress": "FH SW FW FCcloth",
+  "solo-squat": "FW SW TH",
+  "solo-wall": "SW FW SH",
+  "solo-wand": "TH SH SW TCaction",
+  "solo-machine": "SW TW SH SCaction",
+  "solo-plug": "RH SW TW RCaction",
+  "solo-beads": "SH RW FW SCaction",
+  "solo-foreplay-undress": "FH SW FW",
   "1v1-cowgirl": "FH SW TH PH",
   "1v1-rev-cowgirl": "RH SW TW PH",
   "1v1-missionary": "TH SW SH PH",
@@ -29,32 +29,32 @@ const CAMERA_CARDS_V312 = {
   "1v1-anal": "RH SW TH",
   "1v1-spooning": "SH SW TW SCface",
   "1v1-irrumatio": "SH SW TH PH",
-  "1v1-wall": "SW FH FW SCwall",
+  "1v1-wall": "SW FH FW",
   "1v1-desk": "SW FH TW",
   "1v1-doggy": "RH SW TW PH",
   "1v1-prone": "SH SW TW",
   "1v1-missionary-flat": "SW TW SH",
   "1v1-cunnilingus": "SH SW TW SCaction",
   "1v1-paizuri": "FH SH TH PH FCaction",
-  "1v1-vibrator": "SH FW TH SCprop",
-  "1v1-dildo-use": "SH SW TH SCprop",
-  "1v1-plug-sex": "SW TH SH SCprop",
+  "1v1-vibrator": "SH FW TH SCaction",
+  "1v1-dildo-use": "SH SW TH SCaction",
+  "1v1-plug-sex": "SW TH SH SCaction",
   "1v1-fellatio": "SH TH SW PH",
   "1v1-handjob": "SH SW TH SCaction",
-  "1v1-footjob": "SW FW SH LCfeet",
+  "1v1-footjob": "SW FW SH SCfeet",
   "1v1-thigh": "SW RH FW SCaction",
   "1v1-pussyjob": "SH SW FH SCaction",
-  "1v1-suspend": "SW FW RW LW",
+  "1v1-suspend": "SW FW RW",
   "1v1-piledriver": "SW TW SH",
   "1v1-full-nelson": "FW SW FH",
   "1v1-amazon": "SW TW FH",
   "1v1-folded": "SW TW SH",
   "1v1-foreplay-tip": "SH SW TH SCaction",
-  "1v1-foreplay-grope": "FH SH SW FCcloth",
+  "1v1-foreplay-grope": "FH SH SW",
   "1v1-foreplay-intercrural": "SH SW RH SCaction",
-  "1v1-foreplay-wall-pin": "SW FH FW SCwall",
+  "1v1-foreplay-wall-pin": "SW FH FW",
   "1v1-mirror-standing": "FW SW FH FCmirror",
-  "1v1-glass-press": "FH SW FW FCwall",
+  "1v1-glass-press": "FH SW FW",
   "1v1-car-backseat": "SH FH TH",
   "1v1-facesitting": "SW SH TW",
   "1v1-rev-missionary": "SW TW FH",
@@ -63,7 +63,7 @@ const CAMERA_CARDS_V312 = {
   "1v1-fingering": "FH SH SW SCaction",
   "1v1-sitting-lap": "FH SH SW FCface",
   "1v1-standing-front": "SW FW FH FCface",
-  "1v2-dp-cowgirl": "SH SW TW FH LH",
+  "1v2-dp-cowgirl": "SH SW TW FH",
   "1v2-spitroast": "SW SH TW SCaction",
   "1v2-mating-dp": "SW TW SH",
   "1v2-wall-dp": "SW FW SH",
@@ -131,17 +131,11 @@ const CAMERA_DIRECTIONS_V312 = {
   S: {label:"측면", tags:"from side", old:"side"},
   R: {label:"후방 사선", tags:"from behind, three-quarter view", old:"behind"},
   T: {label:"위에서", tags:"from above", old:"above"},
-  L: {label:"아래에서", tags:"from below", old:"below"},
   P: {label:"1인칭 POV", tags:"pov, from above", old:"above"}
 };
 const CAMERA_CLOSEUP_V312 = {
   face: ["얼굴·표정","face focus"],
   action: ["동작","close-up"],
-  wrap: ["몸통","torso focus"],
-  wall: ["벽 접점","hands focus"],
-  floor: ["바닥 배치","body focus"],
-  prop: ["손·소품","hands focus"],
-  cloth: ["손·의상","hands focus"],
   feet: ["다리·발","feet focus"],
   mirror: ["거울·표정","mirror reflection, face focus"]
 };
@@ -159,21 +153,25 @@ function cameraLegacyDirection(shot) {
 function buildCameraCardsV312(pose,count,cfg,legacy) {
   const plan=CAMERA_CARDS_V312[pose.id];
   if(!plan)throw new Error("Missing v3.12 camera plan for "+pose.id);
+  const multi=["1:2","1:3","1:4","1:5"].includes(count);
   return plan.split(" ").filter(code=>code[0]!=="P"||count==="1:1").map(code=>{
     const [dir,range]=code;
     const direction=CAMERA_DIRECTIONS_V312[dir];
     const subject=CAMERA_CLOSEUP_V312[code.slice(2)];
     const closeup=range==="C";
     const full=range==="W";
-    const experimental=pose.id==="1v2-dp-cowgirl"&&dir==="L";
-    const distance=full?"full body":closeup?"close-up":"cowboy shot, feet out of frame";
-    const label=direction.label+" "+(full?"전신":closeup?subject[0]+" 초근접":"반신")+(experimental?" (실험)":"");
+    const fullDistance=multi?"full body":"full body, tight framing";
+    const distance=full?fullDistance:closeup?"close-up":"cowboy shot, feet out of frame";
+    const label=direction.label+" "+(full?"전신":closeup?subject[0]+" 초근접":"반신");
     const backbone=legacy.find(shot=>cameraLegacyDirection(shot)===dir&&!shot.isCrop&&
       (dir==="P"||(full?/\bfull body\b/.test(shot.distTag)&&!/\bwide shot\b/.test(shot.distTag):/\bcowboy shot\b/.test(shot.distTag))))||
       buildExpandedShotV391(pose,count,cfg,full?"full":"cow",direction.old);
     const nativePov=(backbone.angleTag.match(/\bfrom (?:above|behind|below)\b/i)||[])[0];
-    const angleTag=dir==="P"&&nativePov?"pov, "+nativePov:experimental?"from below, three-quarter view":
-      dir==="S"&&["1:2","1:3","1:4","1:5"].includes(count)?"from side, profile":direction.tags;
+    const angleTag=dir==="P"&&nativePov?"pov, "+nativePov:
+      dir==="S"&&multi?"from side, profile":direction.tags;
+    const shotAddUc=dir==="F"?["from behind"]:dir==="R"?["from front"]:
+      dir==="S"?["from front","from behind"]:dir==="T"?["from below","low angle"]:[];
+    if(full)shotAddUc.push("wide shot","very wide shot","distant");
     const hideFace=backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face;
     const hideChest=backbone.hideChest;
     const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
@@ -187,8 +185,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       isCrop:closeup,cameraRange:range,cameraDirection:dir,cameraSubject:code.slice(2),
       isLookback:dir==="R"&&(pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
       keepFullDist:full,showFeet:full,allowedTouches,
-      shotAddUc:dir==="P"?[]:dir==="F"?["from behind"]:dir==="R"?["from front"]:
-        dir==="S"?["from front","from behind"]:dir==="T"?["from below","low angle"]:["from above","high angle"],
+      shotAddUc,
       girlPatchAdd:backbone.girlPatchAdd
     };
   });
@@ -201,7 +198,15 @@ function preferredCameraShots(shots, selectedId) {
 }
 
 function formatCameraCardAngle(angle,isDot) {
-  return !angle||isDot?angle:"1.2::"+angle+"::";
+  if(!angle||isDot)return angle;
+  if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.25::"+angle+"::";
+  if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.3::from behind::, 1.1::three-quarter view::";
+  // Use the same selected shot as generate(), including its A/B override.
+  if(angle===CAMERA_DIRECTIONS_V312.T.tags){
+    return (getCurrentShot()?.cameraRange==="W"?"1.35":"1.25")+"::"+angle+"::";
+  }
+  if(angle.startsWith("pov, "))return "1.3::pov::, 1.2::"+angle.slice(5)+"::";
+  return "1.2::"+angle+"::";
 }
 
 const CAMERA_POSE_PATCH_V312 = {
