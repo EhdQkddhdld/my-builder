@@ -143,7 +143,8 @@ body[data-studio-tab="result"] .mb-studio-tools #rd-nai-keystate{display:none!im
 .flow-refine-summary-sheet{display:grid;gap:6px;padding:10px;border-radius:12px;background:var(--ob-surface);border:1px solid var(--ob-edge);margin-bottom:8px}
 .flow-refine-summary-sheet[hidden],#rd-nai-hist[hidden]{display:none!important}
 .flow-refine-summary-sheet button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--ob-edge);background:var(--ob-raised);color:var(--ob-text);font-size:13px;text-align:left;cursor:pointer}
-.flow-refine-wrap{display:grid;gap:8px;margin-top:6px}
+.flow-refine-wrap{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:8px;margin-top:6px}
+.flow-refine-options{min-width:0}
 .flow-refine-options>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:1px solid var(--ob-edge);border-radius:12px;background:var(--ob-surface);color:var(--ob-text);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
 .flow-refine-options>summary::-webkit-details-marker{display:none}
 .flow-refine-options>summary::after{content:"▾";color:var(--ob-muted)}
@@ -156,7 +157,7 @@ body[data-studio-tab="result"] .mb-studio-tools #rd-nai-keystate{display:none!im
 .flow-refine-cat[aria-pressed="true"]{background:var(--ob-selected);border-color:var(--ob-select-edge)}
 .flow-refine-cat .flow-dot{width:6px;height:6px;border-radius:999px;background:var(--ob-text);display:inline-block;flex:0 0 auto}
 .flow-refine-cat .flow-dot[hidden]{display:none}
-.flow-refine-drawer{background:var(--ob-surface);border:1px solid var(--ob-edge);border-radius:14px;padding:12px;max-height:none;overflow:visible;display:grid;gap:10px;scroll-margin-top:8px}
+.flow-refine-drawer{min-width:0;grid-template-columns:minmax(0,1fr);background:var(--ob-surface);border:1px solid var(--ob-edge);border-radius:14px;padding:12px;max-height:none;overflow:visible;display:grid;gap:10px;scroll-margin-top:8px}
 .flow-refine-drawer[hidden]{display:none!important}
 .flow-refine-drawer [data-d3-inactive],.flow-refine-drawer [data-flow-dup="1"]{display:none!important}
 .flow-refine-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--ob-edge)}
