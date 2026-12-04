@@ -199,6 +199,10 @@ function buildSceneSearch(host,page){
     const cards=node('div',null,'mb312-shot-cards');
     for(const row of rows){
      const pick=button(row.shot.label+(row.shot.cameraCard?'':' · 저장된 샷'),()=>commit(row));
+     const direction=row.shot.cameraDirection||cameraLegacyDirection(row.shot);
+     pick.classList.add('d32-facet');
+     pick.dataset.dimension='angle';
+     pick.dataset.picture=CAMERA_DIRECTIONS_V312[direction].label;
      pick.dataset.option=row.shot.shotId;
      pick.setAttribute('aria-pressed',String(row.shot.shotId===shotId));
      cards.append(pick);
@@ -1633,7 +1637,9 @@ function installIcons() {
  function decorateOption(control){
   const group=control.closest('[id^="group-"]')?.id.slice(6);
   const empty=control.id==='group-cloth-state',pose=control.matches('.d32-facet');
-  const picture=control.dataset.clothPreset?quickPictures[control.dataset.clothPreset]:optionPictures[pose?(control.dataset.dimension==='pose'?'pose-preset':control.dataset.dimension):group]?.[empty?'default_clothed':pose?control.dataset.option:control.dataset.val];
+  const pictureGroup=pose?(control.dataset.dimension==='pose'?'pose-preset':control.dataset.dimension):group;
+  const pictureKey=empty?'default_clothed':pose?(control.dataset.picture??control.dataset.option):control.dataset.val;
+  const picture=control.dataset.clothPreset?quickPictures[control.dataset.clothPreset]:optionPictures[pictureGroup]?.[pictureKey];
   if(!picture||control.querySelector(':scope>.d32-icon'))return;
   if((group==='scene-phase'||group==='mood-recipe')&&!control.querySelector('.hf015-legacy')){
    const txtHost=control.querySelector('.ko')||control;

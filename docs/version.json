@@ -1,9 +1,9 @@
 {
-  "web": "3.12.2",
+  "web": "3.12.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-04",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "결과 화면 다듬기 탭과 카드가 좁은 화면 오른쪽에서 잘리던 문제 수정."
+  "note": "누락된 포즈 실루엣 21종과 샷 방향 아이콘 2종을 추가하고, 04 샷 카드에 방향 아이콘을 표시합니다."
 }
