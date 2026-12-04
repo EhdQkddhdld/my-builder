@@ -1,10 +1,10 @@
-# My Builder 실행 PLAYBOOK v5.0 — ANTIGRAVITY ONE-STOP
+# My Builder 실행 PLAYBOOK v5.1
 
-2026-12-01 사용자 승인. Antigravity 원스톱 실행 런북. `PROJECT_GUIDELINES.md` v5.0과 `AGENTS.md` v5.0의 기술·보안·실기 게이트를 따른다.
+`PROJECT_GUIDELINES.md`와 `AGENTS.md`의 기술·보안·실기 기준을 따른다.
 
 ## 1. 작업 시작 체크리스트
 
-1. 로컬 저장소(`/home/antigravity/EhdQkddhdld/my-builder`)에서 `git fetch --all --prune` 후 `main` HEAD, `docs/version.json`, 대상 `qa/**` 브랜치를 확인한다.
+1. 작업 환경의 저장소에서 `git fetch origin`을 실행하고 고정 이슈 [빌더 업데이트 현황](https://github.com/EhdQkddhdld/my-builder/issues/10), `main` HEAD, `docs/version.json`, 대상 브랜치와 후보 커밋을 확인한다. 교대 작업은 로컬 작업 트리도 확인한 뒤 기존 변경을 보존하며 이어서 진행한다.
 2. 필요 시 `README.md`, `PROJECT_GUIDELINES.md`, `PLAYBOOK.md`, `AGENTS.md` 및 관련 소스만 확인한다(단순 작업에 전체 저장소 재분석 금지).
 3. 첫 단계에서 `FAST` / `STANDARD` / `DEEP` 트랙을 확정한다(애매하면 `DEEP`).
 4. 승인 범위를 확정한다. 명세/승인 미수신 상태에서는 읽기 전용 확인 및 제안만 수행한다.
@@ -44,12 +44,12 @@
 
 1. `Auto QA` PASS(및 `DEEP` 분리 검수 PASS) 완료 후, 동일 후보 `docs/index.html`을 실기 전용 폴더(`1vkWWylS3iHTaQZPKe8JMvigbMaJL_6Px`)에 `My_Builder_vX.Y.Z_RN_Fold8.html` 이름으로 업로드한다.
 2. 업로드 직후 `gdrive readonly download`로 재다운로드하여 `git hash-object` / `sha256sum`이 `qa/vX.Y.Z-rN`의 `docs/index.html`과 바이트 동일함을 검증한다.
-3. 사용자에게 변경 요약, 공식 검사·Auto QA Run 링크, 실기 파일 Drive 링크, 변경 영향에 맞춘 **Fold8 실기 체크리스트**를 제공하고 실기 PASS 및 배포 승인을 요청한다.
+3. 트랙에 필요한 Fold8 확인을 위해 변경 요약, Auto QA Run 링크, 실기 파일과 체크리스트를 제공한다. 필수 실기 판정이 없거나 배포 승인이 아직 없으면 필요한 항목을 요청한다.
 4. 미검수 후보 등록 금지, 기존 승인본 덮어쓰기 금지.
 
 ## 5. 승인 후 `main` 단일 커밋 배포
 
-제품 배포는 **사용자 최종 승인** 후 아래 순서로 수행한다(운영 문서 변경은 별도 커밋 분리).
+제품 배포는 사용자 승인 후 아래 순서로 수행한다. “검수하고 바로 배포”라는 지시가 있으면 해당 변경 건의 승인으로 기록한다. 검수한 후보와 승인 범위가 같으면 교대 후 추가 승인 없이 이어서 진행한다. 후보가 바뀌면 재검수하고, 승인 범위를 벗어나면 사용자에게 확인한다. 운영 문서 변경은 제품 커밋과 분리한다.
 
 1. `git fetch origin`으로 최신 `origin/main` HEAD를 재확인한다(기준과 달라졌으면 중단하고 충돌/diff 재확인).
 2. `qa/vX.Y.Z-rN`의 승인 제품 파일(`src/app.html`, 필요 시 `src/poses.json`, 생성 `docs/index.html`, `docs/version.json`, 명시 승인된 이력 파일)만 `main` 기준 단일 커밋으로 반영한다. `qa/**` 전체 병합·QA 전용 파일 혼입·force push 금지.
@@ -65,3 +65,21 @@
 - 권한·네트워크·도구 장애와 제품 결함을 구분한다. 동일한 실패 경로를 반복하지 않고 실제 오류와 한계를 솔직히 보고한다.
 - 보고 순서: **변경 → 검사/근거 → 실패·미검증 → 배포 상태 → NEXT STEP**.
 - Android 네이티브 수정은 별도 명세·승인 및 동일 영구 서명, `versionCode` 증가, `android.yml` 검증이 필요하다.
+
+## 7. AI 교대와 업데이트 현황
+
+- GitHub 고정 이슈 [빌더 업데이트 현황](https://github.com/EhdQkddhdld/my-builder/issues/10)의 본문에 현재 상태를 적고, 배포 결과는 댓글에 버전과 검수·실서비스 링크를 남긴다. 검수·배포 기록은 실제 GitHub Actions 및 실서비스와 대조한다.
+- 중대 결정, 검수 종료, 교대, 배포 완료 시 갱신한다. 교대할 때는 다음 AI가 접근할 수 있는 작업 브랜치와 커밋을 남긴다. 공개 이슈와 브랜치에는 비밀이나 개인 자료를 넣지 않는다.
+- 제미나이는 배포 직전까지 진행하고 다음 할 일에 남은 단계와 배포 승인 상태를 적는다. 이슈를 편집할 수 없으면 같은 양식으로 사용자에게 전달한다. 새 담당은 실제 작업을 시작하기 전에 본문을 확인하고 담당을 갱신한다.
+
+```text
+현재 실서비스 버전 / 링크:
+작업 중인 버전 / 변경 요약:
+현재 담당 AI:
+확정한 결정 / 남은 결정:
+작업 브랜치 / 후보 커밋:
+검수 결과 / 링크 (브라우저와 실기 구분):
+배포 승인 / 승인 대상 커밋:
+현재 단계: 설계 / 구현 / 검수 / 배포 대기 / 배포 중 / 실서비스 확인 완료
+다음 할 일:
+```

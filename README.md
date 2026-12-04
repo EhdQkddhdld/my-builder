@@ -1,8 +1,8 @@
 # My Builder (젬의 NAI V5 프롬프트 빌더 리디자인)
 
-## ANTIGRAVITY ONE-STOP v5.0 (2026-12-01 사용자 승인)
+## AI 작업 및 인계 v5.1
 
-사용자가 네온(Neon)·그록봇(Grok Bot)과 상의해 정리한 아이디어·기획 방향을 가져오면, **Antigravity**가 기술 검토·시안·제작·빌드·QA·내부 분리 검수·실기 등록·승인 후 배포까지 실행 파이프라인 전체를 원스톱으로 처리한다. 방향·중대 변경·Fold8 실기 확인·최종 배포 승인권은 사용자에게 있다.
+GPT·그록·안티그래비티 가운데 작업을 맡은 AI가 설계부터 승인 후 배포까지 진행한다. 제미나이는 저장소에서 설계·구현·검수까지 진행하고 배포는 인계한다. 방향·중대 변경·Fold8 실기 확인·최종 배포 승인권은 사용자에게 있다.
 
 - 웹 앱: https://ehdqkddhdld.github.io/my-builder/
 - Android APK: https://github.com/EhdQkddhdld/my-builder/releases/latest
@@ -16,14 +16,14 @@
 
 - **FAST_TRACK** (표시 전용 문구·색·여백·아이콘): 제작 → 공식 QA → 승인 조건 충족 시 배포.
 - **STANDARD_TRACK** (저위험 국소 UI 동작/버그): 제작 → 집중 단위/모의 검사 + 공식 QA → Fold8 실기 PASS + 배포 승인 → 배포.
-- **DEEP_TRACK** (엔진·출력·생성·상태·저장·API·데이터·Android·보안·복합 기능): 제작 → 집중 검사 + 공식 QA + Antigravity 내부 분리 검수(읽기 전용 검수 서브에이전트; 사용자 요청 시 외부 AI 2차 검수 병행) → Fold8 실기 PASS + 배포 승인 → 배포.
+- **DEEP_TRACK** (엔진·출력·생성·상태·저장·API·데이터·Android·보안·복합 기능): 제작 → 집중 검사 + 공식 QA + 내부 분리 검수(읽기 전용 검수 서브에이전트; 사용자 요청 시 외부 AI 2차 검수 병행) → Fold8 실기 PASS + 배포 승인 → 배포.
 
 ## AI 작업 시작 — 필수
 
 1. [PROJECT_GUIDELINES.md](PROJECT_GUIDELINES.md): 운영 원칙, 트랙 분류, 디자인·엔진·보안·배포 게이트.
-2. [PLAYBOOK.md](PLAYBOOK.md): Antigravity 원스톱 실행 절차, QA, 실기 등록, 단일 커밋 배포 런북.
+2. [PLAYBOOK.md](PLAYBOOK.md): QA, 실기 확인, 배포, AI 교대 절차.
 3. [AGENTS.md](AGENTS.md): 기술 보호 계약(코어 불변 조건·보호 15종·저장/보안/Android 규약).
-4. 작업 시작 시 최신 `main` HEAD, `docs/version.json`, 관련 `qa/**` 브랜치를 먼저 확인한다.
+4. 작업 시작 시 GitHub 고정 이슈 [빌더 업데이트 현황](https://github.com/EhdQkddhdld/my-builder/issues/10)과 최신 `main` HEAD, `docs/version.json`, 대상 브랜치·커밋을 확인한다.
 
 과거 다중 AI 인수인계 문서(`ASTRA_HANDOFF.md`, `AI_HANDOFF_RULES.md`, `CHANGELOG_handoff.md`, `docs/CHANGELOG_handoff.md`)의 역할·버전은 역사 기록으로만 참고한다.
 
