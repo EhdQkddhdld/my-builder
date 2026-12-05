@@ -70,14 +70,22 @@
     const label=size==="1216x832"?"가로":size==="1024x1024"?"정사각":size==="832x1216"?"세로":size.replace("x","×");
     return {auto:Boolean(o.autoSize),size,label,reason:rec.reason,recommended:rec};
   }
+  let _lastAutoRatioLabel="", _autoBooted=false;
   function syncAutoSize(force=false){
     const o=getOpts();
     if(!force&&!o.autoSize)return getAutoSizeInfo();
     const rec=recommendSizeForScene();
+    const prevSize=o.size;
+    const prevLabel=prevSize==="1216x832"?"가로":prevSize==="1024x1024"?"정사각":prevSize==="832x1216"?"세로":prevSize.replace("x","×");
     const szInput=$("rd-nai-size");
     if(szInput&&szInput.value!==rec.size){szInput.value=rec.size;paintSizes();}
     if(o.size!==rec.size){o.size=rec.size;saveOpts(o);}
+    if(_autoBooted&&_lastAutoRatioLabel&&_lastAutoRatioLabel!==rec.label&&prevLabel!==rec.label){
+      toast("자동 비율 전환 · "+prevLabel+" → "+rec.label+" ("+rec.reason+")");
+    }
+    _lastAutoRatioLabel=rec.label;_autoBooted=true;
     if($("rd-nai-modal"))refreshSettings();
+    window.rdFlowSyncStudioBadges?.();
     return {auto:true,size:rec.size,label:rec.label,reason:rec.reason,recommended:rec};
   }
 
@@ -443,7 +451,7 @@
             '<label class="rd-nai-f rd-st-wide"><span>모델</span><select id="rd-nai-model">'+opt(MODELS,o.model)+'</select></label>'+
             '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>스텝 <b id="rd-nai-steps-v">'+esc(o.steps)+'</b></span><button type="button" id="rd-nai-stepslock" class="rd-st-lock-btn" aria-pressed="'+(o.stepsLock?"true":"false")+'" aria-label="스텝 잠금" title="스텝 고정/해제">'+(o.stepsLock?"🔒":"🔓")+'</button></div><input id="rd-nai-steps-r" type="range" min="1" max="50" step="1" value="'+esc(o.steps)+'" aria-label="스텝 슬라이더"'+(o.stepsLock?" disabled":"")+'><input id="rd-nai-steps" aria-label="스텝" type="number" min="1" max="50" step="1" value="'+esc(o.steps)+'"'+(o.stepsLock?" disabled":"")+'></div>'+
             '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>가이던스(CFG) <b id="rd-nai-scale-v">'+esc(o.scale)+'</b></span><button type="button" id="rd-nai-scalelock" class="rd-st-lock-btn" aria-pressed="'+(o.scaleLock?"true":"false")+'" aria-label="가이던스 잠금" title="가이던스(CFG) 고정/해제">'+(o.scaleLock?"🔒":"🔓")+'</button></div><input id="rd-nai-scale-r" type="range" min="0" max="10" step="0.1" value="'+esc(o.scale)+'" aria-label="CFG 슬라이더"'+(o.scaleLock?" disabled":"")+'><input id="rd-nai-scale" aria-label="가이던스(CFG)" type="number" min="0" max="10" step="0.1" value="'+esc(o.scale)+'"'+(o.scaleLock?" disabled":"")+'></div>'+
-            '<div class="rd-nai-f rd-st-wide"><span>시드</span><div class="rd-st-seed"><input id="rd-nai-seed" type="number" min="0" max="4294967295" step="1" placeholder="매번 랜덤" value="'+esc(o.seed)+'" aria-label="시드">'+
+            '<div class="rd-nai-f rd-st-wide"><span>시드</span><div class="rd-st-seed"><input id="rd-nai-seed" type="text" inputmode="numeric" min="0" max="4294967295" step="1" placeholder="매번 랜덤" value="'+esc(o.seed)+'" aria-label="시드">'+
               '<button type="button" id="rd-nai-seedrand" class="rd-nai-btn ghost" aria-label="새 랜덤 시드">🎲</button>'+
               '<button type="button" id="rd-nai-seedlock" class="rd-nai-btn ghost" aria-pressed="'+(o.seedLock?"true":"false")+'">'+(o.seedLock?"🔒 고정":"🔓 랜덤")+'</button></div></div>'+
             '<details id="rd-nai-param-inline" class="flow-param-inline"><summary><span>권장 파라미터 안내</span><span aria-hidden="true">▾</span></summary><div id="rd-nai-param-badges" class="flow-param-badges"></div></details>'+
@@ -769,18 +777,23 @@
       const nextOn=b.getAttribute("aria-pressed")!=="true";
       b.setAttribute("aria-pressed",String(nextOn));
       if(nextOn){const rec=recommendSizeForScene();$("rd-nai-size").value=rec.size;paintSizes();}
-      saveOpts(Object.assign({},readForm(),{autoSize:nextOn}));refreshSettings();
+      saveOpts(Object.assign({},readForm(),{autoSize:nextOn}));refreshSettings();window.rdFlowSyncStudioBadges?.();
       return;
     }
     const sz=t.closest(".rd-sz");
     if(sz){
       $("rd-nai-size").value=sz.dataset.size;
       const ab=$("rd-nai-autosize");if(ab)ab.setAttribute("aria-pressed","false");
-      paintSizes();saveOpts(Object.assign({},readForm(),{autoSize:false}));refreshSettings();
+      paintSizes();const nextOpts=Object.assign({},readForm(),{autoSize:false});
+      saveOpts(nextOpts);refreshSettings();window.rdFlowSyncStudioBadges?.();
+      if(!isFree(nextOpts)&&!window.__rdAnlasWarned){
+        window.__rdAnlasWarned=true;
+        toast("대형 해상도예요 — Opus 무료 범위를 넘어 Anlas가 소모돼요","warn");
+      }
       return;
     }
     if(t.closest("#rd-nai-seedrand")){const si=$("rd-nai-seed");si.value=String(Math.floor(Math.random()*4294967295));saveOpts(readForm());refreshSettings();return;}
-    if(t.closest("#rd-nai-seedlock")){const b=$("rd-nai-seedlock");const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));saveOpts(readForm());refreshSettings();return;}
+    if(t.closest("#rd-nai-seedlock")){const b=$("rd-nai-seedlock");const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));saveOpts(readForm());refreshSettings();window.rdFlowSyncStudioBadges?.();return;}
     if(t.closest("#rd-nai-stepslock")){const b=$("rd-nai-stepslock");const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));saveOpts(Object.assign({},readForm(),{stepsLock:on}));refreshSettings();return;}
     if(t.closest("#rd-nai-scalelock")){const b=$("rd-nai-scalelock");const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));saveOpts(Object.assign({},readForm(),{scaleLock:on}));refreshSettings();return;}
     if(t.closest("#rd-nai-keysave")){
@@ -802,6 +815,10 @@
   });
   document.addEventListener("input",ev=>{
     const t=ev.target;if(!t||!t.id)return;
+    if(t.id==="rd-nai-seed"){
+      const cleaned=String(t.value||"").replace(/\D+/g,"").slice(0,10);
+      if(t.value!==cleaned)t.value=cleaned;
+    }
     if((t.id==="rd-nai-steps"||t.id==="rd-nai-steps-r")&&$("rd-nai-stepslock")?.getAttribute("aria-pressed")==="true")return;
     if((t.id==="rd-nai-scale"||t.id==="rd-nai-scale-r")&&$("rd-nai-scalelock")?.getAttribute("aria-pressed")==="true")return;
     const pair={"rd-nai-steps-r":"rd-nai-steps","rd-nai-scale-r":"rd-nai-scale","rd-nai-steps":"rd-nai-steps-r","rd-nai-scale":"rd-nai-scale-r"}[t.id];
@@ -1307,5 +1324,29 @@
     wrapSave();migrateOld().then(galRefreshCount);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   let compareOwned=false;
-  window.rdNai={leaveGalleryView,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{newRefineGroup();window.rdFlowSyncRefine?.(cur);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene};
+  window.rdNai={leaveGalleryView,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{newRefineGroup();window.rdFlowSyncRefine?.(cur);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+    resetToDefaults:()=>{
+      const rec=recommendSizeForScene();
+      const next=Object.assign({},DEF,{size:rec.size,autoSize:true});
+      saveOpts(next);
+      const setV=(id,v)=>{const el=$(id);if(el){el.value=String(v);}};
+      setV("rd-nai-model",next.model);setV("rd-nai-sampler",next.sampler);
+      setV("rd-nai-steps",next.steps);setV("rd-nai-steps-r",next.steps);
+      setV("rd-nai-scale",next.scale);setV("rd-nai-scale-r",next.scale);
+      setV("rd-nai-size",next.size);
+      setV("rd-nai-seed",next.seed);setV("rd-nai-noise",next.noise);
+      setV("rd-nai-rescale",next.rescale);setV("rd-nai-rescale-r",next.rescale);
+      const sd=$("rd-nai-seedlock");if(sd)sd.setAttribute("aria-pressed",String(next.seedLock));
+      const ab=$("rd-nai-autosize");if(ab)ab.setAttribute("aria-pressed","true");
+      const sl=$("rd-nai-stepslock");if(sl)sl.setAttribute("aria-pressed","false");
+      const cl=$("rd-nai-scalelock");if(cl)cl.setAttribute("aria-pressed","false");
+      paintSizes();refreshSettings();window.rdFlowSyncStudioBadges?.();
+      return next;
+    },
+    getStudioSummaryLine:()=>{
+      const o=getOpts();
+      const ml=(MODELS.find(x=>x[0]===o.model)||[0,o.model])[1];
+      const sl=(SAMPLERS.find(x=>x[0]===o.sampler)||[0,o.sampler])[1];
+      return ml+" · "+o.steps+"스텝 · CFG "+o.scale+" · "+sl;
+    }};
 })();
