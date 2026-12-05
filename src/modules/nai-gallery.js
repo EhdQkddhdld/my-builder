@@ -598,21 +598,21 @@
   }
   async function paintHist(){
     const box=$("rd-nai-hist");if(!box)return;const list=await galList();if(window.rdV30Current&&window.rdV30Current()!=="studio")return;
-    const gid=cur?.meta?.refineGroupId||"";
-    const groupItems=gid?list.filter(r=>r.meta?.refineGroupId===gid).slice(0,10):[];
-    const items=groupItems.length>=2?groupItems:[];
-    box.hidden=items.length<2;
+    const items=list.slice(0,12);
+    box.hidden=false;
     box.replaceChildren(...items.map(r=>{const b=document.createElement("button");b.type="button";b.className="rd-nai-th"+(cur&&cur.id===r.id?" on":"");b.dataset.id=r.id;b.setAttribute("aria-label","이 결과 보기 · 시드 "+(r.meta?.seed??""));
       const im=document.createElement("img");im.alt="";im.src=thumbUrl(r);b.append(im);return b;}));
+    const all=studioNode("button","전체 보기","mb313-all-history");all.type="button";all.addEventListener("click",()=>galOpen(null,"hist"));box.append(all);
     pruneThumbUrls();
   }
-  async function showFromGallery(id){
+  async function showFromGallery(id,restore=true){
     const all=await galList();const r=all.find(x=>x.id===id);if(!r)return;const b=await galFull(id);
     if(b){
       clearPoseShotABResults();
       const nextGid=r.meta?.refineGroupId||"";
       refineGroupId=nextGid;
       showRec(Object.assign({saved:true},r),b);
+      if(!restore)return;
       if(applyHistoryBuilderState(r.meta))toast("이 시점의 프롬프트·시드·설정을 불러왔어요","ok");
       else if(r.meta&&!r.meta.builderState)toast("빌더 스냅샷이 없는 기존 기록이라 이미지만 불러왔어요","ok");
       else toast("일부 빌더 상태를 복원할 수 없어 이미지만 불러왔어요","warn");
@@ -626,7 +626,7 @@
     const c=$("rd-nai-cancel");if(c)c.hidden=!on;const a=$("rd-nai-again");if(a)a.disabled=on;
     const pb=$("rd-prev-btn");if(pb){if(on){pb.disabled=true;pb.classList.add("busy");pb.setAttribute("aria-disabled","true");}else{pb.classList.remove("busy");syncPrev();}}syncPreviewActions();
   }
-  async function generate(pair=null,refineOpts=null){
+  async function generate(pair=null,refineOpts=null,imageCount=1){
     if(busy||window.rd210PoseBusy?.()){toast("생성 중이에요. 끝날 때까지 기다려 주세요.","warn");return;}
     openModal();
     const key=getKey();
@@ -650,13 +650,14 @@
     }
     if(!Number.isInteger(seed)||seed<0||seed>4294967295){toast("시드는 0~4294967295 사이 정수로 입력해 주세요.","warn");return;}
     const secondSeed=pair?crypto.getRandomValues(new Uint32Array(1))[0]:seed;
-    const requestSeeds=pair?[seed,secondSeed===seed?(seed+1)>>>0:secondSeed]:[seed];
+    const copies=Math.min(4,Math.max(1,Number.isInteger(imageCount)?imageCount:1));
+    const requestSeeds=pair?[seed,secondSeed===seed?(seed+1)>>>0:secondSeed]:Array.from({length:copies},(_,i)=>(seed+i)>>>0);
     if(!isRefine){
       if(!o.seedLock){const si=$("rd-nai-seed");if(si)si.value=String(seed);o.seed=String(seed);}
       saveOpts(o);
     }
     const activeGroupId=isRefine?(cur?.meta?.refineGroupId||newRefineGroup()):newRefineGroup();
-    const requests=pair?[p,pair.b].map(prompt=>({...prompt,studio:true})):[p];
+    const requests=pair?[p,pair.b].map(prompt=>({...prompt,studio:true})):Array.from({length:copies},()=>p);
     const builderState=captureState();
     const source=pair?"builder":studioMode;
     clearPoseShotABResults();
@@ -711,11 +712,12 @@
         if(pair)showPoseShotABResult(rec,blob,index);
         showRec(rec,blob);galRefreshCount();syncPinBtn();window.rdV28Complete?.("studio");
         if(window.rdV30Current?.()==="studio")window.rdOpenDesignTab?.("result");
+        stage.scrollIntoView({block:"start"});
         toast(rec.temporary?"생성 완료 · 이번 세션에만 보관":rec.saved?"생성 완료 · 기록에 저장":"생성 완료 · 기록 저장 실패",rec.saved&&!rec.temporary?"ok":"warn");
       }
     }catch(e){
       if(e&&e.message==="__cancel")showState("idle",'<p>생성을 취소했어요.</p>');
-      else {showState("err",'<div class="rd-nai-erricon" aria-hidden="true">!</div><p id="rd-nai-err" role="alert">'+esc(e.message||String(e))+"</p>");window.rdV28GenerationError?.(e.message||String(e),"studio");}
+      else {showState("err",'<div class="rd-nai-erricon" aria-hidden="true">!</div><p id="rd-nai-err" role="alert">'+esc(e.message||String(e))+"</p>");const retry=studioNode("button","다시 시도","mb313-retry");retry.type="button";retry.addEventListener("click",()=>generate(pair,refineOpts,imageCount),{once:true});stage.append(retry);window.rdV28GenerationError?.(e.message||String(e),"studio");}
     }finally{clearInterval(elapsedTimer);curAC=null;setBusy(false);
       if(cur){$("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;syncPinBtn();}
     }
@@ -746,7 +748,7 @@
     if(t.closest("#rd-nai-dl")){download();return;}
     if(t.closest("#rd-nai-again")){generateConfigured();return;}
     if(t.closest("#rd-nai-togal")){if(cur&&cur.saved){closeModal(true);galOpen(cur.id,"hist");}return;}
-    const th=t.closest(".rd-nai-th");if(th){showFromGallery(Number(th.dataset.id));return;}
+    const th=t.closest(".rd-nai-th");if(th){showFromGallery(Number(th.dataset.id),false);return;}
     if(t.closest("#rd-nai-autosize")){
       const b=$("rd-nai-autosize");
       const nextOn=b.getAttribute("aria-pressed")!=="true";
@@ -1290,5 +1292,5 @@
     wrapSave();migrateOld().then(galRefreshCount);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   let compareOwned=false;
-  window.rdNai={leaveGalleryView,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{newRefineGroup();window.rdFlowSyncRefine?.(cur);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene};
+  window.rdNai={leaveGalleryView,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{newRefineGroup();window.rdFlowSyncRefine?.(cur);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene};
 })();
