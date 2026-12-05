@@ -184,6 +184,7 @@ function buildSceneSearch(host,page,shotHost){
   if(row.pose.id===getActiveSingle('group-pose-preset')||commit(row))jumpDetail('shot');
  }
  function paint(){
+  const scroller=$('rd-main'), prevScrollTop=scroller?scroller.scrollTop:null;
   const focused=document.activeElement;
   const focusedOption=focused?.dataset.option;
   left.replaceChildren();right.replaceChildren();
@@ -241,11 +242,14 @@ function buildSceneSearch(host,page,shotHost){
   paintSearchHits();
   if(focusedOption&&focused?.isConnected===false)
    [...panel.querySelectorAll('[data-option]')].find(b=>b.dataset.option===focusedOption)?.focus({preventScroll:true});
+  if(scroller&&prevScrollTop!==null&&Math.abs(scroller.scrollTop-prevScrollTop)>1)scroller.scrollTop=prevScrollTop;
  }
  function commit(requested){
   const row=available().find(item=>key(item)===key(requested));
   if(!row||batch()){syncActual();paint();return false;}
   if(row.pose.id===getActiveSingle('group-pose-preset')&&row.shot.shotId===getActiveSingle('group-shot')){syncActual();paint();return false;}
+  const isShotSwitch=row.pose.id===getActiveSingle('group-pose-preset');
+  const scroller=$('rd-main'), savedScrollTop=isShotSwitch&&scroller?scroller.scrollTop:null;
   const snapshot=captureUndoSnapshot(), edits=exportManualEdits(), copied=exportCopiedKeys();
   if(!snapshot)return false;
   const previous=undoStack.at(-1), priorTray=collectActiveTrayItems(), storedSequence=localStorage.getItem(SEQUENCE_KEY);
@@ -267,7 +271,12 @@ function buildSceneSearch(host,page,shotHost){
   const active=new Set(collectActiveTrayItems().map(item=>item.key));
   const dropped=priorTray.filter(item=>!active.has(item.key)&&!['체위','샷'].includes(item.category));
   window.rdV28OfferUndo('장면 변경'+(dropped.length?' · 해제 '+dropped.map(x=>x.label).join(', '):''),previous);
-  window.rdHaptic?.('tap');syncActual();paint();window.rdNai?.syncAutoSize?.();detail?.paint?.();return true;
+  window.rdHaptic?.('tap');syncActual();paint();window.rdNai?.syncAutoSize?.();detail?.paint?.();
+  if(savedScrollTop!==null&&scroller){
+   scroller.scrollTop=savedScrollTop;
+   requestAnimationFrame(()=>{if(scroller)scroller.scrollTop=savedScrollTop;});
+  }
+  return true;
  }
  const obs=new MutationObserver(()=>{
   const next=available(),nextContext=next.map(key).join('|');
