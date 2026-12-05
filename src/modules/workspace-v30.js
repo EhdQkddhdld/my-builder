@@ -670,6 +670,14 @@ function openUnifiedDesign(first='style'){
  };
  main.addEventListener('scroll',onScrollSpy,{passive:true});
  const origJump=jumpDetail;
+ const onSkinConfirmCapture=(e)=>{
+  if(detail!==d||batch()||busy())return;
+  const skinChip=e.target.closest?.('#group-skin .chip.active:not(.locked):not(.dimmed)');
+  if(!skinChip)return;
+  // Already-selected costume (e.g. 기본) tapped again -> keep it selected & glide to 03 포즈!
+  e.preventDefault();e.stopImmediatePropagation();
+  spyLockUntil=Date.now()+550;setTimeout(()=>{if(detail===d)jumpDetail('pose');},120);
+ };
  const onAutoNext=(e)=>{
   if(detail!==d||batch()||busy())return;
   const countChip=e.target.closest?.('#group-count .chip:not(.locked):not(.dimmed)');
@@ -681,9 +689,10 @@ function openUnifiedDesign(first='style'){
    spyLockUntil=Date.now()+550;setTimeout(()=>{if(detail===d)jumpDetail('shot');},180);
   }
  };
+ host.addEventListener('click',onSkinConfirmCapture,true);
  host.addEventListener('click',onAutoNext);
  nav.addEventListener('click',()=>{spyLockUntil=Date.now()+550;});
- d.dropStages=()=>{main.removeEventListener('scroll',onScrollSpy);host.removeEventListener('click',onAutoNext);if(spyRaf)cancelAnimationFrame(spyRaf);d.dropChar?.();};d.paint=()=>d.paintChar?.();
+ d.dropStages=()=>{main.removeEventListener('scroll',onScrollSpy);host.removeEventListener('click',onSkinConfirmCapture,true);host.removeEventListener('click',onAutoNext);if(spyRaf)cancelAnimationFrame(spyRaf);d.dropChar?.();};d.paint=()=>d.paintChar?.();
  const side=ep(node('aside','mb314-design-side','mb314-design-side'));
  side.append(node('h2',null,null,'장면 구성'));
  const live=node('p','mb314-scene-live','mb314-scene-live','선택 없음');
