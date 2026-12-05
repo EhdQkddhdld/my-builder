@@ -1861,31 +1861,10 @@ const POSE_RETUNE_V390 = {
     boy2Pose: "standing, beside her, resting"
   }
 };
-/*@@MB_DATA:POSE_ROLE_PATCH_V313@@*/
 function resolveRetunedPose(pose){
   if(!pose)return null;
   const patch=Object.hasOwn(POSE_RETUNE_V390,pose.id)?POSE_RETUNE_V390[pose.id]:null;
-  const base=retuneCameraPoseV312(patch?{...pose,...patch}:pose);
-  const layers=Object.hasOwn(POSE_ROLE_PATCH_V313,pose.id)?POSE_ROLE_PATCH_V313[pose.id]:null;
-  if(!layers)return base;
-  const next={...base}, roles=Array.isArray(base.roles)?base.roles.slice():[];
-  const merge=(a,b)=>dedupePrompt([a,b].filter(Boolean).join(', '));
-  next.mainDesc=merge(layers.closeContact?filterPromptTags(base.mainDesc||'',tag=>normalizeFeatureTag(tag)!=='surrounded'):base.mainDesc,layers.mainDesc);
-  next.girlPose=merge(base.girlPose,layers.girlPose);
-  for(let i=0;i<5;i++){
-    const field='boy'+(i+1)+'Pose';
-    if(!layers[field])continue;
-    const role=ROLE_TAG_MAP[roles[i]]||ROLE_TAG_MAP[i===0?'lead':i===1?'support':'assist'];
-    const prior=base[field]||role.pose;
-    next[field]=merge(filterPromptTags(prior||'',tag=>!['waiting','watching','in background'].includes(normalizeFeatureTag(tag))),layers[field]);
-    if(i>=2){
-      const roleKey='v313:'+base.id+':'+i;
-      ROLE_TAG_MAP[roleKey]||={...role,baseRoleId:role.baseRoleId||roles[i],pose:next[field]};
-      roles[i]=roleKey;
-    }
-  }
-  if(roles.length)next.roles=roles;
-  return next;
+  return retuneCameraPoseV312(patch?{...pose,...patch}:pose);
 }
 
 function findPoseById(id,count,phase){
@@ -4342,7 +4321,7 @@ function resolveSmartCropTier({femaleFocusCrop,count,pose,shot,cine,isPovShot,mo
   if(!femaleFocusCrop||!count||count==="solo"||isPovShot||!shot||mouthExempt)return "none";
   const isWide=/\bwide shot\b/i.test(shot.distTag||"");
   if(isWide||cine?.spec?.suspendMaleHeadOut)return "soft";
-  if(maleIndex>=2)return AUX_BG_ROLES.has(ROLE_TAG_MAP[roleId]?.baseRoleId||roleId)?"aux_bg":"aux_limb";
+  if(maleIndex>=2)return AUX_BG_ROLES.has(roleId)?"aux_bg":"aux_limb";
   const isFullBodyOnly=/\bfull body\b/i.test(shot.distTag||"")&&!/\bwide shot\b/i.test(shot.distTag||"");
   if(isFullBodyOnly){
     if(oralActor)return "strong";
@@ -11229,13 +11208,12 @@ window.applyChaos=function(){
   generate();
 };
 
-window.resetAllSelections=function(options){
+window.resetAllSelections=function(){
   pushUndo();
 
   closeupScope="full_tight";shotVariation="";insertState="inserted";
   lastAutoDroppedAddons.clear();
-  if(options?.preserveSequence||window.rd313SequenceArchived?.())sequenceState.activeIndex=-1;
-  else resetSequenceState();
+  resetSequenceState();
   document.getElementById("sequence-fold").open=false;
   resetManualEdits();
   paintSequenceIntroMode("same");
