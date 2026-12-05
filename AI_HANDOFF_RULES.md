@@ -1,6 +1,6 @@
 # My Builder — 다른 AI 인수인계 규칙
 
-> **웹 v3.13.0 ONE-STOP:** 최신 배포·인계 권위 문서는 [PLAYBOOK.md §5·§7](PLAYBOOK.md)와 [PROJECT_GUIDELINES.md](PROJECT_GUIDELINES.md)다. 필수 QA PASS와 직전 실서비스본 Drive 백업·검증 후 추가 사전 승인 없이 웹 배포하고, 배포 후 실기를 확인한다. 배포판 문제가 확인되면 직전 안정판으로 복구 후 보고한다. 아래 과거 배포 절차는 적용하지 않는다.
+> **웹 v3.13.0 ONE-STOP:** 최신 배포·인계 권위 문서는 [PLAYBOOK.md §5·§7](PLAYBOOK.md)와 [PROJECT_GUIDELINES.md](PROJECT_GUIDELINES.md)다. 필수 QA PASS와 직전 실서비스본 Drive 직접 백업·검증 후 추가 사전 승인 없이 웹 배포하고, 배포 후 실기를 확인한다. 배포판 문제가 확인되면 직전 안정판으로 복구 후 보고한다. 아래 과거 배포 절차는 적용하지 않는다.
 
 > **2026-11-28 운영 갱신 v3.1:** [양 AI 통합 지침](PROJECT_GUIDELINES.md)과 [PLAYBOOK.md](PLAYBOOK.md)가 최신 절차다. Chat Sol 통합 운영, 고정 Auto QA, 빠른/정밀 트랙을 적용한다. UI 전용·보호 15종 불변·Actions 성공이면 Neon 검수 생략, 엔진·체위/샷·저장소/API 변경만 정밀 검수. 버전별 ZIP/검수 보고서/patch 묶음 금지. 아래 과거 역할·수동 배포·산출물 설명보다 최신 지침 우선. 기술 보호 계약은 유지한다.
 

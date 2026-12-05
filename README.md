@@ -41,5 +41,5 @@ GPT·그록·안티그래비티 가운데 작업을 맡은 AI가 설계부터 QA
 - 필수 공식 검사: `python3 tools/scan_secrets.py`, `python3 tools/check_index.py docs/index.html`, `node tools/check_build.cjs`, `node --expose-internals tools/check_protected.cjs`, `git diff --check`, 그리고 `qa/**` 푸시 기반 `.github/workflows/auto-qa.yml`.
 - 실패 또는 미완료 시 배포 금지. NAI 키·토큰·서명키·개인 작품/백업은 공개 QA 브랜치에도 올리지 않는다.
 - Chromium 자동 실행 회귀는 기본 필수 검사에서 제외한다(필요 시 선택 실행, 미실행을 PASS로 표기 금지).
-- QA와 직전 실서비스본 Drive 백업·바이트 검증 후 최신 `main` 기준으로 검수된 제품 파일만 단일 커밋으로 반영한다(`qa/**` 브랜치 전체 병합 금지). 웹 전용 패치는 `android/` 수정 및 APK 재설치를 요구하지 않는다.
+- QA와 직전 실서비스본 Drive 직접 백업·바이트 검증 후 최신 `main` 기준으로 검수된 제품 파일만 단일 커밋으로 반영한다(`qa/**` 브랜치 전체 병합 금지). 웹 전용 패치는 `android/` 수정 및 APK 재설치를 요구하지 않는다.
 - `Auto QA`, `Docs check`, `Pages 배포`, `실제 서비스 HTTP`, `Fold8 실기`는 각각 별개 판정이다. 배포 후 실기에서 배포판 문제가 확인되면 직전 안정판으로 즉시 롤백하고 보고한다.
