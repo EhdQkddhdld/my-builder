@@ -600,9 +600,9 @@
     const box=$("rd-nai-hist");if(!box)return;const list=await galList();if(window.rdV30Current&&window.rdV30Current()!=="studio")return;
     const items=list.slice(0,12);
     box.hidden=!items.length;
-    box.replaceChildren(...items.map((r,i)=>{const b=document.createElement("button");b.type="button";b.className="rd-nai-th"+(cur&&cur.id===r.id?" on":"")+(r.pinned?" is-pin":"");b.dataset.id=r.id;b.setAttribute("aria-label",(r.pinned?"핀 고정 · ":"")+"#"+(i+1)+" 결과 보기 · 시드 "+(r.meta?.seed??""));
+    box.replaceChildren(...items.map((r,i)=>{const historyNumber=items.length-i;const b=document.createElement("button");b.type="button";b.className="rd-nai-th"+(cur&&cur.id===r.id?" on":"")+(r.pinned?" is-pin":"");b.dataset.id=r.id;b.setAttribute("aria-label",(r.pinned?"핀 고정 · ":"")+"#"+historyNumber+" 결과 보기 · 시드 "+(r.meta?.seed??""));
       const im=document.createElement("img");im.alt="";im.src=thumbUrl(r);
-      const num=document.createElement("span");num.className="mb314-hist-num";num.textContent="#"+(i+1);
+      const num=document.createElement("span");num.className="mb314-hist-num";num.textContent="#"+historyNumber;
       b.append(im,num);
       if(r.pinned){const pin=document.createElement("span");pin.className="mb314-hist-pin";pin.setAttribute("aria-hidden","true");b.append(pin);}
       return b;}));
