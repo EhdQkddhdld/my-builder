@@ -1,5 +1,5 @@
 <style id="editorial-v314">
-/* v3.14.0 Obsidian Editorial — display only. IDs, handlers, and prompt output stay put. */
+/* v3.14.1 Obsidian Editorial (Neon verified hotfix) — display only. IDs, handlers, and prompt output stay put. */
 body.rd-v30{
   --ob-base:#0C0D12;--ob-surface:#14161F;--ob-raised:#1C1F2B;--ob-selected:#1C1F2B;
   --ob-edge:transparent;--ob-select-edge:#F4EFE6;--ob-text:#F3F4F7;--ob-muted:#A2A8BA;
@@ -41,13 +41,16 @@ body.rd-v30 #rd-v30-detail :is(#group-place,#group-light) .chip{min-height:64px!
 }
 body.rd-v30:is([data-rd-workspace=builder],[data-rd-workspace=studio]) #rd-v27-appbar #r25-tabs{
   display:inline-flex!important;position:static!important;order:0;flex:0 1 auto;width:auto!important;max-width:240px!important;
-  height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;gap:2px!important;border:0!important;
+  height:44px!important;min-height:44px!important;margin:0 auto!important;padding:0!important;gap:2px!important;border:0!important;
   background:#14161F!important;border-radius:12px!important;grid-template-columns:none!important;
 }
 #rd-v27-appbar #r25-tabs button{
-  min-height:44px!important;height:44px;padding:0 14px!important;border:0!important;border-radius:10px!important;
+  min-height:44px!important;height:44px;min-width:64px!important;padding:0 16px!important;border:0!important;border-radius:10px!important;
   background:transparent!important;color:#A2A8BA!important;font-size:13px!important;font-weight:650;white-space:nowrap!important;
+  display:inline-flex!important;align-items:center;justify-content:center;
 }
+#rd-v27-appbar #r25-tabs button :is(svg,.hf015-icon){display:none!important}
+body.rd-v30:is([data-rd-workspace=builder],[data-rd-workspace=studio]) #mb313-title-home{display:none!important}
 #rd-v27-appbar #r25-tabs button[aria-pressed=true]{
   background:#1C1F2B!important;color:#F3F4F7!important;border:0!important;box-shadow:none!important;
 }
@@ -94,9 +97,15 @@ body.rd-v30.rd302.rd302-detail-open[data-rd-workspace=builder]:has(.mb313-design
 /* Design footer: two buttons, one line */
 .flow-more-btn{display:none!important}
 body.rd-v30 .d3-foot{
-  display:flex;flex-wrap:nowrap;gap:8px;align-items:center;
+  flex-wrap:nowrap;gap:8px;align-items:center;
   padding:10px 12px calc(10px + env(safe-area-inset-bottom));
   background:rgba(12,13,18,.94);border-top:1px solid rgba(255,255,255,.07);
+}
+body.rd-v30:not([data-rd-workspace=builder]) .d3-foot,
+body.rd-v30[data-studio-tab=image] .d3-foot,
+body.rd-v30.rd-menu-open .d3-foot,
+body.rd-v30.rd302-detail-open .d3-index-foot{
+  display:none!important;
 }
 body.rd-v30 .d3-foot .mb-flow-prev{
   flex:0 0 auto;min-width:72px;height:46px;min-height:46px!important;padding:0 14px;white-space:nowrap;
@@ -136,6 +145,10 @@ body.rd-v30 .d3-foot .d3-primary,body.rd-v30 .mb313-design-cta{
   border-radius:12px!important;border:1px solid rgba(255,255,255,.14)!important;
   background:rgba(15,16,22,.62)!important;color:#F3F4F7!important;backdrop-filter:blur(10px);
 }
+body.rd-v30[data-studio-tab=image] #rd-nai-modal .mb314-glass .mb314-glass-btn:not([hidden]){
+  display:inline-flex!important;visibility:visible!important;
+}
+body.rd-v30[data-studio-tab=image] #rd-nai-modal .mb314-glass .mb314-glass-btn:disabled{opacity:.38!important}
 .mb314-glass-btn svg{width:18px;height:18px;display:block}
 #rd-nai-pin.mb314-glass-btn[aria-pressed=true]{color:#B58CF4!important;border-color:#B58CF4!important}
 body[data-studio-tab=image] #rd-nai-modal .rd-st-head{display:none!important}
@@ -179,23 +192,26 @@ body[data-studio-tab=image] .mb312-shot-cards button[aria-pressed=true],
 body.rd302 #rd-v30-detail .mb312-shot-cards button[aria-pressed=true]{
   background:rgba(181,140,244,.16)!important;color:#E7D8FF!important;border-color:#B58CF4!important;
 }
+@media(max-width:839px){
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{max-height:250px!important}
+}
 @media(min-width:840px){
   body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-view{
     display:grid!important;
     grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr)!important;
+    gap:12px 16px!important;
     align-items:start;align-content:start;
   }
-  body.rd-v30[data-studio-tab=image] .flow-refine-wrap,
-  body.rd-v30[data-studio-tab=image] .flow-refine-options{display:contents!important}
+  body.rd-v30[data-studio-tab=image] .flow-refine-wrap{display:contents!important}
+  body.rd-v30[data-studio-tab=image] .flow-refine-options{
+    display:flex!important;flex-direction:column;gap:10px;grid-column:2;grid-row:1 / span 3;align-self:start;
+  }
   body.rd-v30[data-studio-tab=image] .mb313-media{grid-column:1;grid-row:1}
   body.rd-v30[data-studio-tab=image] .mb313-preview-row{grid-column:1;grid-row:2;margin:0}
   body.rd-v30[data-studio-tab=image] .flow-refine-options>h2,
   body.rd-v30[data-studio-tab=image] .flow-refine-bar,
   body.rd-v30[data-studio-tab=image] .flow-refine-summary-sheet{display:none!important}
-  body.rd-v30[data-studio-tab=image] .flow-refine-grid{grid-column:2;grid-row:1}
-  body.rd-v30[data-studio-tab=image] .flow-refine-drawer{grid-column:2;grid-row:2}
-  body.rd-v30[data-studio-tab=image] .flow-refine-actions{grid-column:2;grid-row:3}
-  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{height:clamp(220px,52dvh,420px)}
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{height:clamp(220px,52dvh,400px)}
 }
 
 /* Settings grouped list */
@@ -242,8 +258,15 @@ body.rd-v30 #rd-v30-settings .r25-settings-group> :last-child{border-bottom:0}
 #rd-v30-reset .hf015-icon,#mb313-menu .hf015-icon{display:none!important}
 .rd-v30-launch-icon{font-size:0!important}
 .rd-v30-launch-icon .hf015-icon{width:26px;height:26px}
-.rd-v30-launch-arrow{font-size:0!important;width:18px;height:18px;display:inline-block}
+.rd-v30-launch-arrow{font-size:0!important;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
 .rd-v30-launch-arrow .hf015-icon{width:18px;height:18px}
+.rd-v30-launch button[data-space=builder] .rd-v30-launch-arrow,
+.rd-v30-launch button[data-space=builder] .rd-v30-launch-arrow :is(svg,.hf015-icon){
+  color:#111217!important;stroke:#111217!important;
+}
+body.rd-v30.rd-menu-open #rd-left header button:not(.btn-danger):not([aria-pressed=true]){
+  background:#1C1F2B!important;color:#F3F4F7!important;border:0!important;
+}
 
 /* Home, lab, gallery */
 body.rd-v30 #rd-v30-home{background:transparent}
@@ -268,9 +291,20 @@ body.rd-v30 #rd-gal-grid,body.rd-v30 .rd-gal-grid{gap:8px}
   body.rd-v30 #rd-gal-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 body.rd-v30 input[type=checkbox],body.rd-v30 input[type=range]{accent-color:#B58CF4}
-body.rd-v30 .flow-refine-drawer :is(.chip.active:not(.locked):not(.dimmed),#cloth-quick-bar>button[aria-pressed=true]){
-  background:rgba(181,140,244,.16)!important;border-color:#B58CF4!important;color:#F3F4F7!important;
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed),
+body.rd-v30 .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed){
+  background:rgba(181,140,244,.18)!important;border-color:#B58CF4!important;color:#F3F4F7!important;
 }
-body.rd-v30 .flow-refine-drawer .chip.active .ko{color:#F3F4F7!important}
-body.rd-v30 .flow-refine-drawer .chip.active>.d32-icon{color:#B58CF4!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) :is(.ko,span,b),
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) :is(.ko,span,b){
+  color:#F3F4F7!important;
+}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) .en,
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) .en{
+  color:#D2C1F5!important;
+}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) :is(svg,.d32-icon),
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) :is(svg,.d32-icon){
+  color:#B58CF4!important;stroke:#B58CF4!important;
+}
 </style>
