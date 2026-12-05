@@ -5,7 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const acorn = require('internal/deps/acorn/acorn/dist/acorn');
 const root = path.resolve(__dirname, '..');
-const names = ['CORE_BED_1V1_IDS','ARCHIVED_POSE_IDS','POSE_BY_COUNT','POSE_AFTER_BY_COUNT','EXTRA_SHOT_DEFS','SHOT_TEMPLATES','POSE_SHOT_CONFIG'];
+const names = ['CORE_BED_1V1_IDS','ARCHIVED_POSE_IDS','POSE_BY_COUNT','POSE_AFTER_BY_COUNT','EXTRA_SHOT_DEFS','SHOT_TEMPLATES','POSE_SHOT_CONFIG','POSE_ROLE_PATCH_V313'];
 const forbidden = new Set(['__proto__','constructor','prototype']);
 function validateExpression(n) {
   assert(n && typeof n === 'object', 'invalid expression');
