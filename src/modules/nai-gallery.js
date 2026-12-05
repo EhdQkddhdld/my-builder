@@ -6,7 +6,7 @@
   "use strict";
   if(window.__rdNaiLoaded)return; window.__rdNaiLoaded=true;
   const ENDPOINT="https://image.novelai.net/ai/generate-image";
-  const KEY_LS="rd_nai_key_v1", OPT_LS="rd_nai_opts_v1";
+  const KEY_LS="rd_nai_key_v1", OPT_LS="rd_nai_opts_v1", AUTOSIZE_DEF_LS="rd_nai_autosize_def_v3146";
   const FREE_PIXELS=1048576, FREE_STEPS=28;
   const MODELS=[["nai-diffusion-5-full","V5 Full"],["nai-diffusion-5-curated","V5 Curated"],["nai-diffusion-4-5-full","V4.5 Full"],["nai-diffusion-4-5-curated","V4.5 Curated"]];
   const SIZES=[["832x1216","세로 832×1216"],["1216x832","가로 1216×832"],["1024x1024","정사각 1024×1024"],["1024x1536","세로 대형 1024×1536 (Anlas)"],["1536x1024","가로 대형 1536×1024 (Anlas)"]];
@@ -22,6 +22,7 @@
   function getOpts(){let o={};try{o=JSON.parse(localStorage.getItem(OPT_LS)||"{}")||{};}catch(e){}
     return Object.assign({},DEF,o);}
   function saveOpts(o){try{localStorage.setItem(OPT_LS,JSON.stringify(o));}catch(e){}}
+  function ensureAutoSizeDefault(){try{if(localStorage.getItem(AUTOSIZE_DEF_LS)==="1")return;const o=getOpts();if(!o.autoSize){o.autoSize=true;saveOpts(o);}localStorage.setItem(AUTOSIZE_DEF_LS,"1");}catch(e){}}
   function recommendSizeForScene(){
     const count=typeof getActiveSingle==="function"?getActiveSingle("group-count"):"";
     const phase=typeof getActiveSingle==="function"?getActiveSingle("group-scene-phase"):"";
@@ -1299,7 +1300,7 @@
     toast("시드 "+m.seed+"를 고정해 두었어요. 생성을 누르면 큰 그림이 나와요.","ok");
   }
 
-  function init(){buildSettings();buildGenButton();buildPrevBar();buildModal();buildGallery();
+  function init(){ensureAutoSizeDefault();buildSettings();buildGenButton();buildPrevBar();buildModal();syncAutoSize();buildGallery();
     for(const [mode,title] of [["builder","빌더"],["lab","연구 결과"]]){
       const filter=studioNode("button",title);filter.type="button";filter.dataset.libMode=mode;filter.setAttribute("role","tab");$("rd-lib-hist").parentElement.append(filter);
     }

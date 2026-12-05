@@ -1351,8 +1351,8 @@ function build(){
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'생성 기본값'));
-  const auto=button('자동 크기',()=>{$('rd-nai-autosize')?.click();queueMicrotask(syncDefaults);});
-  auto.id='mb314-auto-size';auto.setAttribute('aria-pressed','false');
+  const auto=button('자동 크기 ON',()=>{$('rd-nai-autosize')?.click();queueMicrotask(syncDefaults);});
+  auto.id='mb314-auto-size';auto.setAttribute('aria-pressed','true');
   const seg=node('div',null,'mb314-ratio');seg.setAttribute('role','group');seg.setAttribute('aria-label','기본 비율');
   for(const [size,label] of [['832x1216','세로'],['1216x832','가로'],['1024x1024','정사각']]){
    const b=button(label,()=>{document.querySelector('#rd-nai-sizes .rd-sz[data-size="'+size+'"]')?.click();queueMicrotask(syncDefaults);});
@@ -1380,7 +1380,9 @@ function build(){
   if(apiRail)apiRail.after(railBtn);else rail.prepend(railBtn);
   function syncDefaults(){
    const autoSrc=$('rd-nai-autosize');
-   auto.setAttribute('aria-pressed',autoSrc?.getAttribute('aria-pressed')||'false');
+   const isAuto=autoSrc?autoSrc.getAttribute('aria-pressed')==='true':true;
+   auto.setAttribute('aria-pressed',String(isAuto));
+   auto.textContent=isAuto?'자동 크기 ON':'자동 크기 OFF';
    const cur=$('rd-nai-size')?.value||'';
    for(const b of seg.children)b.setAttribute('aria-pressed',String(b.dataset.size===cur));
    const src=$('art-dot-mode');if(src)dot.checked=src.checked;
