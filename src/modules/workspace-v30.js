@@ -1838,13 +1838,13 @@ function build(){
    const svgNS='http://www.w3.org/2000/svg';
    const specs={
     inserted:'M3 12h11m-3-4 4 4-4 4M17 6a6 6 0 1 1 0 12',
-    pulled_out:'M14 12H3m4-4-4 4 4 4M17 6a6 6 0 1 1 0 12M23 17.5c0 1.4-1.2 2.5-2.5 2.5s-2.5-1.1-2.5-2.5c0-1.5 2.5-4 2.5-4s2.5 2.5 2.5 4Z'
+    pulled_out:'M13 12H3m4-4-4 4 4 4M15.5 6a5.5 5.5 0 1 1 0 12M21.5 17.2c0 1.3-1.1 2.3-2.3 2.3s-2.2-1-2.2-2.3c0-1.4 2.2-3.7 2.2-3.7s2.3 2.3 2.3 3.7Z'
    };
    for(const btn of bar.querySelectorAll('button[data-insert-state]')){
     if(btn.querySelector('.d32-icon'))continue;
     const d=specs[btn.dataset.insertState];if(!d)continue;
     const svg=document.createElementNS(svgNS,'svg');
-    svg.setAttribute('viewBox','0 0 28 24');svg.setAttribute('fill','none');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');
     svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');
     svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
     svg.setAttribute('aria-hidden','true');svg.setAttribute('class','d32-icon');
@@ -1909,12 +1909,17 @@ function installIcons() {
   "file":[["path",{"d":"M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"}]],
   "user":[["circle",{"cx":"12","cy":"8","r":"4"}],["path",{"d":"M4 21v-2a8 8 0 0 1 16 0v2"}]],
   "tools":[["rect",{"x":"3","y":"3","width":"7","height":"7","rx":"1.5"}],["rect",{"x":"14","y":"3","width":"7","height":"7","rx":"1.5"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1.5"}],["rect",{"x":"14","y":"14","width":"7","height":"7","rx":"1.5"}]],
+  "menu":[["path",{"d":"M4 6h16M4 12h16M4 18h16"}]],
+  "star":[["path",{"d":"M12 3.5l2.6 5.3 5.9.9-4.3 4.2 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.2 5.9-.9Z","fill":"currentColor"}]],
+  "star-outline":[["path",{"d":"M12 3.5l2.6 5.3 5.9.9-4.3 4.2 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.2 5.9-.9Z"}]],
+  "bolt":[["path",{"d":"M13 2L4 14h7l-1 8 9-12h-7l1-8Z"}]],
+  "balance":[["path",{"d":"M12 4v16M5 8h14M6 8l-3 6h6l-3-6Zm12 0-3 6h6l-3-6ZM8 20h8"}]],
  };
  const svgNS = 'http://www.w3.org/2000/svg';
  const workspaceIcons = {home:'home',builder:'builder',studio:'studio',lab:'lab',gallery:'gallery'};
  const glyphIcons = new Map([
   ['🎲','random'],['🔒','lock'],['🔓','unlock'],['📌','pin'],['⬇','download'],['💾','save'],['🗑','trash'],['🎨','generate'],
-  ['🔑','key'],['🕒','history'],['🔍','search'],['📋','copy'],['＋','plus'],['⚙','settings'],['🖼','image'],['↩','undo'],['↺','reset'],['↻','reset'],['‹','back'],['›','forward'],['↗','arrow-right'],['⋮','more'],['⋯','more'],['✕','close'],['×','close'],['🕰','history'],['←','arrow-left'],['→','arrow-right'],['ⓘ','info'],['⚠','warning'],['✓','check'],['✔','check'],['⛶','expand']
+  ['🔑','key'],['🕒','history'],['🔍','search'],['📋','copy'],['＋','plus'],['⚙','settings'],['🖼','image'],['↩','undo'],['↺','reset'],['↻','reset'],['‹','back'],['›','forward'],['↗','arrow-right'],['⋮','more'],['⋯','more'],['✕','close'],['×','close'],['🕰','history'],['←','arrow-left'],['→','arrow-right'],['ⓘ','info'],['⚠','warning'],['✓','check'],['✔','check'],['⛶','expand'],['☰','menu'],['★','star'],['☆','star-outline'],['⚡','bolt'],['⚖','balance'],['☷','builder'],['♧','lab'],['▧','gallery']
  ]);
  const labelIcons = [
   [/^(?:완료|확인|선택 완료|.* 적용|적용)$/,'check'],
@@ -1934,12 +1939,13 @@ function installIcons() {
  }
  function icon(name) {
   const svg = document.createElementNS(svgNS,'svg');
-  for (const [attr,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.65','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'hf015-icon','data-icon':name,'data-rd-ephemeral':''})) svg.setAttribute(attr,value);
+  for (const [attr,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'hf015-icon','data-icon':name,'data-rd-ephemeral':''})) svg.setAttribute(attr,value);
   if(name==='studio'||name==='generate')svg.setAttribute('stroke','none');
   for (const shape of approvedIcons[name]) addShape(svg,shape);
   return svg;
  }
  const sprite = document.createElementNS(svgNS,'svg');
+ sprite.setAttribute('viewBox','0 0 24 24');
  sprite.setAttribute('width','0');
  sprite.setAttribute('height','0');
  sprite.style.position='absolute';
@@ -2040,15 +2046,20 @@ function installIcons() {
   const pictureKey=empty?'default_clothed':pose?(control.dataset.picture??control.dataset.option):control.dataset.val;
   const picture=control.dataset.clothPreset?quickPictures[control.dataset.clothPreset]:optionPictures[pictureGroup]?.[pictureKey];
   if(!picture||control.querySelector(':scope>.d32-icon'))return;
-  if((group==='scene-phase'||group==='mood-recipe')&&!control.querySelector('.hf015-legacy')){
+  if(!control.querySelector('.hf015-legacy')){
    const txtHost=control.querySelector('.ko')||control;
    const tn=[...txtHost.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.data.trim());
-   const m=tn&&tn.data.match(/^(\s*(?:🔥|💦|🕯️?|🌇|🌃|♨️?|🌑|🌅)\s*)/u);
+   const m=tn&&tn.data.match(/^(\s*(?:🔥|💦|🕯️?|🌇|🌃|♨️?|🌑|🌅|🎲|🔓|🔒|⚡|⚖️?|🎨)\s*)/u);
    if(m){const h=document.createElement('span');h.className='hf015-legacy';h.setAttribute('aria-hidden','true');const g=tn.splitText(0);g.splitText(m[1].length);g.before(h);h.append(g);}
   }
   const svg=document.createElementNS(svgNS,'svg');
-  svg.setAttribute('viewBox',picture[0]);svg.setAttribute('aria-hidden','true');svg.setAttribute('class','d32-icon');
-  for(const shape of picture[1])addShape(svg,shape);
+  svg.setAttribute('viewBox','0 0 96 72');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','d32-icon');
+  const rawVb=String(picture[0]||'0 0 96 72').trim();
+  let hostEl=svg;
+  if(rawVb==='0 0 64 48'){hostEl=document.createElementNS(svgNS,'g');hostEl.setAttribute('transform','scale(1.5)');svg.append(hostEl);}
+  else if(rawVb==='0 0 80 70'||rawVb==='0 0 80 72'){hostEl=document.createElementNS(svgNS,'g');hostEl.setAttribute('transform','translate(8 1)');svg.append(hostEl);}
+  else if(rawVb==='-10 0 100 70'){hostEl=document.createElementNS(svgNS,'g');hostEl.setAttribute('transform','translate(8 1) scale(0.96 0.96)');svg.append(hostEl);}
+  for(const shape of picture[1])addShape(hostEl,shape);
   control.prepend(ep(svg));
  }
  const search = icon('search');

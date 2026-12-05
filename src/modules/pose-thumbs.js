@@ -6,8 +6,8 @@ const $=id=>document.getElementById(id);
 const SEED=42424242, SIZE="512x768", STEPS=28, TDB="rd-pose-thumbs";
 const KEY_LS="rd_nai_key_v1";
 const toast=(m,k)=>{try{window.rdToast&&window.rdToast(m,k);}catch(e){}};
-const svg=(body)=>'<svg class="rd-shot-ico" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">'+body+"</svg>";
-const person=(x,y,s)=>'<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+
+const svg=(body)=>'<svg class="rd-shot-ico" viewBox="0 0 96 72" width="48" height="36" aria-hidden="true"><g transform="translate(24 12) scale(1.3333)">'+body+"</g></svg>";
+const person=(x,y,s)=>'<g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'+
   '<circle cx="'+(x)+'" cy="'+(y-8*s)+'" r="'+(3.2*s)+'"/>'+
   '<path d="M'+(x-5*s)+' '+(y+8*s)+' C'+(x-5*s)+' '+(y-1*s)+' '+(x+5*s)+' '+(y-1*s)+' '+(x+5*s)+' '+(y+8*s)+'"/>'+
   '<path d="M'+(x)+' '+(y-4.5*s)+' L'+(x)+' '+(y+1*s)+'"/>'+
@@ -16,17 +16,17 @@ function iconFor(shot){
   const a=String(shot.angleTag||"").toLowerCase();
   const d=String(shot.distTag||"").toLowerCase();
   const crop=!!shot.isCrop||/crotch|breast|face|ass|thigh/.test(d);
-  let cam='<path d="M26 8h3l2 3h3v12H22V11h3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="28.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/>';
+  let cam='<path d="M26 8h3l2 3h3v12H22V11h3z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><circle cx="28.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.35"/>';
   let fig=person(14,20,1);
-  if(/from behind|from back/.test(a)) fig=person(14,20,1)+'<path d="M8 8 l4 3 -4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
-  else if(/from side/.test(a)) fig=person(14,20,1)+'<path d="M6 18 h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
-  else if(/from above|directly above|bird/.test(a)) fig='<ellipse cx="14" cy="22" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="1.6"/>'+'<circle cx="14" cy="20" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>'+'<path d="M14 6 v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
-  else if(/from below|directly below|worm/.test(a)) fig=person(14,16,1.05)+'<path d="M14 30 v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
-  else if(/\bpov\b/.test(a)) fig='<rect x="6" y="10" width="16" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>'+'<circle cx="14" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>';
-  if(crop) fig+='<rect x="8" y="12" width="12" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 2"/>';
+  if(/from behind|from back/.test(a)) fig=person(14,20,1)+'<path d="M8 8 l4 3 -4 3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>';
+  else if(/from side/.test(a)) fig=person(14,20,1)+'<path d="M6 18 h6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>';
+  else if(/from above|directly above|bird/.test(a)) fig='<ellipse cx="14" cy="22" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="1.35"/>'+'<circle cx="14" cy="20" r="2.4" fill="none" stroke="currentColor" stroke-width="1.35"/>'+'<path d="M14 6 v8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>';
+  else if(/from below|directly below|worm/.test(a)) fig=person(14,16,1.05)+'<path d="M14 30 v-5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>';
+  else if(/\bpov\b/.test(a)) fig='<rect x="6" y="10" width="16" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.35"/>'+'<circle cx="14" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.35"/>';
+  if(crop) fig+='<rect x="8" y="12" width="12" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2 2"/>';
   else if(/full body|wide shot/.test(d)) fig=person(14,22,0.85);
-  else if(/cowboy/.test(d)) fig=person(14,18,1)+'<path d="M8 28 h12" fill="none" stroke="currentColor" stroke-width="1.3"/>';
-  else if(/upper body/.test(d)) fig=person(14,16,1)+'<path d="M8 26 h12" fill="none" stroke="currentColor" stroke-width="1.3"/>';
+  else if(/cowboy/.test(d)) fig=person(14,18,1)+'<path d="M8 28 h12" fill="none" stroke="currentColor" stroke-width="1.35"/>';
+  else if(/upper body/.test(d)) fig=person(14,16,1)+'<path d="M8 26 h12" fill="none" stroke="currentColor" stroke-width="1.35"/>';
   return svg(fig+cam);
 }
 function decorateShots(){
