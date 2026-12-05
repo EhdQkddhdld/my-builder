@@ -2,7 +2,7 @@
 
 ## AI 작업 및 인계 v5.1
 
-GPT·그록·안티그래비티 가운데 작업을 맡은 AI가 설계부터 승인 후 배포까지 진행한다. 제미나이는 저장소에서 설계·구현·검수까지 진행하고 배포는 인계한다. 방향·중대 변경·Fold8 실기 확인·최종 배포 승인권은 사용자에게 있다.
+GPT·그록·안티그래비티 가운데 작업을 맡은 AI가 설계부터 QA와 ONE-STOP 웹 배포까지 진행한다. 제미나이는 저장소에서 설계·구현·검수까지 진행하고 배포는 인계한다. 방향·중대 변경·Fold8 실기 확인은 사용자에게 있다. 웹 v3.13.0부터 승인 범위의 웹 배포에 별도 사전 승인을 기다리지 않는다.
 
 - 웹 앱: https://ehdqkddhdld.github.io/my-builder/
 - Android APK: https://github.com/EhdQkddhdld/my-builder/releases/latest
@@ -12,11 +12,11 @@ GPT·그록·안티그래비티 가운데 작업을 맡은 AI가 설계부터 �
 
 ### 기본 흐름
 
-`승인 → 제작·빌드 → 공식 QA (로컬 + qa/** Auto QA) → [DEEP 내부 분리 검수] → Fold8 실기 등록·확인 → 사용자 배포 승인 → main 단일 커밋 배포`
+`승인된 변경 범위 → 제작·빌드 → 트랙별 QA PASS → 직전 실서비스본 Drive 백업·바이트 확인 → 추가 사용자 배포 승인 없이 main → 실서비스 검증 → Fold8 실기`
 
-- **FAST_TRACK** (표시 전용 문구·색·여백·아이콘): 제작 → 공식 QA → 승인 조건 충족 시 배포.
-- **STANDARD_TRACK** (저위험 국소 UI 동작/버그): 제작 → 집중 단위/모의 검사 + 공식 QA → Fold8 실기 PASS + 배포 승인 → 배포.
-- **DEEP_TRACK** (엔진·출력·생성·상태·저장·API·데이터·Android·보안·복합 기능): 제작 → 집중 검사 + 공식 QA + 내부 분리 검수(읽기 전용 검수 서브에이전트; 사용자 요청 시 외부 AI 2차 검수 병행) → Fold8 실기 PASS + 배포 승인 → 배포.
+- **FAST_TRACK** (표시 전용 문구·색·여백·아이콘): 제작 → 공식 QA → ONE-STOP 게이트.
+- **STANDARD_TRACK** (저위험 국소 UI 동작/버그): 제작 → 집중 단위/모의 검사 + 공식 QA → ONE-STOP 게이트.
+- **DEEP_TRACK** (엔진·출력·생성·상태·저장·API·데이터·Android·보안·복합 기능): 제작 → 집중 검사 + 공식 QA + 내부 분리 검수(읽기 전용 검수 서브에이전트; 사용자 요청 시 외부 AI 2차 검수 병행) → ONE-STOP 게이트.
 
 ## AI 작업 시작 — 필수
 
@@ -41,5 +41,5 @@ GPT·그록·안티그래비티 가운데 작업을 맡은 AI가 설계부터 �
 - 필수 공식 검사: `python3 tools/scan_secrets.py`, `python3 tools/check_index.py docs/index.html`, `node tools/check_build.cjs`, `node --expose-internals tools/check_protected.cjs`, `git diff --check`, 그리고 `qa/**` 푸시 기반 `.github/workflows/auto-qa.yml`.
 - 실패 또는 미완료 시 배포 금지. NAI 키·토큰·서명키·개인 작품/백업은 공개 QA 브랜치에도 올리지 않는다.
 - Chromium 자동 실행 회귀는 기본 필수 검사에서 제외한다(필요 시 선택 실행, 미실행을 PASS로 표기 금지).
-- 사용자 승인 후 최신 `main` 기준으로 승인된 제품 파일만 단일 커밋으로 반영한다(`qa/**` 브랜치 전체 병합 금지). 웹 전용 패치는 `android/` 수정 및 APK 재설치를 요구하지 않는다.
-- `Auto QA`, `Docs check`, `Pages 배포`, `실제 서비스 HTTP`, `Fold8 실기`는 각각 별개 판정이다.
+- QA와 직전 실서비스본 Drive 백업·바이트 검증 후 최신 `main` 기준으로 검수된 제품 파일만 단일 커밋으로 반영한다(`qa/**` 브랜치 전체 병합 금지). 웹 전용 패치는 `android/` 수정 및 APK 재설치를 요구하지 않는다.
+- `Auto QA`, `Docs check`, `Pages 배포`, `실제 서비스 HTTP`, `Fold8 실기`는 각각 별개 판정이다. 배포 후 실기에서 배포판 문제가 확인되면 직전 안정판으로 즉시 롤백하고 보고한다.

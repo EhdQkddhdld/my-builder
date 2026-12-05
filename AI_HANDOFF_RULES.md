@@ -1,5 +1,7 @@
 # My Builder — 다른 AI 인수인계 규칙
 
+> **웹 v3.13.0 ONE-STOP:** 최신 배포·인계 권위 문서는 [PLAYBOOK.md §5·§7](PLAYBOOK.md)와 [PROJECT_GUIDELINES.md](PROJECT_GUIDELINES.md)다. 필수 QA PASS와 직전 실서비스본 Drive 백업·검증 후 추가 사전 승인 없이 웹 배포하고, 배포 후 실기를 확인한다. 배포판 문제가 확인되면 직전 안정판으로 복구 후 보고한다. 아래 과거 배포 절차는 적용하지 않는다.
+
 > **2026-11-28 운영 갱신 v3.1:** [양 AI 통합 지침](PROJECT_GUIDELINES.md)과 [PLAYBOOK.md](PLAYBOOK.md)가 최신 절차다. Chat Sol 통합 운영, 고정 Auto QA, 빠른/정밀 트랙을 적용한다. UI 전용·보호 15종 불변·Actions 성공이면 Neon 검수 생략, 엔진·체위/샷·저장소/API 변경만 정밀 검수. 버전별 ZIP/검수 보고서/patch 묶음 금지. 아래 과거 역할·수동 배포·산출물 설명보다 최신 지침 우선. 기술 보호 계약은 유지한다.
 
 대상: 네온 · 아스트라 · GPT · 그록 등. 이 저장소만 보고 이어서 수정할 수 있어야 합니다.
@@ -7,7 +9,7 @@
 웹 주소(앱이 여는 곳): https://ehdqkddhdld.github.io/my-builder/
 코어: Gem's NAI V5 Prompt Builder v3.67.0. 기기: Galaxy Z Fold8.
 
-배포 방법은 `UPDATE_GUIDE.md`를 따릅니다. 토큰·NAI 키·서명 키는 절대 공유하거나 커밋하지 마세요.
+배포 방법은 `PLAYBOOK.md`를 따릅니다. 토큰·NAI 키·서명 키는 절대 공유하거나 커밋하지 마세요.
 
 ## 산출물
 
@@ -42,4 +44,4 @@ python3 tools/scan_secrets.py
 python3 tools/check_index.py docs/index.html
 ```
 
-사용자는 새 가지에 올린 뒤 PR 검사(`docs-check`)가 초록색이면 합칩니다. 실패하면 합치지 않습니다. 자세한 탭 순서는 `UPDATE_GUIDE.md`.
+위 두 검사는 일부다. 전체 게이트와 최신 순서는 `PLAYBOOK.md` §3·§5를 따릅니다.
