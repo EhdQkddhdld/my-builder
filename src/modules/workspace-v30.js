@@ -510,7 +510,7 @@ function mountCharacterInline(d){
   const ch=e.target.closest?.('.chip[data-char-id]:not(.filtered)');
   if(batch()||!ch||e.target.closest?.('.rd-more'))return;
   if(ch.dataset.charId)pushRecent(ch.dataset.charId);
-  const syncAfter=()=>{expanded=!getCurrentChar();paintRecent();paint();if(!expanded)$('rd-main').scrollTop=0;};
+  const syncAfter=()=>{expanded=!getCurrentChar();paintRecent();paint();if(!expanded){const st=d.stages?.get('char')||$('mb313-char');if(d.unified&&st)st.scrollIntoView({block:'start',behavior:'instant'});else $('rd-main').scrollTop=0;}};
   syncAfter();
   queueMicrotask(syncAfter);
  }
