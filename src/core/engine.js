@@ -1861,19 +1861,52 @@ const POSE_RETUNE_V390 = {
     boy2Pose: "standing, beside her, resting"
   }
 };
-function resolveRetunedPose(pose){
+/*@@MB_DATA:POSE_ROLE_PATCH_V313@@*/
+function resolveRetunedPose(pose,count){
   if(!pose)return null;
   const patch=Object.hasOwn(POSE_RETUNE_V390,pose.id)?POSE_RETUNE_V390[pose.id]:null;
-  return retuneCameraPoseV312(patch?{...pose,...patch}:pose);
+  const base=retuneCameraPoseV312(patch?{...pose,...patch}:pose);
+  const layers=POSE_ROLE_PATCH_V313[pose.id];
+  if(!layers)return base;
+  const next={...base}, roles=Array.isArray(base.roles)?base.roles.slice():[];
+  const merge=(a,b)=>dedupePrompt([a,b].filter(Boolean).join(", "));
+  const activeMen=hasMalePartner(count)?Number(count.slice(2)):0;
+  const compatibility=activeMen===3&&layers.compatMainDesc;
+  const main=filterPromptTags(base.mainDesc||"",tag=>{
+    const key=normalizeFeatureTag(tag);
+    return (!(layers.closeContact||activeMen>=3)||key!=="surrounded")&&!/\b(?:waiting in the background|men waiting)\b/i.test(key)
+      &&!(compatibility&&/^1girl\b/i.test(key));
+  });
+  next.mainDesc=merge(main,compatibility||layers.mainDesc);
+  const contactTargets=[];
+  for(let i=0;i<activeMen;i++){
+    const field="boy"+(i+1)+"Pose", contact=layers[field];
+    if(!contact)continue;
+    const role=ROLE_TAG_MAP[roles[i]]||ROLE_TAG_MAP[i===0?"lead":i===1?"support":"assist"];
+    const prior=base[field]||role.pose;
+    next[field]=merge(filterPromptTags(prior||"",tag=>!["waiting","watching","in background"].includes(normalizeFeatureTag(tag))),contact);
+    contactTargets.push(filterPromptTags(contact,tag=>/^(?:source|target)#/.test(tag))
+      .replace(/(source|target)#/g,(_,direction)=>(direction==="source"?"target":"source")+"#"));
+    if(i>=2){
+      const roleKey="v313:"+base.id+":"+i;
+      const label=AUX_BG_ROLES.has(roles[i])?"밀착 지원":role.label;
+      ROLE_TAG_MAP[roleKey]||={...role,label,pose:next[field]};
+      roles[i]=roleKey;
+    }
+  }
+  next.contactTargets=dedupePrompt(contactTargets.join(", "));
+  next.girlPose=merge(merge(base.girlPose,layers.girlPose),next.contactTargets);
+  if(roles.length)next.roles=roles;
+  return next;
 }
 
 function findPoseById(id,count,phase){
   const table=phase==="aftersex" ? POSE_AFTER_BY_COUNT : POSE_BY_COUNT;
   const group=sequencePoseGroup(count,phase);
   const pose=table[group]?.find(candidate=>candidate.id===id);
-  if(pose)return resolveRetunedPose(pose);
+  if(pose)return resolveRetunedPose(pose,count);
   if(table===POSE_BY_COUNT&&(group==="1:3"||group==="multi")&&LEGACY_SHARED_MULTI_IDS.has(id)){
-    return resolveRetunedPose(POSE_BY_COUNT["1:4"].find(candidate=>candidate.id===id)||null);
+    return resolveRetunedPose(POSE_BY_COUNT["1:4"].find(candidate=>candidate.id===id)||null,count);
   }
   return null;
 }
@@ -2166,7 +2199,7 @@ function getPoseList(preferredId=getActiveSingle('group-pose-preset')){
   if(count==='1:3'&&phase==='active'){
     const shared=[...LEGACY_SHARED_MULTI_IDS]
       .filter(id=>(ARCHIVED_POSE_IDS.has(id)||id===preferredId)&&!poses.some(pose=>pose.id===id))
-      .map(id=>findPoseById(id,count,phase)).filter(Boolean);
+      .map(id=>POSE_BY_COUNT["1:4"].find(pose=>pose.id===id)).filter(Boolean);
     return [...poses,...shared];
   }
   return poses;
@@ -2175,7 +2208,7 @@ function getCurrentPoseObj(){
   if(poseShotABPass)return poseShotABPass.pose;
   const list=getPoseList();
   const poseId=getActiveSingle('group-pose-preset');
-  return resolveRetunedPose(list.find(p=>p.id===poseId)||null);
+  return resolveRetunedPose(list.find(p=>p.id===poseId)||null,getActiveSingle("group-count"));
 }
 
 function renderEmptyNotice(container,message){
@@ -11208,12 +11241,13 @@ window.applyChaos=function(){
   generate();
 };
 
-window.resetAllSelections=function(){
+window.resetAllSelections=function(options){
   pushUndo();
 
   closeupScope="full_tight";shotVariation="";insertState="inserted";
   lastAutoDroppedAddons.clear();
-  resetSequenceState();
+  if(options?.preserveSequence||window.rd313SequenceArchived?.())sequenceState.activeIndex=-1;
+  else resetSequenceState();
   document.getElementById("sequence-fold").open=false;
   resetManualEdits();
   paintSequenceIntroMode("same");
@@ -12703,9 +12737,11 @@ function resolveEffectiveFraming({
       :1.25;
     effectiveDist=distW+"::"+rawEffectiveDist+"::";
   }
+  const posePatch=shot.posePatch&&pose?.contactTargets&&!isPovShot
+    ?dedupePrompt(shot.posePatch+", "+pose.contactTargets):shot.posePatch;
   return {
     baseShot:shot,
-    effectiveShot:{...shot,angleTag:rawAngle,distTag:baseDist,showFeet},
+    effectiveShot:{...shot,angleTag:rawAngle,distTag:baseDist,showFeet,...(posePatch?{posePatch}:{})},
     cineKey:cine?.key||"",cineSpec:spec,cineNotice:cine?.notice||"",
     roleLabel:spec?CINE_ROLE_LABELS[spec.role]:"",
     originalAngle,rawAngle,angleOverridden,origDist,distOverridden,smartTightened:false,
