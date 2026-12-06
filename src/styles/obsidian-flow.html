@@ -660,7 +660,7 @@ body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-foot :where(button.mb313
 body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-foot .mb313-primary{
  flex:1 1 auto;background:#f3f0ea;border-color:#f3f0ea;color:#151519;font-weight:750
 }
-body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-foot #rd-nai-go[data-ob-busy]{flex:1 1 auto}
+body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-foot #rd-nai-go[data-ob-busy]{flex:1 1 auto;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px;text-align:center}
 body[data-studio-tab=image] .flow-refine-cat[aria-pressed=true],#rd-v27-appbar #r25-tabs button[aria-pressed=true]{
  background:#f3f0ea!important;color:#151519!important;border-color:#f3f0ea!important
 }
@@ -683,4 +683,10 @@ body[data-studio-tab=image] .flow-refine-cat[aria-pressed=true],#rd-v27-appbar #
 .v5-chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .v5-chip{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--ob-edge);background:var(--ob-surface);color:var(--ob-text);font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s}
 .v5-chip.active{border-color:#a78bfa;background:rgba(139,92,246,.22);color:#ede9fe}
+
+/* v3.19.1 — Busy button centering, shot name badge wrap-safety, all-shots batch button, hotfix IME */
+#rd-nai-go[data-ob-busy]{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px;text-align:center}
+#mb315-size-badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb315-batch-btn.mb315-batch-allshots{padding:0 10px;white-space:nowrap;font-size:12px}
+#mb314-hotfix-note{color:#F3F4F7!important;-webkit-text-fill-color:#F3F4F7!important;caret-color:#F3F4F7!important;user-select:text!important;-webkit-user-select:text!important}
 </style>
