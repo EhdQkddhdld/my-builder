@@ -591,6 +591,9 @@
       pb.replaceChildren(...[...pg.querySelectorAll(".step-badge")].map(s=>{const sp=document.createElement("span");sp.className="step-badge";sp.textContent=s.textContent;return sp;}));
       if(!pb.childElementCount){const sp=document.createElement("span");sp.className="rd-nai-note";sp.textContent="장면을 선택하면 권장 파라미터가 표시돼요.";pb.append(sp);}
     }
+    if(!abMode&&cur&&cur.meta&&$("rd-nai-meta-seed")){
+      paintStageMeta(cur.meta,poseShotABLabel(cur.meta));
+    }
   }
   function readForm(){
     const g=id=>{const e=$(id);return e?e.value:undefined;};
@@ -675,12 +678,43 @@
     const p=rec.meta;
     [...$("pose-ab-results").querySelectorAll("button")].forEach((button,index)=>button.setAttribute("aria-pressed",String("AB"[index]===p.poseShotAB)));
     const variant=poseShotABLabel(p);
-    $("rd-nai-meta").textContent=(variant?variant+" · ":"")+(MODELS.find(x=>x[0]===p.model)||[0,p.model])[1]+" · "+p.width+"×"+p.height+" · "+p.steps+"스텝 · CFG "+p.scale+" · 시드 "+p.seed;
+    paintStageMeta(p,variant);
     $("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!rec.saved;
     if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;
     if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;
     syncPinBtn();
     paintHist();window.rdFlowSyncRefine?.(rec);
+  }
+  function paintStageMeta(p,variant){
+    const metaEl=$("rd-nai-meta");if(!metaEl)return;
+    metaEl.replaceChildren();
+    const head=(variant?variant+" · ":"")+(MODELS.find(x=>x[0]===p.model)||[0,p.model])[1]+" · "+p.width+"×"+p.height+" · "+p.steps+"스텝 · CFG "+p.scale;
+    metaEl.append(document.createTextNode(head));
+    if(p.seed!==undefined&&p.seed!==null&&String(p.seed)!==""){
+      const seedStr=String(p.seed);
+      const o=$("rd-nai-steps")?readForm():getOpts();
+      const locked=Boolean(o.seedLock&&String(o.seed??"")===seedStr);
+      const btn=document.createElement("button");
+      btn.type="button";btn.id="rd-nai-meta-seed";
+      btn.className="mb322-seed-pill"+(locked?" on":"");
+      btn.setAttribute("aria-pressed",String(locked));
+      btn.title="탭하여 시드 복사 및 고정 전환";
+      btn.textContent=(locked?"🔒 시드 ":"시드 ")+seedStr+(locked?" 고정됨":" · 고정");
+      btn.addEventListener("click",()=>{
+        const curO=$("rd-nai-steps")?readForm():getOpts();
+        const wasLocked=Boolean(curO.seedLock&&String(curO.seed??"")===seedStr);
+        const nextLock=!wasLocked;
+        const seedInp=$("rd-nai-seed"),lockBtn=$("rd-nai-seedlock");
+        if(seedInp)seedInp.value=nextLock?seedStr:"";
+        if(lockBtn)lockBtn.setAttribute("aria-pressed",String(nextLock));
+        saveOpts(Object.assign({},curO,{seed:nextLock?seedStr:"",seedLock:nextLock}));
+        refreshSettings();
+        try{copyText(seedStr,"시드");}catch(_){}
+        toast(nextLock?"시드 "+seedStr+" 복사 · 고정 켜짐":"시드 고정 해제됨");
+        paintStageMeta(p,variant);
+      });
+      metaEl.append(btn);
+    }
   }
   let refineGroupId="",refineSeedLock=false,batchCount=1,batchAllShots=false,stopAfterCurrent=false,lastGenTapAt=0;
   let histItems=[],histLimit=12,stageSwipeAt=0;
@@ -726,7 +760,7 @@
       if(img&&curUrl)img.src=curUrl;
       const p=cur.meta||{};
       const variant=poseShotABLabel(p);
-      $("rd-nai-meta").textContent=(variant?variant+" · ":"")+(MODELS.find(x=>x[0]===p.model)||[0,p.model])[1]+" · "+p.width+"×"+p.height+" · "+p.steps+"스텝 · CFG "+p.scale+" · 시드 "+p.seed;
+      paintStageMeta(p,variant);
     }
     paintHist();
   }
@@ -1501,6 +1535,9 @@
             btn("핀 고정만",{id:"rd-lib-gal",role:"tab","aria-pressed":"false","data-lib-mode":"gal"})),
           el("div",{class:"mb315-gal-cols",role:"group","aria-label":"그리드 열 수"},
             ...[2,3,4].map(n=>btn(n+"열",{"data-gal-cols":n})))),
+        el("div",{class:"mb322-gal-search"},
+          el("input",{id:"rd-gal-search",type:"search",placeholder:"캐릭터 · 체위 · 시드 · 메모 검색","aria-label":"보관함 검색",autocomplete:"off"}),
+          btn("✕",{id:"rd-gal-search-clear",class:"mb322-gal-search-clr","aria-label":"검색어 지우기",hidden:""})),
         el("div",{id:"rd-gal-selbar",class:"rd-gal-selbar",hidden:""},
           el("span",{id:"rd-gal-selcount"},"0개 선택"),
           action("rd-gal-selall","전체 선택"," ghost"),
@@ -1509,6 +1546,23 @@
           action("rd-gal-selcancel","취소"," ghost")),
         el("div",{id:"rd-gal-grid",class:"rd-gal-grid",role:"list"}));
       host.append(g);
+      const sInp=$("rd-gal-search"),sClr=$("rd-gal-search-clear");
+      if(sInp){
+        sInp.addEventListener("input",()=>{
+          galQuery=sInp.value||"";
+          if(sClr)sClr.hidden=!galQuery.trim();
+          clearTimeout(galSearchTimer);
+          galSearchTimer=setTimeout(()=>{galPaint();},80);
+        });
+      }
+      if(sClr){
+        sClr.addEventListener("click",()=>{
+          galQuery="";
+          if(sInp){sInp.value="";sInp.focus();}
+          sClr.hidden=true;
+          galPaint();
+        });
+      }
     }
     if(!$("rd-gal-viewer")){
       const v=panel("rd-gal-viewer","이미지 보기");
@@ -1533,11 +1587,59 @@
       host.append(v);
     }
   }
+  let galQuery="",galSearchTimer=null;
+  function resolveGalSearchText(r){
+    const m=r?.meta||{};
+    const bs=m.builderState||{};
+    const parts=[r?.note,m.charName,m.char,m.character,m.pose,m.poseLabel,m.shot,m.shotLabel,m.seed,m.model,m.prompt,bs.char,bs.pose,bs.shot,bs.count,bs.phase];
+    if(Array.isArray(m.chars)){for(const c of m.chars){if(c?.prompt)parts.push(c.prompt);}}
+    try{
+      if(bs.char){
+        const cc=document.querySelector('#group-char .chip[data-val="'+bs.char+'"]');
+        if(cc)parts.push(cc.textContent||"");
+      }
+      if(bs.pose){
+        let poseObj=null;
+        for(const src of [typeof POSE_BY_COUNT!=="undefined"?POSE_BY_COUNT:null,typeof POSE_AFTER_BY_COUNT!=="undefined"?POSE_AFTER_BY_COUNT:null]){
+          if(!src||poseObj)continue;
+          for(const arr of Object.values(src)){
+            const hit=(arr||[]).find(p=>p&&p.id===bs.pose);
+            if(hit){poseObj=hit;parts.push(hit.name||"",hit.ko||"",hit.label||"");break;}
+          }
+        }
+        if(!poseObj){
+          const pc=document.querySelector('#group-pose-preset .chip[data-val="'+bs.pose+'"]');
+          if(pc)parts.push(pc.textContent||"");
+        }
+        if(bs.shot){
+          let shotLbl="";
+          if(poseObj&&typeof getShotsForPose==="function"){
+            const sArr=getShotsForPose(poseObj,bs.count||"1:1")||[];
+            const sh=sArr.find(s=>s&&s.shotId===bs.shot);
+            if(sh)shotLbl=[sh.label,sh.angleTag,sh.distTag].filter(Boolean).join(" ");
+          }
+          if(!shotLbl){
+            const sc=document.querySelector('#group-shot .chip[data-val="'+bs.shot+'"]');
+            if(sc)shotLbl=sc.textContent||"";
+          }
+          if(shotLbl)parts.push(shotLbl);
+        }
+      }
+    }catch(_){}
+    return parts.filter(v=>v!==undefined&&v!==null&&v!=="").join(" ").toLowerCase();
+  }
+  function matchGalleryQuery(r,q){
+    if(!q)return true;
+    const hay=resolveGalSearchText(r);
+    return q.split(/\s+/).filter(Boolean).every(tok=>hay.includes(tok));
+  }
   function filteredGallery(rows){
-    if(libMode==="gal")return rows.filter(r=>r.pinned);
-    if(libMode==="lab")return rows.filter(r=>r.meta?.source==="lab_compare");
-    if(libMode==="builder")return rows.filter(r=>["builder","manual","preview"].includes(r.meta?.source));
-    return rows;
+    let out=rows;
+    if(libMode==="gal")out=out.filter(r=>r.pinned);
+    else if(libMode==="lab")out=out.filter(r=>r.meta?.source==="lab_compare");
+    else if(libMode==="builder")out=out.filter(r=>["builder","manual","preview"].includes(r.meta?.source));
+    const q=String(galQuery||"").trim().toLowerCase();
+    return q?out.filter(r=>matchGalleryQuery(r,q)):out;
   }
   async function galRefreshCount(){
     const all=await galList();const pinned=all.filter(r=>r.pinned);
@@ -1594,7 +1696,7 @@
     });
     grid.replaceChildren(...nodes);
     pruneThumbUrls();
-    if(!galItems.length){const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 생성 창에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal");go.type="button";go.addEventListener("click",()=>{if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
+    if(!galItems.length){const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=String(galQuery||"").trim()?"검색 결과가 없어요. 다른 키워드나 시드로 찾아보세요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 생성 창에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal");go.type="button";go.addEventListener("click",()=>{if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
     grid.scrollTop=oldTop;
     $("rd-gal-clear").disabled=!galItems.length;$("rd-gal-selmode").disabled=!galItems.length;const pr=$("rd-gal-prune");if(pr)pr.disabled=!all.some(r=>!r.pinned);
   }

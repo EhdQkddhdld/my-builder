@@ -2860,7 +2860,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    '1v5-full-service':'a woman centered among five men arranged cleanly across foreground and background',
    '1v5-air-lift':'a woman lifted off the ground supported steadily by multiple men around her',
    '1v5-human-restraint':'a woman held securely in place by multiple men with clear arm and torso placement',
-   '1v5-sandwich-stack':'a woman pressed closely between men above and below with clear facial visibility'
+   '1v5-sandwich-stack':'a woman pressed closely between men above and below with clear facial visibility',
+   '1v1-missionary':'a woman lying back on the bed with her legs parted while a man leans over her body',
+   '1v1-missionary-flat':'a woman lying flat on her back with legs open beneath a man pressing gently down',
+   '1v1-doggy':'a woman kneeling on all fours with her back arched as a man holds her hips firmly',
+   '1v1-cowgirl':'a woman straddling a supine man with her hands braced steadily on his chest',
+   '1v1-standing-sex':'a woman standing braced forward while a man holds her waist closely',
+   '1v1-standing-front':'a woman and man standing face to face in a close upright embrace with legs entwined',
+   '1v1-wall':'a woman pressed against a wall with one leg lifted while a man supports her hips',
+   '1v1-bent-over':'a woman leaning her torso forward over a surface while a man grips her waist steadily',
+   '1v1-anal':'a woman kneeling forward with her hips raised as a man holds her waist closely',
+   '1v1-fellatio':'a woman kneeling attentively before a standing man with her hands resting on his thighs',
+   '1v1-paizuri':'a woman kneeling and pressing her breasts together around a man while maintaining clear expression',
+   '1v1-handjob':'a woman beside a man guiding him with attentive hand placement and relaxed posture',
+   '1v1-cunnilingus':'a woman reclining with her thighs parted while a man kneels closely between her legs',
+   '1v1-sitting-lap':'a woman seated intimately on a seated man lap facing him with arms around his shoulders',
+   '1v2-doggy':'a woman on all fours between two men, one holding her hips and the other kneeling in front of her',
+   '1v2-bed-side':'a woman lying on the bed flanked closely by two men with balanced arm and torso placement',
+   '1v2-kiss-vaginal':'a woman reclining between two men, kissing one closely while the other holds her hips',
+   '1v2-cunnilingus-oral':'a woman reclining with one man kneeling at her lower body and another man beside her face',
+   'tentacle-suspend':'a woman suspended aloft with multiple glistening tentacles coiling securely around her limbs and waist',
+   'tentacle-wrap':'a woman entwined closely by flexible tentacles wrapping smoothly around her torso and thighs'
   };
 
   /* #P13/#P14/#P15: Expression & gaze token sets */
@@ -3221,21 +3241,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     'cropped','cropped torso','mirror reflection'
    ]);
    const AUTO_FRAMING_CROP_ONLY_DROP=new Set(['depth of field','blurry background']);
+   const AUTO_FRAMING_REMAP=new Map([['close-up intimacy','intimate distance'],['close-up expression','focused expression']]);
    function applyAutoFraming(list,ctx){
     if(!opts.autoFraming||isDotActive())return list;
     const isCrop=Boolean(ctx?.shot?.isCrop);
     const shouldDrop=k=>AUTO_FRAMING_DROP.has(k)||(isCrop&&AUTO_FRAMING_CROP_ONLY_DROP.has(k));
+    const key=s=>s.trim().toLowerCase();
+    const remap=s=>{
+     const next=AUTO_FRAMING_REMAP.get(key(s));
+     return next===undefined?s:s.slice(0,s.length-s.trimStart().length)+next+s.slice(s.trimEnd().length);
+    };
     const out=[];
     for(const atom of list){
-     const m=/^(\s*[+-]?\d+(?:\.\d+)?::)([\s\S]*?)(::\s*)$/.exec(atom);
+     const m=/^(\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)::)([\s\S]*?)(::\s*)$/.exec(atom);
      if(m){
       const parts=m[2].split(',');
-      if(!parts.some(s=>shouldDrop(s.trim().toLowerCase()))){out.push(atom);continue;}
-      const kept=parts.map(s=>s.trim()).filter(s=>s&&!shouldDrop(s.toLowerCase()));
-      if(kept.length)out.push(m[1]+kept.join(', ')+m[3]);
+      if(!/^\s*[+-]?\./.test(m[1])&&parts.some(s=>shouldDrop(key(s)))){
+       const kept=parts.map(s=>s.trim()).filter(s=>s&&!shouldDrop(key(s))).map(remap);
+       if(kept.length)out.push(m[1]+kept.join(', ')+m[3]);
+      }else if(parts.some(s=>AUTO_FRAMING_REMAP.has(key(s)))){
+       out.push(m[1]+parts.map(remap).join(',')+m[3]);
+      }else out.push(atom);
       continue;
      }
-     if(!shouldDrop(plainTagKey(atom)))out.push(atom);
+     const pk=plainTagKey(atom);
+     if(shouldDrop(pk))continue;
+     out.push(AUTO_FRAMING_REMAP.get(pk)??atom);
     }
     return out;
    }
@@ -3501,5 +3532,114 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    set:(patch)=>{Object.assign(opts,patch);triggerRegen();},
    reset,hasCustom,summary,buildPanel,transformBlock,transformUC,isAutoFramingActive,isShotExcludedForAutoFraming
   };
+ })();
+
+ /* #B14: 03 포즈 최근 사용한 체위 5개 퀵 바 (v3.22.0, zero innerHTML, >=44px) */
+ (function initRecentPosesBarV322(){
+  const STORE='mb322_recent_poses_v1';
+  const MAX=5;
+  if(!document.getElementById('mb322-ux-css')){
+   const st=document.createElement('style');
+   st.id='mb322-ux-css';
+   st.textContent=
+    '.mb322-recent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:8px 10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03)}'+
+    '.mb322-recent[hidden]{display:none}'+
+    '.mb322-recent-lbl{font-size:11px;font-weight:700;color:#9ea6b2;margin-right:2px;white-space:nowrap}'+
+    '.mb322-recent-btn{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#eef1f6;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '.mb322-recent-btn:active{transform:scale(.97)}'+
+    '.mb322-recent-btn.on{border-color:#e5e7eb;background:rgba(255,255,255,.14)}'+
+    '.mb322-recent-tag{font-size:10px;opacity:.7;font-weight:500}'+
+    '.mb322-seed-pill{min-height:44px;min-width:44px;margin-left:6px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f3f4f6;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;vertical-align:middle}'+
+    '.mb322-seed-pill.on{border-color:#e5e7eb;background:rgba(255,255,255,.18)}'+
+    '.mb322-gal-search{display:flex;align-items:center;gap:6px;padding:0 14px 8px;width:100%;box-sizing:border-box}'+
+    '.mb322-gal-search input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f4f6;font-size:13px;outline:none}'+
+    '.mb322-gal-search input:focus{border-color:rgba(255,255,255,.38)}'+
+    '.mb322-gal-search-clr{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eef1f6;font-size:14px;cursor:pointer;flex:none}'+
+    '.mb322-gal-search-clr[hidden]{display:none}';
+   document.head.append(st);
+  }
+  let memList=[];
+  function readRecent(){
+   try{
+    const arr=JSON.parse(localStorage.getItem(STORE)||'[]');
+    if(Array.isArray(arr)){memList=arr.filter(x=>x&&x.id&&x.label).slice(0,MAX);return memList;}
+   }catch(_){}
+   return memList.slice(0,MAX);
+  }
+  function saveRecent(arr){
+   memList=arr.slice(0,MAX);
+   try{localStorage.setItem(STORE,JSON.stringify(memList));}catch(_){}
+  }
+  function recordCurrentPose(){
+   const pid=getActiveSingle('group-pose-preset');
+   if(!pid)return;
+   const lbl=chipKo('group-pose-preset')||pid;
+   const cnt=getActiveSingle('group-count')||'1:1';
+   const ph=getActiveSingle('group-scene-phase')||'active';
+   const prev=readRecent().filter(x=>!(x.id===pid&&x.cnt===cnt&&x.ph===ph));
+   prev.unshift({id:pid,label:lbl,cnt,ph});
+   saveRecent(prev);
+   paintRecent();
+  }
+  function selectRecent(item){
+   const curCnt=getActiveSingle('group-count');
+   if(item.cnt&&curCnt!==item.cnt){
+    const cc=document.querySelector('#group-count .chip[data-val="'+item.cnt+'"]');
+    if(cc)cc.click();
+   }
+   const curPh=getActiveSingle('group-scene-phase');
+   if(item.ph&&curPh!==item.ph){
+    const pc=document.querySelector('#group-scene-phase .chip[data-val="'+item.ph+'"]');
+    if(pc)pc.click();
+   }
+   const target=document.querySelector('#group-pose-preset .chip[data-val="'+item.id+'"]');
+   if(target&&!target.classList.contains('active')){
+    target.click();
+    if(typeof window.rdToast==='function')window.rdToast('최근 체위 적용: '+item.label);
+   }
+  }
+  function ensureHost(){
+   const grp=$('group-pose-preset');
+   if(!grp||!grp.parentNode)return null;
+   let bar=$('mb322-recent-poses');
+   if(!bar){
+    bar=ep(node('div','mb322-recent-poses','mb322-recent'));
+    bar.setAttribute('role','region');
+    bar.setAttribute('aria-label','최근 사용한 체위');
+    grp.parentNode.insertBefore(bar,grp);
+   }
+   return bar;
+  }
+  function paintRecent(){
+   const bar=ensureHost();
+   if(!bar)return;
+   const items=readRecent();
+   const curPid=getActiveSingle('group-pose-preset');
+   const curCnt=getActiveSingle('group-count');
+   const curPh=getActiveSingle('group-scene-phase');
+   bar.replaceChildren();
+   if(!items.length){bar.hidden=true;return;}
+   bar.hidden=false;
+   bar.append(node('span',null,'mb322-recent-lbl','최근 체위'));
+   for(const item of items){
+    const b=document.createElement('button');
+    b.type='button';
+    const isOn=item.id===curPid&&item.cnt===curCnt&&item.ph===curPh;
+    b.className='mb322-recent-btn'+(isOn?' on':'');
+    b.dataset.recentPose=item.id;
+    b.setAttribute('aria-pressed',String(isOn));
+    b.append(document.createTextNode(item.label));
+    const sub=(item.ph==='aftersex'?'사후·':'')+(item.cnt||'');
+    if(sub){const tg=document.createElement('span');tg.className='mb322-recent-tag';tg.textContent=sub;b.append(tg);}
+    b.addEventListener('click',()=>selectRecent(item));
+    bar.append(b);
+   }
+  }
+  const grp=$('group-pose-preset');
+  if(grp){
+   new MutationObserver(()=>{recordCurrentPose();}).observe(grp,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
+  }
+  setTimeout(()=>{paintRecent();recordCurrentPose();},0);
+  window.rdRecentPoses={list:readRecent,paint:paintRecent,record:recordCurrentPose};
  })();
 })();
