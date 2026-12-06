@@ -9987,7 +9987,6 @@ window.undoLast=async function(){
   if(!viewOnly){
     if(sequence){sequenceState=cloneSequenceState(sequence);sequenceJump="";}
     const cut=activeSequenceCut();
-    snap.restoreAutoFraming?.();
     applyState(state,cut?{manualEdits:cut.manualEdits,copiedKeys:cut.copiedKeys,fromSequenceSwitch:true}:{manualEdits:snap.manualEdits,copiedKeys:snap.copiedKeys});
     if(sequence)persistSequenceState();
     paintSequenceUI();
