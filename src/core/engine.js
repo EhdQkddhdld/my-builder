@@ -4522,7 +4522,7 @@ function renderShots(preferredId) {
   if(!pose){renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
   const id=typeof preferredId==="string"&&preferredId.startsWith("v312-"+pose.id+"-")
     ?preferredId.replace(/-([srt])cprop$/,"-$1caction"):preferredId;
-  const preferred=currentShots.find(shot=>shot.shotId===id);
+  const preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
   const selected=id===""?"":(preferred&&cameraLegacyDirection(preferred)!=="L"?preferred:currentShots[0])?.shotId;
   const ordered=preferredCameraShots(currentShots,selected);
   for (const shot of ordered) {
@@ -11074,7 +11074,7 @@ function planChaos(){
     ? shownChips("#group-place .chip.active")[0] : null;
   const placeKind=lockedPlace?(lockedPlace.dataset.scene||"any"):null;
   const counts=chaosLocks.has("count")?[getActiveSingle("group-count")]:
-    shownChips("#group-count .chip").filter(chip=>!chip.classList.contains("locked")).map(chip=>chip.dataset.val);
+    shownChips("#group-count .chip").filter(chip=>!chip.hidden&&!chip.classList.contains("locked")).map(chip=>chip.dataset.val);
   const tables=lockedPoseId?[["active",POSE_BY_COUNT],["aftersex",POSE_AFTER_BY_COUNT]]:[["active",POSE_BY_COUNT]];
   const combos=[];
   for(const count of counts){

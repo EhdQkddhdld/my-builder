@@ -885,6 +885,7 @@ function makeIndex(){
  markSources();B.classList.add('rd302');
  for(const chip of $('group-count').querySelectorAll('.chip')){
   const count=chip.dataset.val;chip.setAttribute('role','button');chip.tabIndex=0;
+  if(count==='solo'){chip.hidden=true;chip.setAttribute('aria-hidden','true');chip.tabIndex=-1;}
   if(count==='solo'||/^1:[1-5]$/.test(count))chip.dataset.people='●'+'○'.repeat(count==='solo'?0:Number(count.slice(2)));
  }
  const scope=$('closeup-scope-bar');if(scope){const label=ep(node('div',null,'rd302-scope-label','촬영 범위'));scope.prepend(label);const eff=ep(node('p','rd302-effective','rd302-effective'));$('group-shot').after(eff)}
@@ -1160,7 +1161,16 @@ function saveDraft(){if(!ready||saving||!prefs.restoreDraft||batch()||isRestorin
 let draftTimer;function schedule(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{saveDraft();status()},350)}
 window.addEventListener('pagehide',()=>saveDraft());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft();});
-function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId=defaultArtStyleIdV29();d.state.style=d.state.artId;}if(d.state.count&&!d.state.phase){d.state.phase='active';}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=SHOW_ARCHIVED_SEQUENCE?idx:-1;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
+function ensureDefaultCount1v1(){
+ const gc=$('group-count');if(!gc)return;
+ if(getActiveSingle('group-count'))return;
+ const c11=gc.querySelector('.chip[data-val="1:1"]');if(!c11)return;
+ gc.querySelectorAll('.chip.active').forEach(x=>x.classList.remove('active'));
+ c11.classList.add('active');
+ try{updateOptionsByCount();}catch(_){}
+ try{generate();}catch(_){}
+}
+function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.count==='solo'){d.state.count='1:1';if(typeof d.state.pose==='string'&&d.state.pose.startsWith('solo-')){d.state.pose='';d.state.shot='';}}if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId=defaultArtStyleIdV29();d.state.style=d.state.artId;}if(d.state.count&&!d.state.phase){d.state.phase='active';}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=SHOW_ARCHIVED_SEQUENCE?idx:-1;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
 function card(parent,title){const n=node('section',null,'rd-v30-card');n.append(node('h2',null,null,title));parent.append(n);return n}
 async function newScene(opts){
  if(busy())return window.rdToast?.('생성 작업 중에는 초기화할 수 없어요','warn');
@@ -1171,6 +1181,7 @@ async function newScene(opts){
  try{localStorage.setItem('rd_builder_last_tab_v1','style');}catch(_){}
  window.rdNai?.resetRefineSession?.();
  window.resetAllSelections();
+ ensureDefaultCount1v1();
  if(opts&&opts.stayHome){schedule();refreshHome();return;}
  if(current!=='builder')go('builder');
  openDetail('style',false);
@@ -2223,6 +2234,20 @@ function build(){
     const hotfixMeta=node('div','mb314-hotfix-meta','mb314-hotfix-meta');
     const qChipsRow=node('div',null,'mb315-hf-chips');
     const QUICK_SYMPTOMS=['인원 꼬임','구도/앵글 불일치','표정·시선 어긋남','복장 미반영','신체·손 깨짐'];
+    const poseChipsWrap=node('div','mb3192-hf-pose-wrap','mb3192-hf-pose-wrap');
+    const poseChipsLbl=node('div','mb3192-hf-pose-lbl','mb3192-hf-pose-lbl','체위 맞춤 문제항목');
+    const poseChipsRow=node('div','mb3192-hf-pose-chips','mb315-hf-chips');
+    poseChipsWrap.append(poseChipsLbl,poseChipsRow);
+    const getPoseHotfixSymptoms=(cntVal,poseId,phaseVal)=>{
+     const pid=String(poseId||'');
+     if(phaseVal==='after'||pid.includes('-after-'))return ['사후 여운·흐트러짐 부족','체액 과다/부족','자세가 정자세로 굳음','시트·배경 어색'];
+     if(cntVal==='tentacles'||pid.startsWith('tentacle-'))return ['촉수 수량·배치 어색','촉수 관통·꼬임','구속감 부족','여캐 얼굴 가려짐'];
+     if(['1:2','1:3','1:4','1:5'].includes(cntVal))return ['인원 수 불일치','DP·동시동작 누락','중앙 여캐 가려짐','주변 인물 겹침'];
+     if(/standing|wall|suspend|bent-over|glass-press|mirror|piledriver|full-nelson/.test(pid))return ['서기·기대기 자세 미반영','다리·발 위치 어색','벽/거울 반사 어긋남','키 차이·거리 부자연'];
+     if(/fellatio|irrumatio|cunnilingus|paizuri|handjob|footjob|69/.test(pid))return ['입/손/발 접촉 어긋남','얼굴·시선 가려짐','구강/가슴 묘사 약함','여캐 너무 멀음'];
+     if(/cowgirl|lotus|sitting-lap|facesitting|car-backseat/.test(pid))return ['상하 위치·중력 어긋남','앞/뒤 방향 반전','착석·밀착감 부족','하체 결합부 뭉개짐'];
+     return ['체위 자세 미반영','결합부 위치 어긋남','남캐 크기·배치 어색','여캐 너무 멀음'];
+    };
     const hotfixNote=node('textarea','mb314-hotfix-note','mb314-hotfix-note');
     hotfixNote.rows=2;
     hotfixNote.setAttribute('lang','ko');hotfixNote.setAttribute('inputmode','text');
@@ -2231,19 +2256,51 @@ function build(){
     hotfixNote.addEventListener('compositionstart',()=>{hotfixNoteComposing=true;});
     for(const name of ['compositionend','blur'])hotfixNote.addEventListener(name,()=>{hotfixNoteComposing=false;});
     hotfixNote.placeholder='안 되는 점·증상 메모 (예: 3번째 인물이 남, 여캐가 너무 멀음, 각도가 수평으로 나옴)';
-    for(const evName of ['input','beforeinput','change','keydown','keyup','compositionstart','compositionupdate','compositionend']){
-     hotfixNote.addEventListener(evName,ev=>{ev.stopPropagation();});
-    }
-    for(const sym of QUICK_SYMPTOMS){
-     const qb=button(sym,()=>{
-      const cur=hotfixNote.value.trim();
-      if(cur.includes(sym))return;
-      hotfixNote.value=cur?(cur+', '+sym):sym;
-      hotfixNote.focus();
-     });
+    const selectedSymptoms=new Set();
+    let symptomSuffix='';
+    const syncSymptomChipStates=()=>{
+     // A manually changed suffix becomes user text; never remove or normalize it.
+     if(symptomSuffix&&!hotfixNote.value.endsWith(symptomSuffix)){
+      symptomSuffix='';selectedSymptoms.clear();
+     }
+     for(const el of [...qChipsRow.querySelectorAll('.mb315-hf-chip'),...poseChipsRow.querySelectorAll('.mb315-hf-chip')]){
+      const on=selectedSymptoms.has(el.dataset.sym||'');
+      el.dataset.active=on?'true':'false';
+      el.setAttribute('aria-pressed',on?'true':'false');
+     }
+    };
+    const toggleSymptomChip=(sym)=>{
+     syncSymptomChipStates();
+     const note=hotfixNote.value;
+     const freeText=symptomSuffix?note.slice(0,-symptomSuffix.length):note;
+     if(selectedSymptoms.has(sym))selectedSymptoms.delete(sym);else selectedSymptoms.add(sym);
+     const separator=!freeText||/[,]\s+$/.test(freeText)?'':freeText.endsWith(',')?' ':', ';
+     symptomSuffix=selectedSymptoms.size?separator+[...selectedSymptoms].join(', '):'';
+     hotfixNote.value=freeText+symptomSuffix;
+     syncSymptomChipStates();
+     hotfixNote.focus();
+    };
+    const makeSymptomChip=(sym)=>{
+     const qb=button(sym,()=>toggleSymptomChip(sym));
      qb.className='mb315-hf-chip';
-     qChipsRow.append(qb);
+     qb.dataset.sym=sym;
+     qb.setAttribute('aria-pressed','false');
+     return qb;
+    };
+    for(const evName of ['input','beforeinput','change','keydown','keyup','compositionstart','compositionupdate','compositionend']){
+     hotfixNote.addEventListener(evName,ev=>{ev.stopPropagation();if(evName==='input'&&!ev.isComposing)syncSymptomChipStates();});
     }
+    for(const sym of QUICK_SYMPTOMS)qChipsRow.append(makeSymptomChip(sym));
+    const renderPoseHotfixChips=()=>{
+     const cntVal=getActiveSingle('group-count')||'1:1';
+     const poseId=getActiveSingle('group-pose-preset')||'';
+     const phaseVal=getActiveSingle('group-scene-phase')||'active';
+     const poseLbl=chipKo('group-pose-preset')||'';
+     const items=getPoseHotfixSymptoms(cntVal,poseId,phaseVal);
+     poseChipsLbl.textContent=poseLbl?('체위 맞춤 문제항목 · '+poseLbl):'체위 맞춤 문제항목';
+     poseChipsRow.replaceChildren(...items.map(makeSymptomChip));
+     syncSymptomChipStates();
+    };
     const ucRow=node('div',null,'mb315-hf-opts');
     const ucToggle=button('UC 포함 OFF',()=>{
      const on=ucToggle.getAttribute('aria-pressed')!=='true';
@@ -2251,7 +2308,7 @@ function build(){
      ucToggle.textContent=on?'UC 포함 ON':'UC 포함 OFF';
     });
     ucToggle.id='mb315-hf-uc';ucToggle.className='mb315-hf-uc';ucToggle.setAttribute('aria-pressed','false');
-    const clearNoteBtn=button('메모 비우기',()=>{hotfixNote.value='';hotfixNote.focus();});
+    const clearNoteBtn=button('메모 비우기',()=>{hotfixNote.value='';syncSymptomChipStates();hotfixNote.focus();});
     clearNoteBtn.id='mb315-hf-clear';clearNoteBtn.className='mb315-hf-clear';
     ucRow.append(ucToggle,clearNoteBtn);
 
@@ -2304,6 +2361,7 @@ function build(){
     const paintHotfixMeta=()=>{
      const m=buildHotfixMeta();
      hotfixMeta.textContent=`체위: [${m.cnt}] ${m.poseLbl} (${m.poseId}) · 샷: ${m.shotLbl} (${m.shotId}) · 크기: ${m.sizeTxt} · 시드: ${m.seedVal} · 다듬기: ${m.refTxt}`;
+     renderPoseHotfixChips();
     };
     const hotfixCopy=button('핫픽스 리포트 한 번에 복사',()=>{
      const m=buildHotfixMeta();
@@ -2327,7 +2385,7 @@ function build(){
      renderRecentHf();
     });
     hotfixCopy.className='mb314-hotfix-copy';hotfixCopy.id='mb314-hotfix-copy';
-    hotfixBody.append(hotfixMeta,qChipsRow,hotfixNote,ucRow,hotfixCopy,recentHfRow);
+    hotfixBody.append(hotfixMeta,qChipsRow,poseChipsWrap,hotfixNote,ucRow,hotfixCopy,recentHfRow);renderPoseHotfixChips();
     hotfixFold.append(hotfixBody);
     hotfixFold.addEventListener('toggle',()=>{if(hotfixFold.open)paintHotfixMeta();});
     refinements.append(refHead,preview,bar,sheet,grid,drawer);
@@ -2416,7 +2474,7 @@ function build(){
   window.rdFlowSyncRefine=ensureRefineUI;
  })();
 
- makeIndex();installSelectionSummary();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
+ makeIndex();installSelectionSummary();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ensureDefaultCount1v1();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
 function back(){const mbDlg=document.querySelector("dialog.mb313-picker[open]");if(mbDlg){mbDlg.close();return true}const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer').querySelector('[data-gv-close]').click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}if(detail.key==='shot'){jumpDetail('pose');return true}finishDetail();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&B.dataset.rdStep==='step-4'){openDetail(lastCoreTab,false);return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){go('builder');return true}if(current==='gallery'){window.rdV30BackFromGallery();return true}if(current!=='home'){setSpace('home');return true}return false}
 function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;window.rdFlowCloseRefineDrawer?.();if(detail)closeDetail(false,false);if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current,studioTab=B.dataset.studioTab;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);if(prior==='studio'&&studioTab)window.rdOpenDesignTab?.(studioTab);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
@@ -2799,14 +2857,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return effectiveIsDot();
   }
   function getCtx(){
-   let pose=null,shot=null,after=false,count='solo',gaze='',exprMode='';
+   let pose=null,shot=null,after=false,count='1:1',gaze='',exprMode='';
    let helpless=[];
    try{
     pose=typeof getCurrentPoseObj==='function'?getCurrentPoseObj():null;
     shot=typeof getCurrentShot==='function'?getCurrentShot():null;
     if(typeof getActiveSingle==='function'){
      after=getActiveSingle('group-scene-phase')==='aftersex';
-     count=getActiveSingle('group-count')||'solo';
+     count=getActiveSingle('group-count')||'1:1';
      gaze=getActiveSingle('group-gaze')||'';
      exprMode=getActiveSingle('group-expr-mode')||'';
     }

@@ -689,4 +689,10 @@ body[data-studio-tab=image] .flow-refine-cat[aria-pressed=true],#rd-v27-appbar #
 #mb315-size-badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mb315-batch-btn.mb315-batch-allshots{padding:0 10px;white-space:nowrap;font-size:12px}
 #mb314-hotfix-note{color:#F3F4F7!important;-webkit-text-fill-color:#F3F4F7!important;caret-color:#F3F4F7!important;user-select:text!important;-webkit-user-select:text!important}
+
+/* v3.19.2: Hide solo count chip in UI & style pose-specific hotfix chips */
+#group-count .chip[data-val="solo"]{display:none!important}
+.mb3192-hf-pose-wrap{margin:4px 0 6px;padding-top:6px;border-top:1px dashed var(--ob-edge,#2f333a)}
+.mb3192-hf-pose-lbl{font-size:11.5px;font-weight:700;color:var(--ob-muted,#9aa3b2);margin-bottom:4px}
+.mb315-hf-chip[data-active="true"]{border-color:var(--ob-accent,#60a5fa);background:rgba(96,165,250,.18);color:#eef6ff}
 </style>
