@@ -2243,9 +2243,9 @@ function build(){
      if(phaseVal==='after'||pid.includes('-after-'))return ['사후 여운·흐트러짐 부족','체액 과다/부족','자세가 정자세로 굳음','시트·배경 어색'];
      if(cntVal==='tentacles'||pid.startsWith('tentacle-'))return ['촉수 수량·배치 어색','촉수 관통·꼬임','구속감 부족','여캐 얼굴 가려짐'];
      if(['1:2','1:3','1:4','1:5'].includes(cntVal))return ['인원 수 불일치','DP·동시동작 누락','중앙 여캐 가려짐','주변 인물 겹침'];
-     if(/standing|wall|suspend|bent-over|glass-press|mirror|piledriver|full-nelson/.test(pid))return ['서기·기대기 자세 미반영','다리·발 위치 어색','벽/거울 반사 어긋남','키 차이·거리 부자연'];
-     if(/fellatio|irrumatio|cunnilingus|paizuri|handjob|footjob|69/.test(pid))return ['입/손/발 접촉 어긋남','얼굴·시선 가려짐','구강/가슴 묘사 약함','여캐 너무 멀음'];
-     if(/cowgirl|lotus|sitting-lap|facesitting|car-backseat/.test(pid))return ['상하 위치·중력 어긋남','앞/뒤 방향 반전','착석·밀착감 부족','하체 결합부 뭉개짐'];
+     if(/standing|wall|suspend|bent-over|glass-press|mirror|piledriver|full-nelson|carry-behind|stairs-rail|sofa-armrest|behind-curtain|hotspring-rock|back-hug-kiss/.test(pid))return ['서기·기대기 자세 미반영','다리·발 위치 어색','벽/거울 반사 어긋남','키 차이·거리 부자연'];
+     if(/fellatio|irrumatio|cunnilingus|paizuri|handjob|footjob|69|oral-pov|under-desk/.test(pid))return ['입/손/발 접촉 어긋남','얼굴·시선 가려짐','구강/가슴 묘사 약함','여캐 너무 멀음'];
+     if(/cowgirl|lotus|sitting-lap|facesitting|car-backseat|bed-edge|chair-|bathtub-lap|counter-sit|female-pin|deep-kiss|blindfold-chin/.test(pid))return ['상하 위치·중력 어긋남','앞/뒤 방향 반전','착석·밀착감 부족','하체 결합부 뭉개짐'];
      return ['체위 자세 미반영','결합부 위치 어긋남','남캐 크기·배치 어색','여캐 너무 멀음'];
     };
     const hotfixNote=node('textarea','mb314-hotfix-note','mb314-hotfix-note');
@@ -2791,6 +2791,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   /* #P07: Curated 1-sentence V5 natural-language framing cues for complex / multi-person poses */
   const POSE_PROSE_V5={
    '1v1-mating-press':'a man pressing down closely over a woman lying on her back with her legs folded high toward her shoulders',
+   '1v1-bed-edge':"a woman sitting on the edge of a bed leaning back on her hands while a man stands between her open legs holding her thighs",
+   '1v1-chair-cowgirl':"a woman straddling a seated man on a chair with her arms around his neck in close intimate contact",
+   '1v1-carry-behind':"a man standing and lifting a woman off the ground from behind by supporting her thighs while she arches her back",
+   '1v1-deep-kiss':"a couple locked in a passionate deep kiss with their fingers intertwined and faces pressed closely together",
+   '1v1-side-face':"a couple lying face to face on their sides on a bed with the woman draping one leg over the man hip",
+   '1v1-window-standing':"a woman pressing her hands against a tall window while a man holds her waist from behind with soft backlighting from outside",
+   '1v1-bathtub-lap':"a couple sitting face to face inside a steamy bathtub with the woman seated in his lap and glistening wet skin",
+   '1v1-counter-sit':"a woman perched on a high counter with her legs wrapped around a standing man waist as he leans in close",
+   '1v1-stairs-rail':"a woman leaning forward over a staircase railing while a man stands a step behind her holding her hips",
+   '1v1-wrists-pinned':"a man leaning closely over a supine woman on a bed while pinning both of her wrists above her head",
+   '1v1-cowgirl-pov':"a woman leaning closely forward while straddling a supine man from above with direct eye contact",
+   '1v1-oral-pov':"a kneeling woman gazing upward with upturned eyes and clear eye contact during oral",
+   '1v1-standing-leg-up':"a man standing behind a woman holding one of her legs lifted high while she balances and looks back over her shoulder",
+   '1v1-bed-head-hang':"a woman lying on her back with her head tilted over the edge of the bed and her hair cascading downward",
+   '1v1-sofa-armrest':"a woman bent forward over the armrest of a sofa glancing back over her shoulder while a man holds her hips from behind",
+   '1v1-chair-femdom':"a woman taking the lead straddling a man seated in a chair, leaning close to his face with a confident teasing expression",
+   '1v1-female-pin':"a woman straddling a supine man on a bed while pinning both of his wrists down into the mattress and gazing down at him",
+   '1v1-under-desk':"a woman kneeling secretly in the shadowed space beneath a desk looking upward while a man sits in the chair above",
+   '1v1-behind-curtain':"a couple pressed closely together in the narrow space behind a drawn curtain with fabric folds framing the scene",
+   '1v1-hotspring-rock':"a woman leaning against a smooth wet rock in a steaming outdoor hot spring at night while a man holds her waist from behind",
+   '1v1-ribbon-bound':"a woman lying on a bed with her wrists softly tied together by a silk ribbon while a man leans closely over her",
+   '1v1-blindfold-chin':"a blindfolded woman with her chin gently lifted by a man fingers, her lips slightly parted in anticipation",
+   '1v1-back-hug-kiss':"a man embracing a woman closely from behind and gently kissing the side of her neck while she tilts her head",
+   '1v1-wall-leg-up':"a woman with her back pressed against a wall and one leg lifted high over a standing man arm as they face each other closely",
    '1v1-lotus':'a woman seated facing a man in his lap with her legs wrapped around his waist in a close embrace',
    '1v1-spooning':'a couple lying closely on their sides with the man holding the woman from behind',
    '1v1-piledriver':'a woman inverted with her hips lifted high while the man supports her legs from above',
@@ -3120,7 +3144,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   /* #P07: Resolve pose natural-language sentence */
   function buildPoseProse(ctx){
    if(!opts.poseProse||ctx.after||isDotActive()||!ctx.pose)return '';
-   if(POSE_PROSE_V5[ctx.pose.id])return POSE_PROSE_V5[ctx.pose.id];
+   if(POSE_PROSE_V5[ctx.pose.id]){const base=POSE_PROSE_V5[ctx.pose.id];const isPovShot=ctx.shot&&(ctx.shot.cameraDirection==='P'||/\bpov\b/i.test(ctx.shot.angleTag||''));if((ctx.pose.id==='1v1-cowgirl-pov'||ctx.pose.id==='1v1-oral-pov')&&isPovShot)return 'first-person view of '+base;return base;}
    if(ctx.count&&ctx.count!=='solo'&&ctx.count!=='1:1'){
     return 'a clear well-balanced multi-character composition with natural limb placement and distinct depth';
    }

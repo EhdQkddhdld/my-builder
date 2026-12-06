@@ -1158,6 +1158,30 @@ const AFTER_POSE_MAP = {
   "1v1-fingering": null,
   "1v1-sitting-lap": "1v1-after-cowgirl",
   "1v1-standing-front": "1v1-after-allfours",
+  "1v1-bed-edge": "1v1-after-missionary",
+  "1v1-chair-cowgirl": "1v1-after-cowgirl",
+  "1v1-carry-behind": "1v1-after-allfours",
+  "1v1-deep-kiss": null,
+  "1v1-side-face": "1v1-after-spoon",
+  "1v1-window-standing": "1v1-after-allfours",
+  "1v1-bathtub-lap": "1v1-after-cowgirl",
+  "1v1-counter-sit": "1v1-after-missionary",
+  "1v1-stairs-rail": "1v1-after-allfours",
+  "1v1-wrists-pinned": "1v1-after-missionary",
+  "1v1-cowgirl-pov": "1v1-after-cowgirl",
+  "1v1-oral-pov": "1v1-after-oral",
+  "1v1-standing-leg-up": "1v1-after-allfours",
+  "1v1-bed-head-hang": "1v1-after-missionary",
+  "1v1-sofa-armrest": "1v1-after-doggy",
+  "1v1-chair-femdom": "1v1-after-cowgirl",
+  "1v1-female-pin": "1v1-after-cowgirl",
+  "1v1-under-desk": "1v1-after-oral",
+  "1v1-behind-curtain": "1v1-after-allfours",
+  "1v1-hotspring-rock": "1v1-after-allfours",
+  "1v1-ribbon-bound": "1v1-after-missionary",
+  "1v1-blindfold-chin": null,
+  "1v1-back-hug-kiss": null,
+  "1v1-wall-leg-up": "1v1-after-allfours",
   "1v2-kiss-vaginal": null,
   "1v2-paizuri-oral": null,
   "1v2-cunnilingus-oral": null,
@@ -1282,6 +1306,30 @@ const FOREPLAY_POSE_MAP={
   "1v1-fingering": ["1v1-foreplay-grope"],
   "1v1-sitting-lap": ["1v1-foreplay-grope"],
   "1v1-standing-front": ["1v1-foreplay-grope"],
+  "1v1-bed-edge": ["1v1-foreplay-grope"],
+  "1v1-chair-cowgirl": ["1v1-foreplay-grope"],
+  "1v1-carry-behind": ["1v1-foreplay-grope"],
+  "1v1-deep-kiss": ["1v1-foreplay-grope"],
+  "1v1-side-face": ["1v1-foreplay-grope"],
+  "1v1-window-standing": ["1v1-foreplay-grope"],
+  "1v1-bathtub-lap": ["1v1-foreplay-grope"],
+  "1v1-counter-sit": ["1v1-foreplay-grope"],
+  "1v1-stairs-rail": ["1v1-foreplay-grope"],
+  "1v1-wrists-pinned": ["1v1-foreplay-grope"],
+  "1v1-cowgirl-pov": ["1v1-foreplay-grope"],
+  "1v1-oral-pov": ["1v1-foreplay-grope"],
+  "1v1-standing-leg-up": ["1v1-foreplay-grope"],
+  "1v1-bed-head-hang": ["1v1-foreplay-grope"],
+  "1v1-sofa-armrest": ["1v1-foreplay-grope"],
+  "1v1-chair-femdom": ["1v1-foreplay-grope"],
+  "1v1-female-pin": ["1v1-foreplay-grope"],
+  "1v1-under-desk": ["1v1-foreplay-grope"],
+  "1v1-behind-curtain": ["1v1-foreplay-grope"],
+  "1v1-hotspring-rock": ["1v1-foreplay-grope"],
+  "1v1-ribbon-bound": ["1v1-foreplay-grope"],
+  "1v1-blindfold-chin": ["1v1-foreplay-grope"],
+  "1v1-back-hug-kiss": ["1v1-foreplay-grope"],
+  "1v1-wall-leg-up": ["1v1-foreplay-grope"],
   "1v2-kiss-vaginal": ["1v2-foreplay-surround"],
   "1v2-paizuri-oral": ["1v2-foreplay-surround"],
   "1v2-cunnilingus-oral": ["1v2-foreplay-surround"],
@@ -1915,9 +1963,9 @@ function validateSequenceRegistry(){
   function requireValid(result,message){
     if(!result)throw new Error("시퀀스 레지스트리: "+message);
   }
-  requireValid(Object.keys(AFTER_POSE_MAP).length===95,"진행 매핑 수");
+  requireValid(Object.keys(AFTER_POSE_MAP).length===119,"진행 매핑 수");
   requireValid(Object.keys(ACTIVE_FROM_AFTER_MAP).length===22,"사후 매핑 수");
-  requireValid(Object.keys(FOREPLAY_POSE_MAP).length===95&&FOREPLAY_POSE_IDS.size===8,"도입 매핑 수");
+  requireValid(Object.keys(FOREPLAY_POSE_MAP).length===119&&FOREPLAY_POSE_IDS.size===8,"도입 매핑 수");
   for(const [group,poses] of Object.entries(POSE_BY_COUNT)){
     // The new category does not use legacy sequence presets.
     if(group==="tentacles")continue;
@@ -3032,12 +3080,12 @@ function validateShotRegistry() {
   for (const [name,list] of Object.entries(TP)) keys(list,name);
   const poses = new Set(), usedTemplates = new Set(), usedExtras = new Set();
   for (const [index,table] of [POSE_BY_COUNT,POSE_AFTER_BY_COUNT].entries()) {
-    check(Object.values(table).flat().length === [100,22][index], "Pose table size " + index);
-    const sizes=index===0?{"tentacles":5,"solo":13,"1:1":43,"1:2":14,"1:3":6,"1:4":10,"1:5":9}:
+    check(Object.values(table).flat().length === [124,22][index], "Pose table size " + index);
+    const sizes=index===0?{"tentacles":5,"solo":13,"1:1":67,"1:2":14,"1:3":6,"1:4":10,"1:5":9}:
       {"solo":5,"1:1":7,"1:2":5,"multi":3,"1:5":2};
     check(Object.entries(sizes).every(([key,size])=>table[key]?.length===size),"Pose group sizes "+index);
     if(index===0){
-      const activeSizes={"tentacles":5,"solo":12,"1:1":26,"1:2":10,"1:3":6,"1:4":6,"1:5":6};
+      const activeSizes={"tentacles":5,"solo":12,"1:1":60,"1:2":13,"1:3":6,"1:4":8,"1:5":8};
       check(Object.entries(activeSizes).every(([key,size])=>
         table[key].filter(pose=>!ARCHIVED_POSE_IDS.has(pose.id)).length===size),"Active pose group sizes");
     }
@@ -3080,7 +3128,7 @@ function validateShotRegistry() {
       }
     }
   }
-  check(poses.size === 122 && Object.keys(POSE_SHOT_CONFIG).length === 122 && usedTemplates.size === 43 && usedExtras.size === 2, "Incomplete pose coverage");
+  check(poses.size === 146 && Object.keys(POSE_SHOT_CONFIG).length === 146 && usedTemplates.size === 43 && usedExtras.size === 2, "Incomplete pose coverage");
   for (const [name,recipes] of Object.entries(ROLL_RECIPES)) for (const r of recipes) keys(r.touch,name);
   return true;
 }
@@ -13251,10 +13299,10 @@ function validateAllRegistries(){
     }
   }
   validateSequenceRegistry();
-  if(CORE_BED_1V1_IDS.size!==8||ARCHIVED_POSE_IDS.size!==29||
+  if(CORE_BED_1V1_IDS.size!==8||ARCHIVED_POSE_IDS.size!==12||
     [...CORE_BED_1V1_IDS].some(id=>ARCHIVED_POSE_IDS.has(id)||!Object.hasOwn(POSE_SHOT_CONFIG,id))||
     [...ARCHIVED_POSE_IDS].some(id=>!Object.hasOwn(POSE_SHOT_CONFIG,id))||
-    POSE_BY_COUNT["1:1"].filter(pose=>!ARCHIVED_POSE_IDS.has(pose.id)).length!==26){
+    POSE_BY_COUNT["1:1"].filter(pose=>!ARCHIVED_POSE_IDS.has(pose.id)).length!==60){
     throw new Error("Invalid pose curation");
   }
   const validFactions=new Set(CHAR_FACTION_GROUPS.flatMap(group=>group.options.map(([id])=>id)));
