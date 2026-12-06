@@ -375,4 +375,56 @@ body.rd-v30 #rd-v30-settings .r25-settings-group> :is(button,label,p,div):not(.m
 @media(min-width:840px){
   body.rd-v30[data-studio-tab=image] .mb314-hotfix-fold{grid-column:2;margin-top:6px}
 }
+/* Shared control roles: display only, no changes to layout or event contracts. */
+body.rd-v30{
+  --mb-control-radius:12px;--mb-control-edge:rgba(255,255,255,.22);
+  --mb-control-fill:#1C1F2B;--mb-control-field:#14161F;--mb-control-text:#F3F4F7;
+  --mb-control-primary:#F4EFE6;--mb-control-ink:#111217;--mb-control-focus:#C4BAFF;
+}
+body.rd-v30 :is(#rd-v30-detail .mb313-design-cta,#mb314-design-side .mb314-side-go,
+  #rd-nai-modal #mb315-batch-go,#rd-v30-lab .r25-research-actions button:first-child):not(:disabled){
+  min-height:46px!important;border-radius:var(--mb-control-radius)!important;
+  background:var(--mb-control-primary)!important;color:var(--mb-control-ink)!important;
+  border:1px solid var(--mb-control-primary)!important;font-size:15px!important;font-weight:750!important;
+  box-shadow:none!important;
+}
+body.rd-v30 :is(.r25-home-actions button,dialog.mb313-picker .mb313-close,.mb315-drawer-done,
+  .mb314-hotfix-copy,.mb324-report-actions button,#mb315-hf-uc,#mb315-hf-clear,
+  #rd-gal .rd-lib-modes button,#rd-gal .mb315-gal-cols button,
+  #rd-nai-modal .mb315-batch-btn,.mb314-ratio button){
+  min-height:44px!important;border-radius:var(--mb-control-radius)!important;
+  border:1px solid var(--mb-control-edge)!important;background:var(--mb-control-fill)!important;
+  color:var(--mb-control-text)!important;font-size:13px!important;font-weight:700!important;
+}
+body.rd-v30 :is(#rd-gal .rd-lib-modes button,#rd-gal .mb315-gal-cols button,
+  #rd-nai-modal .mb315-batch-btn,.mb314-ratio button,#mb315-hf-uc)[aria-pressed=true]{
+  background:var(--mb-control-primary)!important;color:var(--mb-control-ink)!important;
+  border-color:var(--mb-control-primary)!important;
+}
+body.rd-v30 #rd-v30-settings #mb323-v5-settings > #mb324-pose-prose[aria-pressed=true]{
+  background:var(--mb-control-primary)!important;color:var(--mb-control-ink)!important;
+}
+body.rd-v30 dialog.mb313-picker > .mb313-picker-head{min-height:44px;overflow:visible}
+body.rd-v30 .mb324-report-actions button[data-confirm=true]{
+  background:#39282f!important;color:#ffe0e7!important;border-color:#be7685!important;
+}
+body.rd-v30 :is(#rd-main input.flow-char-search,#rd-main input.mb321-pose-search,
+  #vault-search,#rd-gal #rd-gal-search,dialog.d3-picker > input[type=search],
+  dialog.mb313-picker .rd-nai-f>input[type=number],dialog.mb313-picker .rd-nai-f select,
+  #mb314-hotfix-note){
+  border-radius:var(--mb-control-radius)!important;
+  border:1px solid var(--mb-control-edge)!important;background-color:var(--mb-control-field)!important;
+  color:var(--mb-control-text)!important;font-size:13px!important;
+}
+body.rd-v30 :is(#rd-main input.flow-char-search,#rd-main input.mb321-pose-search,
+  #vault-search,#rd-gal #rd-gal-search,dialog.d3-picker > input[type=search],
+  dialog.mb313-picker .rd-nai-f>input[type=number],dialog.mb313-picker .rd-nai-f select,
+  #mb314-hotfix-note,#rd-v30-detail .mb313-design-cta,#mb314-design-side .mb314-side-go,
+  #rd-nai-modal #mb315-batch-go,#rd-v30-lab .r25-research-actions button,
+  .r25-home-actions button,dialog.mb313-picker .mb313-close,.mb315-drawer-done,
+  .mb314-hotfix-copy,.mb324-report-actions button,#mb315-hf-uc,#mb315-hf-clear,
+  #rd-gal .rd-lib-modes button,#rd-gal .mb315-gal-cols button,#rd-nai-modal .mb315-batch-btn,
+  .mb314-ratio button,#rd-v30-settings #mb324-pose-prose):focus-visible{
+  outline:2px solid var(--mb-control-focus)!important;outline-offset:2px;
+}
 </style>
