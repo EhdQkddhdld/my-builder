@@ -144,6 +144,26 @@ body.mb313-keyboard .mb315-shot-cta,body.mb313-keyboard #rd-v30-nav{display:none
  body.rd-v30 .mb313-design>.mb313-stage,body.rd-v30 .mb313-design>.mb315-quick-jump,body.rd-v30 .mb313-design>.mb315-shot-cta{grid-column:1}
  body.rd-v30 .mb313-design>#mb314-design-side{display:block!important;grid-column:2;grid-row:1 / span 6;position:sticky;top:64px}
 }
+
+/* Wave 5 (v3.15.5): Gallery Pin Filter, Cols Switch, Date Headers, App Meta & Backup */
+.mb315-gal-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.mb315-gal-bar .rd-lib-modes{display:flex;gap:6px;padding:0;border:0;margin:0}
+.mb315-gal-bar .rd-lib-modes button{min-height:44px;padding:0 14px;border-radius:11px;font-size:13px;font-weight:700;white-space:nowrap}
+.mb315-gal-cols{display:inline-flex;gap:4px;align-items:center}
+.mb315-gal-cols button{min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:var(--ob-surface);color:var(--ob-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mb315-gal-cols button[aria-pressed="true"]{background:#f3f0ea;border-color:#f3f0ea;color:#151519}
+#rd-gal-grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#rd-gal-grid[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#rd-gal-grid[data-cols="4"]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.mb315-gal-date{grid-column:1 / -1;font-size:13px;font-weight:800;color:#d6dae4;padding:10px 4px 4px;border-bottom:1px solid rgba(255,255,255,.08);letter-spacing:-.01em}
+.mb315-app-version{margin:0 0 8px;font-size:13px;font-weight:700;color:#d6dae4;font-variant-numeric:tabular-nums}
+.mb315-meta-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.mb315-meta-acts button{min-height:44px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:var(--ob-surface);color:var(--ob-text);font:inherit;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;padding:0 10px}
+.mb315-key-status{margin:6px 0 0;font-size:13px;font-weight:650;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.05)}
+.mb315-key-status[data-state="ok"]{color:#7ee3b5;background:rgba(93,211,158,.12)}
+.mb315-key-status[data-state="warn"]{color:#f2c46b;background:rgba(242,196,107,.12)}
+.mb315-key-status[data-state="err"]{color:#ff8f85;background:rgba(255,143,133,.12)}
+.mb315-key-status[hidden]{display:none!important}
 </style>
 <style id="obsidian-motion-css">
 /* Phase 2: existing navigation, UI state and generation handlers remain the source of truth. */

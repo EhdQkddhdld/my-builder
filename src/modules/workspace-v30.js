@@ -1144,6 +1144,8 @@ function syncPreviewPanel(){
 function snapshot(){return {version:1,state:captureState(),manualEdits:exportManualEdits(),copiedKeys:exportCopiedKeys(),cutId:activeSequenceCut()?.id||null,step:B.dataset.rdStep||'step-1'}}
 function saveDraft(){if(!ready||saving||!prefs.restoreDraft||batch()||isRestoringState)return;try{const data=JSON.stringify(snapshot());if(data===lastDraft)return;if(write(DRAFT,JSON.parse(data))){lastDraft=data;draftStatus='임시 저장됨'}else draftStatus='임시 저장 실패'}catch(_){draftStatus='임시 저장 실패'}}
 let draftTimer;function schedule(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{saveDraft();status()},350)}
+window.addEventListener('pagehide',()=>saveDraft());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft();});
 function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId=defaultArtStyleIdV29();d.state.style=d.state.artId;}if(d.state.count&&!d.state.phase){d.state.phase='active';}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=SHOW_ARCHIVED_SEQUENCE?idx:-1;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
 function card(parent,title){const n=node('section',null,'rd-v30-card');n.append(node('h2',null,null,title));parent.append(n);return n}
 async function newScene(opts){
@@ -1499,9 +1501,12 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
+  const APP_VER='v3.15.5',APP_DATE='2026-12-06';
+  const presetBackupKeys=new Set([PRESETS_KEY,'nai_v5_gem_preset_v31']);
+  const isSafeBackupKey=k=>typeof k==='string'&&(presetBackupKeys.has(k)||/^(rd_|mb)/.test(k))&&k!=='rd_nai_key_v1'&&!/(key|token|secret|auth|pass)/i.test(k);
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
-  group.append(node('h3',null,null,'생성 기본값'));
+  group.append(node('h3',null,null,'빠른 설정'));
   const auto=button('자동 크기 ON',()=>{$('rd-nai-autosize')?.click();queueMicrotask(syncDefaults);});
   auto.id='mb314-auto-size';auto.setAttribute('aria-pressed','true');
   const seg=node('div',null,'mb314-ratio');seg.setAttribute('role','group');seg.setAttribute('aria-label','기본 비율');
@@ -1517,22 +1522,108 @@ function build(){
   const autoAdv=node('input','mb315-auto-advance');autoAdv.type='checkbox';autoAdv.checked=isAutoAdvanceOn();
   autoAdv.addEventListener('change',()=>{setAutoAdvanceOn(autoAdv.checked);window.rdToast?.(autoAdv.checked?'자동 단계 이동을 켰어요':'자동 단계 이동을 껐어요');});
   autoAdvLabel.append(autoAdv);
+  const hapticLabel=node('label',null,'rd-v30-setting','생성 완료 햅틱 진동');
+  const haptic=node('input','mb315-haptic-toggle');haptic.type='checkbox';
+  try{haptic.checked=localStorage.getItem('rd_haptic_v1')!=='0';}catch(_){haptic.checked=true;}
+  haptic.addEventListener('change',()=>{try{localStorage.setItem('rd_haptic_v1',haptic.checked?'1':'0');}catch(_){}window.rdToast?.(haptic.checked?'햅틱 진동을 켰어요':'햅틱 진동을 껐어요');});
+  hapticLabel.append(haptic);
   const locks=node('div',null,'mb314-lock-row');
   const stepLock=button('스텝 잠금',()=>{$('rd-nai-stepslock')?.click();queueMicrotask(syncDefaults);});
   const cfgLock=button('CFG 잠금',()=>{$('rd-nai-scalelock')?.click();queueMicrotask(syncDefaults);});
   locks.append(stepLock,cfgLock);
   const keyRow=node('p','mb314-key-mask',null,'저장된 키 없음');
-  const test=button('연결 테스트',()=>{
-   const info=$('rd-nai-keyinfo')?.textContent||'';
-   if(!info||info.includes('없음'))window.rdToast?.('저장된 키가 없어요. API 키 관리에서 넣어 주세요','warn');
-   else window.rdToast?.('연결 상태 · '+info);
+  const keyStatus=node('p','mb315-key-status','mb315-key-status','');keyStatus.hidden=true;
+  const test=button('연결 테스트',async()=>{
+   let key='';try{key=(localStorage.getItem('rd_nai_key_v1')||'').trim();}catch(_){}
+   if(!key){
+    keyStatus.textContent='상태: 저장된 키 없음';keyStatus.dataset.state='warn';keyStatus.hidden=false;
+    window.rdToast?.('저장된 키가 없어요. API 키 관리에서 넣어 주세요','warn');return;
+   }
+   test.disabled=true;test.textContent='연결 확인 중…';
+   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),10000);
+   try{
+    const res=await fetch('https://api.novelai.net/user/subscription',{method:'GET',headers:{Authorization:'Bearer '+key},credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal});
+    if(res.ok){
+     let tierTxt='정상';
+     try{const j=await res.json();tierTxt=j.tier>=3?'Opus':j.tier===2?'Scroll':j.tier===1?'Tablet':'무료';}catch(_){}
+     keyStatus.textContent='상태: 정상 연결됨 ('+tierTxt+')';keyStatus.dataset.state='ok';keyStatus.hidden=false;
+     window.rdToast?.('API 연결 정상 ('+tierTxt+')','ok');
+    }else if(res.status===401||res.status===403){
+     keyStatus.textContent='상태: 키 만료 또는 권한 오류 ('+res.status+')';keyStatus.dataset.state='err';keyStatus.hidden=false;
+     window.rdToast?.('API 키가 만료됐거나 올바르지 않아요','warn');
+    }else if(res.status===429){
+     keyStatus.textContent='상태: 요청 제한 (429) — 잠시 뒤 다시 확인';keyStatus.dataset.state='warn';keyStatus.hidden=false;
+     window.rdToast?.('요청 제한(429) 상태예요. 잠시 뒤 다시 확인해 주세요','warn');
+    }else{
+     keyStatus.textContent='상태: 서버 응답 오류 ('+res.status+')';keyStatus.dataset.state='err';keyStatus.hidden=false;
+     window.rdToast?.('API 연결 오류 ('+res.status+')','warn');
+    }
+   }catch(e){
+    const msg=e?.name==='AbortError'?'응답 시간 초과 (10초)':'네트워크/CORS 연결 오류';
+    keyStatus.textContent='상태: '+msg;keyStatus.dataset.state='err';keyStatus.hidden=false;
+    window.rdToast?.(msg,'warn');
+   }finally{clearTimeout(tm);test.disabled=false;test.textContent='연결 테스트';}
   });
-  group.append(auto,seg,dotLabel,autoAdvLabel);
+  test.id='mb315-key-test';
+  group.append(auto,seg,dotLabel,autoAdvLabel,hapticLabel);
+  // #100 Place quick toggles at the very top of App Settings (right after rail)
+  rail.after(group);
   const api=[...settings.querySelectorAll(':scope > .r25-settings-group')].find(s=>(s.querySelector(':scope > h3')?.textContent||'')==='연결 · API');
-  if(api){api.after(group);api.append(keyRow,test,locks);}else settings.append(group);
-  const railBtn=button('생성 기본값',()=>group.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'}));
-  const apiRail=[...rail.children].find(b=>b.textContent==='연결 · API');
-  if(apiRail)apiRail.after(railBtn);else rail.prepend(railBtn);
+  if(api){api.append(keyRow,test,keyStatus,locks);}
+  const railBtn=button('빠른 설정',()=>group.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'}));
+  rail.prepend(railBtn);
+
+  // #94 Version/Date + #95 Cache Refresh + #97 Settings/Presets JSON Backup & Restore (strictly excluding API key)
+  const metaGroup=node('section','mb315-app-meta','r25-settings-group');
+  metaGroup.append(node('h3',null,null,'앱 정보 · 백업'));
+  const verLine=node('p','mb315-app-version','mb315-app-version','현재 버전 '+APP_VER+' · 업데이트 '+APP_DATE);
+  const metaActs=node('div',null,'mb315-meta-acts');
+  const cacheBtn=button('캐시 새로고침',()=>{
+   cacheBtn.disabled=true;cacheBtn.textContent='새로고침 중…';
+   // Other apps share this origin. Refresh this page with a new URL only.
+   const u=new URL(location.href);u.searchParams.set('v',APP_VER);u.searchParams.set('_r',String(Date.now()));
+   location.replace(u.toString());
+  });
+  cacheBtn.id='mb315-cache-reload';
+  const expBtn=button('설정 JSON 백업',()=>{
+   const entries={};
+   try{
+    for(let i=0;i<localStorage.length;i++){
+     const k=localStorage.key(i);
+     if(isSafeBackupKey(k))entries[k]=localStorage.getItem(k);
+    }
+   }catch(_){}
+   const payload={app:'my-builder',version:APP_VER,exportedAt:new Date().toISOString(),excludedApiKey:true,entries};
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;
+   const d=new Date();const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+   a.download='mybuilder_settings_'+stamp+'.json';document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),3000);
+   window.rdToast?.('설정 '+Object.keys(entries).length+'개 백업 요청 (API 키 제외)','ok');
+  });
+  expBtn.id='mb315-cfg-export';
+  const impInput=node('input','mb315-cfg-file');impInput.type='file';impInput.accept='application/json,.json';impInput.hidden=true;
+  const impBtn=button('설정 JSON 복원',()=>impInput.click());impBtn.id='mb315-cfg-import';
+  impInput.addEventListener('change',async()=>{
+   const file=impInput.files?.[0];impInput.value='';if(!file)return;
+   try{
+    const parsed=JSON.parse(await file.text());
+    if(!parsed||parsed.app!=='my-builder'||!parsed.entries||typeof parsed.entries!=='object'||Array.isArray(parsed.entries))throw new Error('올바른 My Builder 설정 백업 파일이 아니에요.');
+    let applied=0,repaintPresets=false;
+    for(const [k,v] of Object.entries(parsed.entries)){
+     if(!isSafeBackupKey(k)||typeof v!=='string')continue;
+     try{localStorage.setItem(k,v);applied++;if(presetBackupKeys.has(k))repaintPresets=true;}catch(_){}
+    }
+    if(repaintPresets)paintPresetButtons();
+    syncDefaults();status();
+    window.rdToast?.('설정 '+applied+'개 항목을 복원했어요 (API 키 제외)','ok');
+   }catch(e){window.rdToast?.(e?.message||'설정 파일을 읽지 못했어요','warn');}
+  });
+  metaActs.append(cacheBtn,expBtn,impBtn);
+  metaGroup.append(verLine,metaActs,impInput);
+  settings.append(metaGroup);
+  rail.append(button('앱 정보 · 백업',()=>metaGroup.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'})));
+
   function syncDefaults(){
    const autoSrc=$('rd-nai-autosize');
    const isAuto=autoSrc?autoSrc.getAttribute('aria-pressed')==='true':true;
@@ -1542,6 +1633,7 @@ function build(){
    for(const b of seg.children)b.setAttribute('aria-pressed',String(b.dataset.size===cur));
    const src=$('art-dot-mode');if(src)dot.checked=src.checked;
    autoAdv.checked=isAutoAdvanceOn();
+   try{haptic.checked=localStorage.getItem('rd_haptic_v1')!=='0';}catch(_){haptic.checked=true;}
    stepLock.textContent='스텝 '+($('rd-nai-stepslock')?.getAttribute('aria-pressed')==='true'?'잠금':'열림');
    stepLock.setAttribute('aria-pressed',$('rd-nai-stepslock')?.getAttribute('aria-pressed')||'false');
    cfgLock.textContent='CFG '+($('rd-nai-scalelock')?.getAttribute('aria-pressed')==='true'?'잠금':'열림');
