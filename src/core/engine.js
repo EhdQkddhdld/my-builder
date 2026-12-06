@@ -1186,6 +1186,12 @@ const AFTER_POSE_MAP = {
   "1v2-paizuri-oral": null,
   "1v2-cunnilingus-oral": null,
   "1v2-standing-spitroast": "1v2-after-spit",
+  "1v2-standing-hug": null,
+  "1v2-sofa-between": null,
+  "1v2-arms-held": "1v2-after-cowgirl",
+  "1v2-bed-kiss-caress": "1v2-after-cowgirl",
+  "multi-3p-chair-flanked": "multi-after-bed",
+  "multi-3p-table-surrounded": "multi-after-spit",
   "multi-3p-dp-oral": "multi-after-bed",
   "multi-allfours-dp-oral": "multi-after-spit",
   "multi-spitroast-hands": "multi-after-spit",
@@ -1287,6 +1293,11 @@ const ACTIVE_FROM_AFTER_MAP = {
   "1v1-after-oral":"1v1-fellatio",
   "1v1-after-anal":"1v1-anal",
   "1v1-after-allfours":"1v1-doggy",
+  "1v1-after-embrace":"1v1-deep-kiss",
+  "1v1-after-sheet-wrap":"1v1-missionary",
+  "1v1-after-sofa-slump":"1v1-chair-cowgirl",
+  "1v1-after-shower":"1v1-bathtub-lap",
+  "1v1-after-overhead-sheets":"1v1-missionary",
   "1v2-after-dp":"1v2-mating-dp",
   "1v2-after-spit":"1v2-spitroast",
   "1v2-after-cowgirl":"1v2-cowgirl-oral",
@@ -1334,6 +1345,12 @@ const FOREPLAY_POSE_MAP={
   "1v2-paizuri-oral": ["1v2-foreplay-surround"],
   "1v2-cunnilingus-oral": ["1v2-foreplay-surround"],
   "1v2-standing-spitroast": ["1v2-foreplay-surround"],
+  "1v2-standing-hug": ["1v2-foreplay-surround"],
+  "1v2-sofa-between": ["1v2-foreplay-surround"],
+  "1v2-arms-held": ["1v2-foreplay-surround"],
+  "1v2-bed-kiss-caress": ["1v2-foreplay-surround"],
+  "multi-3p-chair-flanked": ["multi-foreplay-surround"],
+  "multi-3p-table-surrounded": ["multi-foreplay-surround"],
   "multi-3p-dp-oral": ["multi-foreplay-surround"],
   "multi-allfours-dp-oral": ["multi-foreplay-surround"],
   "multi-spitroast-hands": ["multi-foreplay-surround"],
@@ -1963,9 +1980,9 @@ function validateSequenceRegistry(){
   function requireValid(result,message){
     if(!result)throw new Error("시퀀스 레지스트리: "+message);
   }
-  requireValid(Object.keys(AFTER_POSE_MAP).length===119,"진행 매핑 수");
-  requireValid(Object.keys(ACTIVE_FROM_AFTER_MAP).length===22,"사후 매핑 수");
-  requireValid(Object.keys(FOREPLAY_POSE_MAP).length===119&&FOREPLAY_POSE_IDS.size===8,"도입 매핑 수");
+  requireValid(Object.keys(AFTER_POSE_MAP).length===125,"진행 매핑 수");
+  requireValid(Object.keys(ACTIVE_FROM_AFTER_MAP).length===27,"사후 매핑 수");
+  requireValid(Object.keys(FOREPLAY_POSE_MAP).length===125&&FOREPLAY_POSE_IDS.size===8,"도입 매핑 수");
   for(const [group,poses] of Object.entries(POSE_BY_COUNT)){
     // The new category does not use legacy sequence presets.
     if(group==="tentacles")continue;
@@ -3080,12 +3097,12 @@ function validateShotRegistry() {
   for (const [name,list] of Object.entries(TP)) keys(list,name);
   const poses = new Set(), usedTemplates = new Set(), usedExtras = new Set();
   for (const [index,table] of [POSE_BY_COUNT,POSE_AFTER_BY_COUNT].entries()) {
-    check(Object.values(table).flat().length === [124,22][index], "Pose table size " + index);
-    const sizes=index===0?{"tentacles":5,"solo":13,"1:1":67,"1:2":14,"1:3":6,"1:4":10,"1:5":9}:
-      {"solo":5,"1:1":7,"1:2":5,"multi":3,"1:5":2};
+    check(Object.values(table).flat().length === [135,27][index], "Pose table size " + index);
+    const sizes=index===0?{"tentacles":10,"solo":13,"1:1":67,"1:2":18,"1:3":8,"1:4":10,"1:5":9}:
+      {"solo":5,"1:1":12,"1:2":5,"multi":3,"1:5":2};
     check(Object.entries(sizes).every(([key,size])=>table[key]?.length===size),"Pose group sizes "+index);
     if(index===0){
-      const activeSizes={"tentacles":5,"solo":12,"1:1":60,"1:2":13,"1:3":6,"1:4":8,"1:5":8};
+      const activeSizes={"tentacles":10,"solo":12,"1:1":60,"1:2":17,"1:3":8,"1:4":8,"1:5":8};
       check(Object.entries(activeSizes).every(([key,size])=>
         table[key].filter(pose=>!ARCHIVED_POSE_IDS.has(pose.id)).length===size),"Active pose group sizes");
     }
@@ -3128,7 +3145,7 @@ function validateShotRegistry() {
       }
     }
   }
-  check(poses.size === 146 && Object.keys(POSE_SHOT_CONFIG).length === 146 && usedTemplates.size === 43 && usedExtras.size === 2, "Incomplete pose coverage");
+  check(poses.size === 162 && Object.keys(POSE_SHOT_CONFIG).length === 162 && usedTemplates.size === 43 && usedExtras.size === 2, "Incomplete pose coverage");
   for (const [name,recipes] of Object.entries(ROLL_RECIPES)) for (const r of recipes) keys(r.touch,name);
   return true;
 }

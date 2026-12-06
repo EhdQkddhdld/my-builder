@@ -2791,6 +2791,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   /* #P07: Curated 1-sentence V5 natural-language framing cues for complex / multi-person poses */
   const POSE_PROSE_V5={
    '1v1-mating-press':'a man pressing down closely over a woman lying on her back with her legs folded high toward her shoulders',
+   'tentacle-chair':"a woman seated and bound to a chair by coiling tentacles wrapping around her wrists, ankles, and waist",
+   'tentacle-prone':"a woman lying prone on the floor with glossy tentacles coiling over her back and legs as she glances back over her shoulder",
+   'tentacle-bed-limbs':"a woman lying on her back on messy bedsheets with tentacles restraining both wrists and ankles wide apart",
+   'tentacle-water':"a woman immersed in clear steaming water with glistening translucent tentacles coiling gently around her wet skin",
+   'tentacle-under-clothes':"a clothed woman standing tense as slender tentacles slip beneath the gaps of her disheveled outfit",
+   '1v2-standing-hug':"a woman standing closely sandwiched between two men embracing her from the front and behind in a tight intimate trio",
+   '1v2-sofa-between':"a woman seated in the middle of a sofa closely flanked on both sides by two attentive men leaning in toward her",
+   '1v2-arms-held':"a woman in the center with her left and right arms symmetrically held by two men on either side of her",
+   '1v2-bed-kiss-caress':"a woman lying on a bed sharing a deep kiss with one man beside her while a second man caresses her side and hips",
+   'multi-3p-chair-flanked':"a woman seated prominently in a central chair flanked cleanly on the left and right by standing men with one kneeling before her",
+   'multi-3p-table-surrounded':"a woman lying on a long table surrounded cleanly by three standing men positioned at her feet, side, and head",
+   '1v1-after-embrace':"a couple lying wrapped in a warm afterglow embrace amid tangled bedsheets catching their breath together",
+   '1v1-after-sheet-wrap':"a flushed woman clutching a rumpled bedsheet to her chest and turning her gaze shyly aside while the man rests beside her",
+   '1v1-after-sofa-slump':"a disheveled flushed woman slumped languidly against soft sofa cushions beside a man in quiet post-intimacy calm",
+   '1v1-after-shower':"a couple catching their breath beneath warm falling shower water surrounded by soft rising steam and glistening wet hair",
+   '1v1-after-overhead-sheets':"a serene overhead view of a woman resting on rumpled tangled bedsheets with her hair fanned out beside a man in quiet afterglow",
    '1v1-bed-edge':"a woman sitting on the edge of a bed leaning back on her hands while a man stands between her open legs holding her thighs",
    '1v1-chair-cowgirl':"a woman straddling a seated man on a chair with her arms around his neck in close intimate contact",
    '1v1-carry-behind':"a man standing and lifting a woman off the ground from behind by supporting her thighs while she arches her back",
@@ -3143,8 +3159,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   /* #P07: Resolve pose natural-language sentence */
   function buildPoseProse(ctx){
-   if(!opts.poseProse||ctx.after||isDotActive()||!ctx.pose)return '';
+   if(!opts.poseProse||isDotActive()||!ctx.pose)return '';
    if(POSE_PROSE_V5[ctx.pose.id]){const base=POSE_PROSE_V5[ctx.pose.id];const isPovShot=ctx.shot&&(ctx.shot.cameraDirection==='P'||/\bpov\b/i.test(ctx.shot.angleTag||''));if((ctx.pose.id==='1v1-cowgirl-pov'||ctx.pose.id==='1v1-oral-pov')&&isPovShot)return 'first-person view of '+base;return base;}
+   if(ctx.after)return '';
    if(ctx.count&&ctx.count!=='solo'&&ctx.count!=='1:1'){
     return 'a clear well-balanced multi-character composition with natural limb placement and distinct depth';
    }

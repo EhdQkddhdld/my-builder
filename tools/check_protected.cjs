@@ -14,31 +14,56 @@ const names = [
 const wanted = new Set(names);
 // User-approved exact AST transitions. Only these exact (from -> to) SHA-256 pairs are allowed.
 const approvedTransitions = {
-  generate: {
-    label: 'v3.12.0',
-    from: '3f707e3389ea3e1d672ed22fc6a3c5f504e0047177bea912370d7709dc77ff35',
-    to: 'b4c38f39f91c0ee652094c6f72941a0bc1962c643bb06b259b34b3f35a12b2e2'
-  },
-  validateShotRegistry: {
-    label: 'v3.20.0',
-    from: 'd6a01a6a46501a29e1014babfc4d4e9c5e5c5f0b871717b754e99940c8b86790',
-    to: 'd487d1c24b8d8314cb2c8325ca881813d3a8e1b8f58b16761fd4eba2c628b133'
-  },
-  POSE_SHOT_CONFIG: {
-    label: 'v3.20.0',
-    from: '1a0ec675fb6f212d5a20f805f32a5177a7fcd4eae1b6822cea4085a76cc25d85',
-    to: '4074ddc962c390efbd0715068c2737f85468a22664933e5c35fc28e65c76c160'
-  },
-  POSE_BY_COUNT: {
-    label: 'v3.20.0',
-    from: '9ba8ef3fb52bd1bbc411116d230064404eddd6fa20b3cf02cc613e8f059aa802',
-    to: 'bc40db8482aa6e915a6740da70cb355ec32c9d3272608abafed2e52bb23cb8f7'
-  },
-  ARCHIVED_POSE_IDS: {
-    label: 'v3.20.0',
-    from: '8c82a4896cdd3392d1cd9585081083c0512f5b5685b2ab703d1c0ba92c964ced',
-    to: '49a295a1bb23af9d172df3d6a2db8153840aec51b580dfb7e37a62749cde641d'
-  }
+  generate: [
+    {
+      label: 'v3.12.0',
+      from: '3f707e3389ea3e1d672ed22fc6a3c5f504e0047177bea912370d7709dc77ff35',
+      to: 'b4c38f39f91c0ee652094c6f72941a0bc1962c643bb06b259b34b3f35a12b2e2'
+    }
+  ],
+  validateShotRegistry: [
+    {
+      label: 'v3.20.0',
+      from: 'd6a01a6a46501a29e1014babfc4d4e9c5e5c5f0b871717b754e99940c8b86790',
+      to: 'd487d1c24b8d8314cb2c8325ca881813d3a8e1b8f58b16761fd4eba2c628b133'
+    },
+    {
+      label: 'v3.21.0',
+      from: 'd487d1c24b8d8314cb2c8325ca881813d3a8e1b8f58b16761fd4eba2c628b133',
+      to: '63aee5a486c732312274c94c0376aa78ff8f85a8fa79effac70db53d33cb02b0'
+    }
+  ],
+  POSE_SHOT_CONFIG: [
+    {
+      label: 'v3.20.0',
+      from: '1a0ec675fb6f212d5a20f805f32a5177a7fcd4eae1b6822cea4085a76cc25d85',
+      to: '4074ddc962c390efbd0715068c2737f85468a22664933e5c35fc28e65c76c160'
+    },
+    {
+      label: 'v3.21.0',
+      from: '4074ddc962c390efbd0715068c2737f85468a22664933e5c35fc28e65c76c160',
+      to: '50a3cfabcff8e917b14ff2c20361d4acbb0fde2b0f2b26a7df250d5a3a9dce78'
+    }
+  ],
+  POSE_BY_COUNT: [
+    {
+      label: 'v3.20.0',
+      from: '9ba8ef3fb52bd1bbc411116d230064404eddd6fa20b3cf02cc613e8f059aa802',
+      to: 'bc40db8482aa6e915a6740da70cb355ec32c9d3272608abafed2e52bb23cb8f7'
+    },
+    {
+      label: 'v3.21.0',
+      from: 'bc40db8482aa6e915a6740da70cb355ec32c9d3272608abafed2e52bb23cb8f7',
+      to: '73f272c9f0ccb76381251dce72ce50e4bea882860823661940ddd5ad31a1bb22'
+    }
+  ],
+  ARCHIVED_POSE_IDS: [
+    {
+      label: 'v3.20.0',
+      from: '8c82a4896cdd3392d1cd9585081083c0512f5b5685b2ab703d1c0ba92c964ced',
+      to: '49a295a1bb23af9d172df3d6a2db8153840aec51b580dfb7e37a62749cde641d'
+    }
+  ]
 };
 const digest = source => createHash('sha256').update(source).digest('hex');
 
@@ -94,9 +119,10 @@ try {
   for (const name of names) {
     const from=base.get(name)[0], to=candidate.get(name)[0];
     const equal=from===to;
-    const rule=approvedTransitions[name];
-    const approved=!equal&&Boolean(rule)&&digest(from)===rule.from&&digest(to)===rule.to;
-    console.log((equal?'PASS ':approved?'PASS approved '+rule.label+' transition ':'CHANGED ')+name);
+    const rules=approvedTransitions[name]||[];
+    const matched=!equal?rules.find(rule=>digest(from)===rule.from&&digest(to)===rule.to):null;
+    const approved=Boolean(matched);
+    console.log((equal?'PASS ':approved?'PASS approved '+matched.label+' transition ':'CHANGED ')+name);
     if (equal||approved) pass++;
   }
   console.log('Protected blocks verified: '+pass+'/'+names.length);

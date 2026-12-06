@@ -148,6 +148,22 @@ const CAMERA_CARDS_V312 = {
   "multi-after-wall": "SW FW TW",
   "1v5-after-tangle": "TW SW FW",
   "1v5-after-filming": "FW SW TW",
+  "tentacle-chair": "FH SH RH SW",
+  "tentacle-prone": "SH RH FH SW",
+  "tentacle-bed-limbs": "TH FH SH SW",
+  "tentacle-water": "FH SH RH SW",
+  "tentacle-under-clothes": "FH SH RH SW",
+  "1v2-standing-hug": "SH FH RH SW",
+  "1v2-sofa-between": "FH SH SW RH",
+  "1v2-arms-held": "FH SH SW RH",
+  "1v2-bed-kiss-caress": "SH FH SW TH",
+  "multi-3p-chair-flanked": "FH SW SH TW",
+  "multi-3p-table-surrounded": "SW TW FH SH",
+  "1v1-after-embrace": "FH SH RH TH",
+  "1v1-after-sheet-wrap": "FH SH RH TH",
+  "1v1-after-sofa-slump": "FH SH RH TH",
+  "1v1-after-shower": "SH FH RH TH",
+  "1v1-after-overhead-sheets": "TH FH SH RH",
 };
 
 const CAMERA_DIRECTIONS_V312 = {
