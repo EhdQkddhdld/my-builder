@@ -2873,20 +2873,35 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return out;
   }
 
-  /* #P10: Skin texture preset separation */
+  /* #P10: Skin texture preset separation (also safely handles weighted skin/sweat groups) */
+  function skinReplacementFor(mode){
+   if(mode==='matte')return ['matte skin'];
+   if(mode==='natural')return ['natural skin texture'];
+   if(mode==='dewy')return ['dewy skin','subtle sheen'];
+   if(mode==='glossy')return ['shiny skin','glossy skin','oiled skin'];
+   return ['shiny skin'];
+  }
   function applySkinPreset(tags){
    if(opts.skin==='default'||isDotActive())return tags;
+   const rep=skinReplacementFor(opts.skin);
    const out=[];
    let replaced=false;
    for(const t of tags){
     const k=plainTagKey(t);
     if(k==='shiny skin'){
      replaced=true;
-     if(opts.skin==='matte')out.push('matte skin');
-     else if(opts.skin==='natural')out.push('natural skin texture');
-     else if(opts.skin==='dewy')out.push('dewy skin','subtle sheen');
-     else if(opts.skin==='glossy')out.push('shiny skin','glossy skin','oiled skin');
+     out.push(...rep);
      continue;
+    }
+    const group=t.includes('::')?scanFlatGroups(t)[0]:null;
+    if(group?.type==='group'&&group.raw===t&&!/(?:artist:|style:|copyright:)/i.test(group.body)){
+     // Replace whole tags inside the parsed group; keep the original separators and closing comma.
+     const body=group.body.replace(/(^|,)(\s*)shiny\s+skin(?=\s*(?:,|$))/gi,(_,separator,space)=>separator+space+rep.join(', '));
+     if(body!==group.body){
+      replaced=true;
+      out.push(group.weight+'::'+body+'::');
+      continue;
+     }
     }
     out.push(t);
    }
@@ -3111,7 +3126,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const slimBase=promptAtoms(V5_SLIM_UC);
   const slimBaseKeys=new Set(slimBase.map(plainTagKey));
   function transformUC(ucText){
-   if(opts.ucPreset!=='v5-slim'||isDotActive()||getSelectedArtStyle()?.id==='ba')return ucText;
+   if(opts.ucPreset!=='v5-slim'||isDotActive())return ucText;
    const atoms=promptAtoms(ucText);
    if(!atoms)return ucText;
    const dynamicTags=atoms.filter(t=>{
