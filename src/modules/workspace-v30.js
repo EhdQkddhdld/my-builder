@@ -3555,7 +3555,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     '.mb322-gal-search input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f4f6;font-size:13px;outline:none}'+
     '.mb322-gal-search input:focus{border-color:rgba(255,255,255,.38)}'+
     '.mb322-gal-search-clr{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eef1f6;font-size:14px;cursor:pointer;flex:none}'+
-    '.mb322-gal-search-clr[hidden]{display:none}';
+    '.mb322-gal-search-clr[hidden]{display:none}'+
+    '#rd-v30-detail[data-mb321-scene="shot"] #mb322-recent-poses{display:none!important}'+
+    'body:has(.mb313-stage-nav [data-stage-key="shot"][aria-current="page"]) #rd-v30-detail[data-mb321-scene="both"] #mb322-recent-poses{visibility:hidden}'+
+    'body.rd-v30 #rd-v27-appbar #rd-v27-undo{font-size:0!important;gap:0!important;overflow:hidden;width:44px;min-width:44px;padding:0!important}'+
+    'body.rd-v30 #rd-v27-appbar #rd-v27-undo .hf015-icon{margin:0!important;flex:none}'+
+    '.mb315-batch-row{flex-direction:column!important;align-items:stretch!important}'+
+    '.mb315-batch-seg{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important;box-sizing:border-box}'+
+    '.mb315-batch-btn{width:100%!important;min-width:0!important;padding:0 6px!important;text-align:center;justify-content:center}'+
+    '.mb315-batch-row #mb315-batch-go{flex:none!important;width:100%!important}'+
+    '.rd-nai-stage:not(.img) .rd-nai-ph{margin-top:38px;height:50%}'+
+    'body.rd-v30 #rd-gal .rd-gal-head{padding:8px 14px!important}'+
+    'body.rd-v30 #rd-gal .rd-gal-title b#rd-gal-heading{display:none!important}'+
+    'body.rd-v30 #rd-gal .rd-gal-head .rd-nai-x[data-gal-close]{display:none!important}'+
+    'body.rd-v30 #rd-gal .mb315-gal-bar{padding:8px 14px!important;gap:8px!important}'+
+    'body.rd-v30 #rd-gal .mb315-gal-bar .rd-lib-modes{width:100%;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0}'+
+    'body.rd-v30 #rd-gal .mb315-gal-bar .rd-lib-modes button{width:100%;padding:0 6px!important;text-align:center;justify-content:center;font-size:13px!important}'+
+    'body.rd-v30 #rd-gal .mb315-gal-cols{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}'+
+    'body.rd-v30 #rd-gal .mb315-gal-cols button{width:100%}'+
+    '.mb322-gal-search{padding:8px 14px!important}'+
+    '.mb322-gal-search input{padding:0 12px!important;text-indent:0!important}';
    document.head.append(st);
   }
   let memList=[];
@@ -3599,13 +3618,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
   }
   function ensureHost(){
+   const poseStage=$('mb313-pose');
+   const searchWrap=poseStage?.querySelector('.mb321-search-wrap');
    const grp=$('group-pose-preset');
-   if(!grp||!grp.parentNode)return null;
+   if(!searchWrap&&(!grp||!grp.parentNode))return null;
    let bar=$('mb322-recent-poses');
    if(!bar){
     bar=ep(node('div','mb322-recent-poses','mb322-recent'));
     bar.setAttribute('role','region');
     bar.setAttribute('aria-label','최근 사용한 체위');
+   }
+   if(searchWrap&&searchWrap.parentNode){
+    if(bar.previousElementSibling!==searchWrap)searchWrap.after(bar);
+   }else if(grp&&grp.parentNode&&bar.parentNode!==grp.parentNode){
     grp.parentNode.insertBefore(bar,grp);
    }
    return bar;
