@@ -437,6 +437,7 @@
         '<button type="button" class="rd-st-ic" data-gal-open aria-label="갤러리" title="갤러리">🖼</button><button type="button" class="rd-nai-x" data-nai-close aria-label="닫기" title="닫기">✕</button></div>'+
       '<div class="rd-st-body">'+
         '<section class="rd-st-view" aria-label="결과">'+
+          '<div id="mb315-offline-bar" class="mb315-offline-bar" role="status" hidden>오프라인 상태예요 — 인터넷 연결을 확인한 뒤 생성해 주세요.</div>'+
           '<div id="rd-nai-stage" class="rd-nai-stage"></div><div id="rd-nai-meta" class="rd-nai-meta"></div>'+
           '<div id="rd-nai-hist" class="rd-nai-hist" aria-label="최근 결과"></div>'+
         '</section>'+
@@ -464,10 +465,21 @@
         '</section>'+
       '</div>'+
       '<div class="rd-st-foot">'+
+        '<button type="button" id="mb315-stop-rest" class="rd-nai-btn ghost mb315-stop-rest" hidden>남은 취소</button>'+
         '<button type="button" id="rd-nai-cancel" class="rd-nai-btn ghost" hidden>취소</button>'+
         '<button type="button" id="rd-nai-go" class="rd-st-go">생성</button></div>'+
       '</div>';
     host.append(m);
+    const batchRow=studioNode("div",undefined,"mb315-batch-row");batchRow.id="mb315-batch-row";
+    const batchSeg=studioNode("div",undefined,"mb315-batch-seg");batchSeg.id="mb315-batch-seg";
+    batchSeg.setAttribute("role","group");batchSeg.setAttribute("aria-label","연속 생성 장수");
+    for(const n of [1,2,4]){
+      const pick=studioNode("button","×"+n,"mb315-batch-btn");pick.type="button";
+      pick.dataset.batch=String(n);pick.setAttribute("aria-pressed",String(n===1));batchSeg.append(pick);
+    }
+    const batchGo=studioNode("button","이미지 생성","rd-st-go");batchGo.type="button";batchGo.id="mb315-batch-go";
+    batchGo.addEventListener("click",generateConfigured);batchRow.append(batchSeg,batchGo);
+    $("rd-nai-stage").before(batchRow);
     const dlBtn=$("rd-nai-dl");
     if(dlBtn){
       const fsBtn=studioNode("button","⛶","rd-st-ic rd-st-res-act");
@@ -574,13 +586,27 @@
   }
 
   function openModal(){buildModal();const wasHidden=$("rd-nai-modal").hidden;if(window.rdV30Route)window.rdV30Route("studio");else{$("rd-nai-modal").hidden=false;document.body.classList.add("rd-nai-open");}buildSourceSwitch();syncAutoSize();paintHist();syncPinBtn();
-    const kd=$("rd-nai-settings");if(kd)kd.open=!getKey();window.rdFlowSyncGenTop?.();window.rdFlowSyncRefine?.(cur);
+    syncOfflineBar();const kd=$("rd-nai-settings");if(kd)kd.open=!getKey();window.rdFlowSyncGenTop?.();window.rdFlowSyncRefine?.(cur);
     if(!cur&&!busy&&$("rd-nai-stage").childElementCount===0)showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>생성된 이미지가 여기에 표시돼요.</p>');}
   function closeModal(silent=false){if(window.rdV30Route){if(!silent&&window.rdV30Current()==="studio")window.rdV30Route("home");return;}const m=$("rd-nai-modal");if(m)m.hidden=true;document.body.classList.remove("rd-nai-open");}
-  function showState(kind,html){const s=$("rd-nai-stage");s.className="rd-nai-stage "+kind;s.innerHTML=html;
-    if(kind!=="img"&&cur&&curUrl&&$("pose-ab-results").hidden){
-      const prior=studioNode("figure");const pic=studioNode("img");pic.alt="직전 성공 결과";pic.src=curUrl;pic.style.maxHeight="180px";
-      prior.append(studioNode("figcaption","직전 성공 결과 · 시드 "+(cur.meta.seed??"기록 없음")),pic);s.append(prior);
+  function syncOfflineBar(){
+    const bar=$("mb315-offline-bar");
+    if(bar)bar.hidden=(typeof navigator!=="undefined"&&navigator.onLine===false)?false:true;
+  }
+  window.addEventListener("online",syncOfflineBar);
+  window.addEventListener("offline",()=>{syncOfflineBar();toast("오프라인 상태예요. 연결을 확인해 주세요.","warn");});
+  function showState(kind,html){const s=$("rd-nai-stage");s.className="rd-nai-stage "+kind;
+    if(kind==="busy"&&cur&&curUrl&&$("pose-ab-results").hidden){
+      s.classList.add("mb315-has-bg");
+      s.innerHTML=html;
+      const pic=studioNode("img",undefined,"mb315-busy-bg");pic.alt="";pic.setAttribute("aria-hidden","true");pic.src=curUrl;
+      const overlay=studioNode("div",undefined,"mb315-busy-ov");overlay.append(...s.childNodes);s.replaceChildren(pic,overlay);
+    }else{
+      s.innerHTML=html;
+      if(kind!=="img"&&kind!=="busy"&&cur&&curUrl&&$("pose-ab-results").hidden){
+        const prior=studioNode("figure");const pic=studioNode("img");pic.alt="직전 성공 결과";pic.src=curUrl;pic.style.maxHeight="180px";
+        prior.append(studioNode("figcaption","직전 성공 결과 · 시드 "+(cur.meta.seed??"기록 없음")),pic);s.append(prior);
+      }
     }
     if(kind!=="img"){const sz=readForm().size.split("x").map(Number);s.style.setProperty("--ar",sz[0]+"/"+sz[1]);}}
   function showRec(rec,blob){
@@ -596,7 +622,7 @@
     syncPinBtn();
     paintHist();window.rdFlowSyncRefine?.(rec);
   }
-  let refineGroupId="",refineSeedLock=false;
+  let refineGroupId="",refineSeedLock=false,batchCount=1,stopAfterCurrent=false,lastGenTapAt=0;
   function newRefineGroup(){refineGroupId="rg_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);refineSeedLock=false;return refineGroupId;}
   function applyHistoryBuilderState(meta){
     if(!meta||!meta.builderState||!validateSavedState(meta.builderState))return false;
@@ -631,17 +657,47 @@
       else toast("일부 빌더 상태를 복원할 수 없어 이미지만 불러왔어요","warn");
     }
   }
-  function download(){if(!cur||!curUrl)return;saveBlobAs(curUrl,cur);}
+  let _dlTimer=0;
+  function download(){
+    if(!cur||!curUrl)return;
+    saveBlobAs(curUrl,cur);
+    const b=$("rd-nai-dl");
+    if(b){
+      b.setAttribute("data-saved","true");
+      clearTimeout(_dlTimer);
+      _dlTimer=setTimeout(()=>b.removeAttribute("data-saved"),2000);
+    }
+    toast("다운로드 요청","ok");
+  }
   function setBusy(on){
     busy=on;const gb=$("rd-nai-gen");if(gb){gb.disabled=on;gb.classList.toggle("busy",on);}
-    const go=$("rd-nai-go");if(go){go.disabled=on;go.toggleAttribute("data-ob-busy",on);if(on)go.removeAttribute("data-ob-success");go.textContent=on?"생성 중…":"생성";}
+    const go=$("rd-nai-go");if(go){go.disabled=on;go.toggleAttribute("data-ob-busy",on);if(on)go.removeAttribute("data-ob-success");go.textContent=on?"생성 중…":(batchCount>1?"생성 ×"+batchCount:"생성");}
+    const bRow=$("mb315-batch-row");if(bRow){bRow.hidden=on;for(const x of bRow.querySelectorAll("button"))x.disabled=on;}
+    const sr=$("mb315-stop-rest");if(sr&&!on){sr.hidden=true;sr.disabled=false;sr.textContent="남은 취소";}
     poseShotAB.refresh();
     const c=$("rd-nai-cancel");if(c)c.hidden=!on;const a=$("rd-nai-again");if(a)a.disabled=on;
     const pb=$("rd-prev-btn");if(pb){if(on){pb.disabled=true;pb.classList.add("busy");pb.setAttribute("aria-disabled","true");}else{pb.classList.remove("busy");syncPrev();}}syncPreviewActions();
   }
+  let studioRateLimitUntil=0;
+  function noteStudioRateLimit(raw){
+    const v=(raw||"").trim(),now=Date.now();
+    const retryAt=/^\d+$/.test(v)?now+Number(v)*1000:Date.parse(v);
+    studioRateLimitUntil=Math.max(now+3000,Number.isFinite(retryAt)?retryAt:0);
+  }
   async function generate(pair=null,refineOpts=null,imageCount=1,resume=null){
     if(busy||window.rd210PoseBusy?.()){toast("생성 중이에요. 끝날 때까지 기다려 주세요.","warn");return;}
+    const nowTap=Date.now();
+    if(nowTap<studioRateLimitUntil){toast("요청 제한이 풀릴 때까지 "+Math.ceil((studioRateLimitUntil-nowTap)/1000)+"초 기다려 주세요.","warn");return;}
+    if(!resume&&nowTap-lastGenTapAt<750){return;}
+    lastGenTapAt=nowTap;
+    const goBtn=$("rd-nai-go");if(goBtn){goBtn.classList.add("mb315-tap-cool");setTimeout(()=>goBtn.classList.remove("mb315-tap-cool"),420);}
     openModal();
+    syncOfflineBar();
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){
+      showState("err",'<div class="rd-nai-erricon" aria-hidden="true">!</div><p id="rd-nai-err" role="alert">오프라인 상태예요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p>');
+      const retry=studioNode("button","다시 시도","mb313-retry");retry.type="button";retry.addEventListener("click",()=>generate(pair,refineOpts,imageCount,resume),{once:true});$("rd-nai-stage").append(retry);
+      toast("오프라인 상태예요. 연결을 확인해 주세요.","warn");return;
+    }
     const key=getKey();
     if(!key){if(window.rd313OpenInputSetup?.({keyOnly:true})){
       showState("err",'<p id="rd-nai-err" role="alert">NovelAI API 키를 등록하면 이미지를 생성할 수 있어요.</p>');
@@ -698,18 +754,33 @@
       prior.append(studioNode("figcaption","직전 성공 결과 · 시드 "+(cur.meta.seed??"기록 없음")),pic);stage.append(prior);
     }
     const szPair=o.size.split("x").map(Number);stage.style.setProperty("--ar",szPair[0]+"/"+szPair[1]);
-    const startedAt=Date.now();
-    const elapsedTimer=setInterval(()=>{
+    stopAfterCurrent=false;
+    const isMulti=requests.length>1;
+    const srBtn=$("mb315-stop-rest");
+    if(srBtn)srBtn.hidden=!isMulti;
+    let curStepIdx=plan.next;
+    let stepStartedAt=Date.now();
+    const updateProgressUI=()=>{
+      const sec=Math.max(1,Math.floor((Date.now()-stepStartedAt)/1000));
       const el=$("rd-nai-elapsed");
-      if(el)el.textContent="생성 중… "+Math.max(1,Math.floor((Date.now()-startedAt)/1000))+"초";
-    },1000);
+      const prefix=isMulti?((curStepIdx+1)+"/"+requests.length+" 생성 중 · "):"생성 중 · ";
+      if(el)el.textContent=prefix+sec+"초";
+      const go=$("rd-nai-go");
+      if(go&&busy)go.textContent=isMulti?("생성 중 "+(curStepIdx+1)+"/"+requests.length):("생성 중 · "+sec+"초");
+    };
+    updateProgressUI();
+    const elapsedTimer=setInterval(updateProgressUI,1000);
     const ac=new AbortController();curAC=ac;
     try{
       for(let index=plan.next;index<requests.length;index++){
-        plan.next=index;
+        if(stopAfterCurrent)break;
+        plan.next=index;curStepIdx=index;stepStartedAt=Date.now();
         if(index>0){
+          showState("busy",'<div class="rd-nai-bar"><i></i></div><p id="rd-nai-elapsed">'+(index+1)+'/'+requests.length+' 준비 중…</p>');
+          updateProgressUI();
           await waitCooldown(1500,ac.signal);
           if(cancelled)throw new Error("__cancel");
+          if(stopAfterCurrent){if(cur&&curBlob)showRec(cur,curBlob);break;}
         }
         const prompt=requests[index];
         const requestSeed=requestSeeds[index];
@@ -721,7 +792,11 @@
           let res;
           try{res=await fetch(ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:ac.signal,credentials:"omit",referrerPolicy:"no-referrer"});}
           catch(e){if(cancelled)throw new Error("__cancel");throw new Error(e&&e.name==="AbortError"?"응답이 너무 늦어요 (120초 초과). 잠시 뒤 다시 시도해 주세요.":"네트워크/CORS 오류: NovelAI 서버에 연결하지 못했어요. 인터넷 연결, 광고 차단·보안 확장 프로그램, 회사/학교 방화벽을 확인해 주세요.");}
-          if(!res.ok){let t="";try{t=await res.text();}catch(e){}throw new Error(errMsg(res.status,t));}
+          if(!res.ok){
+            if(res.status===429)noteStudioRateLimit(res.headers.get("Retry-After"));
+            let t="";try{t=await res.text();}catch(e){}
+            const failure=new Error(errMsg(res.status,t));failure.status=res.status;throw failure;
+          }
           const buf=await res.arrayBuffer();
           if(cancelled)throw new Error("__cancel");
           const img=await unzipFirstImage(buf);
@@ -734,21 +809,54 @@
         if(pair)showPoseShotABResult(rec,blob,index);
         plan.next=index+1;
         showRec(rec,blob);galRefreshCount();syncPinBtn();window.rdV28Complete?.("studio");
+        try{if(window.rdHaptic)window.rdHaptic("success");else navigator.vibrate?.(18);}catch(_){}
         if(window.rdV30Current?.()==="studio")window.rdOpenDesignTab?.("result");
         stage.scrollIntoView({block:"start"});
-        toast(rec.temporary?"생성 완료 · 이번 세션에만 보관":rec.saved?"생성 완료 · 기록에 저장":"생성 완료 · 기록 저장 실패",rec.saved&&!rec.temporary?"ok":"warn");
+        toast(rec.temporary?"생성 완료 · 이번 세션에만 보관":rec.saved?(isMulti?("생성 완료 ("+(index+1)+"/"+requests.length+")"):"생성 완료 · 기록에 저장"):"생성 완료 · 기록 저장 실패",rec.saved&&!rec.temporary?"ok":"warn");
       }
+      if(stopAfterCurrent&&plan.next<requests.length)toast("현재 장까지 완료하고 남은 생성을 멈췄어요","ok");
     }catch(e){
       if(e&&e.message==="__cancel")showState("idle",'<p>생성을 취소했어요.</p>');
-      else {showState("err",'<div class="rd-nai-erricon" aria-hidden="true">!</div><p id="rd-nai-err" role="alert">'+esc(e.message||String(e))+"</p>");const retry=studioNode("button","다시 시도","mb313-retry");retry.type="button";retry.addEventListener("click",()=>generate(pair,refineOpts,imageCount,plan),{once:true});stage.append(retry);window.rdV28GenerationError?.(e.message||String(e),"studio");}
-    }finally{clearInterval(elapsedTimer);curAC=null;setBusy(false);
+      else {
+        const msg=e.message||String(e);
+        const is429=e.status===429;
+        const isKey=e.status===401||e.status===403;
+        const friendly=isKey?"API 키를 확인해 주세요 — 키가 만료됐거나 올바르지 않아요.":msg;
+        showState("err",'<div class="rd-nai-erricon" aria-hidden="true">!</div><p id="rd-nai-err" role="alert">'+esc(friendly)+"</p>");
+        const actRow=studioNode("div",undefined,"mb315-err-actions");
+        if(isKey){
+          const keyBtn=studioNode("button","API 설정 열기","mb313-retry");keyBtn.type="button";
+          keyBtn.addEventListener("click",()=>window.rd313OpenInputSetup?.({keyOnly:true}));
+          actRow.append(keyBtn);
+        }
+        if(!stopAfterCurrent){
+          const retry=studioNode("button",is429?"대기 후 직접 다시 시도":"바로 다시 시도","mb313-retry");retry.type="button";
+          retry.addEventListener("click",()=>generate(pair,refineOpts,imageCount,plan));
+          actRow.append(retry);
+          if(is429){
+            retry.disabled=true;
+            const updateRetry=()=>{
+              if(!retry.isConnected){clearInterval(timer);return;}
+              const left=Math.ceil((studioRateLimitUntil-Date.now())/1000);
+              retry.disabled=left>0;
+              retry.textContent=left>0?left+"초 뒤 다시 시도 가능":"직접 다시 시도";
+              if(left<=0)clearInterval(timer);
+            };
+            const timer=setInterval(updateRetry,250);
+            queueMicrotask(updateRetry);
+          }
+        }
+        stage.append(actRow);
+        window.rdV28GenerationError?.(msg,"studio");
+      }
+    }finally{clearInterval(elapsedTimer);curAC=null;stopAfterCurrent=false;setBusy(false);
       if(cur){$("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;syncPinBtn();}
     }
   }
 
   function generateConfigured(){
     if(busy||window.rd210PoseBusy?.())return generate();
-    if(studioMode!=="builder"||!poseShotAB.isEnabled())return generate();
+    if(studioMode!=="builder"||!poseShotAB.isEnabled())return generate(null,null,batchCount);
     let pair;
     try{pair=poseShotAB.currentPair();}catch(e){toast(e.message,"warn");return;}
     if(!pair)toast("비교 차이가 없는 구도입니다. 일반 생성으로 진행합니다.","warn");
@@ -765,7 +873,22 @@
     if(t.closest("#rd-nai-open")){document.body.classList.remove("rd-menu-open");openModal();return;}
     if(t.closest("#rd-nai-cancel")){if(curAC){cancelled=true;curAC.abort();}else if(compareOwned)rd210Compare.controller?.abort();return;}
     if(t.closest("[data-nai-close]")){closeModal();return;}
-    if(t.closest("#rd-nai-fs")||t.closest("#rd-nai-img")){if(cur&&curUrl)openFullscreen("studio");return;}
+    const bBtn=t.closest(".mb315-batch-btn");
+    if(bBtn&&!busy){
+      batchCount=Number(bBtn.dataset.batch)||1;
+      document.querySelectorAll(".mb315-batch-btn").forEach(x=>x.setAttribute("aria-pressed",String(Number(x.dataset.batch)===batchCount)));
+      const go=$("rd-nai-go");if(go&&!busy)go.textContent=batchCount>1?"생성 ×"+batchCount:"생성";
+      const activeGo=$("mb315-batch-go");if(activeGo)activeGo.textContent=batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성";
+      return;
+    }
+    if(t.closest("#mb315-stop-rest")){
+      stopAfterCurrent=true;
+      const sr=$("mb315-stop-rest");if(sr){sr.disabled=true;sr.textContent="현재 장 완료 후 중단";}
+      toast("현재 장까지만 생성하고 나머지는 취소할게요");
+      return;
+    }
+    if(t.closest("#rd-nai-fs")){if(cur&&curUrl)openFullscreen("studio");return;}
+    if(t.closest("#rd-nai-img")){if(cur&&curUrl)openFullscreen("studio");return;}
     if(t.closest("#rd-gv-img")){if(galIdx>=0&&galItems[galIdx])openFullscreen("gallery");return;}
     if(t.closest("#rd-nai-copy")){if(cur?.meta)copyGalleryPrompt(cur.meta);return;}
     if(t.closest("#rd-nai-dl")){download();return;}

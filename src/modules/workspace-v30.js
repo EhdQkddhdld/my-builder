@@ -1218,17 +1218,10 @@ function mb313ImageTools(){
   ui.content.addEventListener('click',e=>{if(e.target.closest('.rd-sz'))queueMicrotask(()=>{sync();if(ui.d.open)ui.d.close();});});
   ui.show();
  });ratio.className='mb313-idle-action';
- let count=1;
- const counts=button('1장',()=>{const ui=mb313Dialog('장수',counts);if(!ui)return;
-  for(const n of [1,2,3,4])ui.content.append(button(n+'장',()=>{count=n;counts.textContent=n+'장';ui.d.close();}));
-  ui.show();
- });counts.className='mb313-idle-action';
- const regen=button('이미지 생성',()=>{if(!busy())window.rdNai?.generateSingle?.(count);});regen.className='mb313-idle-action mb313-primary';
- pane.prepend(fresh,ratio,counts,regen);
+ pane.prepend(fresh,ratio);
  const sync=()=>{
   const size=$('rd-nai-size')?.value;
   if(size){ratio.textContent=size.replace('x','×');ratio.setAttribute('aria-label','이미지 비율 · '+ratio.textContent);}
-  regen.textContent=window.rdNai?.getCurRec?.()?'다시 뽑기':'이미지 생성';
   mb313MenuDot();
  };
  new MutationObserver(sync).observe(stage,{childList:true});
@@ -1819,7 +1812,7 @@ function build(){
      regenBtn.textContent='다듬기 적용 · 다시 생성';
      closeRefineDrawer();
      if(window.rdNai?.getCurRec?.())window.rdNai.refineGenerate?.();
-     else window.rdNai?.generateSingle?.();
+     else $('mb315-batch-go')?.click();
     });regenBtn.className='flow-regen-btn';regenBtn.id='rd-flow-regen';
     actions.append(seedBtn,regenBtn);
 

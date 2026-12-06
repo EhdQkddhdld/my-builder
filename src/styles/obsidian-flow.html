@@ -54,6 +54,24 @@ body.rd-v30 :is(input[type=number],input[type=range],output,.slider-val,.rd210-w
 .mb315-hf-recent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .mb315-hf-rec-lbl{font-size:12px;color:var(--ob-muted,#9aa2b1);font-weight:700}
 .mb315-hf-rec-btn{min-height:38px;padding:4px 10px;border-radius:999px;border:1px solid var(--ob-edge,#2c313d);background:var(--ob-surface,#171a21);color:var(--ob-text,#eef0f4);font-size:12px;font-weight:650;cursor:pointer}
+
+/* v3.15.2 Wave 2: Batch x1/x2/x4, Blurred Busy Overlay, Offline Banner */
+.mb315-offline-bar{padding:8px 12px;border-radius:10px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.42);color:#fde68a;font-size:13px;font-weight:700;text-align:center}
+.mb315-offline-bar[hidden]{display:none!important}
+.rd-nai-stage.mb315-has-bg{padding:0!important}
+.mb315-busy-bg{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;filter:blur(6px) brightness(.45);transform:scale(1.03);pointer-events:none}
+.mb315-busy-ov{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;width:100%;height:100%;background:rgba(10,11,15,.36)}
+.mb315-busy-ov p{color:#eef0f4;font-weight:750;font-size:14.5px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.mb315-batch-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:var(--ob-surface,#171a21);border:1px solid var(--ob-edge-hi,#41454b);flex:0 0 auto}
+.mb315-batch-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.mb315-batch-row[hidden]{display:none!important}
+.mb315-batch-row #mb315-batch-go{flex:1 1 128px;min-height:44px;min-width:0}
+.mb315-batch-btn{min-height:44px;min-width:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--ob-muted,#9aa2b1);font-size:13.5px;font-weight:800;cursor:pointer}
+.mb315-batch-btn[aria-pressed="true"]{background:#e8e2d5;color:#14161a}
+.mb315-stop-rest{min-height:52px;padding:0 12px;font-size:13px;white-space:nowrap}
+.mb315-err-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.rd-st-go.mb315-tap-cool{transform:scale(.97);opacity:.88;transition:transform .12s,opacity .12s}
+#rd-nai-dl[data-saved="true"]{border-color:#6ee7b7!important;color:#6ee7b7!important;background:rgba(110,231,183,.14)!important}
 </style>
 <style id="obsidian-motion-css">
 /* Phase 2: existing navigation, UI state and generation handlers remain the source of truth. */
