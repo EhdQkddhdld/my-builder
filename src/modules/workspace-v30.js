@@ -1507,7 +1507,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v3.16.0',APP_DATE='2026-12-06';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.17.0'),APP_DATE='2026-12-06';
   const presetBackupKeys=new Set([PRESETS_KEY,'nai_v5_gem_preset_v31']);
   const isSafeBackupKey=k=>typeof k==='string'&&(presetBackupKeys.has(k)||/^(rd_|mb)/.test(k))&&k!=='rd_nai_key_v1'&&!/(key|token|secret|auth|pass)/i.test(k);
   const group=node('section',null,'r25-settings-group');
@@ -1767,7 +1767,8 @@ function build(){
  (function installFlowRefine(){
   const REFINE_CATS=[
    ['appearance','인물'],['cloth','의상'],['expr','표정'],['action','동작'],
-   ['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']
+   ['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과'],
+   ['v5','V5 엔진']
   ];
   let activeDrawer=null;
   function closeRefineDrawer(){
@@ -1832,6 +1833,7 @@ function build(){
    if(key==='camFx')return ['group-overlay','group-lens','group-cine-frame'].some(id=>activeVals(id).length>0);
    if(key==='light')return activeVals('group-light').length>0;
    if(key==='env')return activeVals('group-place').length>0;
+   if(key==='v5')return Boolean(window.rdV5Prompt?.hasCustom?.());
    if(key==='fx'){
     const motionDefault=getActiveSingle('group-scene-phase')==='aftersex'?'0':'2';
     const sliderChanged=($('rng-tone')?.value||'2')!=='2'||($('rng-tier')?.value||'5')!=='5'||
@@ -2019,20 +2021,23 @@ function build(){
         if(card)take(card);
        }
        take($('wrap-fluids'));
+      }else if(key==='v5'){
+       const v5Panel=window.rdV5Prompt?.buildPanel?.();
+       if(v5Panel)drawer.append(v5Panel);
       }
 
-      if(!moved.length){drawer.replaceChildren();drawer.hidden=true;return;}
+      if(!moved.length&&key!=='v5'){drawer.replaceChildren();drawer.hidden=true;return;}
       const drawerBar=node('div',null,'mb315-drawer-bar');
       const drawerTitle=node('span',null,'mb315-drawer-title',label+' 다듬기');
       const drawerDone=button('완료(접기)',()=>closeRefineDrawer());drawerDone.className='mb315-drawer-done';
       drawerBar.append(drawerTitle,drawerDone);
       const conflictHint=node('div',null,'mb315-conflict-hint');conflictHint.hidden=true;
       const syncConflict=()=>{
-       if(key!=='place'&&key!=='fx'){conflictHint.hidden=true;return;}
+       if(key!=='light'&&key!=='place'&&key!=='fx'){conflictHint.hidden=true;return;}
        const lights=[...document.querySelectorAll('#group-light .chip.active')].map(c=>c.dataset.val||'');
        const moods=[...document.querySelectorAll('#group-mood-recipe button.active,#group-mood-recipe .chip.active')].map(c=>c.dataset.val||'');
-       const hasBright=lights.some(v=>/bright|window/.test(v));
-       const hasDark=lights.some(v=>/dark|dim/.test(v))||moods.some(v=>/dark|night|neon/.test(v));
+       const hasBright=lights.some(v=>/bright|window|dappled/.test(v));
+       const hasDark=lights.some(v=>/dark|dim|blue hour|neon|spotlight|candlelight/.test(v))||moods.some(v=>/dark|night|neon/.test(v));
        const hasSunset=lights.some(v=>/sunset/.test(v))||moods.some(v=>/sunset/.test(v));
        if(hasBright&&hasDark){conflictHint.textContent='힌트 · 밝은 조명과 어두운 조명/분위기가 함께 켜져 있어요. 한쪽만 켜면 의도가 더 또렷해져요.';conflictHint.hidden=false;}
        else if(hasSunset&&hasDark){conflictHint.textContent='힌트 · 노을빛과 어두운/야간 분위기가 겹쳐 있어요. 원하는 시간대 하나를 고르면 색감이 안정돼요.';conflictHint.hidden=false;}
@@ -2098,10 +2103,14 @@ function build(){
       const sub=b.querySelector('.mb315-cat-sub');
       if(sub){
        if(on){
-        const def=detailMap.get(k)?.def;
-        const txt=def?currentSummary(def):'';
-        const shortTxt=(txt&&txt!=='기본'&&txt!=='미선택')?txt.split(',')[0].trim().slice(0,10):'변경됨';
-        sub.textContent=shortTxt;sub.hidden=false;
+        if(k==='v5'){
+         sub.textContent=window.rdV5Prompt?.summary?.()||'V5 적용됨';sub.hidden=false;
+        }else{
+         const def=detailMap.get(k)?.def;
+         const txt=def?currentSummary(def):'';
+         const shortTxt=(txt&&txt!=='기본'&&txt!=='미선택')?txt.split(',')[0].trim().slice(0,10):'변경됨';
+         sub.textContent=shortTxt;sub.hidden=false;
+        }
        }else{sub.textContent='';sub.hidden=true;}
       }
      }
@@ -2141,6 +2150,7 @@ function build(){
        el.dispatchEvent(new Event('input',{bubbles:true}));
        el.dispatchEvent(new Event('change',{bubbles:true}));
       }
+      window.rdV5Prompt?.reset?.(false);
       updateAllDynamicFilters();generate();
      });
      queueMicrotask(()=>{syncRefineMeta();paintStudioPromptPreview();markRefineDirty();window.rdToast?.('다듬기 옵션만 초기화했어요','ok');});
@@ -2670,4 +2680,294 @@ function installIcons() {
 }
 function init(){const originalCopy=window.copyTracked;if(typeof originalCopy==='function'){window.copyTracked=async function(){const ok=await originalCopy.apply(this,arguments);if(ok)window.rdHaptic?.('copy');return ok}}build();installIcons();setTimeout(wrapSave,0);window.rdHandleBack=back;window.addEventListener('keydown',e=>{if(batch()&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();return}if(e.key==='Escape'&&back()){e.preventDefault();e.stopImmediatePropagation()}},true);for(const evType of ['pointerdown','click'])document.addEventListener(evType,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header,#rd-v27-undo,#rd-v27-chaos')&&!e.target.closest('#rd-thumbs-make,#rd-v30-nav')){e.preventDefault();e.stopImmediatePropagation();window.rdToast?.('썸네일 작업 중에는 설정을 변경할 수 없어요','warn')}},true);for(const type of ['beforeinput','input','change','keydown'])document.addEventListener(type,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header')){e.preventDefault();e.stopImmediatePropagation()}},true);document.addEventListener('click',e=>{if(!batch()&&e.isTrusted&&e.target.closest?.('#btn-chaos')&&current!=='builder')setSpace('builder')},true);for(const type of ['click','input','change','keyup'])document.addEventListener(type,schedule);window.addEventListener('pagehide',saveDraft);window.addEventListener('pageshow',()=>{if(current==='home')refreshHome()});setInterval(()=>{if(document.visibilityState==='visible'){saveDraft();status()}},10000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+
+ /* =========================================================================
+    v3.17.0 — NovelAI Diffusion V5 Prompt Engine (Wave 1: #P01,#P02,#P04,#P05,#P06,#P09,#P10,#P12)
+    Non-invasive wrapper around renderBlock & negativeText; preserves all 15 protected declarations.
+    ========================================================================= */
+ (function installV5PromptEngine(){
+  const STORE_KEY='rd_v5_prompt_v1';
+  const V5_DEF={
+   complexity:'off',
+   ucPreset:'default',
+   quality:'standard',
+   focusFix:true,
+   skin:'default',
+   year:'off'
+  };
+  const V5_SLIM_UC='lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page';
+  const LEGACY_UC_DROP=new Set([
+   'lowres','worst quality','bad quality','very displeasing','artistic error','jpeg artifacts',
+   'scan artifacts','chromatic aberration','dithering','halftone','screentone','multiple views',
+   'negative space','blank page','logo','too many watermarks','watermark','text','signature',
+   'artist name','dated','2koma','4koma','page number','english text','chinese text','korean text',
+   'upscaled','aliasing','digital dissolve','artist collaboration','one-hour drawing challenge',
+   'oekaki','toon (style)','1990s (style)','unfinished','sketchy','blurry','flat color',
+   'bad anatomy','distorted','deformed','bad proportions','bad face','empty eyes','bad hands',
+   'extra hands','extra digits','fewer digits','imperfect fingers','extra limbs','amputee',
+   'artist:xinzoruo','artist:milkpanda','artist:kurukurumagical'
+  ]);
+
+  function loadOpts(){
+   try{
+    const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
+    return Object.assign({},V5_DEF,raw&&typeof raw==='object'?raw:{});
+   }catch(_){return Object.assign({},V5_DEF);}
+  }
+  let opts=loadOpts();
+  function saveOpts(){
+   try{localStorage.setItem(STORE_KEY,JSON.stringify(opts));}catch(_){}
+  }
+
+  // Reuse the core's group boundaries. Weighted or malformed spans are never edited.
+  function promptAtoms(text){
+   const tokens=scanFlatGroups(text);
+   if(tokens.some(token=>token.type==='malformed'))return null;
+   return tokens.flatMap(token=>token.type==='group'?[token.raw]:(token.raw.match(/[^,]+/g)||[]).map(t=>t.trim()).filter(Boolean));
+  }
+  function plainTagKey(tag){
+   const text=tag.trim().toLowerCase();
+   if(text.includes('::')||/^(?:artist:|style:|copyright:|source#|target#)/i.test(text))return '';
+   return text.replace(/\s+/g,' ');
+  }
+  function isDotActive(){
+   return effectiveIsDot();
+  }
+
+  function applyFocusFix(tags){
+   if(!opts.focusFix)return tags;
+   let shot=null;
+   try{shot=typeof getCurrentShot==='function'?getCurrentShot():null;}catch(_){}
+   if(!shot)return tags;
+   const dist=String(shot.distTag||'');
+   const isWideFrame=!shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|upper body|portrait)\b/i.test(dist);
+   const stripCrotchAss=Boolean(shot.hideHip||isWideFrame);
+   const stripBreast=Boolean(shot.hideChest||(!shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|portrait)\b/i.test(dist)));
+   if(!stripCrotchAss&&!stripBreast)return tags;
+   return tags.filter(t=>{
+    const k=plainTagKey(t);
+    if(stripCrotchAss&&(k==='crotch focus'||k==='ass focus'))return false;
+    if(stripBreast&&k==='breast focus')return false;
+    return true;
+   });
+  }
+
+  function applyDildoTargetFix(tags,slotKey){
+   let pose=null,shot=null,after=false;
+   try{
+    pose=typeof getCurrentPoseObj==='function'?getCurrentPoseObj():null;
+    shot=typeof getCurrentShot==='function'?getCurrentShot():null;
+    after=typeof getActiveSingle==='function'&&getActiveSingle('group-scene-phase')==='aftersex';
+   }catch(_){}
+   if(!pose||pose.id!=='1v1-dildo-use'||after||shot?.hideHip)return tags;
+   const joined=tags.join(', ');
+   if(slotKey==='여'&&!/target#/i.test(joined)){
+    return [...tags,'target#object insertion'];
+   }
+   if(slotKey==='남1'&&!/source#/i.test(joined)){
+    return [...tags,'source#object insertion'];
+   }
+   return tags;
+  }
+
+  function applySkinPreset(tags){
+   if(opts.skin==='default'||isDotActive())return tags;
+   const out=[];
+   let replaced=false;
+   for(const t of tags){
+    const k=plainTagKey(t);
+    if(k==='shiny skin'){
+     replaced=true;
+     if(opts.skin==='matte')out.push('matte skin');
+     else if(opts.skin==='natural')out.push('natural skin texture');
+     else if(opts.skin==='dewy')out.push('dewy skin','subtle sheen');
+     else if(opts.skin==='glossy')out.push('shiny skin','glossy skin','oiled skin');
+     continue;
+    }
+    out.push(t);
+   }
+   if(!replaced&&tags.some(t=>/^(?:detailed skin|soft skin|skindentation)$/i.test(plainTagKey(t)))){
+    if(opts.skin==='matte')out.push('matte skin');
+    else if(opts.skin==='natural')out.push('natural skin texture');
+    else if(opts.skin==='dewy')out.push('dewy skin','subtle sheen');
+    else if(opts.skin==='glossy')out.push('shiny skin','glossy skin','oiled skin');
+   }
+   return out;
+  }
+
+  function applyMainV5Tags(tags){
+   let list=[...tags];
+   if(opts.quality==='light'){
+    list=list.map(t=>plainTagKey(t)==='masterpiece'?'amazing quality':t);
+   }else if(opts.quality==='off'){
+    list=list.filter(t=>!['very aesthetic','masterpiece','amazing quality','no text'].includes(plainTagKey(t)));
+   }
+   if(opts.complexity!=='off'){
+    list=list.filter(t=>!/^(?:low|medium|high|ultra) complexity$/.test(plainTagKey(t)));
+   }
+   if(opts.year!=='off'){
+    list=list.filter(t=>!/^year \d{4}$/.test(plainTagKey(t)));
+   }
+   const inject=[];
+   if(opts.complexity!=='off')inject.push(opts.complexity+' complexity');
+   if(opts.year!=='off')inject.push('year '+opts.year);
+   if(inject.length){
+    const qIdx=list.findIndex(t=>['very aesthetic','masterpiece','amazing quality'].includes(plainTagKey(t)));
+    if(qIdx>=0)list.splice(qIdx,0,...inject);
+    else list.push(...inject);
+   }
+   return list;
+  }
+
+  function transformBlock(text,slotKey,anchor=''){
+   if(!text||!['메인','여','남1'].includes(slotKey))return text;
+   let marker='',tagText=text;
+   if(anchor&&text.includes(anchor)){
+    marker='__rd_v5_t5_anchor__';
+    while(text.includes(marker))marker+='_';
+    tagText=text.replaceAll(anchor,marker);
+   }
+   const atoms=promptAtoms(tagText);
+   if(!atoms)return text;
+   let tags=atoms;
+   if(slotKey==='메인'){
+    tags=applyFocusFix(tags);
+    tags=applySkinPreset(tags);
+    tags=applyMainV5Tags(tags);
+   }else if(slotKey==='여'){
+    tags=applyFocusFix(tags);
+    tags=applyDildoTargetFix(tags,slotKey);
+    tags=applySkinPreset(tags);
+   }else{
+    tags=applyDildoTargetFix(tags,slotKey);
+   }
+   if(tags.length===atoms.length&&tags.every((t,i)=>t===atoms[i]))return text;
+   const result=tags.join(', ');
+   return marker?result.replaceAll(marker,()=>anchor):result;
+  }
+
+  const slimBase=promptAtoms(V5_SLIM_UC);
+  const slimBaseKeys=new Set(slimBase.map(plainTagKey));
+  function transformUC(ucText){
+   if(opts.ucPreset!=='v5-slim'||isDotActive()||getSelectedArtStyle()?.id==='ba')return ucText;
+   const atoms=promptAtoms(ucText);
+   if(!atoms)return ucText;
+   const dynamicTags=atoms.filter(t=>{
+    const key=plainTagKey(t);
+    return !LEGACY_UC_DROP.has(key)&&!slimBaseKeys.has(key);
+   });
+   return [...slimBase,...dynamicTags].join(', ');
+  }
+
+  // Capture the exact core-generated prose once so it can be treated as one opaque atom.
+  let pendingT5Anchor='';
+  if(typeof window.buildT5Anchor==='function'){
+   const origBuildT5Anchor=window.buildT5Anchor;
+   window.buildT5Anchor=function(...args){
+    pendingT5Anchor=origBuildT5Anchor.apply(this,args);
+    return pendingT5Anchor;
+   };
+  }
+  if(typeof window.renderBlock==='function'&&!window.renderBlock.__rdV5Wrapped){
+   const origRenderBlock=window.renderBlock;
+   const wrappedRenderBlock=function(title,text,raw,keepSlot,blockOpts){
+    const slotKey=blockOpts&&blockOpts.slotKey;
+    let anchor='';
+    if(slotKey==='메인'){
+     if(raw&&!blockOpts.isDot&&pendingT5Anchor&&text?.includes(pendingT5Anchor))anchor=pendingT5Anchor;
+     pendingT5Anchor='';
+    }
+    const nextText=(slotKey&&(!raw||anchor))?transformBlock(text,slotKey,anchor):text;
+    return origRenderBlock.call(this,title,nextText,raw,keepSlot,blockOpts);
+   };
+   wrappedRenderBlock.__rdV5Wrapped=true;
+   window.renderBlock=wrappedRenderBlock;
+  }
+
+  if(typeof window.negativeText==='function'&&!window.negativeText.__rdV5Wrapped){
+   const origNegativeText=window.negativeText;
+   const wrappedNegativeText=function(){
+    const res=origNegativeText.apply(this,arguments);
+    return transformUC(res);
+   };
+   wrappedNegativeText.__rdV5Wrapped=true;
+   window.negativeText=wrappedNegativeText;
+  }
+
+  const COMPLEXITY_OPTS=[['off','끔'],['low','Low'],['medium','Medium'],['high','High (권장)'],['ultra','Ultra']];
+  const UC_OPTS=[['default','기존 UC'],['v5-slim','V5 슬림 (17태그)']];
+  const QUALITY_OPTS=[['standard','Standard (기본)'],['light','Light'],['off','끔']];
+  const SKIN_OPTS=[['default','기본'],['matte','매트'],['natural','자연광'],['dewy','촉촉'],['glossy','글로시']];
+  const YEAR_OPTS=[['off','끔'],['2025','2025'],['2024','2024'],['2022','2022'],['2018','2018'],['2012','2012']];
+
+  function hasCustom(){
+   return opts.complexity!=='off'||opts.ucPreset!=='default'||opts.quality!=='standard'||
+    !opts.focusFix||opts.skin!=='default'||opts.year!=='off';
+  }
+  function summary(){
+   const bits=[];
+   if(opts.complexity!=='off')bits.push(opts.complexity[0].toUpperCase()+opts.complexity.slice(1));
+   if(opts.ucPreset==='v5-slim')bits.push('슬림UC');
+   if(opts.quality==='light')bits.push('Light품질');
+   else if(opts.quality==='off')bits.push('품질끔');
+   const skinMap={matte:'매트피부',natural:'자연피부',dewy:'촉촉피부',glossy:'글로시'};
+   if(skinMap[opts.skin])bits.push(skinMap[opts.skin]);
+   if(opts.year!=='off')bits.push(opts.year);
+   if(!opts.focusFix)bits.push('포커스보정끔');
+   return bits.join(' · ')||'V5 기본';
+  }
+  function triggerRegen(){
+   saveOpts();
+   try{if(typeof generate==='function')generate();}catch(_){}
+  }
+  function reset(runGen=true){
+   opts=Object.assign({},V5_DEF);
+   saveOpts();
+   if(runGen)triggerRegen();
+  }
+
+  function makeRow(title,hint,key,choices){
+   const sec=node('div',null,'v5-sec');
+   const head=node('div',null,'v5-sec-head');
+   head.append(node('strong',null,'v5-sec-title',title));
+   if(hint)head.append(node('span',null,'v5-sec-hint',hint));
+   const row=node('div',null,'v5-chip-row');
+   for(const [val,lbl] of choices){
+    const b=button(lbl,()=>{
+     opts[key]=val;
+     for(const sib of row.querySelectorAll('.v5-chip')){
+      const on=sib.dataset.v5Val===String(val);
+      sib.classList.toggle('active',on);
+      sib.setAttribute('aria-pressed',String(on));
+     }
+     triggerRegen();
+    });
+    b.className='v5-chip'+(opts[key]===val?' active':'');
+    b.dataset.v5Val=String(val);
+    b.setAttribute('aria-pressed',String(opts[key]===val));
+    row.append(b);
+   }
+   sec.append(head,row);
+   return sec;
+  }
+
+  function buildPanel(){
+   const wrap=ep(node('div',null,'v5-panel'));
+   wrap.append(
+    makeRow('V5 Complexity (디테일 밀도)','V5 전용 · 일반 고퀄은 High 추천','complexity',COMPLEXITY_OPTS),
+    makeRow('V5 네거티브(UC) 프리셋','V5 공식 Heavy 17태그로 포즈 경직 완화','ucPreset',UC_OPTS),
+    makeRow('V5 품질 꼬리표','masterpiece / amazing quality / 끄기','quality',QUALITY_OPTS),
+    makeRow('피부 질감 (32ch VAE)','과한 번들거림 방지 · 취향별 질감 분리','skin',SKIN_OPTS),
+    makeRow('연도 스타일 힌트 (year XXXX)','원할 때만 최신·레트로 화풍 톤 가미','year',YEAR_OPTS),
+    makeRow('체위 포커스·샷 충돌 자동 해제','전신·상반신 샷에서 체위 포커스 태그 충돌 방지','focusFix',[[true,'자동 해제 (권장)'],[false,'끄기']])
+   );
+   return wrap;
+  }
+
+  window.rdV5Prompt={
+   get:()=>Object.assign({},opts),
+   set:(patch)=>{Object.assign(opts,patch);triggerRegen();},
+   reset,hasCustom,summary,buildPanel,transformBlock,transformUC
+  };
+ })();
 })();
