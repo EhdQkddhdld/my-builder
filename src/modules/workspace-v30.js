@@ -61,7 +61,7 @@ function reactionViewOwner(chip){
  return block===parts[0]||FACE_ONLY_TAGS.has(chip.dataset.val)?'expr':'action';
 }
 function reactionViewLabels(key){return [...$('group-helpless').querySelectorAll('.chip.active')].filter(c=>isShown(c)&&reactionViewOwner(c)===key).map(c=>(c.querySelector('.ko')?.textContent||c.textContent).trim());}
-function appliedShotSummary(){
+function appliedShotSummary(){if(window.rdV5Prompt?.get?.().autoFraming)return '자동 구도 (V5 맡김)';
  const shot=getCurrentShot();
  if(!shot)return '샷 미선택';
  if(shot.cameraCard)return shot.label;
@@ -2769,6 +2769,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    focusFix:true,
    skin:'default',
    year:'off',
+   autoFraming:false,
    poseProse:false,
    shotAlign:true,
    skinBalanceV5:true,
@@ -3160,7 +3161,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   /* #P07: Resolve pose natural-language sentence */
   function buildPoseProse(ctx){
    if(!opts.poseProse||isDotActive()||!ctx.pose)return '';
-   if(POSE_PROSE_V5[ctx.pose.id]){const base=POSE_PROSE_V5[ctx.pose.id];const isPovShot=ctx.shot&&(ctx.shot.cameraDirection==='P'||/\bpov\b/i.test(ctx.shot.angleTag||''));if((ctx.pose.id==='1v1-cowgirl-pov'||ctx.pose.id==='1v1-oral-pov')&&isPovShot)return 'first-person view of '+base;return base;}
+   if(POSE_PROSE_V5[ctx.pose.id]){const base=POSE_PROSE_V5[ctx.pose.id];const isPovShot=!opts.autoFraming&&ctx.shot&&(ctx.shot.cameraDirection==='P'||/\bpov\b/i.test(ctx.shot.angleTag||''));if((ctx.pose.id==='1v1-cowgirl-pov'||ctx.pose.id==='1v1-oral-pov')&&isPovShot)return 'first-person view of '+base;return base;}
    if(ctx.after)return '';
    if(ctx.count&&ctx.count!=='solo'&&ctx.count!=='1:1'){
     return 'a clear well-balanced multi-character composition with natural limb placement and distinct depth';
@@ -3210,9 +3211,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!atoms)return text;
    const ctx=getCtx();
    let tags=atoms;
+   const AUTO_FRAMING_DROP=new Set([
+    'three-quarter view','from side','from behind','from front','from above','from below',
+    'from directly above','from directly below','from directly behind','profile',
+    'pov','pov crotch','cowboy shot','feet out of frame','full body','tight framing',
+    'upper body','close-up','extreme close-up','wide shot','very wide shot','dutch angle',
+    'low angle','high angle','bird\'s-eye view','overhead shot','foreshortening',
+    'face focus','eye focus','feet focus','head out of frame','face out of frame',
+    'cropped','cropped torso','mirror reflection'
+   ]);
+   const AUTO_FRAMING_CROP_ONLY_DROP=new Set(['depth of field','blurry background']);
+   function applyAutoFraming(list,ctx){
+    if(!opts.autoFraming||isDotActive())return list;
+    const isCrop=Boolean(ctx?.shot?.isCrop);
+    const shouldDrop=k=>AUTO_FRAMING_DROP.has(k)||(isCrop&&AUTO_FRAMING_CROP_ONLY_DROP.has(k));
+    const out=[];
+    for(const atom of list){
+     const m=/^(\s*[+-]?\d+(?:\.\d+)?::)([\s\S]*?)(::\s*)$/.exec(atom);
+     if(m){
+      const parts=m[2].split(',');
+      if(!parts.some(s=>shouldDrop(s.trim().toLowerCase()))){out.push(atom);continue;}
+      const kept=parts.map(s=>s.trim()).filter(s=>s&&!shouldDrop(s.toLowerCase()));
+      if(kept.length)out.push(m[1]+kept.join(', ')+m[3]);
+      continue;
+     }
+     if(!shouldDrop(plainTagKey(atom)))out.push(atom);
+    }
+    return out;
+   }
    if(slotKey==='메인'){
     tags=applyFocusFix(tags,ctx);
-    tags=applyShotAlign(tags,ctx);
+    tags=opts.autoFraming?applyAutoFraming(tags,ctx):applyShotAlign(tags,ctx);
     tags=applySkinPreset(tags);
     tags=applySkinBalanceV5(tags);
     if(ctx.count==='solo'){
@@ -3241,11 +3270,46 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   const slimBase=promptAtoms(V5_SLIM_UC);
   const slimBaseKeys=new Set(slimBase.map(plainTagKey));
+  function collectTagKeys(raw){
+   const keys=new Set();
+   const atoms=promptAtoms(String(raw||''));
+   if(!atoms)return keys;
+   for(const atom of atoms){
+    const m=/^\s*[+-]?\d+(?:\.\d+)?::([\s\S]*?)::\s*$/.exec(atom);
+    if(m){for(const s of m[1].split(',')){const k=s.trim().toLowerCase();if(k)keys.add(k);}}
+    else{const k=plainTagKey(atom);if(k)keys.add(k);}
+   }
+   return keys;
+  }
   function transformUC(ucText){
-   if(opts.ucPreset!=='v5-slim'||isDotActive())return ucText;
+   if(isDotActive())return ucText;
+   const needSlim=opts.ucPreset==='v5-slim';
+   const needAutoUc=Boolean(opts.autoFraming);
+   if(!needSlim&&!needAutoUc)return ucText;
    const atoms=promptAtoms(ucText);
    if(!atoms)return ucText;
-   const dynamicTags=atoms.filter(t=>{
+   let filtered=atoms;
+   if(needAutoUc){
+    const shotUc=new Set(((typeof getCurrentShot==='function'?getCurrentShot()?.shotAddUc:null)||[]).map(s=>String(s).trim().toLowerCase()).filter(Boolean));
+    const userUc=collectTagKeys($('custom-tag-uc')?.value||'');
+    const dropUc=k=>shotUc.has(k)&&!userUc.has(k);
+    if(shotUc.size){
+     filtered=atoms.reduce((acc,atom)=>{
+      const m=/^(\s*[+-]?\d+(?:\.\d+)?::)([\s\S]*?)(::\s*)$/.exec(atom);
+      if(m){
+       const parts=m[2].split(',');
+       if(!parts.some(s=>dropUc(s.trim().toLowerCase()))){acc.push(atom);return acc;}
+       const kept=parts.map(s=>s.trim()).filter(s=>s&&!dropUc(s.toLowerCase()));
+       if(kept.length)acc.push(m[1]+kept.join(', ')+m[3]);
+       return acc;
+      }
+      if(!dropUc(plainTagKey(atom)))acc.push(atom);
+      return acc;
+     },[]);
+    }
+   }
+   if(!needSlim)return filtered.join(', ');
+   const dynamicTags=filtered.filter(t=>{
     const key=plainTagKey(t);
     return !LEGACY_UC_DROP.has(key)&&!slimBaseKeys.has(key);
    });
@@ -3257,6 +3321,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(typeof window.buildT5Anchor==='function'){
    const origBuildT5Anchor=window.buildT5Anchor;
    window.buildT5Anchor=function(...args){
+    if(opts.autoFraming&&!isDotActive()){pendingT5Anchor='';return '';}
     pendingT5Anchor=origBuildT5Anchor.apply(this,args);
     return pendingT5Anchor;
    };
@@ -3270,7 +3335,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(raw&&!blockOpts.isDot&&pendingT5Anchor&&text?.includes(pendingT5Anchor))anchor=pendingT5Anchor;
      pendingT5Anchor='';
     }
-    const nextText=(slotKey&&(!raw||anchor))?transformBlock(text,slotKey,anchor):text;
+    const isNegBlk=slotKey==='네거티브'||/네거티브|UC/i.test(String(title||''));
+    const nextText=isNegBlk?transformUC(text):((slotKey&&(!raw||anchor))?transformBlock(text,slotKey,anchor):text);
     return origRenderBlock.call(this,title,nextText,raw,keepSlot,blockOpts);
    };
    wrappedRenderBlock.__rdV5Wrapped=true;
@@ -3296,7 +3362,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function hasCustom(){
    return opts.complexity!=='off'||opts.ucPreset!=='default'||opts.quality!=='standard'||
     !opts.focusFix||opts.skin!=='default'||opts.year!=='off'||
-    opts.poseProse||!opts.shotAlign||!opts.skinBalanceV5||!opts.exprBoost||opts.exprProse;
+    opts.autoFraming||opts.poseProse||!opts.shotAlign||!opts.skinBalanceV5||!opts.exprBoost||opts.exprProse;
   }
   function summary(){
    const bits=[];
@@ -3307,6 +3373,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const skinMap={matte:'매트피부',natural:'자연피부',dewy:'촉촉피부',glossy:'글로시'};
    if(skinMap[opts.skin])bits.push(skinMap[opts.skin]);
    if(opts.year!=='off')bits.push(opts.year);
+   if(opts.autoFraming)bits.push('자동구도');
    if(opts.poseProse)bits.push('체위자연어');
    if(opts.exprProse)bits.push('표정자연어');
    if(!opts.focusFix)bits.push('포커스끔');
@@ -3315,9 +3382,41 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!opts.exprBoost)bits.push('표정보정끔');
    return bits.join(' · ')||'V5 기본';
   }
+  let shiftingAutoShot=false;
+  function ensureNonPovShotForAutoFraming(){
+   if(!opts.autoFraming||isDotActive()||shiftingAutoShot)return false;
+   const gs=$('group-shot');if(!gs)return false;
+   const cur=typeof getCurrentShot==='function'?getCurrentShot():null;
+   const isBad=cur&&(cur.cameraDirection==='P'||/pov/i.test(cur.angleTag||'')||cur.isCrop);
+   if(!isBad)return false;
+   const chips=Array.from(gs.querySelectorAll('.chip'));
+   const alt=chips.find(c=>{
+    const v=String(c.dataset.val||'').toLowerCase();
+    return v&&!/-p[hwc](?:[a-z]+)?$/.test(v)&&!/-[fsrtp]c[a-z]*$/.test(v);
+   });
+   if(!alt||alt.classList.contains('active'))return false;
+   shiftingAutoShot=true;
+   try{
+    chips.forEach(c=>c.classList.remove('active'));
+    alt.classList.add('active');
+   }finally{shiftingAutoShot=false;}
+   return true;
+  }
+  const gsObsTarget=$('group-shot');
+  if(gsObsTarget){
+   new MutationObserver(()=>{
+    if(!opts.autoFraming||isDotActive()||shiftingAutoShot)return;
+    if(ensureNonPovShotForAutoFraming()){
+     try{if(typeof generate==='function')generate();}catch(_){}
+     try{window.rdFlowSyncRefine?.();}catch(_){}
+    }
+   }).observe(gsObsTarget,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }
   function triggerRegen(){
    saveOpts();
+   ensureNonPovShotForAutoFraming();
    try{if(typeof generate==='function')generate();}catch(_){}
+   try{window.rdFlowSyncRefine?.();}catch(_){}
   }
   function reset(runGen=true){
    opts=Object.assign({},V5_DEF);
@@ -3358,6 +3457,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     makeRow('V5 품질 꼬리표','masterpiece / amazing quality / 끄기','quality',QUALITY_OPTS),
     makeRow('피부 질감 (32ch VAE)','과한 번들거림 방지 · 취향별 질감 분리','skin',SKIN_OPTS),
     makeRow('연도 스타일 힌트 (year XXXX)','원할 때만 최신·레트로 화풍 톤 가미','year',YEAR_OPTS),
+    makeRow('자동 구도 (샷 태그 생략)','카메라 각도·거리 태그를 빼고 V5가 단부루 자연 구도로 생성','autoFraming',[[false,'끔 (샷 지정)'],[true,'자동 구도 (V5 맡김)']]),
     makeRow('고난도 체위 V5 자연어 보강','다인원·복잡 체위에 영어 1문장 구도 힌트 추가','poseProse',[[false,'끔 (기본)'],[true,'켜기 (V5 하이브리드)']]),
     makeRow('V5 자연어 감정·표정 요약','복합 표정·시선을 자연어 1구절로 묶어 전달','exprProse',[[false,'끔 (기본)'],[true,'켜기 (감정 강조)']]),
     makeRow('표정 우선배치 · 충돌정리 · 시선보정','얼굴 노출 시 표정 우선·모순 제거·뒤돌아보기 보정','exprBoost',[[true,'자동 보정 (권장)'],[false,'끄기']]),

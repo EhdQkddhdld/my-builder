@@ -1060,8 +1060,14 @@
     studioRateLimitUntil=Math.max(now+3000,Number.isFinite(retryAt)?retryAt:0);
   }
   function availableBatchShots(){
-    return [...document.querySelectorAll("#group-shot .chip[data-val]")]
+    const list=[...document.querySelectorAll("#group-shot .chip[data-val]")]
       .filter(c=>!c.hidden&&!c.matches(".hidden,.filtered,.dimmed,.locked")&&getComputedStyle(c).display!=="none");
+    if(!window.rdV5Prompt?.get?.().autoFraming)return list;
+    const filtered=list.filter(c=>{
+      const v=String(c.dataset.val||"").toLowerCase();
+      return v&&!/-p[hwc](?:[a-z]+)?$/.test(v)&&!/-[fsrtp]c[a-z]*$/.test(v);
+    });
+    return filtered.length?filtered:list;
   }
   async function generate(pair=null,refineOpts=null,imageCount=1,resume=null,allShots=false){
     if(busy||window.rd210PoseBusy?.()){toast("생성 중이에요. 끝날 때까지 기다려 주세요.","warn");return;}
