@@ -72,6 +72,35 @@ body.rd-v30 :is(input[type=number],input[type=range],output,.slider-val,.rd210-w
 .mb315-err-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
 .rd-st-go.mb315-tap-cool{transform:scale(.97);opacity:.88;transition:transform .12s,opacity .12s}
 #rd-nai-dl[data-saved="true"]{border-color:#6ee7b7!important;color:#6ee7b7!important;background:rgba(110,231,183,.14)!important}
+
+/* Wave 3 (v3.15.3): History Swipe, A/B Compare, Index Bar, Mini Badges, Fullscreen Zoom */
+#rd-nai-stage.img{touch-action:pan-y}
+.mb315-hist-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.mb315-hist-bar[hidden]{display:none!important}
+.mb315-hist-pos{font-size:13px;font-weight:750;color:var(--ob-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mb315-hist-acts{display:flex;align-items:center;gap:6px}
+.mb315-hist-btn,.mb315-hist-del,.mb315-hist-more{min-height:44px;border:1px solid var(--ob-edge);border-radius:11px;background:var(--ob-surface);color:var(--ob-text);font-family:inherit;font-size:13px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto}
+.mb315-hist-btn{padding:0 12px}
+.mb315-hist-btn[aria-pressed="true"]{background:#f3f0ea;border-color:#f3f0ea;color:#151519;font-weight:750}
+.mb315-hist-del{width:44px;padding:0;color:var(--ob-muted)}
+.mb315-hist-del:hover:not(:disabled){color:#ff8f85;border-color:rgba(255,143,133,.45)}
+.mb315-hist-btn:disabled,.mb315-hist-del:disabled{opacity:.36;cursor:not-allowed}
+.mb315-hist-more{padding:0 12px;height:50px}
+.rd-nai-th{position:relative}
+.mb315-hist-lock,.mb315-hist-ref{position:absolute;bottom:3px;width:16px;height:16px;border-radius:5px;background:rgba(12,13,18,.82);color:#f3f0ea;display:grid;place-items:center;pointer-events:none}
+.mb315-hist-lock{left:3px}
+.mb315-hist-ref{right:3px;color:#b58cf4}
+.mb315-ab-badge{position:absolute;inset:auto auto 3px 50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#f3f0ea;color:#151519;font-size:10px;font-weight:850;line-height:1.35;pointer-events:none}
+.rd-nai-th.ab-a{border-color:#f3f0ea!important}
+.rd-nai-th.ab-b{border-color:#b58cf4!important}
+.mb315-ab-pill{position:absolute;top:8px;left:8px;right:8px;z-index:4;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:12px;background:rgba(14,15,20,.88);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.mb315-ab-tag-txt{font-size:13px;font-weight:800;color:#f3f0ea;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mb315-ab-hint{font-size:12px;color:var(--ob-muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb315-ab-exit{min-height:44px;min-width:44px;padding:0 10px;border-radius:9px;border:1px solid var(--ob-edge);background:var(--ob-surface);color:var(--ob-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto}
+.rd-fs-zoom{min-height:44px;min-width:52px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(25,27,30,.92);color:#f3f0ea;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.rd-fs-zoom[hidden]{display:none!important}
+.rd-fs-img{transform-origin:center center;will-change:transform}
+.rd-fs-viewer[data-zoomed="true"] .rd-fs-nav{opacity:0;pointer-events:none}
 </style>
 <style id="obsidian-motion-css">
 /* Phase 2: existing navigation, UI state and generation handlers remain the source of truth. */
