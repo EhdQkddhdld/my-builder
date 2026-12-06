@@ -61,8 +61,7 @@ function reactionViewOwner(chip){
  return block===parts[0]||FACE_ONLY_TAGS.has(chip.dataset.val)?'expr':'action';
 }
 function reactionViewLabels(key){return [...$('group-helpless').querySelectorAll('.chip.active')].filter(c=>isShown(c)&&reactionViewOwner(c)===key).map(c=>(c.querySelector('.ko')?.textContent||c.textContent).trim());}
-function appliedShotSummary(){if(window.rdV5Prompt?.isAutoFramingActive?.())return '자동 구도 (V5 맡김)';
- const shot=getCurrentShot();
+function appliedShotSummary(){const shot=getCurrentShot();
  if(!shot)return '샷 미선택';
  if(shot.cameraCard)return shot.label;
  const badge=$('cam-effective-badge')?.textContent;
@@ -197,7 +196,7 @@ function buildSceneSearch(host,page,shotHost){
   return rows;
  }
  function key(row){return JSON.stringify([row.count,row.phase,row.pose.id,row.shot.shotId])}
- function stateKey(){return JSON.stringify([getActiveSingle('group-count'),getActiveSingle('group-scene-phase'),getActiveSingle('group-pose-preset'),getActiveSingle('group-shot'),Boolean(window.rdV5Prompt?.get?.().autoFraming),Boolean(typeof effectiveIsDot==='function'&&effectiveIsDot())])}
+ function stateKey(){return JSON.stringify([getActiveSingle('group-count'),getActiveSingle('group-scene-phase'),getActiveSingle('group-pose-preset'),getActiveSingle('group-shot')])}
  function syncActual(){
   choices=available();context=choices.map(key).join('|');actual=stateKey();
   category=choices.find(row=>row.pose.id===getActiveSingle('group-pose-preset'))?.pose.type||
@@ -225,41 +224,14 @@ function buildSceneSearch(host,page,shotHost){
    const rows=choices.filter(row=>row.pose.id===poseId);
    if(rows.length){
     const cards=node('div',null,'mb312-shot-cards');
-    const isDotNow=typeof effectiveIsDot==='function'&&effectiveIsDot();
-    const autoFramingOn=Boolean(window.rdV5Prompt?.isAutoFramingActive?.());
-    const autoBtn=button('',()=>{
-     const v5=window.rdV5Prompt;
-     if(batch()||busy()||!v5||effectiveIsDot())return;
-     const snapshot=captureUndoSnapshot();
-     if(!snapshot)return;
-     const prev=Boolean(v5.get().autoFraming), next=!prev;
-     snapshot.manualEdits=exportManualEdits();snapshot.copiedKeys=exportCopiedKeys();
-     snapshot.restoreAutoFraming=()=>v5.stageAutoFraming(prev);
-     if(next){renderShots('');updateAllDynamicFilters();}
-     v5.set({autoFraming:next});
-     pushUndoSnapshot(snapshot);
-     window.rdHaptic?.('tap');
-     syncActual();paint();window.rdNai?.syncAutoSize?.();detail?.paint?.();
-     window.rdToast?.(next?'자동 구도 (V5 맡김) 적용 · 기존 샷 해제':'샷 지정 모드로 전환했어요','ok');
-    });
-    autoBtn.className='d32-facet mb323-auto-framing-card';
-    autoBtn.dataset.dimension='angle';
-    autoBtn.dataset.option='__auto_framing__';
-    autoBtn.disabled=isDotNow;
-    autoBtn.setAttribute('aria-pressed',String(autoFramingOn));
-    autoBtn.append(
-     node('span',null,'mb323-auto-framing-title','자동 구도 (V5 맡김)'),
-     node('span',null,'mb323-auto-framing-badge',isDotNow?'도트 모드 미적용':(autoFramingOn?'적용 중 · 샷 해제':'샷 태그 생략'))
-    );
-    cards.append(autoBtn);
     for(const row of rows){
-     const pick=button(row.shot.label+(row.shot.cameraCard?'':' · 저장된 샷'),()=>commit(row,{fromShotCard:true}));
+     const pick=button(row.shot.label+(row.shot.cameraCard?'':' · 저장된 샷'),()=>commit(row));
      const direction=row.shot.cameraDirection||cameraLegacyDirection(row.shot);
      pick.classList.add('d32-facet');
      pick.dataset.dimension='angle';
      pick.dataset.picture=CAMERA_DIRECTIONS_V312[direction].label;
      pick.dataset.option=row.shot.shotId;
-     pick.setAttribute('aria-pressed',String(!autoFramingOn&&row.shot.shotId===shotId));
+     pick.setAttribute('aria-pressed',String(row.shot.shotId===shotId));
      const recSz=window.rdNai?.recommendSizeForScene?.({count:row.count,phase:row.phase,pose:row.pose,shot:row.shot});
      if(recSz?.label){
       const rTag=node('span',null,'mb316-shot-ratio',recSz.label);
@@ -302,13 +274,11 @@ function buildSceneSearch(host,page,shotHost){
    [...panel.querySelectorAll('[data-option]')].find(b=>b.dataset.option===focusedOption)?.focus({preventScroll:true});
   if(scroller&&prevScrollTop!==null&&Math.abs(scroller.scrollTop-prevScrollTop)>1)scroller.scrollTop=prevScrollTop;
  }
- function commit(requested,opts){
+ function commit(requested){
   const row=available().find(item=>key(item)===key(requested));
   if(!row||batch()){syncActual();paint();return false;}
-  const v5=window.rdV5Prompt;
-  const turnedOffAuto=Boolean(opts?.fromShotCard&&v5?.get?.().autoFraming);
-  const nextShot=!opts?.fromShotCard&&v5?.isAutoFramingActive?.()?'':row.shot.shotId;
-  if(!turnedOffAuto&&row.pose.id===getActiveSingle('group-pose-preset')&&nextShot===getActiveSingle('group-shot')){
+  const nextShot=row.shot.shotId;
+  if(row.pose.id===getActiveSingle('group-pose-preset')&&nextShot===getActiveSingle('group-shot')){
    syncActual();paint();return false;
   }
   const isShotSwitch=row.pose.id===getActiveSingle('group-pose-preset');
@@ -318,15 +288,10 @@ function buildSceneSearch(host,page,shotHost){
   const previous=undoStack.at(-1), priorTray=collectActiveTrayItems(), storedSequence=localStorage.getItem(SEQUENCE_KEY);
   try{
    for(const chip of $('group-pose-preset').querySelectorAll('.chip'))chip.classList.toggle('active',chip.dataset.val===row.pose.id);
-   if(turnedOffAuto){
-    snapshot.restoreAutoFraming=()=>v5.stageAutoFraming(true);
-    v5.stageAutoFraming(false);
-   }
    renderShots(nextShot);syncFavButtons();updateAllDynamicFilters();
    if(getActiveSingle('group-shot')!==nextShot)throw new Error('장면 조건이 바뀌었습니다.');
    generate();
   }catch(error){
-   snapshot.restoreAutoFraming?.();
    sequenceState=cloneSequenceState(snapshot.sequence);
    applyState(snapshot.state,{manualEdits:edits,copiedKeys:copied,fromSequenceSwitch:true});
    if(localStorage.getItem(SEQUENCE_KEY)!==storedSequence){
@@ -352,18 +317,8 @@ function buildSceneSearch(host,page,shotHost){
   else if(nextContext!==context){choices=next;context=nextContext;paint();}
  });
  for(const id of ['group-pose-preset','group-shot','group-scene-phase','group-count'])obs.observe($(id),{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
- const onV5Change=()=>{if(stateKey()!==actual){syncActual();paint();detail?.paint?.();}};
- const onDotDeferred=()=>queueMicrotask(onV5Change);
- window.addEventListener('mb-v5-change',onV5Change);
- $('art-dot-mode')?.addEventListener('change',onV5Change);
- $('dot-toggle')?.addEventListener('click',onDotDeferred);
- $('group-style')?.addEventListener('click',onDotDeferred);
  syncActual();paint();window.rdNai?.syncAutoSize?.();return ()=>{
   obs.disconnect();poseSearch.removeEventListener('input',paintSearchHits);
-  window.removeEventListener('mb-v5-change',onV5Change);
-  $('art-dot-mode')?.removeEventListener('change',onV5Change);
-  $('dot-toggle')?.removeEventListener('click',onDotDeferred);
-  $('group-style')?.removeEventListener('click',onDotDeferred);
   for(const a of [...anchors].reverse())a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);
   management.remove();panel.remove();extras.remove();right.remove();
  };
@@ -834,7 +789,7 @@ function openUnifiedDesign(first='style'){
  sideGo.className='mb314-side-go';
  side.append(live,sideGo);host.append(side);
  const paintLive=()=>{
-  const stVal=selection('group-style'), cntVal=selection('group-count'), chVal=selection('group-char'), psVal=chipKo('group-pose-preset'), hasShot=Boolean(getActiveSingle('group-shot')||(psVal&&window.rdV5Prompt?.isAutoFramingActive?.())), shVal=hasShot?appliedShotSummary():'';
+  const stVal=selection('group-style'), cntVal=selection('group-count'), chVal=selection('group-char'), psVal=chipKo('group-pose-preset'), hasShot=Boolean(getActiveSingle('group-shot')), shVal=hasShot?appliedShotSummary():'';
   const text=[stVal||'그림체 미선택',cntVal||'인원 미선택',chVal||'캐릭터 미선택',psVal||'포즈 미선택',shVal||'샷 미선택'].join(' · ');
   if(live.textContent!==text)live.textContent=text;
   const tabMeta={
@@ -1254,6 +1209,115 @@ function mb313Dialog(title,trigger){
  },{once:true});
  B.append(d);
  return {d,content,onCleanup(fn){cleanups.push(fn);},take(n){if(n?.parentNode){moved.push({n,p:n.parentNode,next:n.nextSibling});content.append(n);}},show(){d.showModal();}};
+}
+// Report snapshots stay in this browser and never enter app settings backups.
+const POSE_REPORTS_KEY='mybuilder_pose_reports_v1', POSE_REPORTS_LIMIT=100;
+function readPoseReports(){
+ const raw=localStorage.getItem(POSE_REPORTS_KEY);
+ if(raw===null)return [];
+ const rows=JSON.parse(raw);
+ if(!Array.isArray(rows)||rows.some(r=>!r||typeof r.id!=='string'||typeof r.pose!=='string'||typeof r.label!=='string'||typeof r.shot!=='string'||typeof r.text!=='string'||!Number.isFinite(r.time)))throw new Error('리포트 저장소를 읽을 수 없어요.');
+ return rows;
+}
+function addPoseReport(report){
+ const rows=readPoseReports();
+ if(rows.some(r=>r.pose===report.pose&&r.shot===report.shot&&r.text===report.text))return false;
+ if(rows.length>=POSE_REPORTS_LIMIT)throw new Error('리포트가 100개 찼어요. 내보낸 뒤 필요 없는 항목을 지워 주세요.');
+ const time=Date.now();
+ let seq=0,id;
+ do{id=time+'-'+seq++;}while(rows.some(r=>r.id===id));
+ localStorage.setItem(POSE_REPORTS_KEY,JSON.stringify([{...report,id,time},...rows]));
+ return true;
+}
+function poseReportsText(rows){
+ const grp=new Map();
+ for(const r of rows){if(!grp.has(r.pose))grp.set(r.pose,[]);grp.get(r.pose).push(r);}
+ const ordered=[...grp.values()].sort((a,b)=>a[0].label.localeCompare(b[0].label,'ko'));
+ const sections=ordered.map(group=>group.map(r=>'저장 일시: '+new Date(r.time).toLocaleString('ko-KR')+'\n'+r.text).join('\n\n'));
+ return '[My Builder 체위 프롬프트 리포트 모음]\n총 '+rows.length+'건 · 체위 '+grp.size+'종\n\n'+sections.join('\n\n────────────\n\n');
+}
+async function copyPoseReports(text,host){
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return true;}
+ }catch(_){}
+ const field=node('textarea');field.value=text;field.readOnly=true;
+ field.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+ const prev=document.activeElement;host.append(field);
+ try{field.select();return document.execCommand('copy');}
+ catch(_){return false;}
+ finally{field.remove();if(prev?.isConnected)prev.focus({preventScroll:true});}
+}
+function exportPoseReports(text){
+ const name='MyBuilder_PoseReports_'+new Date().toISOString().slice(0,10)+'.txt';
+ const plain='\uFEFF'+text,mime='text/plain;charset=utf-8';
+ if(window.AndroidBridge?.saveBase64){
+  try{
+   const bytes=new TextEncoder().encode(plain);
+   let binary='';
+   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+   if(window.AndroidBridge.saveBase64(btoa(binary),name,'text/plain')){
+    window.rdToast?.('리포트 TXT를 저장했어요','ok');return;
+   }
+  }catch(_){}
+ }
+ const url=URL.createObjectURL(new Blob([plain],{type:mime}));
+ const a=node('a');a.href=url;a.download=name;B.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+ window.rdToast?.('리포트 TXT 다운로드를 요청했어요','ok');
+}
+function openPoseReports(trigger,onChange){
+ const ui=mb313Dialog('체위 프롬프트 리포트 보관함',trigger);
+ if(!ui)return;
+ const status=node('p',null,'mb324-report-status');
+ status.setAttribute('role','status');
+ const controls=node('div',null,'mb324-report-actions');
+ const list=node('div',null,'mb324-report-list');
+ let rows=[];
+ const copyAll=button('전체 복사',async()=>{
+  if(!rows.length)return;
+  const ok=await copyPoseReports(poseReportsText(rows),ui.d);
+  status.textContent=ok?'리포트 '+rows.length+'건을 복사했어요.':'복사하지 못했어요. TXT 저장을 이용해 주세요.';
+ });
+ const exportAll=button('TXT 저장',()=>{
+  if(!rows.length)return;
+  try{exportPoseReports(poseReportsText(rows));}
+  catch(_){status.textContent='TXT를 내보내지 못했어요. 전체 복사를 이용해 주세요.';}
+ });
+ copyAll.id='mb324-reports-copy';exportAll.id='mb324-reports-export';
+ controls.append(copyAll,exportAll);ui.content.append(status,controls,list);
+ function render(){
+  list.replaceChildren();
+  try{rows=readPoseReports();status.textContent=rows.length+'건 · 이 브라우저에만 저장돼요.';}
+  catch(_){rows=[];status.textContent='리포트 저장소를 읽지 못했어요. 기존 데이터는 변경하지 않았어요.';controls.hidden=true;return;}
+  copyAll.disabled=exportAll.disabled=!rows.length;
+  if(!rows.length){list.append(node('p',null,null,'저장된 리포트가 없어요. 체위와 샷을 고른 뒤 리포트를 담아 주세요.'));return;}
+  const groupBy=new Map();
+  for(const r of rows){if(!groupBy.has(r.pose))groupBy.set(r.pose,[]);groupBy.get(r.pose).push(r);}
+  for(const items of [...groupBy.values()].sort((a,b)=>a[0].label.localeCompare(b[0].label,'ko'))){
+   const group=node('section',null,'mb324-report-group');
+   group.append(node('h3',null,null,items[0].label+' · '+items.length+'건'));
+   for(const r of items){
+    const detail=node('details',null,'mb324-report-entry');
+    detail.append(node('summary',null,null,r.shot+' · '+new Date(r.time).toLocaleString('ko-KR')));
+    const actions=node('div',null,'mb324-report-actions');
+    const copy=button('이 리포트 복사',async()=>{
+     status.textContent=await copyPoseReports(r.text,ui.d)?'리포트 한 건을 복사했어요.':'복사하지 못했어요. TXT 저장을 이용해 주세요.';
+    });
+    const del=button('삭제',()=>{
+     if(del.dataset.confirm!=='true'){del.dataset.confirm='true';del.textContent='삭제 확인';cancel.hidden=false;return;}
+     try{
+      localStorage.setItem(POSE_REPORTS_KEY,JSON.stringify(readPoseReports().filter(entry=>entry.id!==r.id)));
+      render();onChange?.();status.focus({preventScroll:true});
+     }catch(_){status.textContent='삭제하지 못했어요. 기존 리포트는 그대로예요.';}
+    });
+    const cancel=button('취소',()=>{delete del.dataset.confirm;del.textContent='삭제';cancel.hidden=true;del.focus();});cancel.hidden=true;
+    actions.append(copy,del,cancel);
+    detail.append(node('pre',null,'mb324-report-text',r.text),actions);group.append(detail);
+   }
+   list.append(group);
+  }
+ }
+ status.tabIndex=-1;render();ui.show();
 }
 function mb313MenuDot(){
  const b=$('mb313-menu'),actual=window.rdNai?.compareOptions?.(),defaults=window.rdNai?.defaultOptions?.();
@@ -2402,31 +2466,58 @@ function build(){
      hotfixMeta.textContent=`체위: [${m.cnt}] ${m.poseLbl} (${m.poseId}) · 샷: ${m.shotLbl} (${m.shotId}) · 크기: ${m.sizeTxt} · 시드: ${m.seedVal} · 다듬기: ${m.refTxt}`;
      renderPoseHotfixChips();
     };
-    const hotfixCopy=button('핫픽스 리포트 한 번에 복사',()=>{
-     const m=buildHotfixMeta();
+    const buildHotfixPayload=(m,stored=false)=>{
      const note=hotfixNote.value.trim()||'(메모 미입력)';
-     const pr=window.rdNai?.previewCurrentPrompt?.();
+     const pr=stored?window.rdNai?.readPrompt?.(true,true):window.rdNai?.previewCurrentPrompt?.();
      const includeUc=ucToggle.getAttribute('aria-pressed')==='true';
-     const payload=[
+     if(stored&&!pr?.pos?.trim())return '';
+     return [
       '[My Builder 프롬프트 핫픽스 리포트]',
       `- 인원/체위: [${m.cnt}] ${m.poseLbl} (${m.poseId})`,
       `- 샷: ${m.shotLbl} (${m.shotId})`,
-      `- 크기/시드: ${m.sizeTxt} · 시드 ${m.seedVal}`,
+      stored?`- 참고 크기: ${m.sizeTxt}`:`- 크기/시드: ${m.sizeTxt} · 시드 ${m.seedVal}`,
       m.paramLine?`- 설정: ${m.paramLine}`:'',
       `- 다듬기: ${m.refTxt}`,
       `- 증상/안 되는 점: ${note}`,
       pr?.pos?`- 현재 프롬프트: ${pr.pos}`:'',
+      ...(stored?(pr.chars||[]).flatMap((ch,i)=>[
+       ch.text?`- 캐릭터 ${i+1}: ${ch.text}`:'',
+       includeUc&&ch.uc?`- 캐릭터 ${i+1} UC: ${ch.uc}`:''
+      ]):[]),
       (includeUc&&pr?.neg)?`- 네거티브(UC): ${pr.neg}`:''
      ].filter(Boolean).join('\n');
+    };
+    const hotfixCopy=button('핫픽스 리포트 한 번에 복사',()=>{
+     const m=buildHotfixMeta(),payload=buildHotfixPayload(m);
      copyPayload(payload,hotfixCopy,'핫픽스 리포트 한 번에 복사');
      recentHfList.unshift({tag:(m.poseLbl||'장면').slice(0,8),payload});
      if(recentHfList.length>3)recentHfList.pop();
      renderRecentHf();
     });
     hotfixCopy.className='mb314-hotfix-copy';hotfixCopy.id='mb314-hotfix-copy';
-    hotfixBody.append(hotfixMeta,qChipsRow,poseChipsWrap,hotfixNote,ucRow,hotfixCopy,recentHfRow);renderPoseHotfixChips();
+    const reportActions=node('div',null,'mb324-report-actions');
+    const saveReport=button('보관함에 담기',()=>{
+     const m=buildHotfixMeta();
+     if(m.poseId==='미선택'||m.shotId==='미선택'){window.rdToast?.('체위와 샷을 먼저 선택해 주세요','warn');return;}
+     try{
+      const text=buildHotfixPayload(m,true);
+      if(!text){window.rdToast?.('저장할 빌더 프롬프트가 없어요','warn');return;}
+      const added=addPoseReport({pose:m.poseId,label:m.poseLbl,shot:m.shotLbl,text});
+      paintReportCount();
+      window.rdToast?.(added?'체위 프롬프트 리포트를 저장했어요':'이미 보관한 리포트예요','ok');
+     }catch(err){window.rdToast?.(err.message||'리포트를 저장하지 못했어요','warn');}
+    });
+    const showReports=button('리포트 보관함',()=>openPoseReports(showReports,paintReportCount));
+    saveReport.id='mb324-report-save';showReports.id='mb324-report-open';
+    function paintReportCount(){
+     try{showReports.textContent='리포트 보관함 ('+readPoseReports().length+')';}
+     catch(_){showReports.textContent='리포트 보관함';}
+    }
+    paintReportCount();
+    reportActions.append(saveReport,showReports);
+    hotfixBody.append(hotfixMeta,qChipsRow,poseChipsWrap,hotfixNote,ucRow,hotfixCopy,reportActions,recentHfRow);renderPoseHotfixChips();
     hotfixFold.append(hotfixBody);
-    hotfixFold.addEventListener('toggle',()=>{if(hotfixFold.open)paintHotfixMeta();});
+    hotfixFold.addEventListener('toggle',()=>{if(hotfixFold.open){paintHotfixMeta();paintReportCount();}});
     refinements.append(refHead,preview,bar,sheet,grid,drawer);
     wrap.append(refinements,actions,hotfixFold);
     view.append(wrap);
@@ -2795,39 +2886,11 @@ function installIcons() {
 function init(){const originalCopy=window.copyTracked;if(typeof originalCopy==='function'){window.copyTracked=async function(){const ok=await originalCopy.apply(this,arguments);if(ok)window.rdHaptic?.('copy');return ok}}build();installIcons();setTimeout(wrapSave,0);window.rdHandleBack=back;window.addEventListener('keydown',e=>{if(e.target?.id==='mb314-hotfix-note'&&(e.isComposing||e.keyCode===229||hotfixNoteComposing))return;if(batch()&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();return}if(e.key==='Escape'&&back()){e.preventDefault();e.stopImmediatePropagation()}},true);for(const evType of ['pointerdown','click'])document.addEventListener(evType,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header,#rd-v27-undo,#rd-v27-chaos')&&!e.target.closest('#rd-thumbs-make,#rd-v30-nav')){e.preventDefault();e.stopImmediatePropagation();window.rdToast?.('썸네일 작업 중에는 설정을 변경할 수 없어요','warn')}},true);for(const type of ['beforeinput','input','change','keydown'])document.addEventListener(type,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header')){e.preventDefault();e.stopImmediatePropagation()}},true);document.addEventListener('click',e=>{if(!batch()&&e.isTrusted&&e.target.closest?.('#btn-chaos')&&current!=='builder')setSpace('builder')},true);for(const type of ['click','input','change','keyup'])document.addEventListener(type,schedule);window.addEventListener('pagehide',saveDraft);window.addEventListener('pageshow',()=>{if(current==='home')refreshHome()});setInterval(()=>{if(document.visibilityState==='visible'){saveDraft();status()}},10000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
- /* =========================================================================
-    v3.17.0 — NovelAI Diffusion V5 Prompt Engine (Wave 1: #P01,#P02,#P04,#P05,#P06,#P09,#P10,#P12)
-    Non-invasive wrapper around renderBlock & negativeText; preserves all 15 protected declarations.
-    ========================================================================= */
- (function installV5PromptEngine(){
+ // V5: optional scene prose only. Read just its setting from legacy saves.
+ (function installV5PoseProse(){
   const STORE_KEY='rd_v5_prompt_v1';
-  const V5_DEF={
-   complexity:'off',
-   ucPreset:'default',
-   quality:'standard',
-   focusFix:true,
-   skin:'default',
-   year:'off',
-   autoFraming:false,
-   poseProse:false,
-   shotAlign:true,
-   skinBalanceV5:true,
-   exprBoost:true,
-   exprProse:false
-  };
-  const V5_SLIM_UC='lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page';
-  const LEGACY_UC_DROP=new Set([
-   'lowres','worst quality','bad quality','very displeasing','artistic error','jpeg artifacts',
-   'scan artifacts','chromatic aberration','dithering','halftone','screentone','multiple views',
-   'negative space','blank page','logo','too many watermarks','watermark','text','signature',
-   'artist name','dated','2koma','4koma','page number','english text','chinese text','korean text',
-   'upscaled','aliasing','digital dissolve','artist collaboration','one-hour drawing challenge',
-   'oekaki','toon (style)','1990s (style)','unfinished','sketchy','blurry','flat color',
-   'bad anatomy','distorted','deformed','bad proportions','bad face','empty eyes','bad hands',
-   'extra hands','extra digits','fewer digits','imperfect fingers','extra limbs','amputee',
-   'artist:xinzoruo','artist:milkpanda','artist:kurukurumagical'
-  ]);
-
+  let poseProse=false;
+  try{poseProse=JSON.parse(localStorage.getItem(STORE_KEY)||'{}')?.poseProse===true;}catch(_){}
   /* #P07: Curated 1-sentence V5 natural-language framing cues for complex / multi-person poses */
   const POSE_PROSE_V5={
    '1v1-mating-press':'a man pressing down closely over a woman lying on her back with her legs folded high toward her shoulders',
@@ -2923,304 +2986,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
 
   /* #P13/#P14/#P15: Expression & gaze token sets */
-  const EXPR_GAZE_PRIORITY_RE=/^(?:ahegao|torogao|fucked silly|rolling eyes|heart-shaped pupils|crying|tears|streaming tears|embarrassed|blush|heavy blush|full-face blush|nose blush|glaring|half-closed eyes|closed eyes|wide-eyed|open mouth|parted lips|tongue out|smiling|smile|smirk|seductive smile|confident smile|flustered|aroused|looking at viewer|looking back|looking away|looking up|looking down|eye contact|over shoulder|biting lip|clenched teeth)$/i;
-  const DIST_TAGS=new Set(['full body','wide shot','cowboy shot','upper body','portrait','close-up','headshot']);
-  const ANGLE_TAGS=new Set(['from below','from above','from behind','from side','dutch angle','straight-on','pov']);
-  const SHINE_TAGS=new Set(['shiny skin','oiled skin','glossy skin','glistening skin']);
-  const SWEAT_HEAVY_RE=/^(?:very sweaty|sweat|steaming body|wet skin|sweating)$/i;
-  const STRONG_LIGHT_RE=/^(?:bright lighting|rim lighting|rim light|backlighting|spotlight|dramatic shadows|neon lights)$/i;
-  const BLUSH_TAGS=new Set(['blush','heavy blush','full-face blush','blushing']);
-
-  function loadOpts(){
-   try{
-    const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
-    return Object.assign({},V5_DEF,raw&&typeof raw==='object'?raw:{});
-   }catch(_){return Object.assign({},V5_DEF);}
-  }
-  let opts=loadOpts();
-  function saveOpts(){
-   try{localStorage.setItem(STORE_KEY,JSON.stringify(opts));}catch(_){}
-  }
-
-  // Reuse the core's group boundaries. Weighted or malformed spans are never edited.
-  function promptAtoms(text){
-   const tokens=scanFlatGroups(text);
-   if(tokens.some(token=>token.type==='malformed'))return null;
-   return tokens.flatMap(token=>token.type==='group'?[token.raw]:(token.raw.match(/[^,]+/g)||[]).map(t=>t.trim()).filter(Boolean));
-  }
-  function plainTagKey(tag){
-   const text=tag.trim().toLowerCase();
-   if(text.includes('::')||/^(?:artist:|style:|copyright:|source#|target#)/i.test(text))return '';
-   return text.replace(/\s+/g,' ');
-  }
-  function isDotActive(){
-   return effectiveIsDot();
-  }
-  function getCtx(){
-   let pose=null,shot=null,after=false,count='1:1',gaze='',exprMode='';
-   let helpless=[];
-   try{
-    pose=typeof getCurrentPoseObj==='function'?getCurrentPoseObj():null;
-    shot=typeof getCurrentShot==='function'?getCurrentShot():null;
-    if(typeof getActiveSingle==='function'){
-     after=getActiveSingle('group-scene-phase')==='aftersex';
-     count=getActiveSingle('group-count')||'1:1';
-     gaze=getActiveSingle('group-gaze')||'';
-     exprMode=getActiveSingle('group-expr-mode')||'';
-    }
-    helpless=[...document.querySelectorAll('#group-helpless .chip.active')].map(c=>(c.dataset.val||'').trim().toLowerCase()).filter(Boolean);
-   }catch(_){}
-   return {pose,shot,after,count,gaze,exprMode,helpless};
-  }
-
-  /* #P05: 32-pose hardcoded focus vs shot conflict removal */
-  function applyFocusFix(tags,ctx){
-   if(!opts.focusFix||!ctx.shot)return tags;
-   const dist=String(ctx.shot.distTag||'');
-   const isWideFrame=!ctx.shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|upper body|portrait)\b/i.test(dist);
-   const stripCrotchAss=Boolean(ctx.shot.hideHip||isWideFrame);
-   const stripBreast=Boolean(ctx.shot.hideChest||(!ctx.shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|portrait)\b/i.test(dist)));
-   if(!stripCrotchAss&&!stripBreast)return tags;
-   return tags.filter(t=>{
-    const k=plainTagKey(t);
-    if(stripCrotchAss&&(k==='crotch focus'||k==='ass focus'))return false;
-    if(stripBreast&&k==='breast focus')return false;
-    return true;
-   });
-  }
-
-  /* #P06: 1v1-dildo-use missing target#/source# fix */
-  function applyDildoTargetFix(tags,slotKey,ctx){
-   if(!ctx.pose||ctx.pose.id!=='1v1-dildo-use'||ctx.after||ctx.shot?.hideHip)return tags;
-   const joined=tags.join(', ');
-   if(slotKey==='여'&&!/target#/i.test(joined))return [...tags,'target#object insertion'];
-   if(slotKey==='남1'&&!/source#/i.test(joined))return [...tags,'source#object insertion'];
-   return tags;
-  }
-
-  /* #P08: Shot distance & angle alignment / dedupe */
-  const SHOT_AZIMUTH=new Map([
-   ['from front','front'],['straight-on','front'],['front view','front'],
-   ['from side','side'],['from the side','side'],['profile','side'],['side view','side'],
-   ['from behind','rear'],['from directly behind','rear'],['rear view','rear'],
-   ['rear three-quarter','rear'],['3/4 rear view','rear']
-  ]);
-  const SHOT_ELEVATION=new Map([
-   ['from above','high'],['from directly above','high'],['high angle','high'],
-   ['overhead shot','high'],["bird's-eye view",'high'],
-   ['from below','low'],['from directly below','low'],['low angle','low'],
-   ["worm's-eye view",'low'],['eye level','level'],['eye-level shot','level']
-  ]);
-
-  function applyShotAlign(tags,ctx){
-   if(!opts.shotAlign)return tags;
-   const dist=String(ctx.shot?.distTag||'').toLowerCase();
-   const shot=ctx.shot;
-   const shotAngles=(promptAtoms(String(shot?.angleTag||''))||[]).map(plainTagKey);
-   const azimuths=new Set(shotAngles.map(k=>SHOT_AZIMUTH.get(k)).filter(Boolean));
-   const elevations=new Set(shotAngles.map(k=>SHOT_ELEVATION.get(k)).filter(Boolean));
-   // The front three-quarter card leaves "front" implicit; F/S/R default to level.
-   const horizontalCard=['F','S','R'].includes(shot?.cameraDirection);
-   if(!azimuths.size&&shot?.cameraDirection==='F'&&shotAngles.includes('three-quarter view'))azimuths.add('front');
-   if(!elevations.size&&horizontalCard)elevations.add('level');
-   const hasCutIn=tags.some(t=>plainTagKey(t)==='cut-in'||plainTagKey(t)==='inset');
-   const wantsWide=/\b(?:full body|wide shot)\b/.test(dist);
-   const wantsCowboy=/\bcowboy shot\b/.test(dist);
-   const wantsUpper=/\b(?:upper body|portrait|headshot)\b/.test(dist);
-   const seenFrame=new Set();
-   const out=[];
-   for(const t of tags){
-    const k=plainTagKey(t);
-    if(k){
-     if(wantsWide&&!hasCutIn&&(k==='upper body'||k==='portrait'||k==='headshot'||k==='close-up'))continue;
-     if(wantsCowboy&&!hasCutIn&&(k==='headshot'||k==='close-up'))continue;
-     if(wantsUpper&&!hasCutIn&&(k==='full body'||k==='wide shot'))continue;
-     const azimuth=SHOT_AZIMUTH.get(k),elevation=SHOT_ELEVATION.get(k);
-     if(!hasCutIn&&((azimuth&&azimuths.size&&!azimuths.has(azimuth))||
-       (elevation&&elevations.size&&!elevations.has(elevation))))continue;
-     if(DIST_TAGS.has(k)||ANGLE_TAGS.has(k)){
-      if(seenFrame.has(k))continue;
-      seenFrame.add(k);
-     }
-    }
-    out.push(t);
-   }
-   return out;
-  }
-
-  /* #P10: Skin texture preset separation (also safely handles weighted skin/sweat groups) */
-  function skinReplacementFor(mode){
-   if(mode==='matte')return ['matte skin'];
-   if(mode==='natural')return ['natural skin texture'];
-   if(mode==='dewy')return ['dewy skin','subtle sheen'];
-   if(mode==='glossy')return ['shiny skin','glossy skin','oiled skin'];
-   return ['shiny skin'];
-  }
-  function applySkinPreset(tags){
-   if(opts.skin==='default'||isDotActive())return tags;
-   const rep=skinReplacementFor(opts.skin);
-   const out=[];
-   let replaced=false;
-   for(const t of tags){
-    const k=plainTagKey(t);
-    if(k==='shiny skin'){
-     replaced=true;
-     out.push(...rep);
-     continue;
-    }
-    const group=t.includes('::')?scanFlatGroups(t)[0]:null;
-    if(group?.type==='group'&&group.raw===t&&!/(?:artist:|style:|copyright:)/i.test(group.body)){
-     // Replace whole tags inside the parsed group; keep the original separators and closing comma.
-     const body=group.body.replace(/(^|,)(\s*)shiny\s+skin(?=\s*(?:,|$))/gi,(_,separator,space)=>separator+space+rep.join(', '));
-     if(body!==group.body){
-      replaced=true;
-      out.push(group.weight+'::'+body+'::');
-      continue;
-     }
-    }
-    out.push(t);
-   }
-   if(!replaced&&tags.some(t=>/^(?:detailed skin|soft skin|skindentation)$/i.test(plainTagKey(t)))){
-    if(opts.skin==='matte')out.push('matte skin');
-    else if(opts.skin==='natural')out.push('natural skin texture');
-    else if(opts.skin==='dewy')out.push('dewy skin','subtle sheen');
-    else if(opts.skin==='glossy')out.push('shiny skin','glossy skin','oiled skin');
-   }
-   return out;
-  }
-
-  /* #P11: V5 sweat + blush + skin sheen over-stack auto-balance */
-  function applySkinBalanceV5(tags){
-   if(!opts.skinBalanceV5||isDotActive())return tags;
-   const keys=tags.map(plainTagKey);
-   const hasHeavySweat=keys.some(k=>SWEAT_HEAVY_RE.test(k));
-   const hasStrongLight=keys.some(k=>STRONG_LIGHT_RE.test(k));
-   const shineCount=keys.filter(k=>SHINE_TAGS.has(k)).length;
-   const blushCount=keys.filter(k=>BLUSH_TAGS.has(k)).length;
-   const hasSpecificBlush=keys.some(k=>k==='heavy blush'||k==='full-face blush');
-
-   let list=tags;
-   if(opts.skin!=='glossy'&&((hasHeavySweat&&shineCount>=1&&hasStrongLight)||shineCount>=2)){
-    let keptOne=false;
-    list=list.map(t=>{
-     const k=plainTagKey(t);
-     if(!SHINE_TAGS.has(k))return t;
-     if(!keptOne){keptOne=true;return hasHeavySweat?'subtle skin sheen':t;}
-     return '';
-    }).filter(Boolean);
-   }
-   if(blushCount>=2&&hasSpecificBlush){
-    list=list.filter(t=>{
-     const k=plainTagKey(t);
-     return k!=='blush'&&k!=='blushing';
-    });
-   }
-   return list;
-  }
-
-  /* #P14: Resolve expression mode x helpless chip conflicts */
-  function applyExprConflictClean(tags,ctx){
-   if(!opts.exprBoost||ctx.shot?.hideFace)return tags;
-   const manual=new Set(ctx.helpless);
-   const hasClosed=manual.has('closed eyes')||tags.some(t=>plainTagKey(t)==='closed eyes');
-   const hasRolling=manual.has('rolling eyes');
-   const hasIntensePleasure=manual.has('ahegao')||manual.has('torogao')||manual.has('fucked silly');
-   const hasClenched=manual.has('clenched teeth')||manual.has('biting lip');
-   return tags.filter(t=>{
-    const k=plainTagKey(t);
-    if(!k)return true;
-    if(hasClosed&&!hasRolling&&['wide-eyed','rolling eyes','heart-shaped pupils','looking at viewer','eye contact'].includes(k))return false;
-    if(hasRolling&&k==='closed eyes')return false;
-    if(hasIntensePleasure&&['smirk','confident smile','seductive smile'].includes(k))return false;
-    if(hasClenched&&(k==='tongue out'||k==='wide open mouth'))return false;
-    return true;
-   });
-  }
-
-  /* #P15: Gaze reinforcement + rear-view lookback correction */
-  function applyGazeEnhance(tags,ctx){
-   if(!opts.exprBoost||(ctx.shot?.hideFace&&!ctx.shot?.isLookback))return tags;
-   const manual=new Set(ctx.helpless);
-   if(manual.has('closed eyes'))return tags;
-   let list=[...tags];
-   const gaze=ctx.gaze.toLowerCase();
-   const isRearPose=Boolean(
-    ctx.pose&&/(?:doggy|allfours|rev-cowgirl|prone|spitroast|from-behind|standing-bent)/i.test(ctx.pose.id||'')
-   )||list.some(t=>plainTagKey(t)==='from behind');
-
-   if(gaze){
-    if(gaze==='looking at viewer'){
-     list=list.filter(t=>plainTagKey(t)!=='looking away');
-     if(!list.some(t=>plainTagKey(t)==='looking at viewer'))list.push('looking at viewer');
-     if(isRearPose&&!list.some(t=>plainTagKey(t)==='looking back')){
-      list.push('looking back','over shoulder');
-     }
-    }else if(gaze==='looking away'){
-     list=list.filter(t=>plainTagKey(t)!=='looking at viewer'&&plainTagKey(t)!=='eye contact');
-     if(!list.some(t=>plainTagKey(t)==='looking away'))list.push('looking away');
-    }else if(!list.some(t=>plainTagKey(t)===gaze)){
-     list.push(gaze);
-    }
-   }else if(isRearPose&&list.some(t=>plainTagKey(t)==='looking at viewer')&&!list.some(t=>plainTagKey(t)==='looking back')){
-    list.push('looking back','over shoulder');
-   }
-   return list;
-  }
-
-  /* #P13: Promote expression & gaze tags earlier on face-visible shots */
-  function applyExprFrontPriority(tags,ctx){
-   if(!opts.exprBoost||!ctx.shot||ctx.shot.hideFace)return tags;
-   const dist=String(ctx.shot.distTag||'');
-   const faceProminent=Boolean(
-    (ctx.shot.isCrop&&!ctx.shot.hideFace)||
-    /\b(?:portrait|upper body|cowboy shot|close-up|face focus|headshot)\b/i.test(dist)
-   );
-   if(!faceProminent||tags.length<8)return tags;
-   const head=[],exprs=[],rest=[];
-   const anchorLimit=Math.min(5,tags.length);
-   tags.forEach((t,i)=>{
-    const k=plainTagKey(t);
-    if(i<anchorLimit){head.push(t);}
-    else if(k&&EXPR_GAZE_PRIORITY_RE.test(k)){exprs.push(t);}
-    else{rest.push(t);}
-   });
-   if(!exprs.length)return tags;
-   return [...head,...exprs,...rest];
-  }
-
-  /* #P16: V5 natural-language emotion/expression summary clause (opt-in) */
-  function buildExprProse(ctx){
-   if(!opts.exprProse||ctx.shot?.hideFace||isDotActive())return '';
-   const m=new Set(ctx.helpless);
-   const moodBits=[];
-   if(m.has('ahegao')||m.has('torogao')||m.has('fucked silly'))moodBits.push('overwhelmed breathless expression');
-   else if(ctx.exprMode==='resist'||m.has('glaring'))moodBits.push('flustered reluctant expression');
-   else if(ctx.exprMode==='tease')moodBits.push('playful confident expression');
-   else if(ctx.exprMode==='pleasure')moodBits.push('flushed heated expression');
-
-   if(m.has('crying')||m.has('streaming tears'))moodBits.push('glistening tears');
-   if(m.has('embarrassed')||m.has('blush')||m.has('nose blush'))moodBits.push('warm blushing cheeks');
-   if(m.has('closed eyes'))moodBits.push('eyes tightly shut');
-   else if(m.has('half-closed eyes'))moodBits.push('heavy half-closed eyes');
-   else if(m.has('heart-shaped pupils'))moodBits.push('heart-shaped glowing eyes');
-
-   let gazeBit='';
-   if(!m.has('closed eyes')){
-    const g=ctx.gaze.toLowerCase();
-    if(g==='looking at viewer')gazeBit='meeting the viewer gaze directly';
-    else if(g==='looking back')gazeBit='glancing back over her shoulder';
-    else if(g==='looking away')gazeBit='averting her gaze shyly';
-    else if(g==='looking up')gazeBit='looking up through her lashes';
-   }
-   if(!moodBits.length&&!gazeBit)return '';
-   const core=moodBits.length?('a '+moodBits.join(' with ')):'an expressive face';
-   return gazeBit?(core+' while '+gazeBit):core;
-  }
-
   /* #P07: Resolve pose natural-language sentence */
   function buildPoseProse(ctx){
-   if(!opts.poseProse||isDotActive()||!ctx.pose)return '';
-   if(POSE_PROSE_V5[ctx.pose.id]){const base=POSE_PROSE_V5[ctx.pose.id];const isPovShot=!opts.autoFraming&&ctx.shot&&(ctx.shot.cameraDirection==='P'||/\bpov\b/i.test(ctx.shot.angleTag||''));if((ctx.pose.id==='1v1-cowgirl-pov'||ctx.pose.id==='1v1-oral-pov')&&isPovShot)return 'first-person view of '+base;return base;}
+   if(!poseProse||effectiveIsDot()||!ctx.pose)return '';
+   if(POSE_PROSE_V5[ctx.pose.id]){const base=POSE_PROSE_V5[ctx.pose.id];const isPovShot=ctx.shot&&(ctx.shot.cameraDirection==='P'||/\bpov\b/i.test(ctx.shot.angleTag||''));if((ctx.pose.id==='1v1-cowgirl-pov'||ctx.pose.id==='1v1-oral-pov')&&isPovShot)return 'first-person view of '+base;return base;}
    if(ctx.after)return '';
    if(ctx.count&&ctx.count!=='solo'&&ctx.count!=='1:1'){
     return 'a clear well-balanced multi-character composition with natural limb placement and distinct depth';
@@ -3228,394 +2997,57 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return '';
   }
 
-  function applyMainV5Tags(tags,ctx){
-   let list=[...tags];
-   if(opts.quality==='light'){
-    list=list.map(t=>plainTagKey(t)==='masterpiece'?'amazing quality':t);
-   }else if(opts.quality==='off'){
-    list=list.filter(t=>!['very aesthetic','masterpiece','amazing quality','no text'].includes(plainTagKey(t)));
-   }
-   if(opts.complexity!=='off'){
-    list=list.filter(t=>!/^(?:low|medium|high|ultra) complexity$/.test(plainTagKey(t)));
-   }
-   if(opts.year!=='off'){
-    list=list.filter(t=>!/^year \d{4}$/.test(plainTagKey(t)));
-   }
-   const inject=[];
-   const poseSentence=buildPoseProse(ctx);
-   if(poseSentence&&!list.includes(poseSentence))inject.push(poseSentence);
-   if(ctx.count==='solo'){
-    const exprClause=buildExprProse(ctx);
-    if(exprClause&&!list.includes(exprClause))inject.push(exprClause);
-   }
-   if(opts.complexity!=='off')inject.push(opts.complexity+' complexity');
-   if(opts.year!=='off')inject.push('year '+opts.year);
-   if(inject.length){
-    const qIdx=list.findIndex(t=>['very aesthetic','masterpiece','amazing quality'].includes(plainTagKey(t)));
-    if(qIdx>=0)list.splice(qIdx,0,...inject);
-    else list.push(...inject);
-   }
-   return list;
-  }
 
-  function transformBlock(text,slotKey,anchor=''){
-   if(!text||!['메인','여','남1'].includes(slotKey))return text;
-   let marker='',tagText=text;
-   if(anchor&&text.includes(anchor)){
-    marker='__rd_v5_t5_anchor__';
-    while(text.includes(marker))marker+='_';
-    tagText=text.replaceAll(anchor,marker);
-   }
-   const atoms=promptAtoms(tagText);
-   if(!atoms)return text;
-   const ctx=getCtx();
-   let tags=atoms;
-   const AUTO_FRAMING_DROP=new Set([
-    'three-quarter view','from side','from behind','from front','from above','from below',
-    'from directly above','from directly below','from directly behind','profile',
-    'pov','pov crotch','cowboy shot','feet out of frame','full body','tight framing',
-    'upper body','close-up','extreme close-up','wide shot','very wide shot','dutch angle',
-    'low angle','high angle','bird\'s-eye view','overhead shot','foreshortening',
-    'face focus','eye focus','feet focus','head out of frame','face out of frame',
-    'cropped','cropped torso','mirror reflection'
-   ]);
-   const AUTO_FRAMING_CROP_ONLY_DROP=new Set(['depth of field','blurry background']);
-   const AUTO_FRAMING_REMAP=new Map([['close-up intimacy','intimate distance'],['close-up expression','focused expression']]);
-   function applyAutoFraming(list,ctx){
-    if(!opts.autoFraming||isDotActive())return list;
-    const isCrop=Boolean(ctx?.shot?.isCrop);
-    const shouldDrop=k=>AUTO_FRAMING_DROP.has(k)||(isCrop&&AUTO_FRAMING_CROP_ONLY_DROP.has(k));
-    const key=s=>s.trim().toLowerCase();
-    const remap=s=>{
-     const next=AUTO_FRAMING_REMAP.get(key(s));
-     return next===undefined?s:s.slice(0,s.length-s.trimStart().length)+next+s.slice(s.trimEnd().length);
-    };
-    const out=[];
-    for(const atom of list){
-     const m=/^(\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)::)([\s\S]*?)(::\s*)$/.exec(atom);
-     if(m){
-      const parts=m[2].split(',');
-      if(!/^\s*[+-]?\./.test(m[1])&&parts.some(s=>shouldDrop(key(s)))){
-       const kept=parts.map(s=>s.trim()).filter(s=>s&&!shouldDrop(key(s))).map(remap);
-       if(kept.length)out.push(m[1]+kept.join(', ')+m[3]);
-      }else if(parts.some(s=>AUTO_FRAMING_REMAP.has(key(s)))){
-       out.push(m[1]+parts.map(remap).join(',')+m[3]);
-      }else out.push(atom);
-      continue;
-     }
-     const pk=plainTagKey(atom);
-     if(shouldDrop(pk))continue;
-     out.push(AUTO_FRAMING_REMAP.get(pk)??atom);
-    }
-    return out;
-   }
-   if(slotKey==='메인'){
-    tags=applyFocusFix(tags,ctx);
-    tags=opts.autoFraming?applyAutoFraming(tags,ctx):applyShotAlign(tags,ctx);
-    tags=applySkinPreset(tags);
-    tags=applySkinBalanceV5(tags);
-    if(ctx.count==='solo'){
-     tags=applyExprConflictClean(tags,ctx);
-     tags=applyGazeEnhance(tags,ctx);
-     tags=applyExprFrontPriority(tags,ctx);
-    }
-    tags=applyMainV5Tags(tags,ctx);
-   }else if(slotKey==='여'){
-    tags=applyFocusFix(tags,ctx);
-    tags=applyDildoTargetFix(tags,slotKey,ctx);
-    tags=applySkinPreset(tags);
-    tags=applySkinBalanceV5(tags);
-    tags=applyExprConflictClean(tags,ctx);
-    tags=applyGazeEnhance(tags,ctx);
-    tags=applyExprFrontPriority(tags,ctx);
-    const exprClause=buildExprProse(ctx);
-    if(exprClause&&!tags.includes(exprClause))tags=[...tags,exprClause];
-   }else{
-    tags=applyDildoTargetFix(tags,slotKey,ctx);
-   }
-   if(tags.length===atoms.length&&tags.every((t,i)=>t===atoms[i]))return text;
-   const result=tags.join(', ');
-   return marker?result.replaceAll(marker,()=>anchor):result;
-  }
-
-  const slimBase=promptAtoms(V5_SLIM_UC);
-  const slimBaseKeys=new Set(slimBase.map(plainTagKey));
-  function collectTagKeys(raw){
-   const keys=new Set();
-   const atoms=promptAtoms(String(raw||''));
-   if(!atoms)return keys;
-   for(const atom of atoms){
-    const m=/^\s*[+-]?\d+(?:\.\d+)?::([\s\S]*?)::\s*$/.exec(atom);
-    if(m){for(const s of m[1].split(',')){const k=s.trim().toLowerCase();if(k)keys.add(k);}}
-    else{const k=plainTagKey(atom);if(k)keys.add(k);}
-   }
-   return keys;
-  }
-  function transformUC(ucText){
-   if(isDotActive())return ucText;
-   const needSlim=opts.ucPreset==='v5-slim';
-   const needAutoUc=Boolean(opts.autoFraming);
-   if(!needSlim&&!needAutoUc)return ucText;
-   const atoms=promptAtoms(ucText);
-   if(!atoms)return ucText;
-   let filtered=atoms;
-   if(needAutoUc){
-    const shotUc=new Set(((typeof getCurrentShot==='function'?getCurrentShot()?.shotAddUc:null)||[]).map(s=>String(s).trim().toLowerCase()).filter(Boolean));
-    const userUc=collectTagKeys($('custom-tag-uc')?.value||'');
-    const dropUc=k=>shotUc.has(k)&&!userUc.has(k);
-    if(shotUc.size){
-     filtered=atoms.reduce((acc,atom)=>{
-      const m=/^(\s*[+-]?\d+(?:\.\d+)?::)([\s\S]*?)(::\s*)$/.exec(atom);
-      if(m){
-       const parts=m[2].split(',');
-       if(!parts.some(s=>dropUc(s.trim().toLowerCase()))){acc.push(atom);return acc;}
-       const kept=parts.map(s=>s.trim()).filter(s=>s&&!dropUc(s.toLowerCase()));
-       if(kept.length)acc.push(m[1]+kept.join(', ')+m[3]);
-       return acc;
+  const originalRenderBlock=window.renderBlock;
+  window.renderBlock=function(title,text,raw,keepSlot,blockOpts){
+   const slotKey=blockOpts?.slotKey;
+   if(text&&!blockOpts?.isDot){
+    const pose=getCurrentPoseObj(), shot=getCurrentShot();
+    const after=getActiveSingle('group-scene-phase')==='aftersex';
+    if(slotKey==='메인'&&poseProse){
+     const clause=buildPoseProse({pose,shot,after,count:getActiveSingle('group-count')});
+     if(clause&&!text.includes(clause)){
+      const atoms=scanFlatGroups(text);
+      if(!atoms.some(t=>t.type==='malformed')){
+       let pos=0,at=-1;
+       for(const token of atoms){
+        if(token.type==='plain'){
+         const m=/(?:^|,)\s*(?=(?:very aesthetic|masterpiece|amazing quality)\s*(?:,|$))/.exec(token.raw);
+         if(m){at=pos+m.index+m[0].length;break;}
+        }
+        pos+=token.raw.length;
+       }
+       text=at>=0?text.slice(0,at)+clause+', '+text.slice(at):text+', '+clause;
       }
-      if(!dropUc(plainTagKey(atom)))acc.push(atom);
-      return acc;
-     },[]);
-    }
-   }
-   if(!needSlim)return filtered.join(', ');
-   const dynamicTags=filtered.filter(t=>{
-    const key=plainTagKey(t);
-    return !LEGACY_UC_DROP.has(key)&&!slimBaseKeys.has(key);
-   });
-   return [...slimBase,...dynamicTags].join(', ');
-  }
-
-  // Capture the exact core-generated prose once so it can be treated as one opaque atom.
-  let pendingT5Anchor='';
-  if(typeof window.buildT5Anchor==='function'){
-   const origBuildT5Anchor=window.buildT5Anchor;
-   window.buildT5Anchor=function(...args){
-    if(opts.autoFraming&&!isDotActive()){pendingT5Anchor='';return '';}
-    pendingT5Anchor=origBuildT5Anchor.apply(this,args);
-    return pendingT5Anchor;
-   };
-  }
-  if(typeof window.renderBlock==='function'&&!window.renderBlock.__rdV5Wrapped){
-   const origRenderBlock=window.renderBlock;
-   const wrappedRenderBlock=function(title,text,raw,keepSlot,blockOpts){
-    const slotKey=blockOpts&&blockOpts.slotKey;
-    let anchor='';
-    if(slotKey==='메인'){
-     if(raw&&!blockOpts.isDot&&pendingT5Anchor&&text?.includes(pendingT5Anchor))anchor=pendingT5Anchor;
-     pendingT5Anchor='';
-    }
-    const isNegBlk=slotKey==='네거티브'||/네거티브|UC/i.test(String(title||''));
-    const nextText=isNegBlk?transformUC(text):((slotKey&&(!raw||anchor))?transformBlock(text,slotKey,anchor):text);
-    return origRenderBlock.call(this,title,nextText,raw,keepSlot,blockOpts);
-   };
-   wrappedRenderBlock.__rdV5Wrapped=true;
-   window.renderBlock=wrappedRenderBlock;
-  }
-
-  if(typeof window.negativeText==='function'&&!window.negativeText.__rdV5Wrapped){
-   const origNegativeText=window.negativeText;
-   const wrappedNegativeText=function(){
-    const res=origNegativeText.apply(this,arguments);
-    return transformUC(res);
-   };
-   wrappedNegativeText.__rdV5Wrapped=true;
-   window.negativeText=wrappedNegativeText;
-  }
-
-  const COMPLEXITY_OPTS=[['off','끔'],['low','Low'],['medium','Medium'],['high','High (권장)'],['ultra','Ultra']];
-  const UC_OPTS=[['default','기존 UC'],['v5-slim','V5 슬림 (17태그)']];
-  const QUALITY_OPTS=[['standard','Standard (기본)'],['light','Light'],['off','끔']];
-  const SKIN_OPTS=[['default','기본'],['matte','매트'],['natural','자연광'],['dewy','촉촉'],['glossy','글로시']];
-  const YEAR_OPTS=[['off','끔'],['2025','2025'],['2024','2024'],['2022','2022'],['2018','2018'],['2012','2012']];
-
-  function hasCustom(){
-   return opts.complexity!=='off'||opts.ucPreset!=='default'||opts.quality!=='standard'||
-    !opts.focusFix||opts.skin!=='default'||opts.year!=='off'||
-    opts.autoFraming||opts.poseProse||!opts.shotAlign||!opts.skinBalanceV5||!opts.exprBoost||opts.exprProse;
-  }
-  function summary(){
-   const bits=[];
-   if(opts.complexity!=='off')bits.push(opts.complexity[0].toUpperCase()+opts.complexity.slice(1));
-   if(opts.ucPreset==='v5-slim')bits.push('슬림UC');
-   if(opts.quality==='light')bits.push('Light품질');
-   else if(opts.quality==='off')bits.push('품질끔');
-   const skinMap={matte:'매트피부',natural:'자연피부',dewy:'촉촉피부',glossy:'글로시'};
-   if(skinMap[opts.skin])bits.push(skinMap[opts.skin]);
-   if(opts.year!=='off')bits.push(opts.year);
-   if(opts.autoFraming)bits.push('자동구도');
-   if(opts.poseProse)bits.push('체위자연어');
-   if(opts.exprProse)bits.push('표정자연어');
-   if(!opts.focusFix)bits.push('포커스끔');
-   if(!opts.shotAlign)bits.push('샷정렬끔');
-   if(!opts.skinBalanceV5)bits.push('광택밸런스끔');
-   if(!opts.exprBoost)bits.push('표정보정끔');
-   return bits.join(' · ')||'V5 기본';
-  }
-  function isAutoFramingActive(){
-   return Boolean(opts.autoFraming&&!isDotActive());
-  }
-  function findShotObjById(shotId){
-   if(!shotId)return null;
-   try{
-    if(typeof currentShots!=='undefined'&&Array.isArray(currentShots)){
-     const hit=currentShots.find(s=>s&&s.shotId===shotId);
-     if(hit)return hit;
-    }
-   }catch(_){}
-   try{
-    if(typeof getShotsForPose==='function'&&typeof getCurrentPoseObj==='function'){
-     const pose=getCurrentPoseObj();
-     const cnt=getActiveSingle('group-count');
-     if(pose&&cnt){
-      const all=getShotsForPose(pose,cnt)||[];
-      const hit=all.find(s=>s&&s.shotId===shotId);
-      if(hit)return hit;
      }
-    }
-   }catch(_){}
-   return null;
-  }
-  function isShotExcludedForAutoFraming(shotOrId){
-   const s=(shotOrId&&typeof shotOrId==='object')?shotOrId:findShotObjById(String(shotOrId||''));
-   const raw=s?.shotId?findShotObjById(s.shotId):null;
-   const check=x=>Boolean(x&&(x.cameraDirection==='P'||/\bpov\b/i.test(x.angleTag||'')||x.isCrop||x.fullTight));
-   if(s||raw)return check(s)||check(raw);
-   const v=String(shotOrId||'').toLowerCase();
-   return Boolean(v&&(/-p[hwc](?:[a-z]+)?$/.test(v)||/-[fsrtp]c[a-z]*$/.test(v)));
-  }
-  let shiftingAutoShot=false;
-  function ensureNonPovShotForAutoFraming(){
-   if(!isAutoFramingActive()||shiftingAutoShot)return false;
-   const gs=$('group-shot');if(!gs)return false;
-   const cur=typeof getCurrentShot==='function'?getCurrentShot():null;
-   if(!cur||!isShotExcludedForAutoFraming(cur))return false;
-   const chips=Array.from(gs.querySelectorAll('.chip'));
-   const alt=chips.find(c=>c.dataset.val&&!isShotExcludedForAutoFraming(c.dataset.val));
-   if(!alt||alt.classList.contains('active'))return false;
-   shiftingAutoShot=true;
-   try{
-    chips.forEach(c=>c.classList.remove('active'));
-    alt.classList.add('active');
-   }finally{shiftingAutoShot=false;}
-   return true;
-  }
-  const gsObsTarget=$('group-shot');
-  if(gsObsTarget){
-   new MutationObserver(()=>{
-    if(!opts.autoFraming||isDotActive()||shiftingAutoShot)return;
-    if(ensureNonPovShotForAutoFraming()){
-     try{if(typeof generate==='function')generate();}catch(_){}
-     try{window.rdFlowSyncRefine?.();}catch(_){}
-    }
-   }).observe(gsObsTarget,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-  }
-  const mountedRows=[];
-  function syncPanelChips(){
-   for(const {key,row} of mountedRows){
-    if(!row.isConnected)continue;
-    for(const sib of row.querySelectorAll('.v5-chip')){
-     const on=sib.dataset.v5Val===String(opts[key]);
-     sib.classList.toggle('active',on);
-     sib.setAttribute('aria-pressed',String(on));
+    }else if(!raw&&!after&&!shot?.hideHip&&pose?.id==='1v1-dildo-use'){
+     // Existing partner-link repair is not a V5 setting.
+     if(slotKey==='여'&&!/target#/i.test(text))text+=', target#object insertion';
+     if(slotKey==='남1'&&!/source#/i.test(text))text+=', source#object insertion';
     }
    }
-  }
-  function triggerRegen(){
-   saveOpts();
-   ensureNonPovShotForAutoFraming();
-   syncPanelChips();
-   try{if(typeof generate==='function')generate();}catch(_){}
-   try{window.rdFlowSyncRefine?.();}catch(_){}
-   try{window.dispatchEvent(new CustomEvent('mb-v5-change'));}catch(_){}
-  }
-  function reset(runGen=true,keepAutoFraming=false){
-   const prevAuto=Boolean(opts.autoFraming);
-   opts=Object.assign({},V5_DEF);
-   if(keepAutoFraming)opts.autoFraming=prevAuto;
-   saveOpts();
-   syncPanelChips();
-   if(runGen)triggerRegen();
-   else{try{window.dispatchEvent(new CustomEvent('mb-v5-change'));}catch(_){}}
-  }
-
-  function makeRow(title,hint,key,choices){
-   const sec=node('div',null,'v5-sec');
-   const head=node('div',null,'v5-sec-head');
-   head.append(node('strong',null,'v5-sec-title',title));
-   if(hint)head.append(node('span',null,'v5-sec-hint',hint));
-   const row=node('div',null,'v5-chip-row');
-   for(const [val,lbl] of choices){
-    const b=button(lbl,()=>{
-     opts[key]=val;
-     syncPanelChips();
-     triggerRegen();
-    });
-    b.className='v5-chip'+(opts[key]===val?' active':'');
-    b.dataset.v5Val=String(val);
-    b.setAttribute('aria-pressed',String(opts[key]===val));
-    row.append(b);
-   }
-   mountedRows.push({key,row});
-   sec.append(head,row);
-   return sec;
-  }
-
-  function buildPanel(){
-   const wrap=ep(node('div',null,'v5-panel'));
-   wrap.append(
-    makeRow('V5 Complexity (디테일 밀도)','V5 전용 · 일반 고퀄은 High 추천','complexity',COMPLEXITY_OPTS),
-    makeRow('V5 네거티브(UC) 프리셋','V5 공식 Heavy 17태그로 포즈 경직 완화','ucPreset',UC_OPTS),
-    makeRow('V5 품질 꼬리표','masterpiece / amazing quality / 끄기','quality',QUALITY_OPTS),
-    makeRow('피부 질감 (32ch VAE)','과한 번들거림 방지 · 취향별 질감 분리','skin',SKIN_OPTS),
-    makeRow('연도 스타일 힌트 (year XXXX)','원할 때만 최신·레트로 화풍 톤 가미','year',YEAR_OPTS),
-    makeRow('고난도 체위 V5 자연어 보강','다인원·복잡 체위에 영어 1문장 구도 힌트 추가','poseProse',[[false,'끔 (기본)'],[true,'켜기 (V5 하이브리드)']]),
-    makeRow('V5 자연어 감정·표정 요약','복합 표정·시선을 자연어 1구절로 묶어 전달','exprProse',[[false,'끔 (기본)'],[true,'켜기 (감정 강조)']]),
-    makeRow('표정 우선배치 · 충돌정리 · 시선보정','얼굴 노출 시 표정 우선·모순 제거·뒤돌아보기 보정','exprBoost',[[true,'자동 보정 (권장)'],[false,'끄기']]),
-    makeRow('체위 포커스·샷 충돌 자동 해제','전신·상반신 샷에서 체위 포커스 태그 충돌 방지','focusFix',[[true,'자동 해제 (권장)'],[false,'끄기']]),
-    makeRow('04 샷 거리·화각 정밀 정렬','선택한 샷과 충돌하는 거리·앵글 중복 정리','shotAlign',[[true,'자동 정렬 (권장)'],[false,'끄기']]),
-    makeRow('땀·홍조·광택 과다 중첩 밸런스','조명+땀+광택 겹칠 때 플라스틱 번들거림 억제','skinBalanceV5',[[true,'자동 밸런스 (권장)'],[false,'끄기']])
-   );
-   return wrap;
-  }
+   return originalRenderBlock.call(this,title,text,raw,keepSlot,blockOpts);
+  };
 
   function mountInAppSettings(){
    const settings=$('rd-v30-settings');
    if(!settings||$('mb323-v5-settings'))return;
    const sec=node('section','mb323-v5-settings','r25-settings-group');
-   const head=node('div',null,'mb323-v5-head');
-   const h3=node('h3',null,null,'V5 엔진');
-   const resetBtn=button('기본값 복원',()=>{
-    reset(true,true);
-    window.rdToast?.('V5 엔진 설정을 기본값으로 복원했어요','ok');
+   const toggle=button('체위 자연어 보강',()=>{
+    poseProse=!poseProse;
+    try{localStorage.setItem(STORE_KEY,JSON.stringify({poseProse}));}catch(_){}
+    toggle.setAttribute('aria-pressed',String(poseProse));
+    generate();
+    window.rdFlowSyncRefine?.();
    });
-   resetBtn.className='mb323-v5-reset';
-   head.append(h3,resetBtn);
-   const note=node('p',null,'mb323-v5-note','자동 구도는 04 샷 상단에서 바로 선택할 수 있어요.');
-   sec.append(head,note,buildPanel());
+   toggle.id='mb324-pose-prose';
+   toggle.setAttribute('aria-pressed',String(poseProse));
+   sec.append(node('h3',null,null,'V5 엔진'),toggle);
    const anchor=$('mb314-gen-defaults');
-   if(anchor)anchor.after(sec);
-   else settings.append(sec);
-   const rail=$('mb314-set-rail');
-   if(rail){
-    const jump=button('V5 엔진',()=>sec.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'}));
-    const firstBtn=rail.firstElementChild;
-    if(firstBtn)firstBtn.after(jump);
-    else rail.prepend(jump);
-   }
+   if(anchor)anchor.after(sec);else settings.append(sec);
   }
+  window.rdV5Prompt={mountInAppSettings};
   mountInAppSettings();
-
-  window.rdV5Prompt={
-   get:()=>Object.assign({},opts),
-   set:(patch)=>{Object.assign(opts,patch);triggerRegen();},
-   stageAutoFraming:(value)=>{
-    opts.autoFraming=Boolean(value);
-    saveOpts();
-    queueMicrotask(()=>window.dispatchEvent(new CustomEvent('mb-v5-change')));
-   },
-   reset,hasCustom,summary,buildPanel,syncPanelChips,mountInAppSettings,transformBlock,transformUC,isAutoFramingActive,isShotExcludedForAutoFraming
-  };
  })();
 
  /* #B14: 03 포즈 최근 사용한 체위 5개 퀵 바 (v3.22.0, zero innerHTML, >=44px) */
@@ -3671,25 +3103,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     '#rd-v27-menu-extra button{border-radius:999px!important;min-height:46px!important;width:100%!important;border:1px solid rgba(255,255,255,.1)!important}'+
     'input[type="search"]:not(#rd-gal-search),input.pose-search,#vault-search{padding-left:14px!important;text-indent:0!important}'+
     '.mb315-search-box input[type="search"],.mb315-search-box input.pose-search{padding-right:48px!important}'+
-    '.mb312-shot-cards .mb323-auto-framing-card{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:10px 14px;border-radius:12px}'+
-    '.mb323-auto-framing-title{font-size:13px;font-weight:700;line-height:1.25}'+
-    '.mb323-auto-framing-badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;opacity:.88;white-space:nowrap;flex:none}'+
-    '.mb312-shot-cards .mb323-auto-framing-card[aria-pressed="true"] .mb323-auto-framing-badge{background:rgba(17,19,24,.16);opacity:1}'+
-    '.mb312-shot-cards .mb323-auto-framing-card:disabled{opacity:.48;cursor:not-allowed}'+
     'body[data-studio-tab=image] .flow-refine-grid{background:var(--ob-base,#0f1116)!important;padding-top:4px!important;padding-bottom:6px!important}'+
-    '#rd-v30-settings #mb323-v5-settings .mb323-v5-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}'+
-    '#rd-v30-settings #mb323-v5-settings .mb323-v5-head h3{margin:0;white-space:nowrap;flex:none}'+
-    '#rd-v30-settings #mb323-v5-settings .mb323-v5-reset{width:auto!important;flex:none!important;min-height:44px!important;padding:0 14px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.16)!important;background:rgba(255,255,255,.06)!important;color:#e8e2d5!important;font-size:12px!important;font-weight:600!important;cursor:pointer;white-space:nowrap}'+
-    '#rd-v30-settings #mb323-v5-settings .mb323-v5-note{margin:0 0 12px;font-size:12px;color:#9ea6b2;line-height:1.45}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-panel{display:grid;gap:12px}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-sec{display:grid;gap:8px}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-sec + .v5-sec{padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-sec-title{font-size:13px;font-weight:700;color:#eef1f6}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-sec-hint{font-size:11px;color:#9ea6b2;line-height:1.35}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-chip-row{display:flex;flex-wrap:wrap;gap:6px}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-chip{width:auto!important;flex:0 0 auto!important;min-height:44px!important;padding:8px 13px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.04)!important;color:#e5e7eb!important;font-size:13px!important;font-weight:600!important;text-align:center!important}'+
-    '#rd-v30-settings #mb323-v5-settings .v5-chip.active{border-color:#e8e2d5!important;background:#e8e2d5!important;color:#111318!important;font-weight:750!important}'+
     '#rd-v301-native-settings{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}';
    document.head.append(st);
   }
