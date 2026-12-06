@@ -233,6 +233,12 @@ function buildSceneSearch(host,page,shotHost){
      pick.dataset.picture=CAMERA_DIRECTIONS_V312[direction].label;
      pick.dataset.option=row.shot.shotId;
      pick.setAttribute('aria-pressed',String(row.shot.shotId===shotId));
+     const recSz=window.rdNai?.recommendSizeForScene?.({count:row.count,phase:row.phase,pose:row.pose,shot:row.shot});
+     if(recSz?.label){
+      const rTag=node('span',null,'mb316-shot-ratio',recSz.label);
+      rTag.dataset.ratio=recSz.label;
+      pick.append(rTag);
+     }
      cards.append(pick);
     }
     right.append(node('h3',null,'mb321-heading',rows[0].pose.label.split(' (')[0]),cards);
@@ -1501,7 +1507,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v3.15.5',APP_DATE='2026-12-06';
+  const APP_VER='v3.16.0',APP_DATE='2026-12-06';
   const presetBackupKeys=new Set([PRESETS_KEY,'nai_v5_gem_preset_v31']);
   const isSafeBackupKey=k=>typeof k==='string'&&(presetBackupKeys.has(k)||/^(rd_|mb)/.test(k))&&k!=='rd_nai_key_v1'&&!/(key|token|secret|auth|pass)/i.test(k);
   const group=node('section',null,'r25-settings-group');

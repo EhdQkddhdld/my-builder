@@ -93,7 +93,13 @@ body.rd-v30 :is(input[type=number],input[type=range],output,.slider-val,.rd210-w
 .mb315-ab-badge{position:absolute;inset:auto auto 3px 50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#f3f0ea;color:#151519;font-size:10px;font-weight:850;line-height:1.35;pointer-events:none}
 .rd-nai-th.ab-a{border-color:#f3f0ea!important}
 .rd-nai-th.ab-b{border-color:#b58cf4!important}
-.mb315-ab-pill{position:absolute;top:8px;left:8px;right:8px;z-index:4;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:12px;background:rgba(14,15,20,.88);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.mb315-ab-pill{position:relative;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:12px;background:rgba(22,24,32,.96);border:1px solid rgba(255,255,255,.14)}
+/* Keep the action overlay in the image row, below the comparison controls. */
+.mb313-media:has(>.mb315-ab-pill){--mb316-ab-row:1;--mb316-stage-row:2}
+.mb313-media:has(>.mb315-ab-pill):has(>#pose-ab-results:not([hidden])){--mb316-ab-row:2;--mb316-stage-row:3}
+.mb313-media:has(>.mb315-ab-pill)>.mb315-ab-pill{grid-column:1;grid-row:var(--mb316-ab-row)}
+.mb313-media:has(>.mb315-ab-pill)>#rd-nai-stage{grid-column:1;grid-row:var(--mb316-stage-row)}
+.mb313-media:has(>.mb315-ab-pill)>.mb314-glass{grid-column:1/2;grid-row:var(--mb316-stage-row)/span 1}
 .mb315-ab-tag-txt{font-size:13px;font-weight:800;color:#f3f0ea;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mb315-ab-hint{font-size:12px;color:var(--ob-muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mb315-ab-exit{min-height:44px;min-width:44px;padding:0 10px;border-radius:9px;border:1px solid var(--ob-edge);background:var(--ob-surface);color:var(--ob-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto}
@@ -164,6 +170,31 @@ body.mb313-keyboard .mb315-shot-cta,body.mb313-keyboard #rd-v30-nav{display:none
 .mb315-key-status[data-state="warn"]{color:#f2c46b;background:rgba(242,196,107,.12)}
 .mb315-key-status[data-state="err"]{color:#ff8f85;background:rgba(255,143,133,.12)}
 .mb315-key-status[hidden]{display:none!important}
+
+/* v3.16.0: A/B Curtain Slider, Blur Reveal, Shot Ratio Tag, Gallery Note, FS Mini-Map */
+.mb316-ab-mode{min-height:44px;min-width:44px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:var(--ob-surface);color:var(--ob-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.mb316-ab-mode[aria-pressed="true"]{background:#f3f0ea;border-color:#f3f0ea;color:#151519}
+.mb316-curtain-wrap{position:absolute;inset:0;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize;overflow:hidden}
+.mb316-curtain-b{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;pointer-events:none;background:#0e0f13}
+.mb316-curtain-line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#f3f0ea;box-shadow:0 0 8px rgba(0,0,0,.75);pointer-events:none}
+.mb316-curtain-handle{position:absolute;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;border:2px solid #f3f0ea;background:rgba(16,17,22,.9);color:#f3f0ea;font-size:11px;font-weight:800;letter-spacing:-1px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.55);cursor:ew-resize;pointer-events:none}
+.mb316-curtain-lbl{position:absolute;bottom:8px;padding:2px 8px;border-radius:999px;background:rgba(12,13,18,.82);color:#f3f0ea;font-size:11px;font-weight:800;pointer-events:none}
+.mb316-curtain-lbl.left{left:8px}
+.mb316-curtain-lbl.right{right:8px}
+@keyframes mb316Reveal{from{opacity:.45;filter:blur(8px);transform:scale(1.015)}to{opacity:1;filter:blur(0);transform:scale(1)}}
+.mb316-reveal{animation:mb316Reveal .28s cubic-bezier(.22,1,.36,1) both}
+html[data-ob-reduced] .mb316-reveal{animation:none!important}
+@media(prefers-reduced-motion:reduce){.mb316-reveal{animation:none!important}}
+.mb316-shot-ratio{display:inline-flex;align-items:center;margin-left:auto;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.09);color:#c2c7d4;font-size:10px;font-weight:750;flex:0 0 auto;line-height:1.4}
+.mb312-shot-cards button[aria-pressed="true"] .mb316-shot-ratio{background:rgba(21,21,25,.14);color:#151519}
+.mb316-gv-note-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.mb316-gv-note-input{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:var(--ob-bg,#0e0f13);color:var(--ob-text);font:inherit;font-size:13px;box-sizing:border-box}
+.mb316-gv-note-save{flex:0 0 auto;min-height:44px;padding:0 12px;white-space:nowrap}
+.mb316-note-dot{position:absolute;left:5px;bottom:5px;padding:1px 6px;border-radius:6px;background:rgba(12,13,18,.84);color:#f3f0ea;font-size:10px;font-weight:750;pointer-events:none}
+.mb316-fs-navmap{position:absolute;right:12px;bottom:12px;z-index:4;width:72px;height:96px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.32);background:rgba(8,9,11,.85);box-shadow:0 4px 16px rgba(0,0,0,.6);pointer-events:none}
+.mb316-fs-navmap[hidden]{display:none!important}
+.mb316-fs-navmap img{width:100%;height:100%;object-fit:contain;display:block;opacity:.7}
+.mb316-fs-navbox{position:absolute;box-sizing:border-box;border:2px solid #f3f0ea;background:rgba(243,240,234,.14);border-radius:3px}
 </style>
 <style id="obsidian-motion-css">
 /* Phase 2: existing navigation, UI state and generation handlers remain the source of truth. */
