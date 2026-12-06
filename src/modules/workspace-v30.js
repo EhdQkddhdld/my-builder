@@ -2413,7 +2413,7 @@ function build(){
      const includeUc=ucToggle.getAttribute('aria-pressed')==='true';
      if(stored&&!pr?.pos?.trim())return '';
      const diagLine=buildHotfixDiagnostics(pr);
-     const checkQuestions='원하는 사선 방향(정면/측면/후방/위)? · 인원 수/위치 맞았는지? · 의상/표정 의도대로 나왔는지?';
+     const checkQuestions='원하는 구도(정면사선/측면/후방사선/위사선/아래사선)? · 인원 수/위치 맞았는지? · 의상/표정 의도대로 나왔는지?';
      return [
       '[My Builder 프롬프트 핫픽스 리포트]',
       `- 인원/체위: [${m.cnt}] ${m.poseLbl} (${m.poseId})`,
