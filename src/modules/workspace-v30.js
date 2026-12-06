@@ -2693,7 +2693,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    quality:'standard',
    focusFix:true,
    skin:'default',
-   year:'off'
+   year:'off',
+   poseProse:false,
+   shotAlign:true,
+   skinBalanceV5:true,
+   exprBoost:true,
+   exprProse:false
   };
   const V5_SLIM_UC='lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page';
   const LEGACY_UC_DROP=new Set([
@@ -2707,6 +2712,49 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    'extra hands','extra digits','fewer digits','imperfect fingers','extra limbs','amputee',
    'artist:xinzoruo','artist:milkpanda','artist:kurukurumagical'
   ]);
+
+  /* #P07: Curated 1-sentence V5 natural-language framing cues for complex / multi-person poses */
+  const POSE_PROSE_V5={
+   '1v1-mating-press':'a man pressing down closely over a woman lying on her back with her legs folded high toward her shoulders',
+   '1v1-lotus':'a woman seated facing a man in his lap with her legs wrapped around his waist in a close embrace',
+   '1v1-spooning':'a couple lying closely on their sides with the man holding the woman from behind',
+   '1v1-piledriver':'a woman inverted with her hips lifted high while the man supports her legs from above',
+   '1v1-full-nelson':'a man lifting a woman from behind with his arms locked under her knees and behind her neck',
+   '1v1-amazon':'a woman leaning over a supine man with his legs raised while she rides from above',
+   '1v1-69':'a couple lying head-to-toe in a mutual oral position with clear limb alignment',
+   '1v1-rev-cowgirl':'a woman straddling a man while facing away from him toward his feet with clear back posture',
+   '1v1-prone':'a woman lying flat on her stomach while a man leans closely over her back',
+   '1v2-dp-cowgirl':'a woman straddling one man while a second man leans in closely from behind in a balanced three-person composition',
+   '1v2-spitroast':'a woman on hands and knees between two men positioned cleanly at her front and back',
+   '1v2-mating-dp':'a woman lying on her back between two men with clear separation of limbs and faces',
+   '1v2-wall-dp':'a woman braced against a wall supported by two men from front and behind',
+   '1v2-standing-spitroast':'a woman standing bent forward between two men positioned cleanly in front and behind her',
+   '1v2-cowgirl-oral':'a woman riding one man while leaning toward a second man positioned beside her',
+   '1v2-double-oral':'a woman kneeling between two standing men with clear hand and head placement',
+   'multi-3p-dp-oral':'a woman surrounded by three men with distinct spacing around her front and back',
+   'multi-allfours-dp-oral':'a woman on all fours surrounded closely by multiple men with clean body alignment',
+   'multi-spitroast-hands':'a woman on all fours between men at her front and back while her hands reach to the sides',
+   'multi-dp-surround':'a woman centered among multiple men with clear depth separation',
+   'multi-spitroast':'a woman positioned between men in front and behind with balanced multi-character framing',
+   'multi-mating-surround':'a woman lying on her back surrounded closely by multiple men in a layered composition',
+   '1v4-spitroast-double-hand':'a woman on all fours surrounded by four men with clear front-back and side-hand placement',
+   '1v4-missionary-double-hand':'a woman lying on her back surrounded by four men with distinct left-right spacing',
+   '1v4-allfours-double-hand':'a woman on hands and knees flanked cleanly by four men on all sides',
+   '1v4-standing-quad':'a woman standing surrounded by four men with distinct foreground and background depth',
+   '1v5-full-service':'a woman centered among five men arranged cleanly across foreground and background',
+   '1v5-air-lift':'a woman lifted off the ground supported steadily by multiple men around her',
+   '1v5-human-restraint':'a woman held securely in place by multiple men with clear arm and torso placement',
+   '1v5-sandwich-stack':'a woman pressed closely between men above and below with clear facial visibility'
+  };
+
+  /* #P13/#P14/#P15: Expression & gaze token sets */
+  const EXPR_GAZE_PRIORITY_RE=/^(?:ahegao|torogao|fucked silly|rolling eyes|heart-shaped pupils|crying|tears|streaming tears|embarrassed|blush|heavy blush|full-face blush|nose blush|glaring|half-closed eyes|closed eyes|wide-eyed|open mouth|parted lips|tongue out|smiling|smile|smirk|seductive smile|confident smile|flustered|aroused|looking at viewer|looking back|looking away|looking up|looking down|eye contact|over shoulder|biting lip|clenched teeth)$/i;
+  const DIST_TAGS=new Set(['full body','wide shot','cowboy shot','upper body','portrait','close-up','headshot']);
+  const ANGLE_TAGS=new Set(['from below','from above','from behind','from side','dutch angle','straight-on','pov']);
+  const SHINE_TAGS=new Set(['shiny skin','oiled skin','glossy skin','glistening skin']);
+  const SWEAT_HEAVY_RE=/^(?:very sweaty|sweat|steaming body|wet skin|sweating)$/i;
+  const STRONG_LIGHT_RE=/^(?:bright lighting|rim lighting|rim light|backlighting|spotlight|dramatic shadows|neon lights)$/i;
+  const BLUSH_TAGS=new Set(['blush','heavy blush','full-face blush','blushing']);
 
   function loadOpts(){
    try{
@@ -2733,16 +2781,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function isDotActive(){
    return effectiveIsDot();
   }
+  function getCtx(){
+   let pose=null,shot=null,after=false,count='solo',gaze='',exprMode='';
+   let helpless=[];
+   try{
+    pose=typeof getCurrentPoseObj==='function'?getCurrentPoseObj():null;
+    shot=typeof getCurrentShot==='function'?getCurrentShot():null;
+    if(typeof getActiveSingle==='function'){
+     after=getActiveSingle('group-scene-phase')==='aftersex';
+     count=getActiveSingle('group-count')||'solo';
+     gaze=getActiveSingle('group-gaze')||'';
+     exprMode=getActiveSingle('group-expr-mode')||'';
+    }
+    helpless=[...document.querySelectorAll('#group-helpless .chip.active')].map(c=>(c.dataset.val||'').trim().toLowerCase()).filter(Boolean);
+   }catch(_){}
+   return {pose,shot,after,count,gaze,exprMode,helpless};
+  }
 
-  function applyFocusFix(tags){
-   if(!opts.focusFix)return tags;
-   let shot=null;
-   try{shot=typeof getCurrentShot==='function'?getCurrentShot():null;}catch(_){}
-   if(!shot)return tags;
-   const dist=String(shot.distTag||'');
-   const isWideFrame=!shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|upper body|portrait)\b/i.test(dist);
-   const stripCrotchAss=Boolean(shot.hideHip||isWideFrame);
-   const stripBreast=Boolean(shot.hideChest||(!shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|portrait)\b/i.test(dist)));
+  /* #P05: 32-pose hardcoded focus vs shot conflict removal */
+  function applyFocusFix(tags,ctx){
+   if(!opts.focusFix||!ctx.shot)return tags;
+   const dist=String(ctx.shot.distTag||'');
+   const isWideFrame=!ctx.shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|upper body|portrait)\b/i.test(dist);
+   const stripCrotchAss=Boolean(ctx.shot.hideHip||isWideFrame);
+   const stripBreast=Boolean(ctx.shot.hideChest||(!ctx.shot.isCrop&&/\b(?:full body|wide shot|cowboy shot|portrait)\b/i.test(dist)));
    if(!stripCrotchAss&&!stripBreast)return tags;
    return tags.filter(t=>{
     const k=plainTagKey(t);
@@ -2752,24 +2814,66 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    });
   }
 
-  function applyDildoTargetFix(tags,slotKey){
-   let pose=null,shot=null,after=false;
-   try{
-    pose=typeof getCurrentPoseObj==='function'?getCurrentPoseObj():null;
-    shot=typeof getCurrentShot==='function'?getCurrentShot():null;
-    after=typeof getActiveSingle==='function'&&getActiveSingle('group-scene-phase')==='aftersex';
-   }catch(_){}
-   if(!pose||pose.id!=='1v1-dildo-use'||after||shot?.hideHip)return tags;
+  /* #P06: 1v1-dildo-use missing target#/source# fix */
+  function applyDildoTargetFix(tags,slotKey,ctx){
+   if(!ctx.pose||ctx.pose.id!=='1v1-dildo-use'||ctx.after||ctx.shot?.hideHip)return tags;
    const joined=tags.join(', ');
-   if(slotKey==='여'&&!/target#/i.test(joined)){
-    return [...tags,'target#object insertion'];
-   }
-   if(slotKey==='남1'&&!/source#/i.test(joined)){
-    return [...tags,'source#object insertion'];
-   }
+   if(slotKey==='여'&&!/target#/i.test(joined))return [...tags,'target#object insertion'];
+   if(slotKey==='남1'&&!/source#/i.test(joined))return [...tags,'source#object insertion'];
    return tags;
   }
 
+  /* #P08: Shot distance & angle alignment / dedupe */
+  const SHOT_AZIMUTH=new Map([
+   ['from front','front'],['straight-on','front'],['front view','front'],
+   ['from side','side'],['from the side','side'],['profile','side'],['side view','side'],
+   ['from behind','rear'],['from directly behind','rear'],['rear view','rear'],
+   ['rear three-quarter','rear'],['3/4 rear view','rear']
+  ]);
+  const SHOT_ELEVATION=new Map([
+   ['from above','high'],['from directly above','high'],['high angle','high'],
+   ['overhead shot','high'],["bird's-eye view",'high'],
+   ['from below','low'],['from directly below','low'],['low angle','low'],
+   ["worm's-eye view",'low'],['eye level','level'],['eye-level shot','level']
+  ]);
+
+  function applyShotAlign(tags,ctx){
+   if(!opts.shotAlign)return tags;
+   const dist=String(ctx.shot?.distTag||'').toLowerCase();
+   const shot=ctx.shot;
+   const shotAngles=(promptAtoms(String(shot?.angleTag||''))||[]).map(plainTagKey);
+   const azimuths=new Set(shotAngles.map(k=>SHOT_AZIMUTH.get(k)).filter(Boolean));
+   const elevations=new Set(shotAngles.map(k=>SHOT_ELEVATION.get(k)).filter(Boolean));
+   // The front three-quarter card leaves "front" implicit; F/S/R default to level.
+   const horizontalCard=['F','S','R'].includes(shot?.cameraDirection);
+   if(!azimuths.size&&shot?.cameraDirection==='F'&&shotAngles.includes('three-quarter view'))azimuths.add('front');
+   if(!elevations.size&&horizontalCard)elevations.add('level');
+   const hasCutIn=tags.some(t=>plainTagKey(t)==='cut-in'||plainTagKey(t)==='inset');
+   const wantsWide=/\b(?:full body|wide shot)\b/.test(dist);
+   const wantsCowboy=/\bcowboy shot\b/.test(dist);
+   const wantsUpper=/\b(?:upper body|portrait|headshot)\b/.test(dist);
+   const seenFrame=new Set();
+   const out=[];
+   for(const t of tags){
+    const k=plainTagKey(t);
+    if(k){
+     if(wantsWide&&!hasCutIn&&(k==='upper body'||k==='portrait'||k==='headshot'||k==='close-up'))continue;
+     if(wantsCowboy&&!hasCutIn&&(k==='headshot'||k==='close-up'))continue;
+     if(wantsUpper&&!hasCutIn&&(k==='full body'||k==='wide shot'))continue;
+     const azimuth=SHOT_AZIMUTH.get(k),elevation=SHOT_ELEVATION.get(k);
+     if(!hasCutIn&&((azimuth&&azimuths.size&&!azimuths.has(azimuth))||
+       (elevation&&elevations.size&&!elevations.has(elevation))))continue;
+     if(DIST_TAGS.has(k)||ANGLE_TAGS.has(k)){
+      if(seenFrame.has(k))continue;
+      seenFrame.add(k);
+     }
+    }
+    out.push(t);
+   }
+   return out;
+  }
+
+  /* #P10: Skin texture preset separation */
   function applySkinPreset(tags){
    if(opts.skin==='default'||isDotActive())return tags;
    const out=[];
@@ -2795,7 +2899,145 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return out;
   }
 
-  function applyMainV5Tags(tags){
+  /* #P11: V5 sweat + blush + skin sheen over-stack auto-balance */
+  function applySkinBalanceV5(tags){
+   if(!opts.skinBalanceV5||isDotActive())return tags;
+   const keys=tags.map(plainTagKey);
+   const hasHeavySweat=keys.some(k=>SWEAT_HEAVY_RE.test(k));
+   const hasStrongLight=keys.some(k=>STRONG_LIGHT_RE.test(k));
+   const shineCount=keys.filter(k=>SHINE_TAGS.has(k)).length;
+   const blushCount=keys.filter(k=>BLUSH_TAGS.has(k)).length;
+   const hasSpecificBlush=keys.some(k=>k==='heavy blush'||k==='full-face blush');
+
+   let list=tags;
+   if(opts.skin!=='glossy'&&((hasHeavySweat&&shineCount>=1&&hasStrongLight)||shineCount>=2)){
+    let keptOne=false;
+    list=list.map(t=>{
+     const k=plainTagKey(t);
+     if(!SHINE_TAGS.has(k))return t;
+     if(!keptOne){keptOne=true;return hasHeavySweat?'subtle skin sheen':t;}
+     return '';
+    }).filter(Boolean);
+   }
+   if(blushCount>=2&&hasSpecificBlush){
+    list=list.filter(t=>{
+     const k=plainTagKey(t);
+     return k!=='blush'&&k!=='blushing';
+    });
+   }
+   return list;
+  }
+
+  /* #P14: Resolve expression mode x helpless chip conflicts */
+  function applyExprConflictClean(tags,ctx){
+   if(!opts.exprBoost||ctx.shot?.hideFace)return tags;
+   const manual=new Set(ctx.helpless);
+   const hasClosed=manual.has('closed eyes')||tags.some(t=>plainTagKey(t)==='closed eyes');
+   const hasRolling=manual.has('rolling eyes');
+   const hasIntensePleasure=manual.has('ahegao')||manual.has('torogao')||manual.has('fucked silly');
+   const hasClenched=manual.has('clenched teeth')||manual.has('biting lip');
+   return tags.filter(t=>{
+    const k=plainTagKey(t);
+    if(!k)return true;
+    if(hasClosed&&!hasRolling&&['wide-eyed','rolling eyes','heart-shaped pupils','looking at viewer','eye contact'].includes(k))return false;
+    if(hasRolling&&k==='closed eyes')return false;
+    if(hasIntensePleasure&&['smirk','confident smile','seductive smile'].includes(k))return false;
+    if(hasClenched&&(k==='tongue out'||k==='wide open mouth'))return false;
+    return true;
+   });
+  }
+
+  /* #P15: Gaze reinforcement + rear-view lookback correction */
+  function applyGazeEnhance(tags,ctx){
+   if(!opts.exprBoost||(ctx.shot?.hideFace&&!ctx.shot?.isLookback))return tags;
+   const manual=new Set(ctx.helpless);
+   if(manual.has('closed eyes'))return tags;
+   let list=[...tags];
+   const gaze=ctx.gaze.toLowerCase();
+   const isRearPose=Boolean(
+    ctx.pose&&/(?:doggy|allfours|rev-cowgirl|prone|spitroast|from-behind|standing-bent)/i.test(ctx.pose.id||'')
+   )||list.some(t=>plainTagKey(t)==='from behind');
+
+   if(gaze){
+    if(gaze==='looking at viewer'){
+     list=list.filter(t=>plainTagKey(t)!=='looking away');
+     if(!list.some(t=>plainTagKey(t)==='looking at viewer'))list.push('looking at viewer');
+     if(isRearPose&&!list.some(t=>plainTagKey(t)==='looking back')){
+      list.push('looking back','over shoulder');
+     }
+    }else if(gaze==='looking away'){
+     list=list.filter(t=>plainTagKey(t)!=='looking at viewer'&&plainTagKey(t)!=='eye contact');
+     if(!list.some(t=>plainTagKey(t)==='looking away'))list.push('looking away');
+    }else if(!list.some(t=>plainTagKey(t)===gaze)){
+     list.push(gaze);
+    }
+   }else if(isRearPose&&list.some(t=>plainTagKey(t)==='looking at viewer')&&!list.some(t=>plainTagKey(t)==='looking back')){
+    list.push('looking back','over shoulder');
+   }
+   return list;
+  }
+
+  /* #P13: Promote expression & gaze tags earlier on face-visible shots */
+  function applyExprFrontPriority(tags,ctx){
+   if(!opts.exprBoost||!ctx.shot||ctx.shot.hideFace)return tags;
+   const dist=String(ctx.shot.distTag||'');
+   const faceProminent=Boolean(
+    (ctx.shot.isCrop&&!ctx.shot.hideFace)||
+    /\b(?:portrait|upper body|cowboy shot|close-up|face focus|headshot)\b/i.test(dist)
+   );
+   if(!faceProminent||tags.length<8)return tags;
+   const head=[],exprs=[],rest=[];
+   const anchorLimit=Math.min(5,tags.length);
+   tags.forEach((t,i)=>{
+    const k=plainTagKey(t);
+    if(i<anchorLimit){head.push(t);}
+    else if(k&&EXPR_GAZE_PRIORITY_RE.test(k)){exprs.push(t);}
+    else{rest.push(t);}
+   });
+   if(!exprs.length)return tags;
+   return [...head,...exprs,...rest];
+  }
+
+  /* #P16: V5 natural-language emotion/expression summary clause (opt-in) */
+  function buildExprProse(ctx){
+   if(!opts.exprProse||ctx.shot?.hideFace||isDotActive())return '';
+   const m=new Set(ctx.helpless);
+   const moodBits=[];
+   if(m.has('ahegao')||m.has('torogao')||m.has('fucked silly'))moodBits.push('overwhelmed breathless expression');
+   else if(ctx.exprMode==='resist'||m.has('glaring'))moodBits.push('flustered reluctant expression');
+   else if(ctx.exprMode==='tease')moodBits.push('playful confident expression');
+   else if(ctx.exprMode==='pleasure')moodBits.push('flushed heated expression');
+
+   if(m.has('crying')||m.has('streaming tears'))moodBits.push('glistening tears');
+   if(m.has('embarrassed')||m.has('blush')||m.has('nose blush'))moodBits.push('warm blushing cheeks');
+   if(m.has('closed eyes'))moodBits.push('eyes tightly shut');
+   else if(m.has('half-closed eyes'))moodBits.push('heavy half-closed eyes');
+   else if(m.has('heart-shaped pupils'))moodBits.push('heart-shaped glowing eyes');
+
+   let gazeBit='';
+   if(!m.has('closed eyes')){
+    const g=ctx.gaze.toLowerCase();
+    if(g==='looking at viewer')gazeBit='meeting the viewer gaze directly';
+    else if(g==='looking back')gazeBit='glancing back over her shoulder';
+    else if(g==='looking away')gazeBit='averting her gaze shyly';
+    else if(g==='looking up')gazeBit='looking up through her lashes';
+   }
+   if(!moodBits.length&&!gazeBit)return '';
+   const core=moodBits.length?('a '+moodBits.join(' with ')):'an expressive face';
+   return gazeBit?(core+' while '+gazeBit):core;
+  }
+
+  /* #P07: Resolve pose natural-language sentence */
+  function buildPoseProse(ctx){
+   if(!opts.poseProse||ctx.after||isDotActive()||!ctx.pose)return '';
+   if(POSE_PROSE_V5[ctx.pose.id])return POSE_PROSE_V5[ctx.pose.id];
+   if(ctx.count&&ctx.count!=='solo'&&ctx.count!=='1:1'){
+    return 'a clear well-balanced multi-character composition with natural limb placement and distinct depth';
+   }
+   return '';
+  }
+
+  function applyMainV5Tags(tags,ctx){
    let list=[...tags];
    if(opts.quality==='light'){
     list=list.map(t=>plainTagKey(t)==='masterpiece'?'amazing quality':t);
@@ -2809,6 +3051,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     list=list.filter(t=>!/^year \d{4}$/.test(plainTagKey(t)));
    }
    const inject=[];
+   const poseSentence=buildPoseProse(ctx);
+   if(poseSentence&&!list.includes(poseSentence))inject.push(poseSentence);
+   if(ctx.count==='solo'){
+    const exprClause=buildExprProse(ctx);
+    if(exprClause&&!list.includes(exprClause))inject.push(exprClause);
+   }
    if(opts.complexity!=='off')inject.push(opts.complexity+' complexity');
    if(opts.year!=='off')inject.push('year '+opts.year);
    if(inject.length){
@@ -2829,17 +3077,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    const atoms=promptAtoms(tagText);
    if(!atoms)return text;
+   const ctx=getCtx();
    let tags=atoms;
    if(slotKey==='메인'){
-    tags=applyFocusFix(tags);
+    tags=applyFocusFix(tags,ctx);
+    tags=applyShotAlign(tags,ctx);
     tags=applySkinPreset(tags);
-    tags=applyMainV5Tags(tags);
+    tags=applySkinBalanceV5(tags);
+    if(ctx.count==='solo'){
+     tags=applyExprConflictClean(tags,ctx);
+     tags=applyGazeEnhance(tags,ctx);
+     tags=applyExprFrontPriority(tags,ctx);
+    }
+    tags=applyMainV5Tags(tags,ctx);
    }else if(slotKey==='여'){
-    tags=applyFocusFix(tags);
-    tags=applyDildoTargetFix(tags,slotKey);
+    tags=applyFocusFix(tags,ctx);
+    tags=applyDildoTargetFix(tags,slotKey,ctx);
     tags=applySkinPreset(tags);
+    tags=applySkinBalanceV5(tags);
+    tags=applyExprConflictClean(tags,ctx);
+    tags=applyGazeEnhance(tags,ctx);
+    tags=applyExprFrontPriority(tags,ctx);
+    const exprClause=buildExprProse(ctx);
+    if(exprClause&&!tags.includes(exprClause))tags=[...tags,exprClause];
    }else{
-    tags=applyDildoTargetFix(tags,slotKey);
+    tags=applyDildoTargetFix(tags,slotKey,ctx);
    }
    if(tags.length===atoms.length&&tags.every((t,i)=>t===atoms[i]))return text;
    const result=tags.join(', ');
@@ -2902,7 +3164,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   function hasCustom(){
    return opts.complexity!=='off'||opts.ucPreset!=='default'||opts.quality!=='standard'||
-    !opts.focusFix||opts.skin!=='default'||opts.year!=='off';
+    !opts.focusFix||opts.skin!=='default'||opts.year!=='off'||
+    opts.poseProse||!opts.shotAlign||!opts.skinBalanceV5||!opts.exprBoost||opts.exprProse;
   }
   function summary(){
    const bits=[];
@@ -2913,7 +3176,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const skinMap={matte:'매트피부',natural:'자연피부',dewy:'촉촉피부',glossy:'글로시'};
    if(skinMap[opts.skin])bits.push(skinMap[opts.skin]);
    if(opts.year!=='off')bits.push(opts.year);
-   if(!opts.focusFix)bits.push('포커스보정끔');
+   if(opts.poseProse)bits.push('체위자연어');
+   if(opts.exprProse)bits.push('표정자연어');
+   if(!opts.focusFix)bits.push('포커스끔');
+   if(!opts.shotAlign)bits.push('샷정렬끔');
+   if(!opts.skinBalanceV5)bits.push('광택밸런스끔');
+   if(!opts.exprBoost)bits.push('표정보정끔');
    return bits.join(' · ')||'V5 기본';
   }
   function triggerRegen(){
@@ -2959,7 +3227,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     makeRow('V5 품질 꼬리표','masterpiece / amazing quality / 끄기','quality',QUALITY_OPTS),
     makeRow('피부 질감 (32ch VAE)','과한 번들거림 방지 · 취향별 질감 분리','skin',SKIN_OPTS),
     makeRow('연도 스타일 힌트 (year XXXX)','원할 때만 최신·레트로 화풍 톤 가미','year',YEAR_OPTS),
-    makeRow('체위 포커스·샷 충돌 자동 해제','전신·상반신 샷에서 체위 포커스 태그 충돌 방지','focusFix',[[true,'자동 해제 (권장)'],[false,'끄기']])
+    makeRow('고난도 체위 V5 자연어 보강','다인원·복잡 체위에 영어 1문장 구도 힌트 추가','poseProse',[[false,'끔 (기본)'],[true,'켜기 (V5 하이브리드)']]),
+    makeRow('V5 자연어 감정·표정 요약','복합 표정·시선을 자연어 1구절로 묶어 전달','exprProse',[[false,'끔 (기본)'],[true,'켜기 (감정 강조)']]),
+    makeRow('표정 우선배치 · 충돌정리 · 시선보정','얼굴 노출 시 표정 우선·모순 제거·뒤돌아보기 보정','exprBoost',[[true,'자동 보정 (권장)'],[false,'끄기']]),
+    makeRow('체위 포커스·샷 충돌 자동 해제','전신·상반신 샷에서 체위 포커스 태그 충돌 방지','focusFix',[[true,'자동 해제 (권장)'],[false,'끄기']]),
+    makeRow('04 샷 거리·화각 정밀 정렬','선택한 샷과 충돌하는 거리·앵글 중복 정리','shotAlign',[[true,'자동 정렬 (권장)'],[false,'끄기']]),
+    makeRow('땀·홍조·광택 과다 중첩 밸런스','조명+땀+광택 겹칠 때 플라스틱 번들거림 억제','skinBalanceV5',[[true,'자동 밸런스 (권장)'],[false,'끄기']])
    );
    return wrap;
   }
