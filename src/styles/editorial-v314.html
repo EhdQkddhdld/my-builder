@@ -427,4 +427,87 @@ body.rd-v30 :is(#rd-main input.flow-char-search,#rd-main input.mb321-pose-search
   .mb314-ratio button,#rd-v30-settings #mb324-pose-prose):focus-visible{
   outline:2px solid var(--mb-control-focus)!important;outline-offset:2px;
 }
+
+/* v3.25.0: Dark Cream (#F4EFE6) single-accent unification, contrast repair, typography, drawers & Fold8 scroll */
+body.rd-v30{
+  --lavender:#F4EFE6;--ob-accent:#F4EFE6;--mb-control-focus:#F4EFE6;
+  --text-dim:#8A91A6;
+}
+body.rd-v30 input[type=checkbox],body.rd-v30 input[type=range]{accent-color:#F4EFE6!important}
+/* 1. Contrast & typography repairs: stage nav sub-labels, checkmarks, shot ratio badges */
+body.rd-v30 .mb313-stage-nav button .mb315-nav-sub{
+  color:#A2A8BA!important;font-size:12px!important;line-height:1.25!important;opacity:1!important;
+}
+body.rd-v30 .mb313-stage-nav button[aria-current=page] .mb315-nav-sub{
+  color:#F4EFE6!important;
+}
+body.rd-v30 .mb313-stage-nav button .mb315-nav-chk{
+  color:#F4EFE6!important;font-size:12px!important;
+}
+body.rd-v30 .mb312-shot-cards .mb316-shot-ratio{
+  background:rgba(255,255,255,.08)!important;color:#D6DAE5!important;
+  border:1px solid rgba(255,255,255,.12)!important;font-size:12px!important;
+  padding:2px 7px!important;border-radius:999px!important;
+}
+body.rd-v30 .mb312-shot-cards button[aria-pressed=true] .mb316-shot-ratio{
+  background:rgba(244,239,230,.18)!important;color:#F4EFE6!important;
+  border-color:rgba(244,239,230,.38)!important;
+}
+body.rd-v30 .mb3192-hf-pose-lbl{font-size:13px!important;color:#A2A8BA!important}
+/* 2. Replace purple/blue/green accents with Dark Cream everywhere */
+body[data-studio-tab=image] .flow-refine-cat[aria-pressed=true]{
+  background:rgba(244,239,230,.12)!important;border-color:#F4EFE6!important;color:#F4EFE6!important;
+}
+body[data-studio-tab=image] .flow-refine-cat .flow-dot{background:#F4EFE6!important}
+body[data-studio-tab=image] #rd-flow-seedlock:is([aria-pressed=true],.on,.active),
+.mb314-studio-auto-btn[aria-pressed=true],
+.mb314-lock-row button[aria-pressed=true]{
+  border-color:#F4EFE6!important;background:rgba(244,239,230,.14)!important;color:#F4EFE6!important;
+}
+#rd-nai-pin.mb314-glass-btn[aria-pressed=true],
+.rd-nai-th.on{border-color:#F4EFE6!important;color:#F4EFE6!important;box-shadow:0 0 0 1px rgba(244,239,230,.28)!important}
+.mb314-hist-pin{background:#F4EFE6!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed),
+body.rd-v30 .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed){
+  background:rgba(244,239,230,.12)!important;border:1.5px solid #F4EFE6!important;color:#F4EFE6!important;
+}
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) :is(.ko,span,b),
+body.rd-v30 .flow-refine-drawer #cloth-quick-bar>button[aria-pressed=true] :is(span,b){color:#F4EFE6!important}
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) .en{color:#D6D0C4!important}
+body.rd-v30 .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]) :is(svg,.d32-icon){
+  color:#F4EFE6!important;stroke:#F4EFE6!important;
+}
+body.rd-v30 .mb315-hf-chip[data-active=true]{
+  border-color:#F4EFE6!important;background:rgba(244,239,230,.16)!important;color:#F4EFE6!important;
+}
+body.rd-v30 .mb315-cost-pill.free{
+  background:rgba(244,239,230,.10)!important;color:#F4EFE6!important;border-color:rgba(244,239,230,.28)!important;
+}
+body.rd-v30 #mb313-menu{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:12px!important}
+body.rd-v30 #mb313-menu:focus:not(:focus-visible){outline:none!important}
+/* Lab filter bar Dark Cream polish */
+body.rd-v30 #rd-v30-lab .vault-tabs,body.rd-v30 #rd-v30-lab .cat-tabs{
+  background:#14161F!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important;
+}
+body.rd-v30 #rd-v30-lab :is(.vault-tab,.cat-tab){
+  background:transparent!important;color:#A2A8BA!important;border-radius:10px!important;min-height:44px!important;font-size:13px!important;
+}
+body.rd-v30 #rd-v30-lab :is(.vault-tab.active,.cat-tab.active,.vault-tab[aria-pressed=true]){
+  background:#F4EFE6!important;color:#111217!important;font-weight:700!important;
+}
+/* 3. Hide empty legacy shot management / effective badge boxes inside unified 4-step flow */
+body.rd-v30:has(.mb313-design) .mb-scene-management,
+body.rd-v30:has(.mb313-design) #wrap-cam-fx,
+body.rd-v30:has(.mb313-design) #cam-effective-badge,
+body.rd-v30:has(.mb313-design) #rd302-effective{display:none!important}
+/* 4. Compact Studio Settings modal so key controls fit cleanly without heavy nested scroll */
+body.rd-v30 dialog.mb322-studio-settings .mb313-picker-body{gap:8px!important;padding:10px 14px 14px!important}
+body.rd-v30 dialog.mb322-studio-settings .rd-nai-f{gap:6px!important}
+body.rd-v30 dialog.mb322-studio-settings .mb315-step-btn{min-height:44px!important;height:44px!important}
+body.rd-v30 dialog.mb322-studio-settings .mb314-studio-size-block{margin-top:4px!important;padding:10px 12px!important;gap:8px!important}
+/* 5. Fold8 unfolded (min-width: 840px): sticky Studio media + no duplicate Builder CTA */
+@media(min-width:840px){
+  body.rd-v30:has(.mb313-design) #mb315-shot-cta{display:none!important}
+  body.rd-v30[data-studio-tab=image] .mb313-media{position:sticky!important;top:8px!important;align-self:start!important}
+}
 </style>

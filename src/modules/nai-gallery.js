@@ -1162,7 +1162,7 @@
             let prompt=p,state=builderState;
             if(shot.id!==builderState.shot){
               changed=true;
-              applyState({...builderState,shot:shot.id,shotVariation:"",closeupScope:"tight"},restoreOpts);
+              applyState({...builderState,shot:shot.id,shotVariation:"",closeupScope:builderState.closeupScope||"full_tight"},restoreOpts);
               state=captureState();
               prompt=readPrompt(true,true);
             }
@@ -1545,12 +1545,14 @@
       host.append(g);
       const sInp=$("rd-gal-search"),sClr=$("rd-gal-search-clear");
       if(sInp){
-        sInp.addEventListener("input",()=>{
+        const runGalSearch=()=>{
           galQuery=sInp.value||"";
           if(sClr)sClr.hidden=!galQuery.trim();
           clearTimeout(galSearchTimer);
           galSearchTimer=setTimeout(()=>{galPaint();},80);
-        });
+        };
+        sInp.addEventListener("input",e=>{if(!e.isComposing)runGalSearch();});
+        sInp.addEventListener("compositionend",runGalSearch);
       }
       if(sClr){
         sClr.addEventListener("click",()=>{
