@@ -4425,7 +4425,9 @@ function resolveSmartCropTier({femaleFocusCrop,count,pose,shot,cine,isPovShot,mo
     if(oralActor)return "strong";
     return "soft";
   }
-  if(shot.isCrop||shot.fullTight||rearHybrid)return "strong";
+  if(shot.isCrop||shot.fullTight)return "strong";
+  if(shot.cameraCard)return "head_only";
+  if(rearHybrid)return "strong";
   if(SUPPORT_TORSO_POSE_IDS.has(pose?.id))return "head_only";
   return "strong";
 }
@@ -7348,7 +7350,9 @@ function bootArtistVault() {
     filter.appendChild(option);
   }
   filter.addEventListener("change", paintArtistVault);
-  document.getElementById("vault-search").addEventListener("input", paintArtistVault);
+  const vaultSearchEl = document.getElementById("vault-search");
+  vaultSearchEl.addEventListener("input", e => { if (!e.isComposing) paintArtistVault(); });
+  vaultSearchEl.addEventListener("compositionend", paintArtistVault);
   document.getElementById("vault-input").addEventListener("keydown", event => {
     if (event.key !== "Enter" || event.isComposing || (!event.ctrlKey && !event.metaKey)) return;
     event.preventDefault();
@@ -7638,15 +7642,14 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   if(count&&count!=="solo"&&CINE_FRAME_PRESETS[cineKey]){
     return {mode:"ai",reason:CINE_FRAME_PRESETS[cineKey].aiReason,coords:[]};
   }
-  if (!count || count === "solo" || !poseObj || !shotObj) {
-    return { mode: "ai", reason: count === "solo" ? "단독 구도" : "구도 미확정", coords: [] };
+  if (!count || count === "solo" || count === "tentacles" || !poseObj || !shotObj) {
+    return { mode: "ai", reason: count === "solo" || count === "tentacles" ? "단독 구도" : "구도 미확정", coords: [] };
   }
-  if (shotObj.isCrop&&!shotObj.cameraCard) {
+  if (shotObj.isCrop) {
     return { mode: "ai", reason: "초근접 샷은 전역 AI's choice 권장", coords: [] };
   }
   if (/\bpov\b/i.test(shotObj.angleTag||"")) {
-    return shotObj.cameraCard?{mode:"grid",reason:"",coords:["C3"]}:
-      {mode:"ai",reason:"1인칭 POV 구도는 전역 AI's choice 권장",coords:[]};
+    return {mode:"ai",reason:"1인칭 POV 구도는 전역 AI's choice 권장",coords:[]};
   }
   const maleCount = Math.max(0, parseInt(String(count).split(":")[1] || "0", 10));
   const isFullOrWide = /\b(?:full body|wide shot)\b/i.test(shotObj.distTag || "");
@@ -7662,7 +7665,7 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
     return coords?{mode:"grid",reason:"빌더 내부 5×5 배치 가이드",coords:coords.slice()}:
       {mode:"ai",reason:"구도 미확정",coords:[]};
   }
-  if (!shotObj.cameraCard&&count === "1:1" && !isSide && /doggy|anal|prone|standing|wall|spoon|thigh|full-nelson|suspend|lotus|pussyjob|cowgirl|amazon|missionary|mating-press|folded|piledriver|plug-sex|after-doggy|after-anal|after-allfours|after-spoon|after-cowgirl|foreplay-tip|foreplay-grope|intercrural|glass-press|car-backseat|facesitting/.test(id)) {
+  if (count === "1:1" && !isSide) {
     return { mode: "ai", reason: "전후·상하 밀착 중첩 구도는 전역 AI's choice 권장", coords: [] };
   }
 
@@ -9661,9 +9664,17 @@ function negativeText(skinBal,framing,onDrop=null){
     parts.push(pruneConflictingUcTokens(positiveCustomTags,autoRev).join(", "));
   }
   if(framing?.addRearWideUc)parts.push(REAR_WIDE_UC);
-  const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist].filter(Boolean).join(", ");
+  const poseContextTags=[frontStraddlePose?.mainDesc,frontStraddlePose?.girlPose,frontStraddlePose?.boy1Pose,frontStraddlePose?.boy2Pose,frontStraddlePose?.contactTargets].filter(Boolean).join(", ");
+  const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist,poseContextTags].filter(Boolean).join(", ");
   const emitAngleUc=(list,positiveContext=shotPosContext)=>{
-    const pruned=pruneConflictingUcTokens(positiveContext,list);
+    const ctxLow=String(positiveContext||"").toLowerCase();
+    const semFiltered=list.filter(tok=>{
+      const low=String(tok||"").trim().toLowerCase();
+      if(low==="from behind"&&/\b(?:sex from behind|from behind|behind her|doggystyle)\b/.test(ctxLow))return false;
+      if(low==="from front"&&/\b(?:facing another|face to face|from front)\b/.test(ctxLow))return false;
+      return true;
+    });
+    const pruned=pruneConflictingUcTokens(positiveContext,semFiltered);
     if(!pruned.length)return;
     const joined=pruned.join(", ");
     parts.push(!isDot&&!joined.includes("::")?"1.35::"+joined+"::":joined);
@@ -10809,7 +10820,7 @@ function paintSelectionSummaries(){
 }
 
 function initSelectionControls(){
-  document.addEventListener("input",()=>clearTrayUndoNotice());
+  document.addEventListener("input",e=>{if(!e?.isComposing)clearTrayUndoNotice();});
   document.addEventListener("change",()=>clearTrayUndoNotice());
   document.getElementById("char-auto-change").addEventListener("click",()=>{
     const id=isShown(document.getElementById("cloth-quick-bar"))?"cloth-quick-bar":"group-cloth-state";
@@ -12875,7 +12886,6 @@ function currentCineFrame({shot=getCurrentShot(),pose=getCurrentPoseObj(),count=
   isDot=effectiveIsDot()}={}){
   const key=getActiveSingle("group-cine-frame");
   const spec=CINE_FRAME_PRESETS[key];
-  if(shot?.cameraCard&&spec)return {key:"",spec:null,notice:spec.ko+" 연출 보류"};
   if(!spec||!evaluateCineFrameRules({shot,pose,count,place}).allowed.has(key)||
     (spec.blocksOverlay&&overlays.length))return {key:"",spec:null,notice:""};
   if(isDot&&spec.suspendInDot)return {key:"",spec:null,notice:"도트 화풍에서는 "+spec.ko+" 연출이 자동 보류됩니다."};

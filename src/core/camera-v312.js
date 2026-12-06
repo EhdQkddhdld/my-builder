@@ -167,11 +167,12 @@ const CAMERA_CARDS_V312 = {
 };
 
 const CAMERA_DIRECTIONS_V312 = {
-  F: {label:"정면 사선", tags:"three-quarter view", old:"front"},
-  S: {label:"측면", tags:"from side", old:"side"},
-  R: {label:"후방 사선", tags:"from behind, three-quarter view", old:"behind"},
-  T: {label:"위에서", tags:"from above", old:"above"},
-  P: {label:"1인칭 POV", tags:"pov, from above", old:"above"}
+  F: {label:"정면 사선", icon:"정면 사선", tags:"three-quarter view", old:"front"},
+  S: {label:"측면 사선", icon:"측면", tags:"from side, three-quarter view", old:"side"},
+  R: {label:"후방 사선", icon:"후방 사선", tags:"from behind, three-quarter view", old:"behind"},
+  T: {label:"위 사선", icon:"위에서", tags:"high angle, from above, three-quarter view", old:"above"},
+  L: {label:"아래 사선", icon:"아래에서", tags:"low angle, from below, three-quarter view", old:"below"},
+  P: {label:"1인칭 POV", icon:"1인칭 POV", tags:"pov, from above", old:"above"}
 };
 const CAMERA_CLOSEUP_V312 = {
   face: ["얼굴·표정","face focus"],
@@ -207,13 +208,14 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       (dir==="P"||(full?/\bfull body\b/.test(shot.distTag)&&!/\bwide shot\b/.test(shot.distTag):/\bcowboy shot\b/.test(shot.distTag))))||
       buildExpandedShotV391(pose,count,cfg,full?"full":"cow",direction.old);
     const nativePov=(backbone.angleTag.match(/\bfrom (?:above|behind|below)\b/i)||[])[0];
-    const angleTag=dir==="P"&&nativePov?"pov, "+nativePov:
+    const safePovDir=nativePov&&!/\bfrom behind\b/i.test(nativePov)?nativePov:"from above";
+    const angleTag=dir==="P"?"pov, "+safePovDir:
       dir==="S"&&multi?"from side, profile":direction.tags;
     const shotAddUc=dir==="F"?["from behind"]:dir==="R"?["from front"]:
       dir==="S"?["from front","from behind"]:dir==="T"?["from below","low angle"]:[];
     if(full)shotAddUc.push("wide shot","very wide shot","distant");
-    const hideFace=backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face;
-    const hideChest=backbone.hideChest;
+    const hideFace=dir==="P"?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
+    const hideChest=dir==="P"?false:backbone.hideChest;
     const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
     const frame={...backbone,hideFace,hideChest,hideHip};
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
@@ -248,11 +250,14 @@ function preferredCameraShots(shots, selectedId) {
 function formatCameraCardAngle(angle,isDot) {
   if(!angle||isDot)return angle;
   if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.25::"+angle+"::";
+  if(angle===CAMERA_DIRECTIONS_V312.S.tags)return "1.25::from side::, 1.1::three-quarter view::";
   if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.3::from behind::, 1.1::three-quarter view::";
   // Use the same selected shot as generate(), including its A/B override.
   if(angle===CAMERA_DIRECTIONS_V312.T.tags){
-    return (getCurrentShot()?.cameraRange==="W"?"1.35":"1.25")+"::"+angle+"::";
+    const w=getCurrentShot()?.cameraRange==="W"?"1.3":"1.25";
+    return w+"::high angle, from above::, 1.1::three-quarter view::";
   }
+  if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.25::low angle, from below::, 1.1::three-quarter view::";
   if(angle.startsWith("pov, "))return "1.3::pov::, 1.2::"+angle.slice(5)+"::";
   return "1.2::"+angle+"::";
 }
