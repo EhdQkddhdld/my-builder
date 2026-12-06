@@ -1222,6 +1222,7 @@ window.rd313OpenInputSetup=({keyOnly=false}={})=>{
 };
 function mb313Menu(trigger){
  if(busy()||batch())return;const ui=mb313Dialog('스튜디오 설정',trigger);if(!ui)return;
+ ui.d.classList.add('mb322-studio-settings');
  const costBar=node('div',null,'mb315-cost-bar');
  const costPill=node('span',null,'mb315-cost-pill');
  costBar.append(costPill);ui.content.append(costBar);
@@ -3574,7 +3575,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     'body.rd-v30 #rd-gal .mb315-gal-cols{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}'+
     'body.rd-v30 #rd-gal .mb315-gal-cols button{width:100%}'+
     '.mb322-gal-search{padding:8px 14px!important}'+
-    '.mb322-gal-search input{padding:0 12px!important;text-indent:0!important}';
+    '.mb322-gal-search input{padding:0 12px!important;text-indent:0!important}'+
+    'div:has(> .mb315-step-btn){display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;width:100%}'+
+    '.mb315-step-btn{width:100%!important;min-height:44px!important;margin:0!important}'+
+    '.mb322-studio-settings input[type="range"]{accent-color:#e8e2d5!important}'+
+    '#mb314-design-side{padding:16px!important;border-radius:16px!important;border:1px solid rgba(255,255,255,.1)!important;background:rgba(255,255,255,.03)!important;align-self:start}'+
+    '#mb314-design-side h2{margin:0 0 10px!important;font-size:16px!important}'+
+    '#mb314-design-side .mb314-scene-live{margin:0 0 14px!important;font-size:13.5px!important;line-height:1.55!important;color:#c2c7d0!important}'+
+    '#mb314-design-side .mb314-side-go{width:100%!important;min-height:46px!important;border-radius:12px!important;border:0!important;background:#e8e2d5!important;color:#14161a!important;font-size:14.5px!important;font-weight:800!important;cursor:pointer}'+
+    '.mb315-drawer-bar ~ .flow-refine-drawer-head,.mb315-drawer-bar ~ .flow-drawer-head,.mb315-drawer-bar ~ .mb313-drawer-head{display:none!important}'+
+    '.mb314-ratio button{text-align:center!important;justify-content:center!important}'+
+    '#rd-v27-menu-extra button{border-radius:999px!important;min-height:46px!important;width:100%!important;border:1px solid rgba(255,255,255,.1)!important}'+
+    'input[type="search"]:not(#rd-gal-search),input.pose-search,#vault-search{padding-left:14px!important;text-indent:0!important}'+
+    '.mb315-search-box input[type="search"],.mb315-search-box input.pose-search{padding-right:48px!important}';
    document.head.append(st);
   }
   let memList=[];
@@ -3664,7 +3677,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(grp){
    new MutationObserver(()=>{recordCurrentPose();}).observe(grp,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
   }
-  setTimeout(()=>{paintRecent();recordCurrentPose();},0);
+  setTimeout(()=>{const u=$('rd-v27-undo');if(u&&!u.getAttribute('aria-label'))u.setAttribute('aria-label','되돌리기');paintRecent();recordCurrentPose();},0);
   window.rdRecentPoses={list:readRecent,paint:paintRecent,record:recordCurrentPose};
  })();
 })();

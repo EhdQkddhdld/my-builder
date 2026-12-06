@@ -24,7 +24,7 @@ let queued=false;function schedule(){if(queued)return;queued=true;requestAnimati
 function init(){
  body.classList.add("rd-v27");body.classList.remove("rd-menu-open","rd-v27-pip-open","rd-cb-open");
  const bar=ephemeral(node("div","rd-v27-appbar","top-bar"));const label=node("div","rd-v27-summary",null,"선택 없음");label.setAttribute("aria-live","polite");
- const undo=btn("rd-v27-undo","되돌리기","icon-btn",()=>$("btn-undo").click());
+ const undo=btn("rd-v27-undo","되돌리기","icon-btn",()=>$("btn-undo").click());undo.setAttribute("aria-label","되돌리기");
  const reset=btn("rd-v30-reset","초기화","icon-btn",()=>{if(window.rdV30NewScene)return window.rdV30NewScene();window.resetAllSelections?.();summary();});
  reset.setAttribute("aria-label","장면 초기화");
  const chaos=btn("rd-v27-chaos","카오스","icon-btn",()=>{if(window.rd210PoseBusy?.())return;window.rdV30Route?.("builder");$("btn-chaos").click();});
