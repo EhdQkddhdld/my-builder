@@ -3569,14 +3569,15 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       buildExpandedShotV391(pose,count,cfg,full?"full":"cow",direction.old);
     const nativePov=(backbone.angleTag.match(/\bfrom (?:above|behind|below)\b/i)||[])[0];
     const safePovDir=nativePov&&!/\bfrom behind\b/i.test(nativePov)?nativePov:"from above";
-    const angleTag=dir==="P"?"pov, "+safePovDir:direction.tags;
+    const supineRear=dir==="R"&&supinePose&&!closeup;
+    const angleTag=dir==="P"?"pov, "+safePovDir:
+      supineRear?"over-the-shoulder, 3/4 rear view, three-quarter view":direction.tags;
     const shotAddUc=dir==="F"?["from behind","from side","from above","from below"]:
       dir==="R"?["from front","straight-on"]:
       dir==="S"?["from front","from behind","from above","from below"]:
       dir==="T"?["from below","low angle","eye-level"]:
       dir==="L"?["from above","high angle","eye-level","bird's-eye view"]:[];
     if(full)shotAddUc.push("wide shot","very wide shot","distant");
-    const supineRear=dir==="R"&&supinePose&&!closeup;
     const hideFace=dir==="P"||supineRear?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
     const hideChest=dir==="P"||supineRear?false:backbone.hideChest;
     const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
@@ -3618,6 +3619,7 @@ function formatCameraCardAngle(angle,isDot) {
   if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.35::from front, three-quarter view::, 1.1::dynamic angle::";
   if(angle===CAMERA_DIRECTIONS_V312.S.tags)return "1.55::from side, side view, profile::";
   if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.4::from behind, 3/4 rear view::, 1.15::three-quarter view::";
+  if(angle==="over-the-shoulder, 3/4 rear view, three-quarter view")return "1.4::over-the-shoulder, 3/4 rear view::, 1.15::three-quarter view::";
   // Use the same selected shot as generate(), including its A/B override.
   if(angle===CAMERA_DIRECTIONS_V312.T.tags){
     const w=getCurrentShot()?.cameraRange==="W"?"1.6":"1.55";
