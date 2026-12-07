@@ -1,9 +1,9 @@
 {
-  "web": "3.26.2",
+  "web": "3.26.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-06",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "스튜디오 이미지 좌우 스와이프 시 세로 스크롤 잠금, 보고 있는 이미지별 방향·샷(자동·세로/가로·샷) 배지 자동 전환, 메모창 한글 IME 조합 보호를 강화했습니다."
+  "note": "검수 모드·핫픽스 메모창에서 한글 입력이 막히던 원인(IME 비호환 속성·-webkit-text-fill-color·포커스 시 하단바 리플로우)을 제거하고 캐릭터 검색창과 동일한 순수 한글 입력 구조로 수정했습니다."
 }
