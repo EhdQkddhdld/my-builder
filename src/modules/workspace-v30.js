@@ -4,6 +4,13 @@ const $=id=>document.getElementById(id), B=document.body, spaces=['home','builde
 const labels={home:'홈',builder:'빌더',lab:'연구소',studio:'스튜디오',gallery:'갤러리'}, glyph={home:'⌂',builder:'☷',lab:'♧',studio:'▣',gallery:'▧'};
 const SHOW_ARCHIVED_SEQUENCE=false;
 window.rd313SequenceArchived=()=>!SHOW_ARCHIVED_SEQUENCE;
+const HOTFIXED_SHOTS=window.RD_HOTFIXED_SHOTS=new Set([
+ 'v312-1v1-mating-press-fh','v312-1v1-mating-press-rh','v312-1v1-mating-press-lh',
+ 'v312-1v1-standing-sex-rh','v312-1v1-standing-sex-rcaction','v312-1v1-standing-sex-lh',
+ 'v312-1v1-rev-cowgirl-rh','v312-1v1-rev-cowgirl-fh','v312-1v1-rev-cowgirl-lh',
+ 'v312-1v1-cowgirl-lh',
+ 'v312-1v1-missionary-rh','v312-1v1-missionary-lh'
+]);
 const PREF='rd_v30_prefs_v1', DRAFT='rd_v30_draft_v1';
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
@@ -226,13 +233,6 @@ function buildSceneSearch(host,page,shotHost){
    const rows=choices.filter(row=>row.pose.id===poseId);
    if(rows.length){
     const cards=node('div',null,'mb312-shot-cards');
-    const hotfixedSet=window.RD_HOTFIXED_SHOTS||(window.RD_HOTFIXED_SHOTS=new Set([
-     'v312-1v1-mating-press-fh','v312-1v1-mating-press-rh','v312-1v1-mating-press-lh',
-     'v312-1v1-standing-sex-rh','v312-1v1-standing-sex-rcaction','v312-1v1-standing-sex-lh',
-     'v312-1v1-rev-cowgirl-rh','v312-1v1-rev-cowgirl-fh','v312-1v1-rev-cowgirl-lh',
-     'v312-1v1-cowgirl-lh',
-     'v312-1v1-missionary-rh','v312-1v1-missionary-lh'
-    ]));
     for(const row of rows){
      const pick=button(row.shot.label+(row.shot.cameraCard?'':' · 저장된 샷'),()=>commit(row));
      const direction=row.shot.cameraDirection||cameraLegacyDirection(row.shot);
@@ -240,7 +240,7 @@ function buildSceneSearch(host,page,shotHost){
      pick.dataset.dimension='angle';
      pick.dataset.picture=CAMERA_DIRECTIONS_V312[direction]?.icon||CAMERA_DIRECTIONS_V312[direction]?.label||'';
      pick.dataset.option=row.shot.shotId;
-     if(hotfixedSet.has(row.shot.shotId))pick.dataset.hotfixed='true';
+     if(HOTFIXED_SHOTS.has(row.shot.shotId))pick.dataset.hotfixed='true';
      pick.setAttribute('aria-pressed',String(row.shot.shotId===shotId));
      const recSz=window.rdNai?.recommendSizeForScene?.({count:row.count,phase:row.phase,pose:row.pose,shot:row.shot});
      if(recSz?.label){
