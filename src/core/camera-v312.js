@@ -197,7 +197,15 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
   const multi=["1:2","1:3","1:4","1:5"].includes(count);
   const supinePose=/\b(?:on back|missionary|mating press)\b/i.test((pose.mainDesc||"")+" "+(pose.girlPose||""));
   const baseCodes=plan.split(" ").filter(code=>code[0]!=="P"||count==="1:1");
-  const codes=baseCodes.some(code=>code[0]==="L")?baseCodes:[...baseCodes,baseCodes.every(code=>code[1]==="W")?"LW":"LH"];
+  const rawCodes=baseCodes.some(code=>code[0]==="L")?baseCodes:[...baseCodes,baseCodes.every(code=>code[1]==="W")?"LW":"LH"];
+  const dirOrder="FSRTLP", rangeOrder="HWC";
+  const codes=[...rawCodes].sort((a,b)=>{
+    const ac=a[1]==="C"?1:0, bc=b[1]==="C"?1:0;
+    if(ac!==bc)return ac-bc;
+    const ad=dirOrder.indexOf(a[0]), bd=dirOrder.indexOf(b[0]);
+    if(ad!==bd)return (ad<0?99:ad)-(bd<0?99:bd);
+    return rangeOrder.indexOf(a[1])-rangeOrder.indexOf(b[1]);
+  });
   return codes.map(code=>{
     const [dir,range]=code;
     const direction=CAMERA_DIRECTIONS_V312[dir];
