@@ -4590,7 +4590,7 @@ function renderShots(preferredId) {
   const id=typeof preferredId==="string"&&preferredId.startsWith("v312-"+pose.id+"-")
     ?preferredId.replace(/-([srt])cprop$/,"-$1caction"):preferredId;
   const preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
-  const selected=id===""?"":(preferred&&cameraLegacyDirection(preferred)!=="L"?preferred:currentShots[0])?.shotId;
+  const selected=id===""?"":(preferred&&(preferred.cameraCard||cameraLegacyDirection(preferred)!=="L")?preferred:currentShots[0])?.shotId;
   const ordered=preferredCameraShots(currentShots,selected);
   for (const shot of ordered) {
     const chip = document.createElement("div");
