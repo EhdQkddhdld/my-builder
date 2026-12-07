@@ -11,6 +11,40 @@ const HOTFIXED_SHOTS=window.RD_HOTFIXED_SHOTS=new Set([
  'v312-1v1-cowgirl-lh',
  'v312-1v1-missionary-rh','v312-1v1-missionary-lh'
 ]);
+const PITCH_OPTS=[['','━ 눈높이'],['high','↘ 위에서'],['low','↗ 아래에서']];
+const pitchKo=v=>v==='high'?'위에서':v==='low'?'아래에서':'눈높이';
+function syncAllPitchBars(){
+ const cur=window.rdGetCameraPitch?.()||'';
+ for(const b of document.querySelectorAll('.mb328-pitch-bar button[data-pitch]')){
+  b.setAttribute('aria-pressed',String((b.dataset.pitch||'')===cur));
+ }
+}
+function makePitchToggleBar(onAfter){
+ const bar=node('div',null,'mb328-pitch-bar');
+ bar.setAttribute('role','group');bar.setAttribute('aria-label','카메라 높이');
+ const cur=window.rdGetCameraPitch?.()||'';
+ for(const [val,lbl] of PITCH_OPTS){
+  const b=button(lbl,()=>{
+   if(batch()||busy())return;
+   if((window.rdGetCameraPitch?.()||'')===val)return;
+   if(typeof pushUndo==='function')pushUndo();
+   if(!window.rdSetCameraPitch?.(val))return;
+   const curShot=getActiveSingle('group-shot');
+   if(typeof renderShots==='function')renderShots(curShot);
+   if(typeof updateAllDynamicFilters==='function')updateAllDynamicFilters();
+   if(typeof generate==='function')generate();
+   if(typeof paintCopybar==='function')paintCopybar();
+   syncAllPitchBars();
+   window.rdHaptic?.('tap');
+   window.rdAuditSync?.();
+   onAfter?.();
+  });
+  b.dataset.pitch=val;
+  b.setAttribute('aria-pressed',String(val===cur));
+  bar.append(b);
+ }
+ return bar;
+}
 const PREF='rd_v30_prefs_v1', DRAFT='rd_v30_draft_v1';
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
@@ -250,7 +284,7 @@ function buildSceneSearch(host,page,shotHost){
      }
      cards.append(pick);
     }
-    right.append(node('h3',null,'mb321-heading',rows[0].pose.label.split(' (')[0]),cards);
+    right.append(node('h3',null,'mb321-heading',rows[0].pose.label.split(' (')[0]),makePitchToggleBar(),cards);
     if(focusedOption&&focused?.isConnected===false)
      [...cards.children].find(b=>b.dataset.option===focusedOption)?.focus({preventScroll:true});
    }else if(choices.length){
@@ -2871,7 +2905,8 @@ function build(){
      auditSaveRow.append(auditSaveNext,auditSaveStay);
 
      auditFixPanel.append(auditSymRow,auditNote,auditOpts,auditSaveRow);
-     auditBar.append(auditTop,auditDots,auditActions,auditFixPanel);
+     const auditPitchBar=makePitchToggleBar();
+     auditBar.append(auditTop,auditDots,auditPitchBar,auditActions,auditFixPanel);
      ($('mb315-stage-badges')||stage).after(auditBar);
 
      function setFixPanelOpen(on){
@@ -2882,6 +2917,7 @@ function build(){
 
      let lastAuditTargetKey='';
      function syncAuditUI(){
+      syncAllPitchBars();
       const on=isAuditModeOn();
       const tgl=$('mb326-audit-toggle'),bBtn=$('mb326-audit-board-btn');
       const board=readAuditBoard().items||{};
@@ -2928,7 +2964,9 @@ function build(){
       }
       auditPassBtn.disabled=auditFixToggle.disabled=false;
       const poseShort=poseObj.label.split(' (')[0];
-      auditHead.textContent=`[${cntVal}] ${poseShort} · ${shotObj?shortShotLabel(shotObj.label):'샷 미선택'}`;
+      const curPitch=window.rdGetCameraPitch?.()||'';
+      const pitchTag=curPitch?(' · '+pitchKo(curPitch)):'';
+      auditHead.textContent=`[${cntVal}] ${poseShort} · ${shotObj?shortShotLabel(shotObj.label):'샷 미선택'}${pitchTag}`;
       auditProg.textContent=`${doneShots}/${shots.length} 완료`;
       for(const s of shots){
        const rec=board[auditEntryKey(poseObj.id,s.shotId)];
