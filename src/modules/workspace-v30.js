@@ -1715,7 +1715,7 @@ function mb313Menu(trigger){
  const costBar=node('div',null,'mb315-cost-bar');
  const costPill=node('span',null,'mb315-cost-pill');
  costBar.append(costPill);ui.content.append(costBar);
- for(const id of ['rd-nai-model','rd-nai-sampler','rd-nai-steps','rd-nai-scale'])ui.take($(id)?.closest('.rd-nai-f'));
+ for(const id of ['rd-nai-model','rd-nai-ucpreset','rd-nai-sampler','rd-nai-steps','rd-nai-scale'])ui.take($(id)?.closest('.rd-nai-f'));
  const stepperControls=[];
  for(const [id,stepVal,minV,maxV] of [['rd-nai-steps',1,1,50],['rd-nai-scale',0.5,0,10]]){
   const field=$(id)?.closest('.rd-nai-f'),rng=$(id+'-r'),num=$(id);
@@ -1810,7 +1810,7 @@ function paintStudioPromptPreview(){
  if(!preview||!open)return;
  try{
   const prompt=window.rdNai?.previewCurrentPrompt?.();
-  preview.textContent=prompt?.pos||'설계에서 장면을 선택하면 볼 수 있어요.';
+  preview.textContent=prompt?.pos?studioPromptText(prompt):'설계에서 장면을 선택하면 볼 수 있어요.';
   open.disabled=!prompt?.pos;
  }catch(e){preview.textContent=e.message;open.disabled=true;}
 }

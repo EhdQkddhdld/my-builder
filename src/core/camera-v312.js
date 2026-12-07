@@ -220,7 +220,9 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     if(ad!==bd)return (ad<0?99:ad)-(bd<0?99:bd);
     return rangeOrder.indexOf(a[1])-rangeOrder.indexOf(b[1]);
   });
-  const pitch=cameraPitchV328;
+  const activeCineKey=typeof getActiveSingle==="function"?getActiveSingle("group-cine-frame"):"";
+  const cineOverridesAngle=Boolean(activeCineKey&&typeof CINE_FRAME_PRESETS!=="undefined"&&CINE_FRAME_PRESETS[activeCineKey]?.overrideAngle?.length);
+  const pitch=cineOverridesAngle?"":cameraPitchV328;
   return codes.map(code=>{
     const [dir,range]=code;
     const direction=CAMERA_DIRECTIONS_V312[dir];
@@ -238,7 +240,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const otsRear=dir==="R"&&otsRearPose&&!closeup;
     const angleTag=dir==="P"?(oralPovPose?"pov, oral, "+safePovDir:"pov, "+safePovDir):
       otsRear?"over-the-shoulder, 3/4 rear view":direction.tags;
-    const pitchUc=(dir==="P"||closeup)?[]:
+    const pitchUc=(dir==="P"||closeup||cineOverridesAngle)?[]:
       pitch==="high"?["from below","low angle","eye-level"]:
       pitch==="low"?["from above","high angle","eye-level","bird's-eye view"]:
       dir==="R"||dir==="T"||dir==="L"?[]:["from above","from below"];
@@ -297,10 +299,13 @@ function preferredCameraShots(shots, selectedId) {
   return selected?[...cards,selected]:cards;
 }
 
+const VERTICAL_ANGLE_RE=/\b(?:from (?:directly )?above|high angle|steep high angle|bird's-eye view|overhead shot|from (?:directly )?below|low angle|worm's-eye view)\b/i;
 function formatCameraCardAngle(angle,isDot) {
   if(!angle)return angle;
   const curShot=typeof getCurrentShot==="function"?getCurrentShot():null;
-  const pitch=(angle.startsWith("pov, ")||curShot?.isCrop||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
+  const cineKey=typeof getActiveSingle==="function"?getActiveSingle("group-cine-frame"):"";
+  const cineOverrides=Boolean(cineKey&&typeof CINE_FRAME_PRESETS!=="undefined"&&CINE_FRAME_PRESETS[cineKey]?.overrideAngle?.length);
+  const pitch=(angle.startsWith("pov, ")||curShot?.isCrop||cineOverrides||VERTICAL_ANGLE_RE.test(angle)||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
   if(isDot){
     if(pitch==="high")return angle.includes("high angle")?angle+", from above":angle+", high angle, from above";
     if(pitch==="low")return angle.replace(/,\s*high angle\b/i,"")+", low angle, from below";
