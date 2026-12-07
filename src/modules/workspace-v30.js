@@ -13,16 +13,28 @@ const HOTFIXED_SHOTS=window.RD_HOTFIXED_SHOTS=new Set([
 ]);
 const PITCH_OPTS=[['','━ 눈높이'],['high','↘ 위에서'],['low','↗ 아래에서']];
 const pitchKo=v=>v==='high'?'위에서':v==='low'?'아래에서':'눈높이';
+function isPitchHiddenShot(shot){
+ const s=shot||(typeof getCurrentShot==='function'?getCurrentShot():null);
+ if(!s)return false;
+ const dir=s.cameraDirection||(typeof cameraLegacyDirection==='function'?cameraLegacyDirection(s):'');
+ return dir==='P'||String(s.angleTag||'').startsWith('pov, ');
+}
 function syncAllPitchBars(){
  const cur=window.rdGetCameraPitch?.()||'';
- for(const b of document.querySelectorAll('.mb328-pitch-bar button[data-pitch]')){
-  b.setAttribute('aria-pressed',String((b.dataset.pitch||'')===cur));
+ const hide=isPitchHiddenShot();
+ for(const bar of document.querySelectorAll('.mb328-pitch-bar')){
+  bar.hidden=hide;
+  for(const b of bar.querySelectorAll('button[data-pitch]')){
+   b.setAttribute('aria-pressed',String((b.dataset.pitch||'')===cur));
+  }
  }
+ window.rdV29SyncPills?.();
 }
 window.rdSyncPitchBars=syncAllPitchBars;
 function makePitchToggleBar(onAfter){
  const bar=node('div',null,'mb328-pitch-bar');
  bar.setAttribute('role','group');bar.setAttribute('aria-label','카메라 높이');
+ bar.hidden=isPitchHiddenShot();
  const cur=window.rdGetCameraPitch?.()||'';
  for(const [val,lbl] of PITCH_OPTS){
   const b=button(lbl,()=>{
@@ -286,6 +298,7 @@ function buildSceneSearch(host,page,shotHost){
      cards.append(pick);
     }
     right.append(node('h3',null,'mb321-heading',rows[0].pose.label.split(' (')[0]),makePitchToggleBar(),cards);
+    syncAllPitchBars();
     if(focusedOption&&focused?.isConnected===false)
      [...cards.children].find(b=>b.dataset.option===focusedOption)?.focus({preventScroll:true});
    }else if(choices.length){
@@ -2966,7 +2979,7 @@ function build(){
       auditPassBtn.disabled=auditFixToggle.disabled=false;
       const poseShort=poseObj.label.split(' (')[0];
       const curPitch=window.rdGetCameraPitch?.()||'';
-      const pitchTag=curPitch?(' · '+pitchKo(curPitch)):'';
+      const pitchTag=(curPitch&&!isPitchHiddenShot(shotObj))?(' · '+pitchKo(curPitch)):'';
       auditHead.textContent=`[${cntVal}] ${poseShort} · ${shotObj?shortShotLabel(shotObj.label):'샷 미선택'}${pitchTag}`;
       auditProg.textContent=`${doneShots}/${shots.length} 완료`;
       for(const s of shots){
