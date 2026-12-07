@@ -222,7 +222,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const safePovDir=nativePov&&!/\bfrom behind\b/i.test(nativePov)?nativePov:"from above";
     const supineRear=dir==="R"&&supinePose&&!closeup;
     const angleTag=dir==="P"?"pov, "+safePovDir:
-      supineRear?"over-the-shoulder, 3/4 rear view, three-quarter view":direction.tags;
+      supineRear?"over-the-shoulder, from side, high angle":direction.tags;
     const shotAddUc=dir==="F"?["from behind","from side","from above","from below"]:
       dir==="R"?["from front","straight-on"]:
       dir==="S"?["from front","from behind","from above","from below"]:
@@ -239,6 +239,9 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const cleanGirlPatch=dir==="L"&&typeof backbone.girlPatchAdd==="string"
       ?backbone.girlPatchAdd.replace(/\bbetween legs perspective\b/gi,"").replace(/,\s*,+/g,",").replace(/^\s*,\s*|\s*,\s*$/g,"")
       :backbone.girlPatchAdd;
+    const boy1PatchAdd=supineRear
+      ?[backbone.boy1PatchAdd,"back to viewer, back"].filter(Boolean).join(", ")
+      :backbone.boy1PatchAdd;
     return {
       ...frame,shotId:"v312-"+pose.id+"-"+code.toLowerCase(),cameraCard:true,
       label,angleTag,distTag:closeup&&code.endsWith("face")?CROP.FACE:distance+focus,
@@ -246,7 +249,8 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       isLookback:dir==="R"&&(pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
       keepFullDist:full,showFeet:full,allowedTouches,
       shotAddUc,
-      girlPatchAdd:cleanGirlPatch
+      girlPatchAdd:cleanGirlPatch,
+      boy1PatchAdd
     };
   });
 }
@@ -270,7 +274,7 @@ function formatCameraCardAngle(angle,isDot) {
   if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.35::from front, three-quarter view::, 1.1::dynamic angle::";
   if(angle===CAMERA_DIRECTIONS_V312.S.tags)return "1.55::from side, side view, profile::";
   if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.4::from behind, 3/4 rear view::, 1.15::three-quarter view::";
-  if(angle==="over-the-shoulder, 3/4 rear view, three-quarter view")return "1.4::over-the-shoulder, 3/4 rear view::, 1.15::three-quarter view::";
+  if(angle==="over-the-shoulder, from side, high angle")return "1.45::over-the-shoulder::, 1.25::from side, high angle::";
   // Use the same selected shot as generate(), including its A/B override.
   if(angle===CAMERA_DIRECTIONS_V312.T.tags){
     const w=getCurrentShot()?.cameraRange==="W"?"1.6":"1.55";
