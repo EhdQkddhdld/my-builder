@@ -2209,9 +2209,10 @@ function build(){
   const nai=window.rdNai;
   const key=nai?.compareKey?.();
   if(!key){window.rdToast?.('스튜디오 설정에서 NAI API 키를 먼저 저장해 주세요','warn');return;}
-  if(doRoll||!gachaSlots.length){if(!rollGachaSlots())return;}
-  paintGachaChips();
   if(!nai.claimCompare?.()){window.rdToast?.('다른 이미지 생성이 진행 중이에요','warn');return;}
+  if(doRoll||!gachaSlots.length){
+   if(!rollGachaSlots()){nai.releaseCompare?.();return;}
+  }
   gachaBusy=true;
   gachaGoBtn.textContent='생성 중...';
   gachaStatus.textContent='랜덤 화풍 생성 중...';gachaStatus.hidden=false;
@@ -2221,15 +2222,17 @@ function build(){
    const opts=nai.compareOptions?.()||{size:'832x1216',steps:28,scale:6,sampler:'k_euler_ancestral',model:'nai-diffusion-4-5-full',noise:'karras',rescale:0};
    const seed=gachaRandInt(1,2147483647);
    const body=nai.buildBody(built,opts,seed);
-   const res=await fetch(nai._ENDPOINT,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+   const res=await fetch(nai._ENDPOINT,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});
    if(!res.ok){
     const msg=res.status===401?'API 키가 올바르지 않아요 (401)':res.status===429?'요청 제한(429): 잠시 후 직접 다시 눌러 주세요':'생성 실패 ('+res.status+')';
     throw new Error(msg);
    }
    const buf=await res.arrayBuffer();
-   const blob=await nai.unzipFirstImage(buf);
+   const img=await nai.unzipFirstImage(buf);
+   const mime=/\.webp$/i.test(img.name)?'image/webp':/\.jpe?g$/i.test(img.name)?'image/jpeg':'image/png';
+   const blob=new Blob([img.data],{type:mime});
    const url=URL.createObjectURL(blob);
-   const rec={url,blob,slots:gachaSlots.map(s=>({...s})),mixText:gachaMixText(gachaSlots),seed,charName:built.charName,prompt:built};
+   const rec={url,blob,slots:gachaSlots.map(s=>({...s})),mixText:gachaMixText(gachaSlots),seed,charName:built.charName,prompt:built,body};
    gachaHistory.unshift(rec);
    if(gachaHistory.length>16){const old=gachaHistory.pop();if(old?.url)URL.revokeObjectURL(old.url);}
    gachaCurrent=rec;
@@ -2273,10 +2276,13 @@ function build(){
  async function saveGachaToGallery(){
   if(!gachaCurrent?.blob||!window.rdNai?.galAdd)return;
   try{
-   await window.rdNai.galAdd(gachaCurrent.blob,{
-    prompt:gachaCurrent.prompt?.pos||'',neg:gachaCurrent.prompt?.neg||'',
+   const sent=gachaCurrent.body&&window.rdNai.sentPromptMeta?window.rdNai.sentPromptMeta(gachaCurrent.body):null;
+   const meta=sent?{...sent,seed:gachaCurrent.seed,label:'화풍 가챠 · '+gachaCurrent.slots.map(s=>gachaShortArtist(s.tag)).join('+')}:{
+    prompt:gachaCurrent.prompt?.pos||'',uc:gachaCurrent.prompt?.neg||'',
+    chars:(gachaCurrent.prompt?.chars||[]).map(c=>({prompt:c.text||'',uc:c.uc||'',cell:c.cell||null})),
     seed:gachaCurrent.seed,label:'화풍 가챠 · '+gachaCurrent.slots.map(s=>gachaShortArtist(s.tag)).join('+')
-   });
+   };
+   await window.rdNai.galAdd(gachaCurrent.blob,meta);
    window.rdHaptic?.('success');
    window.rdToast?.('보관함에 저장했어요');
   }catch(_){window.rdToast?.('보관함 저장에 실패했어요','warn');}
@@ -2304,7 +2310,7 @@ function build(){
    cardThumbs.paint(collection).catch(e=>window.rdToast?.(e.message,'warn'));
   }else cardThumbs.release();
  }
- window.rdOpenPaletteResearch=()=>{if(current!=='lab')go('lab');labTab('gacha');};
+ window.rdOpenPaletteResearch=()=>{if(current!=='lab')go('lab');labTab('compare');};
  for(const [key,title] of [['gacha','🎲 화풍 가챠'],['vault','작가 도감'],['collection','나의 그림체'],['compare','고급 비교']]){
   const b=button(title,()=>labTab(key));b.dataset.tab=key;labTools.append(b);
  }
