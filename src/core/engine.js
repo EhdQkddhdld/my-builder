@@ -1,5 +1,5 @@
-const DOT_POS = "3.5::pixel_art, ::, 2::aliasing, ::, 1.5::artist:mikokomiyazawa, ::, 0.8::artist:ahiru_tokotoko, ::, 0.6::artist:asutora, ::, 0.8::artist:nikumaru, ::, 0.2::artist:u_u_zan, ::, 0.4::artist:u35, ::, 0.5::artist:manarou, ::, 0.6::artist:healthyman, ::, 0.6::year_2024, ::, pastel_colors, 1.3::soft_colors, ::, 1.3::muted_tones, ::, -1.0::high_contrast, ::, flat_colors, limited_palette, -2::spot_coloring, partially_colored, dithering, ::, nsfw, rating:explicit, uncensored, -2::censored, mosaic, ::, 1.3::cinematic_lighting, ::, masterpiece, best quality, amazing quality, very aesthetic, highres, best_illustration, novel_illustration, solo artist, -5.3::artist_collaboration, ::, no text";
-const DOT_NEG = "2::shiny_skin, border, negative_space, blank_page, ::, text, logo, watermark, too many watermarks, reference, signature, artist name, dated, artistic error, scan artifacts, jpeg artifacts, upscaled, film grain, heavy film grain, chromatic aberration, digital dissolve, greyscale, halftone, monochrome, monochromatic, screentones, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, one-hour drawing challenge, toon (style), 1990s (style), 4koma, 2koma, mutation, deformed, distorted, disfigured, bad anatomy, unnatural hair, bad face, mob face, bad eyes, empty eyes, bad proportions, bad limbs, amputee, bad arm, bad hands, bad hand structure, extra digits, fewer digits, bad leg, extra leg, distorted composition, bad perspective, multiple views, disorganized colors, unfinished, incomplete, displeasing, very displeasing, unsatisfactory, inadequate, deficient, subpar, poor, blurry, worst quality, bad quality, fewer details, 1.3::pc-98_(style), ::";
+const DOT_POS = "3.5::pixel_art::, 2::aliasing::, 1.5::artist:mikokomiyazawa::, 0.8::artist:ahiru_tokotoko::, 0.6::artist:asutora::, 0.8::artist:nikumaru::, 0.2::artist:u_u_zan::, 0.4::artist:u35::, 0.5::artist:manarou::, 0.6::artist:healthyman::, 0.6::year_2024::, pastel_colors, 1.3::soft_colors::, 1.3::muted_tones::, -1.0::high_contrast::, flat_colors, limited_palette, -2::spot_coloring, partially_colored, dithering::, nsfw, rating:explicit, uncensored, -2::censored, mosaic::, 1.3::cinematic_lighting::, masterpiece, best quality, amazing quality, very aesthetic, highres, best_illustration, novel_illustration, solo artist, -5.3::artist_collaboration::, no text";
+const DOT_NEG = "2::shiny_skin, border, negative_space, blank_page::, text, logo, watermark, too many watermarks, reference, signature, artist name, dated, artistic error, scan artifacts, jpeg artifacts, upscaled, film grain, heavy film grain, chromatic aberration, digital dissolve, greyscale, halftone, monochrome, monochromatic, screentones, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, one-hour drawing challenge, toon (style), 1990s (style), 4koma, 2koma, mutation, deformed, distorted, disfigured, bad anatomy, unnatural hair, bad face, mob face, bad eyes, empty eyes, bad proportions, bad limbs, amputee, bad arm, bad hands, bad hand structure, extra digits, fewer digits, bad leg, extra leg, distorted composition, bad perspective, multiple views, disorganized colors, unfinished, incomplete, displeasing, very displeasing, unsatisfactory, inadequate, deficient, subpar, poor, blurry, worst quality, bad quality, fewer details, 1.3::pc-98_(style)::";
 const NEGATIVE_BASE_PROMPT = "lowres, worst quality, bad quality, very displeasing, artistic error, jpeg artifacts, scan artifacts, chromatic aberration, dithering, halftone, screentone, multiple views, negative space, blank page, logo, too many watermarks, watermark, text, signature, artist name, 2koma, 4koma, artist collaboration, unfinished, sketchy, blurry, bad anatomy, bad hands, extra digits, fewer digits, extra limbs, amputee, halo, censored, bar censor, mosaic censoring";
 const MIXER_QUALITY_TAIL = "very aesthetic, masterpiece, no text";
 const NEGATIVE_BA_PROMPT = "watermark, signature, artist name, dated, 2koma, 4koma, page number, english text, chinese text, korean text, upscaled, aliasing, digital dissolve, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, artist collaboration, one-hour drawing challenge, oekaki, toon (style), 1990s (style), unfinished, blurry, sketchy, flat color, bad anatomy, distorted, deformed, bad proportions, bad face, empty eyes, bad hands, extra hands, extra digits, fewer digits, imperfect fingers, extra limbs, amputee, halo, bar censor, mosaic censoring";
@@ -4848,7 +4848,9 @@ function canAssignTough(activeList,candidate,count,poseObj) {
   return !allocateTouchesWithAdapter(keys,count,poseObj,getCurrentShot(),getActiveValues("group-cloth-state"),touchAssignments).unassigned.length;
 }
 function commitTouches(assign, selected=[...assign.b1,...assign.b2]) {
-  touchAssignments = { b1: assign.b1.slice(), b2: assign.b2.slice() };
+  const toughOrder=new Map([...document.querySelectorAll("#group-tough .chip")].map((c,i)=>[c.dataset.val,i]));
+  const byOrder=(a,b)=>(toughOrder.get(a)??999)-(toughOrder.get(b)??999);
+  touchAssignments = { b1: assign.b1.slice().sort(byOrder), b2: assign.b2.slice().sort(byOrder) };
   document.querySelectorAll("#group-tough .chip").forEach(chip => {
     const key = chip.dataset.val;
     const actor = assign.b1.includes(key) ? "남1" : assign.b2.includes(key) ? "남2" : "";
@@ -5334,9 +5336,17 @@ setupChips("group-count",true,()=>{
   const count=getActiveSingle("group-count");
   clearChips("#group-scene-phase .chip");
   if(count)chipByVal("#group-scene-phase .chip","active")?.classList.add("active");
-  if(hasMalePartner(count)&&!getActiveSingle("group-male-quick")&&!getActiveSingle("group-male-build")){
-    chipByVal("#group-male-quick .chip","default_muscular")?.classList.add("active");
-    chipByVal("#group-male-build .chip","muscular")?.classList.add("active");
+  if(hasMalePartner(count)){
+    if(!getActiveSingle("group-male-quick")&&!getActiveSingle("group-male-build")){
+      chipByVal("#group-male-quick .chip","default_muscular")?.classList.add("active");
+      chipByVal("#group-male-build .chip","muscular")?.classList.add("active");
+    }
+  }else{
+    clearChips("#group-male-quick .chip");
+    clearChips("#group-male-build .chip");
+    clearChips("#group-male-size .chip");
+    clearChips("#group-tough .chip");
+    touchAssignments={b1:[],b2:[]};
   }
   updateOptionsByCount();
 });
@@ -5635,27 +5645,64 @@ function formatHelpless(tags,tier,hideFace,stabilizeWeights){
   });
 }
 
+function hasUnbalancedDelimiters(text){
+  const s=String(text||"");
+  const stack=[];
+  const pairs={")":"(","]":"[","}":"{"};
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(ch==="\\"&&i+1<s.length){i++;continue;}
+    if(ch==="("||ch==="["||ch==="{")stack.push(ch);
+    else if(pairs[ch]){if(stack.pop()!==pairs[ch])return true;}
+  }
+  if(stack.length)return true;
+  return scanFlatGroups(s).some(atom=>atom.type==="malformed");
+}
 function dedupePrompt(text){
-  const atoms=scanFlatGroups(text);
-  if(atoms.some(atom=>atom.type==="malformed"))return text;
-  const weightedInner=new Set();
+  const normalizedInput=String(text||"").replace(/\r?\n+/g,", ");
+  const atoms=scanFlatGroups(normalizedInput);
+  const normKey=tag=>typeof normalizeFeatureTag==="function"?normalizeFeatureTag(tag):String(tag||"").toLowerCase().replace(/_/g," ").replace(/\s+/g," ").trim();
+  const weightedInnerKeys=new Set();
   for(const atom of atoms){
     if(atom.type!=="group")continue;
     for(const part of atom.body.split(",")){
-      const tag=part.trim().replace(/\s+/g," ");
-      if(tag)weightedInner.add(tag);
+      const k=normKey(part);
+      if(k)weightedInnerKeys.add(k);
     }
   }
-  const seenGroups=new Set(),seenPlain=new Set(),out=[];
+  const seenGroupKeys=new Set(),seenPlainKeys=new Set(),seenGroups=new Set(),out=[];
   for(const atom of atoms){
     if(atom.type==="group"){
-      if(!seenGroups.has(atom.raw)){seenGroups.add(atom.raw);out.push(atom.raw);}
+      if(seenGroups.has(atom.raw))continue;
+      const parts=atom.body.split(",").map(p=>p.trim().replace(/\s+/g," ")).filter(Boolean);
+      const kept=[];
+      for(const part of parts){
+        const k=normKey(part);
+        if(!k||seenGroupKeys.has(k))continue;
+        seenGroupKeys.add(k);
+        kept.push(part);
+      }
+      if(!kept.length)continue;
+      seenGroups.add(atom.raw);
+      if(kept.length===parts.length)out.push(atom.raw);
+      else out.push(atom.weight+"::"+kept.join(", ")+"::");
+      continue;
+    }
+    if(atom.type==="malformed"){
+      for(const part of atom.raw.split(",")){
+        const tag=part.trim().replace(/\s+/g," ");
+        const k=normKey(tag);
+        if(!tag||!k||seenPlainKeys.has(k)||weightedInnerKeys.has(k))continue;
+        seenPlainKeys.add(k);
+        out.push(tag);
+      }
       continue;
     }
     for(const part of atom.raw.split(",")){
       const tag=part.trim().replace(/\s+/g," ");
-      if(!tag||seenPlain.has(tag)||weightedInner.has(tag))continue;
-      seenPlain.add(tag);
+      const k=normKey(tag);
+      if(!tag||!k||seenPlainKeys.has(k)||weightedInnerKeys.has(k))continue;
+      seenPlainKeys.add(k);
       out.push(tag);
     }
   }
@@ -5752,7 +5799,7 @@ function normTag(t){return String(t||"").replace(/_/g," ").replace(/\s+/g," ").r
 function stylePiece(got,t,dotForm){
   if(got.weight==null)return t;
   const body=dotForm?String(t).trim().replace(/\s+/g,"_"):t;
-  return got.weightText+"::"+body+(dotForm?", ::":"::");
+  return got.weightText+"::"+body+"::";
 }
 function isStyleKeep(key){
   if(!key)return false;
@@ -5793,7 +5840,7 @@ function extractStylePaste(raw,dotForm){
     if(usable.length){
       if(weight<0)usable.forEach(function(t){negKeys[t.toLowerCase()]=1;});
       const body=usable.map(function(t){return dotForm?t.replace(/\s+/g,"_"):t;}).join(", ");
-      const piece=weightText+"::"+body+(dotForm?", ::":"::");
+      const piece=weightText+"::"+body+"::";
       const sig=piece.toLowerCase();
       if(!seen[sig]){
         seen[sig]=1;
@@ -7456,7 +7503,7 @@ let dotToggleMode=false;
 function effectiveIsDot(style=getSelectedArtStyle()){
   return Boolean(style?.dotMode||dotToggleMode);
 }
-const DOT_TOGGLE_HEAD="2.8::pixel_art, ::, 1.8::aliasing, ::";
+const DOT_TOGGLE_HEAD="2.8::pixel_art::, 1.8::aliasing::";
 const DOT_TOGGLE_POS_DROP=new Set([
   "anime coloring", "delicate lineart", "delicate shading", "clean lineart",
   "luminous lighting", "soft lighting", "pastel colors", "glossy skin", "bloom"
@@ -9114,8 +9161,9 @@ function paintWeightWarn(finalMainPrompt, isDot){
   const sweatW=SWEAT_WEIGHT_MAP[Number(document.getElementById("rng-sweat").value)].weight;
   const hardN=shownChips("#group-helpless .chip.chip-hard.active, #group-extremity .chip.chip-hard.active").length;
   const legacyHeavy=tier>=5 && (fluidW>=1.4 || sweatW>=1.6 || hardN>=3);
+  const modelLimit=typeof getModelTokenLimit==="function"?getModelTokenLimit().limit:1471;
   const summary="강화 블록 "+boostedBlocks+"개 / 초과합 +"+excessWeight.toFixed(2)+" / 추정 ~"+estTokens+"토큰";
-  const heavy=boostedBlocks>=5 || excessWeight>=2.2 || estTokens>=180 || legacyHeavy;
+  const heavy=(boostedBlocks>=18 && excessWeight>=6.0) || excessWeight>=7.5 || estTokens>=Math.round(modelLimit*0.85) || legacyHeavy;
   el.classList.toggle("hidden", !stabilizeWeights && !heavy);
   el.textContent=stabilizeWeights
     ? "⚖️ 가중치 안정화 적용 중 · "+summary
@@ -10821,8 +10869,10 @@ function paintSelectionSummaries(){
   const maleSummary=isShown(document.getElementById("male-custom-controls")) ?
     [chipKo("group-male-build"),chipKo("group-male-quick"),chipKo("group-male-size")].filter(Boolean).join(" · ") : "";
   paintUiNotice("male-custom-badge",maleSummary);
-  const filled=Object.values(readCustomTags()).filter(value=>value.trim()).length;
-  paintUiNotice("custom-tags-badge",filled ? filled+"칸 입력됨" : "");
+  const customVals=Object.values(readCustomTags());
+  const filled=customVals.filter(value=>value.trim()).length;
+  const badBrackets=customVals.some(value=>value.trim()&&hasUnbalancedDelimiters(value));
+  paintUiNotice("custom-tags-badge",badBrackets ? "괄호가 안 맞아요" : filled ? filled+"칸 입력됨" : "");
 }
 
 function initSelectionControls(){
@@ -12821,10 +12871,12 @@ function resolveEffectiveFraming({
   }
   const posePatch=shot.posePatch&&pose?.contactTargets&&!isPovShot
     ?dedupePrompt(shot.posePatch+", "+pose.contactTargets):shot.posePatch;
+  const angleWinnerNotice=angleOverridden&&spec?("각도 적용: 시네 프레임("+spec.ko+") 우선"):"";
+  const cineNotice=angleWinnerNotice||cine?.notice||"";
   return {
     baseShot:shot,
     effectiveShot:{...shot,angleTag:rawAngle,distTag:baseDist,showFeet,...(posePatch?{posePatch}:{})},
-    cineKey:cine?.key||"",cineSpec:spec,cineNotice:cine?.notice||"",
+    cineKey:cine?.key||"",cineSpec:spec,cineNotice,
     roleLabel:spec?CINE_ROLE_LABELS[spec.role]:"",
     originalAngle,rawAngle,angleOverridden,origDist,distOverridden,smartTightened:false,
     baseDist,effectiveDist,isPovShot,isRearShot,
@@ -12922,7 +12974,8 @@ function updateCineFrameChoices(shot,pose,count,place){
   }else if(removedCine&&shot?.shotVariationId){
     window.rdToast?.("앵글 변주 선택으로 "+CINE_FRAME_PRESETS[removedCine].ko+" 연출이 해제됐어요.");
   }
-  if(cine.notice)messages.unshift(cine.notice);
+  const cineMsg=framing?.cineNotice||cine.notice;
+  if(cineMsg)messages.unshift(cineMsg);
   if(framing?.isPovShot)messages.unshift(POV_SLOT_NOTICE);
   const hasSideCandidate=paintCineFrameCandidates(framing,{pose,count,place});
   if(framing?.addRearWideUc){
@@ -13250,6 +13303,16 @@ function estimateT5Tokens(text){
   return total;
 }
 
+const MODEL_TOKEN_LIMITS={
+  "nai-diffusion-5-full":{label:"V5 Full",limit:1471},
+  "nai-diffusion-5-curated":{label:"V5 Curated",limit:703},
+  "nai-diffusion-4-5-full":{label:"V4.5 Full",limit:512},
+  "nai-diffusion-4-5-curated":{label:"V4.5 Curated",limit:512}
+};
+function getModelTokenLimit(){
+  const sel=document.getElementById("rd-nai-model")?.value||window.rdNai?.compareOptions?.()?.model||"nai-diffusion-5-full";
+  return MODEL_TOKEN_LIMITS[sel]||MODEL_TOKEN_LIMITS["nai-diffusion-5-full"];
+}
 const TOKEN_LIMITS={
   main:{warn:180,danger:220},
   char:{warn:95,danger:120},
@@ -13259,30 +13322,46 @@ const TOKEN_LIMITS={
 
 function paintTokenGauge(root=document,slots=copySlots){
   const gauge=root.querySelector("#token-gauge");
+  if(!gauge)return;
   gauge.replaceChildren();
   gauge.classList.toggle("hidden",!slots.length);
   if(!slots.length)return;
+  const {label:modelLabel,limit}=getModelTokenLimit();
   const row=document.createElement("div");
   row.className="token-row";
-  function addBadge(name,text,limits,charUC=""){
+  let posTotal=0,longestName="메인",longestLen=-1;
+  const slotMeta=[];
+  for(const {name,text,hasCharUC,charUC} of slots){
     const length=estimateT5Tokens(text);
-    const ucLength=estimateT5Tokens(charUC);
-    const danger=length>=limits.danger||ucLength>=TOKEN_LIMITS.cuc.danger;
-    const warn=length>=limits.warn||ucLength>=TOKEN_LIMITS.cuc.warn;
+    const ucLength=hasCharUC?estimateT5Tokens(charUC):0;
+    posTotal+=length;
+    if(length>longestLen){longestLen=length;longestName=name;}
+    slotMeta.push({name,length,ucLength});
+  }
+  const sumDanger=posTotal>=Math.round(limit*0.95);
+  const sumWarn=!sumDanger&&posTotal>=Math.round(limit*0.80);
+  const sumBadge=document.createElement("span");
+  sumBadge.className="step-badge";
+  if(sumDanger)sumBadge.classList.add("token-danger");
+  else if(sumWarn)sumBadge.classList.add("token-warn");
+  sumBadge.textContent="합계 "+posTotal+" / "+limit+" · 제일 긴 칸: "+longestName;
+  row.appendChild(sumBadge);
+  for(const {name,length,ucLength} of slotMeta){
     const badge=document.createElement("span");
     badge.className="step-badge";
-    if(danger)badge.classList.add("token-danger");
-    else if(warn)badge.classList.add("token-warn");
-    badge.textContent=name+" ~"+length+(charUC?" · UC ~"+ucLength:"")+(danger?" 과밀":"");
+    badge.textContent=name+" ~"+length+(ucLength?" · UC ~"+ucLength:"");
     row.appendChild(badge);
   }
-  for(const {name,text,hasCharUC,charUC} of slots){
-    addBadge(name,text,name==="메인"?TOKEN_LIMITS.main:TOKEN_LIMITS.char,hasCharUC?charUC:"");
-  }
-  addBadge("공통 UC",getEffectiveMainUC(),TOKEN_LIMITS.uc);
+  const ucLen=estimateT5Tokens(getEffectiveMainUC());
+  const ucBadge=document.createElement("span");
+  ucBadge.className="step-badge";
+  if(ucLen>=Math.round(limit*0.95))ucBadge.classList.add("token-danger");
+  else if(ucLen>=Math.round(limit*0.80))ucBadge.classList.add("token-warn");
+  ucBadge.textContent="공통 UC ~"+ucLen;
+  row.appendChild(ucBadge);
   const caption=document.createElement("div");
   caption.className="meta-line";
-  caption.textContent="추정 T5 토큰 (영문 단어·구두점·복합어 기반 경량 추정치 · 메인 220+ / 캐릭터 120+ 과밀 주의)";
+  caption.textContent=modelLabel+" 기준 추정 토큰 (메인+캐릭터 합계 한도 ~"+limit+" · UC 별도 계산)";
   gauge.append(row,caption);
 }
 

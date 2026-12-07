@@ -11,7 +11,22 @@
   const MODELS=[["nai-diffusion-5-full","V5 Full"],["nai-diffusion-5-curated","V5 Curated"],["nai-diffusion-4-5-full","V4.5 Full"],["nai-diffusion-4-5-curated","V4.5 Curated"]];
   const SIZES=[["832x1216","세로 832×1216"],["1216x832","가로 1216×832"],["1024x1024","정사각 1024×1024"],["1024x1536","세로 대형 1024×1536 (Anlas)"],["1536x1024","가로 대형 1536×1024 (Anlas)"]];
   const SAMPLERS=[["k_euler_ancestral","Euler Ancestral"],["k_euler","Euler"],["k_dpmpp_2s_ancestral","DPM++ 2S Ancestral"],["k_dpmpp_2m_sde","DPM++ 2M SDE"],["k_dpmpp_2m","DPM++ 2M"],["k_dpmpp_sde","DPM++ SDE"]];
-  const DEF={model:"nai-diffusion-5-full",size:"832x1216",autoSize:true,steps:28,stepsLock:false,scale:5,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
+  const UC_PRESETS=[["none","없음"],["light","Light"],["heavy","Heavy"]];
+  const DEF={model:"nai-diffusion-5-full",ucPreset:"none",size:"832x1216",autoSize:true,steps:28,stepsLock:false,scale:5,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
+  const HEAVY_UC_OVERLAP=new Set(["lowres","worst quality","bad quality","very displeasing","artistic error","jpeg artifacts","scan artifacts","chromatic aberration","dithering","halftone","screentone","multiple views","negative space","blank page","logo","too many watermarks","blurry"]);
+  function resolveUcPresetNum(model,preset){
+    const key=preset==="heavy"||preset==="light"||preset==="none"?preset:"none";
+    const m=String(model||"");
+    if(/curated-preview|v4-curated/.test(m))return key==="heavy"?0:key==="light"?1:2;
+    return key==="heavy"?0:key==="light"?1:3;
+  }
+  function stripHeavyUcOverlap(neg){
+    if(!neg)return "";
+    if(typeof filterPromptTags==="function"){
+      return filterPromptTags(neg,tag=>!HEAVY_UC_OVERLAP.has(String(tag||"").trim().toLowerCase().replace(/_/g," ")));
+    }
+    return String(neg).split(",").map(s=>s.trim()).filter(s=>s&&!HEAVY_UC_OVERLAP.has(s.toLowerCase().replace(/_/g," "))).join(", ");
+  }
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const toast=(m,k)=>{try{window.rdToast&&window.rdToast(m,k);}catch(e){}};
@@ -207,14 +222,17 @@
     const useCoords=p.chars.length>0&&p.chars.every(c=>c.cell);
     const cc=p.chars.map(c=>({char_caption:c.text,centers:[useCoords?c.cell:{x:0.5,y:0.5}]}));
     const nc=p.chars.map(c=>({char_caption:c.uc,centers:[useCoords?c.cell:{x:0.5,y:0.5}]}));
+    const ucPresetKey=o.ucPreset==="heavy"||o.ucPreset==="light"||o.ucPreset==="none"?o.ucPreset:"none";
+    const ucPresetNum=resolveUcPresetNum(o.model,ucPresetKey);
+    const effectiveNeg=ucPresetKey==="heavy"?stripHeavyUcOverlap(p.neg):p.neg;
     const body={input:p.pos,model:o.model,action:"generate",parameters:{
       params_version:4,width:w,height:h,scale:+o.scale,sampler:o.sampler,steps:+o.steps,seed,n_samples:1,
-      ucPreset:3,qualityToggle:false,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
+      ucPreset:ucPresetNum,qualityToggle:false,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
       add_original_image:false,cfg_rescale:+(o.rescale||0),noise_schedule:o.noise||"karras",legacy_v3_extend:false,uncond_scale:1,
-      negative_prompt:p.neg,prompt:p.pos,reference_image_multiple:[],reference_information_extracted_multiple:[],
+      negative_prompt:effectiveNeg,prompt:p.pos,reference_image_multiple:[],reference_information_extracted_multiple:[],
       reference_strength_multiple:[],extra_noise_seed:seed,
       v4_prompt:{use_coords:useCoords,use_order:p.chars.length>0,caption:{base_caption:p.pos,char_captions:cc}},
-      v4_negative_prompt:{use_coords:p.studio?useCoords:false,use_order:false,caption:{base_caption:p.neg,char_captions:nc}}}};
+      v4_negative_prompt:{use_coords:p.studio?useCoords:false,use_order:false,caption:{base_caption:effectiveNeg,char_captions:nc}}}};
     if(p.chars.length)body.parameters.characterPrompts=p.chars.map((c,i)=>({prompt:c.text,uc:c.uc,center:cc[i].centers[0],enabled:true}));
     return body;
   }
@@ -558,6 +576,18 @@
     const stEl=$("rd-nai-stage");
     stEl.before(results);
     mountStageWave3(stEl);
+    const modelSel=$("rd-nai-model");
+    if(modelSel&&modelSel.parentElement&&!$("rd-nai-ucpreset")){
+      const ucLab=studioNode("label",undefined,"rd-nai-f rd-st-wide");
+      ucLab.append(studioNode("span","UC 기본 묶음"));
+      const ucSel=studioNode("select");ucSel.id="rd-nai-ucpreset";
+      for(const [val,lbl] of UC_PRESETS){
+        const op=studioNode("option",lbl);op.value=val;if(val===(o.ucPreset||"none"))op.selected=true;
+        ucSel.append(op);
+      }
+      ucLab.append(ucSel);
+      modelSel.parentElement.after(ucLab);
+    }
     paintSizes();refreshSettings();
   }
   function refreshSettings(){
@@ -602,7 +632,9 @@
     const stepsLock=stLockEl?stLockEl.getAttribute("aria-pressed")==="true":Boolean(o.stepsLock);
     const scaleLock=scLockEl?scLockEl.getAttribute("aria-pressed")==="true":Boolean(o.scaleLock);
     const autoSize=autoEl?autoEl.getAttribute("aria-pressed")==="true":Boolean(o.autoSize);
-    const n={model:g("rd-nai-model")||o.model,size:g("rd-nai-size")||o.size,autoSize,
+    const rawUc=g("rd-nai-ucpreset");
+    const ucPreset=UC_PRESETS.some(x=>x[0]===rawUc)?rawUc:(UC_PRESETS.some(x=>x[0]===o.ucPreset)?o.ucPreset:DEF.ucPreset);
+    const n={model:g("rd-nai-model")||o.model,ucPreset,size:g("rd-nai-size")||o.size,autoSize,
       steps:stepsLock?o.steps:Math.max(1,Math.min(50,parseInt(g("rd-nai-steps"),10)||DEF.steps)),stepsLock,
       scale:scaleLock?o.scale:Math.max(0,Math.min(10,parseFloat(g("rd-nai-scale"))||0)),scaleLock,
       sampler:g("rd-nai-sampler")||o.sampler,seed:(g("rd-nai-seed")??o.seed??"").trim(),
@@ -1439,8 +1471,9 @@
     if(/^rd-nai-(steps|scale|rescale|seed)(-r)?$/.test(t.id))refreshSettings();
   });
   document.addEventListener("change",ev=>{
-    const t=ev.target;if(t&&t.id&&/^rd-nai-(model|size|steps|scale|sampler|seed|noise|rescale)(-r)?$/.test(t.id)){
-      saveOpts(readForm());refreshSettings();}
+    const t=ev.target;if(t&&t.id&&/^rd-nai-(model|ucpreset|size|steps|scale|sampler|seed|noise|rescale)(-r)?$/.test(t.id)){
+      saveOpts(readForm());refreshSettings();
+      if(t.id==="rd-nai-model"&&typeof paintTokenGauge==="function")paintTokenGauge();}
   });
   window.addEventListener("storage",ev=>{if(ev.key===KEY_LS)refreshSettings();});
 
@@ -2363,7 +2396,7 @@
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true});
       saveOpts(next);
       const setV=(id,v)=>{const el=$(id);if(el){el.value=String(v);}};
-      setV("rd-nai-model",next.model);setV("rd-nai-sampler",next.sampler);
+      setV("rd-nai-model",next.model);setV("rd-nai-ucpreset",next.ucPreset);setV("rd-nai-sampler",next.sampler);
       setV("rd-nai-steps",next.steps);setV("rd-nai-steps-r",next.steps);
       setV("rd-nai-scale",next.scale);setV("rd-nai-scale-r",next.scale);
       setV("rd-nai-size",next.size);
