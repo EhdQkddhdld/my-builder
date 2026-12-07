@@ -1508,7 +1508,7 @@ function buildAuditFixExportText(){
  return `[My Builder 체위+샷 검수 수정 리포트]\n총 수정 필요 ${fixes.length}건 (체위 ${ordered.length}종) · 같은 세션 통과 ${passes.length}건\n\n`+sections.join('\n\n────────────\n\n');
 }
 function openAuditBoard(trigger){
- const ui=mb313Dialog('체위 · 샷 검수 도장판',trigger);
+ const ui=mb313Dialog('체위 · 샷 검수 현황',trigger);
  if(!ui)return;
  const status=node('p',null,'mb324-report-status');status.setAttribute('role','status');
  const actions=node('div',null,'mb324-report-actions');
@@ -2756,7 +2756,7 @@ function build(){
       window.rdAuditSync?.();
      });
      auditToggle.id='mb326-audit-toggle';auditToggle.className='mb326-audit-toggle';auditToggle.setAttribute('aria-pressed',String(isAuditModeOn()));
-     const auditBoardBtn=button('도장판',()=>openAuditBoard(auditBoardBtn));
+     const auditBoardBtn=button('검수 현황',()=>openAuditBoard(auditBoardBtn));
      auditBoardBtn.id='mb326-audit-board-btn';auditBoardBtn.className='mb326-audit-board-btn';auditBoardBtn.hidden=!isAuditModeOn();
      badgeBar.append(szBadge,sdBadge,auditToggle,auditBoardBtn);
      stage.after(badgeBar);
@@ -2783,7 +2783,7 @@ function build(){
       const nextShot=uninspected||(shots.length>1?shots[(Math.max(0,curIdx)+1)%shots.length]:null);
       if(nextShot&&nextShot.shotId!==shotObj.shotId){
        selectPoseAndShotAtomic(poseObj.id,nextShot.shotId);
-       window.rdToast?.(uninspected?('통과 기록 · 다음 샷('+shortShotLabel(nextShot.label)+')'):'모든 샷 검수 완료! 도장판에서 다음 체위를 선택하세요','ok');
+       window.rdToast?.(uninspected?('통과 기록 · 다음 샷('+shortShotLabel(nextShot.label)+')'):'모든 샷 검수 완료! 검수 현황에서 다음 체위를 선택하세요','ok');
       }else{
        syncAuditUI();
        window.rdToast?.('이 체위의 모든 샷 검수 완료!','ok');
@@ -2792,7 +2792,7 @@ function build(){
      auditPassBtn.id='mb326-audit-pass';auditPassBtn.className='mb326-audit-pass';
      const auditFixToggle=button('⚠ 수정 필요',()=>setFixPanelOpen(auditFixPanel.hidden));
      auditFixToggle.id='mb326-audit-fix-toggle';auditFixToggle.className='mb326-audit-fix-toggle';auditFixToggle.setAttribute('aria-expanded','false');
-     const auditBoardInline=button('도장판',()=>openAuditBoard(auditBoardInline));
+     const auditBoardInline=button('검수 현황',()=>openAuditBoard(auditBoardInline));
      auditBoardInline.id='mb326-audit-board-inline';auditBoardInline.className='mb326-audit-board-inline';
      auditActions.append(auditPassBtn,auditFixToggle,auditBoardInline);
 
@@ -2900,7 +2900,7 @@ function build(){
       if(!on){setFixPanelOpen(false);return;}
 
       const fixTotal=allVals.filter(x=>x&&x.status==='fix').length;
-      auditBoardInline.textContent='도장판'+(fixTotal?(' · 수정 '+fixTotal):'');
+      auditBoardInline.textContent=fixTotal?('현황 · 수정 '+fixTotal):'검수 현황';
 
       const targetKey=auditEntryKey(poseObj?.id||'',shotObj?.shotId||'');
       if(targetKey!==lastAuditTargetKey){
@@ -3490,10 +3490,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     'body:has(.mb313-stage-nav [data-stage-key="shot"][aria-current="page"]) #rd-v30-detail[data-mb321-scene="both"] #mb322-recent-poses{display:none!important}'+
     'body.rd-v30 #rd-v27-appbar #rd-v27-undo{font-size:0!important;gap:0!important;overflow:hidden;width:44px;min-width:44px;padding:0!important}'+
     'body.rd-v30 #rd-v27-appbar #rd-v27-undo .hf015-icon{margin:0!important;flex:none}'+
-    '.mb315-batch-row{flex-direction:column!important;align-items:stretch!important}'+
-    '.mb315-batch-seg{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important;box-sizing:border-box}'+
-    '.mb315-batch-btn{width:100%!important;min-width:0!important;padding:0 6px!important;text-align:center;justify-content:center}'+
-    '.mb315-batch-row #mb315-batch-go{flex:none!important;width:100%!important}'+
+    'body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-foot:has(#mb315-batch-row:not([hidden])),body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-foot:has(#rd-nai-cancel:not([hidden])){height:auto!important;min-height:calc(60px + env(safe-area-inset-bottom,0px))!important;padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px))!important;align-items:center!important;background:rgba(16,17,22,.96)!important;border-top:1px solid rgba(255,255,255,.1)!important}'+
+    '.mb315-batch-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:760px;margin-inline:auto;min-width:0}'+
+    '.mb315-batch-seg{display:inline-flex!important;align-items:center!important;gap:2px!important;padding:2px!important;flex:0 0 auto!important;width:auto!important;box-sizing:border-box}'+
+    '.mb315-batch-btn{flex:0 0 auto!important;width:auto!important;min-width:44px!important;min-height:44px!important;padding:0 7px!important;font-size:13px!important;white-space:nowrap!important;text-align:center;justify-content:center}'+
+    '.mb315-batch-row #mb315-batch-go{flex:1 1 0!important;width:auto!important;min-width:110px!important;min-height:44px!important;height:46px!important;padding:0 12px!important;font-size:14px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}'+
     '.rd-nai-stage:not(.img) .rd-nai-ph{margin-top:38px;height:50%}'+
     'body.rd-v30 #rd-gal .rd-gal-head{padding:8px 14px!important}'+
     'body.rd-v30 #rd-gal .rd-gal-title b#rd-gal-heading{display:none!important}'+

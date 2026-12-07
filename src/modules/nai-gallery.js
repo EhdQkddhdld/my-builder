@@ -532,7 +532,7 @@
     allShotPick.dataset.batch="all-shots";allShotPick.setAttribute("aria-pressed","false");batchSeg.append(allShotPick);
     const batchGo=studioNode("button","이미지 생성","rd-st-go");batchGo.type="button";batchGo.id="mb315-batch-go";
     batchGo.addEventListener("click",generateConfigured);batchRow.append(batchSeg,batchGo);
-    $("rd-nai-stage").before(batchRow);
+    m.querySelector(".rd-st-foot").prepend(batchRow);
     const dlBtn=$("rd-nai-dl");
     if(dlBtn){
       const fsBtn=studioNode("button","⛶","rd-st-ic rd-st-res-act");
