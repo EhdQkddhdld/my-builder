@@ -45,7 +45,7 @@ function init(){
  const main=$("rd-main");new MutationObserver(schedule).observe(main,{subtree:true,childList:true,attributes:true,attributeFilter:["class","disabled","aria-pressed"]});
  new MutationObserver(schedule).observe($("btn-undo"),{attributes:true,attributeFilter:["disabled"]});
  new MutationObserver(schedule).observe($("copybar-slots"),{childList:true});
- document.addEventListener("click",schedule);document.addEventListener("change",schedule);document.addEventListener("input",e=>{if(!e?.isComposing)schedule();});
+ document.addEventListener("click",schedule);document.addEventListener("change",schedule);document.addEventListener("input",e=>{if(e?.isComposing||e.target?.id==="mb314-hotfix-note"||e.target?.id==="mb326-audit-note")return;schedule();});
  // Phase 2: CSS press feedback replaces the legacy layout-measured ripple.
  // The handle is delegated because the existing sheet is lazily constructed.
  let shDrag=null;document.addEventListener("pointerdown",e=>{if(e.button)return;const handle=e.target.closest?.("#rd-sheet .rd-sh-grip, #rd-sheet .rd-sh-head");if(!handle||e.target.closest?.("button,input,select,textarea,a"))return;const panel=handle.closest(".rd-sh-panel");const back=panel?.parentElement?.querySelector?.(".rd-sh-back");if(!panel)return;shDrag={id:e.pointerId,y:e.clientY,t:performance.now(),panel,back,dy:0};handle.setPointerCapture?.(e.pointerId);panel.style.transition="none";if(back)back.style.transition="none";},{passive:true});
