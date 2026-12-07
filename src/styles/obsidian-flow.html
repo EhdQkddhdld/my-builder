@@ -758,5 +758,11 @@ body[data-studio-tab=image] .flow-refine-cat[aria-pressed=true],#rd-v27-appbar #
 .mb326-stamp-btn[data-hotfixed="true"]{border:2px solid #6EE7B7!important;box-shadow:0 0 0 1px rgba(110,231,183,.32),inset 0 0 0 1px rgba(110,231,183,.18)!important}
 .mb312-shot-cards button[data-hotfixed="true"]::before{content:'수정됨';position:absolute;left:5px;top:4px;font-size:10px;font-weight:800;line-height:1;padding:2px 5px;border-radius:999px;background:rgba(110,231,183,.22);color:#A7F3D0;border:1px solid rgba(110,231,183,.55);pointer-events:none}
 .mb312-shot-cards button[data-hotfixed="true"][aria-pressed="true"]::before{background:#12100E;color:#6EE7B7;border-color:#12100E}
+/* v3.28.0: 3-way vertical camera pitch toggle (눈높이 / 위에서 / 아래에서) */
+.mb328-pitch-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px;padding:4px;border-radius:13px;background:var(--ob-surface,#141210);border:1px solid var(--ob-edge-hi,rgba(244,239,230,.18));min-width:0}
+.mb328-pitch-bar button{min-height:44px;padding:7px 8px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ob-muted,#A9A196);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .16s ease,background .18s ease,color .18s ease}
+.mb328-pitch-bar button:active{transform:scale(.97)}
+.mb328-pitch-bar button[aria-pressed="true"]{background:var(--ed-accent,#F4EFE6)!important;color:#12100E!important;border-color:var(--ed-accent,#F4EFE6)!important;font-weight:800}
+.mb326-audit-bar .mb328-pitch-bar{margin:2px 0 0}
 @media(max-width:520px){.mb326-board-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>

@@ -9811,7 +9811,7 @@ function captureState(){
     maleQuick:getActiveSingle("group-male-quick"),femaleHand:readStoredActionValues("group-female-hand")[0]||"",
     outfitAddons:getActiveValues("group-outfit-addon"),skinBalance:getActiveSingle("group-skin-balance"),
     cloth:getActiveValues("group-cloth-state"),phase:getActiveSingle("group-scene-phase"),
-    pose:getActiveSingle("group-pose-preset"),shot:getActiveSingle("group-shot"),closeupScope,shotVariation,insertState,
+    pose:getActiveSingle("group-pose-preset"),shot:getActiveSingle("group-shot"),cameraPitch:typeof getCameraPitchV328==="function"?getCameraPitchV328():"",closeupScope,shotVariation,insertState,
     overlay:getActiveValues("group-overlay"),lens:getActiveSingle("group-lens"),
     cineFrame:getActiveSingle("group-cine-frame"),bgEnrich,
     tough:readStoredActionValues("group-tough"),touchAssignments:{b1:[...touchAssignments.b1],b2:[...touchAssignments.b2]},
@@ -10066,6 +10066,10 @@ function applyState(inputState,opts={}){
   ignoreUndo = true;
   isRestoringState = true;
   try{
+    if(typeof setCameraPitchV328==="function"){
+      setCameraPitchV328(typeof s.cameraPitch==="string"?s.cameraPitch:"");
+      window.rdSyncPitchBars?.();
+    }
     const setChip=(containerId,val)=>{
       if (typeof val !== "string") return;
       const value = resolveSavedTag(val);

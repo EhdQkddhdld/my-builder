@@ -191,13 +191,25 @@ function cameraLegacyDirection(shot) {
   return "F";
 }
 
+let cameraPitchV328 = "";
+function getCameraPitchV328() { return cameraPitchV328; }
+function setCameraPitchV328(val) {
+  const next = val === "high" || val === "low" ? val : "";
+  if (next === cameraPitchV328) return false;
+  cameraPitchV328 = next;
+  return true;
+}
+if (typeof window !== "undefined") {
+  window.rdGetCameraPitch = getCameraPitchV328;
+  window.rdSetCameraPitch = setCameraPitchV328;
+}
+
 function buildCameraCardsV312(pose,count,cfg,legacy) {
   const plan=CAMERA_CARDS_V312[pose.id];
   if(!plan)throw new Error("Missing v3.12 camera plan for "+pose.id);
   const multi=["1:2","1:3","1:4","1:5"].includes(count);
   const supinePose=/\b(?:on back|missionary|mating press)\b/i.test((pose.mainDesc||"")+" "+(pose.girlPose||""));
-  const baseCodes=plan.split(" ").filter(code=>code[0]!=="P"||count==="1:1");
-  const rawCodes=baseCodes.some(code=>code[0]==="L")?baseCodes:[...baseCodes,baseCodes.every(code=>code[1]==="W")?"LW":"LH"];
+  const rawCodes=plan.split(" ").filter(code=>(code[0]!=="P"||count==="1:1")&&((code[0]!=="T"&&code[0]!=="L")||code[1]==="C"));
   const dirOrder="FSRTLP", rangeOrder="HWC";
   const codes=[...rawCodes].sort((a,b)=>{
     const ac=a[1]==="C"?1:0, bc=b[1]==="C"?1:0;
@@ -206,6 +218,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     if(ad!==bd)return (ad<0?99:ad)-(bd<0?99:bd);
     return rangeOrder.indexOf(a[1])-rangeOrder.indexOf(b[1]);
   });
+  const pitch=cameraPitchV328;
   return codes.map(code=>{
     const [dir,range]=code;
     const direction=CAMERA_DIRECTIONS_V312[dir];
@@ -223,9 +236,13 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const supineRear=dir==="R"&&supinePose&&!closeup;
     const angleTag=dir==="P"?"pov, "+safePovDir:
       supineRear?"over-the-shoulder, from side, high angle":direction.tags;
-    const shotAddUc=dir==="F"?["from behind","from side","from above","from below"]:
-      dir==="R"?["from front","straight-on"]:
-      dir==="S"?["from front","from behind","from above","from below"]:
+    const pitchUc=dir==="P"?[]:
+      pitch==="high"?["from below","low angle","eye-level"]:
+      pitch==="low"?["from above","high angle","eye-level","bird's-eye view"]:
+      dir==="R"||dir==="T"||dir==="L"?[]:["from above","from below"];
+    const shotAddUc=dir==="F"?["from behind","from side",...pitchUc]:
+      dir==="R"?["from front","straight-on",...pitchUc]:
+      dir==="S"?["from front","from behind",...pitchUc]:
       dir==="T"?["from below","low angle","eye-level"]:
       dir==="L"?["from above","high angle","eye-level","bird's-eye view"]:[];
     if(full)shotAddUc.push("wide shot","very wide shot","distant");
@@ -256,9 +273,15 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
 }
 
 function restoreRemovedCameraWideShotV3192(shots, pose, count, id) {
-  if(count!=="1:1"||typeof id!=="string")return undefined;
+  if(typeof id!=="string")return undefined;
   const prefix="v312-"+pose.id+"-";
-  if(!id.startsWith(prefix)||!/^[fsrt]w$/.test(id.slice(prefix.length)))return undefined;
+  if(!id.startsWith(prefix))return undefined;
+  const tail=id.slice(prefix.length);
+  if(/^[tl][hw]$/.test(tail)){
+    const fallback=prefix+"f"+tail[1];
+    return shots.find(shot=>shot.cameraCard&&shot.shotId===fallback)||shots.find(shot=>shot.cameraCard);
+  }
+  if(count!=="1:1"||!/^[fsrt]w$/.test(tail))return undefined;
   const half=id.slice(0,-1)+"h";
   return shots.find(shot=>shot.cameraCard&&shot.shotId===half);
 }
@@ -270,19 +293,32 @@ function preferredCameraShots(shots, selectedId) {
 }
 
 function formatCameraCardAngle(angle,isDot) {
-  if(!angle||isDot)return angle;
-  if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.35::from front, three-quarter view::, 1.1::dynamic angle::";
-  if(angle===CAMERA_DIRECTIONS_V312.S.tags)return "1.55::from side, side view, profile::";
-  if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.4::from behind, 3/4 rear view::, 1.15::three-quarter view::";
-  if(angle==="over-the-shoulder, from side, high angle")return "1.45::over-the-shoulder::, 1.25::from side, high angle::";
-  // Use the same selected shot as generate(), including its A/B override.
-  if(angle===CAMERA_DIRECTIONS_V312.T.tags){
+  if(!angle)return angle;
+  const pitch=(angle.startsWith("pov, ")||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
+  if(isDot){
+    if(pitch==="high")return angle.includes("high angle")?angle+", from above":angle+", high angle, from above";
+    if(pitch==="low")return angle.replace(/,\s*high angle\b/i,"")+", low angle, from below";
+    return angle;
+  }
+  let base;
+  if(angle===CAMERA_DIRECTIONS_V312.F.tags)base="1.35::from front, three-quarter view::, 1.1::dynamic angle::";
+  else if(angle===CAMERA_DIRECTIONS_V312.S.tags)base="1.55::from side, side view, profile::";
+  else if(angle===CAMERA_DIRECTIONS_V312.R.tags)base="1.4::from behind, 3/4 rear view::, 1.15::three-quarter view::";
+  else if(angle==="over-the-shoulder, from side, high angle"){
+    if(pitch==="high")return "1.45::over-the-shoulder::, 1.35::from side, high angle, from above::";
+    if(pitch==="low")return "1.45::over-the-shoulder::, 1.35::from side, low angle, from below::";
+    return "1.45::over-the-shoulder::, 1.25::from side, high angle::";
+  }
+  else if(angle===CAMERA_DIRECTIONS_V312.T.tags){
     const w=getCurrentShot()?.cameraRange==="W"?"1.6":"1.55";
     return w+"::high angle, from above::, 1.25::looking down, foreshortening::";
   }
-  if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.35::low angle, from below::, 1.15::three-quarter view::";
-  if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
-  return "1.2::"+angle+"::";
+  else if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.35::low angle, from below::, 1.15::three-quarter view::";
+  else if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
+  else base="1.2::"+angle+"::";
+  if(pitch==="high")return base+", 1.35::high angle, from above::";
+  if(pitch==="low")return base+", 1.35::low angle, from below::";
+  return base;
 }
 
 const CAMERA_POSE_PATCH_V312 = {
