@@ -4,6 +4,13 @@ const $=id=>document.getElementById(id), B=document.body, spaces=['home','builde
 const labels={home:'홈',builder:'빌더',lab:'연구소',studio:'스튜디오',gallery:'갤러리'}, glyph={home:'⌂',builder:'☷',lab:'♧',studio:'▣',gallery:'▧'};
 const SHOW_ARCHIVED_SEQUENCE=false;
 window.rd313SequenceArchived=()=>!SHOW_ARCHIVED_SEQUENCE;
+const HOTFIXED_SHOTS=window.RD_HOTFIXED_SHOTS=new Set([
+ 'v312-1v1-mating-press-fh','v312-1v1-mating-press-rh','v312-1v1-mating-press-lh',
+ 'v312-1v1-standing-sex-rh','v312-1v1-standing-sex-rcaction','v312-1v1-standing-sex-lh',
+ 'v312-1v1-rev-cowgirl-rh','v312-1v1-rev-cowgirl-fh','v312-1v1-rev-cowgirl-lh',
+ 'v312-1v1-cowgirl-lh',
+ 'v312-1v1-missionary-rh','v312-1v1-missionary-lh'
+]);
 const PREF='rd_v30_prefs_v1', DRAFT='rd_v30_draft_v1';
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
@@ -233,6 +240,7 @@ function buildSceneSearch(host,page,shotHost){
      pick.dataset.dimension='angle';
      pick.dataset.picture=CAMERA_DIRECTIONS_V312[direction]?.icon||CAMERA_DIRECTIONS_V312[direction]?.label||'';
      pick.dataset.option=row.shot.shotId;
+     if(HOTFIXED_SHOTS.has(row.shot.shotId))pick.dataset.hotfixed='true';
      pick.setAttribute('aria-pressed',String(row.shot.shotId===shotId));
      const recSz=window.rdNai?.recommendSizeForScene?.({count:row.count,phase:row.phase,pose:row.pose,shot:row.shot});
      if(recSz?.label){
@@ -710,8 +718,7 @@ function openUnifiedDesign(first='style'){
  const d={unified:true,key:'style',top:main.scrollTop,trigger,host,bar,jump:nav,done,moved,step:B.dataset.rdStep,stages,links};detail=d;
  const quickJump=node('div','mb315-quick-jump','mb315-quick-jump');
  const jumpTop=button('↑ 맨 위로',()=>jumpDetail('style'));
- const jumpShot=button('↓ 04 샷으로',()=>jumpDetail('shot'));
- quickJump.append(jumpTop,jumpShot);
+ quickJump.append(jumpTop);
  const shotCtaBar=node('div','mb315-shot-cta','mb315-shot-cta');
  const shotCtaInfo=node('span','mb315-shot-cta-info','mb315-shot-cta-info','구도를 고르면 바로 생성할 수 있어요');
  const cta=button('이 구도로 이미지 생성 →',()=>{if(!busy()&&!batch())runBuilderGeneration();});
@@ -1595,6 +1602,7 @@ function openAuditBoard(trigger){
     });
     sb.className='mb326-stamp-btn';
     sb.dataset.status=st;
+    if(window.RD_HOTFIXED_SHOTS?.has(shot.shotId))sb.dataset.hotfixed='true';
     if(r.pose.id===activePoseId&&shot.shotId===activeShotId)sb.setAttribute('aria-current','true');
     const stKo=st==='pass'?'통과':st==='fix'?'수정 필요':'미검사';
     sb.setAttribute('aria-label',`${r.pose.label} · ${shot.label} · ${stKo}`);
@@ -2424,20 +2432,9 @@ function build(){
      paintSeedBtn(seedBtn,window.rdNai?.getCurRec?.());
      window.rdFlowSyncStudioBadges?.();
     });seedBtn.className='flow-seed-toggle';seedBtn.id='rd-flow-seedlock';
-    const regenBtn=button('다듬기 적용 · 다시 생성',()=>{
-     if(batch()||busy())return;
-     regenBtn.removeAttribute('data-dirty');
-     regenBtn.textContent='다듬기 적용 · 다시 생성';
-     closeRefineDrawer();
-     if(window.rdNai?.getCurRec?.())window.rdNai.refineGenerate?.();
-     else $('mb315-batch-go')?.click();
-    });regenBtn.className='flow-regen-btn';regenBtn.id='rd-flow-regen';
-    actions.append(seedBtn,regenBtn);
+    actions.append(seedBtn);
 
-    const markRefineDirty=()=>{
-     regenBtn.setAttribute('data-dirty','true');
-     regenBtn.textContent='변경됨 · 다시 생성';
-    };
+    const markRefineDirty=()=>{};
 
     const syncRefineMeta=()=>{
      let changed=0;
@@ -2746,7 +2743,7 @@ function build(){
     hotfixFold.append(hotfixBody);
     hotfixFold.addEventListener('toggle',()=>{if(hotfixFold.open){paintHotfixMeta();paintReportCount();}});
     refinements.append(refHead,preview,bar,sheet,grid,drawer);
-    wrap.append(refinements,actions,hotfixFold);
+    wrap.append(refinements,actions);
     view.append(wrap);
 
     // #03 & #25: Studio stage size badge + seed-lock badge + Audit Mode toggle/bar
@@ -2939,6 +2936,7 @@ function build(){
        const glyph=st==='pass'?'● ':st==='fix'?'▲ ':'○ ';
        const db=button(glyph+shortShotLabel(s.label),()=>selectPoseAndShotAtomic(poseObj.id,s.shotId));
        db.className='mb326-dot-btn';db.dataset.status=st;db.setAttribute('role','listitem');
+       if(window.RD_HOTFIXED_SHOTS?.has(s.shotId))db.dataset.hotfixed='true';
        if(shotObj&&s.shotId===shotObj.shotId)db.setAttribute('aria-current','true');
        const stKo=st==='pass'?'통과':st==='fix'?'수정 필요':'미검사';
        db.setAttribute('aria-label',`${s.label} (${stKo})`);
