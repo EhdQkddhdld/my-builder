@@ -7471,7 +7471,9 @@ function paintDotToggle(root=document){
   const enabled=root===document?Boolean(forced||dotToggleMode):false;
   button.disabled=forced;
   button.setAttribute("aria-pressed",String(enabled));
-  button.textContent="도트 토글 "+(enabled?"켜짐":"꺼짐")+(forced?" (화풍 고정)":"");
+  button.dataset.forced=forced?"true":"false";
+  button.textContent=forced?"도트 (고정)":"도트";
+  button.setAttribute("aria-label","도트 "+(enabled?"켜짐":"꺼짐")+(forced?" (화풍 고정)":""));
 }
 function bootDotToggle(){
   const group=document.getElementById("group-style");
