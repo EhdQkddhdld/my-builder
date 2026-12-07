@@ -22027,7 +22027,8 @@ function updateCineFrameChoices(shot,pose,count,place){
   }else if(removedCine&&shot?.shotVariationId){
     window.rdToast?.("앵글 변주 선택으로 "+CINE_FRAME_PRESETS[removedCine].ko+" 연출이 해제됐어요.");
   }
-  if(cine.notice)messages.unshift(cine.notice);
+  const cineMsg=framing?.cineNotice||cine.notice;
+  if(cineMsg)messages.unshift(cineMsg);
   if(framing?.isPovShot)messages.unshift(POV_SLOT_NOTICE);
   const hasSideCandidate=paintCineFrameCandidates(framing,{pose,count,place});
   if(framing?.addRearWideUc){
