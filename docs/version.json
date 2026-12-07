@@ -1,9 +1,9 @@
 {
-  "web": "3.25.3",
+  "web": "3.26.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-06",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "샷 간 구도 차이를 뚜렷하게 강화: 정면 사선 외 4방향에서 중화성 three-quarter view를 제거하고 각도 가중치(1.4~1.6)·원근 태그·반대 방향 UC 차단을 강화했습니다."
+  "note": "칩 실루엣 통합 리터치(B안): 누락 체위 40종(162/162 100%)·조명 8종(12/12 100%) 신설, 샷 6방향 실루엣 리터치 및 다크 크림 아이콘 크기·명암 통일을 적용했습니다."
 }

@@ -30,6 +30,11 @@ const DESK=[L('M8 42 H44 M13 42 V61 M39 42 V61',2.2,.28),BED];
 const CHAIR=[L('M18 20 V45 H42 M21 45 V61 M39 45 V61',2.2,.28),BED];
 const VF=L('M12 20 V10 H22 M74 10 H84 V20 M84 52 V62 H74 M22 62 H12 V52',2.2,.48);
 const VAPOR=(dx=0,dy=0)=>L(`M${36+dx} ${28+dy} C${34.5+dx} ${23+dy} ${38.5+dx} ${20+dy} ${36.8+dx} ${14.5+dy} M${49+dx} ${25+dy} C${47.5+dx} ${20+dy} ${51.5+dx} ${16.5+dy} ${49.8+dx} ${11+dy} M${62+dx} ${30+dy} C${60.8+dx} ${25.5+dy} ${64+dx} ${22.5+dy} ${62.5+dx} ${18+dy}`,1.7,.36);
+const WINDOW_L=[L('M14 7 V62 M14 22 H20 M14 40 H20',2.4,.32),L('M8 15 L14 9 M8 31 L14 25 M8 47 L14 41',1.4,.25),BED];
+const SOFA=[P('M12 36 C12 31 16 29 22 29 H74 C80 29 84 31 84 36 V56 H12 Z',{opacity:'.14'}),L('M12 36 V58 H84 V36 M12 45 H84',2.2,.3),BED];
+const DESK_W=[L('M10 34 H78 M16 34 V61 M72 34 V61',2.4,.3),BED];
+const TUB=[P('M12 40 H84 L79 59 C78 61 75 62 71 62 H25 C21 62 18 61 17 59 Z',{opacity:'.15'}),L('M10 40 H86 M18 45 Q34 42 48 45 T78 45',2,.34)];
+const TENT=(d,w=3.2)=>L(d,w,.52);
 
 /* Reusable sculpted male silhouettes (recessed layer) for multi-actor compositions */
 const mStand=(x,y=10,flip=1,s=1)=>G({transform:`translate(${x} ${y}) scale(${flip*s} ${s})`},[
@@ -224,20 +229,37 @@ window.rdSilhouettesV311 = {
     ]]
   },
 
-  /* ==================== 4. ANGLE (11종) ==================== */
+  /* ==================== 4. ANGLE (13종 — 6개 핵심 방향 리터치) ==================== */
   "angle": {
-    "정면 사선": ["0 0 96 72",[["path",{"d":"M14 54 L30 40 M22 40 H30 V48","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round","opacity":"0.95"}],["path",{"d":"M72 24 H80","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","stroke-linejoin":"round","opacity":"0.35"}],["g",{"class":"d32-cutout","stroke-width":"2.1","stroke-linejoin":"round"},[["path",{"d":"M59 13 C66 15 69 23 67 32 C64.5 29 63 24 60 19 Z","fill":"currentColor","opacity":".65","stroke":"none"}],["circle",{"cx":"52","cy":"23","r":"11","fill":"currentColor"}],["path",{"d":"M32 62 C35.5 44 43 38.5 53 38.5 C63 38.5 70.5 44 74 62 Z","fill":"currentColor"}]]]]],
-    "후방 사선": ["0 0 96 72",[["path",{"d":"M82 54 L66 40 M74 40 H66 V48","fill":"none","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round","opacity":"0.95"}],["g",{"class":"d32-cutout","stroke-width":"2.1","stroke-linejoin":"round"},[["path",{"d":"M30 22 C30 12 36.5 9 44 9 C51.5 9 58 12 58 22 C59 31 57 38 53 42 L35 42 C31 38 29 31 30 22 Z","fill":"currentColor"}],["path",{"d":"M22 62 C25 45 33 39.5 44 39.5 C55 39.5 63 45 66 62 Z","fill":"currentColor","opacity":".62"}]]]]],
+    "정면 사선": [VB, [
+      L('M12 52 L30 37 M21 37 H30 V46',3,.95),
+      L('M10 62 H86',1.5,.2),
+      FG([
+        P('M62 12 C70 15 73 25 70 36 C67 32 65 25 61 19 Z',{opacity:'.68',stroke:'none'}),
+        C(54,22,11.2),
+        P('M33 62 C36.5 44 44.5 38 55 38 C65.5 38 73.5 44 77 62 Z')
+      ])
+    ]],
+    "후방 사선": [VB, [
+      L('M84 52 L66 37 M75 37 H66 V46',3,.95),
+      L('M10 62 H86',1.5,.2),
+      FG([
+        P('M27 21 C27 11 34 8 42 8 C50 8 57 11 57 21 C58 31 55 38 51 42 L33 42 C29 38 26 31 27 21 Z'),
+        P('M19 62 C22.5 44 31 38.5 42 38.5 C53 38.5 61.5 44 65 62 Z',{opacity:'.66'}),
+        L('M42 42 V58',1.8,.35)
+      ])
+    ]],
     "정면": [VB, [
       L('M15 26 H23 M73 26 H81',2.2,.38),
       FG([C(48,23,11.5),P('M26 62 C29.5 44 38 38.5 48 38.5 C58 38.5 66.5 44 70 62 Z')])
     ]],
     "측면": [VB, [
-      L('M14 26 H24 M20 22 L24 26 L20 30',2.2,.45),
+      L('M10 34 H28 M21 28 L28 34 L21 40',3,.95),
+      L('M10 62 H86',1.5,.2),
       FG([
-        P('M55 13 C62 15 65 23 63 32 C60.5 29 59 24 56 19 Z',{opacity:'.65',stroke:'none'}),
-        P('M40 22 C41 15 47 12 53 14 C58 16 60 22 57 28 C54 33 47 34 42 31 L39 29 L41 26 Z'),
-        P('M44 35 C50 34 56 37 59 44 L63 62 H34 L38 45 C39 40 41 36 44 35 Z')
+        P('M58 12 C67 15 71 25 68 37 C64 32 62 24 58 18 Z',{opacity:'.68',stroke:'none'}),
+        P('M40 22 C41 14 48 11 55 13 C61 15 63 22 59 29 C55 34 48 35 43 32 L38 29 L41 26 Z'),
+        P('M45 36 C52 35 58 38 62 46 L66 62 H36 L40 45 C41 40 43 37 45 36 Z')
       ])
     ]],
     "뒤에서": [VB, [
@@ -261,25 +283,30 @@ window.rdSilhouettesV311 = {
       ])
     ]],
     "위에서": [VB, [
-      L('M48 8 V24 M40 17 L48 25 L56 17',2.8,.95),
-      E(48,47,26,12,{opacity:'.38'}),
-      FG([C(48,45,11)])
+      L('M16 11 L35 27 M25 27 H35 V17',3,.95),
+      L('M14 58 Q48 66 82 58',1.6,.24),
+      E(54,49,24,11,{opacity:'.34'}),
+      FG([
+        P('M54 27 C63 27 69 33 67 42 C63 38 60 35 54 34 Z',{opacity:'.6',stroke:'none'}),
+        C(52,40,11.5)
+      ])
     ]],
     "아래에서": [VB, [
-      L('M14 60 Q48 49 82 60',2,.35),
-      L('M26 57 L38 41 M70 57 L58 41',1.6,.28,{'stroke-dasharray':'2.5 2.5'}),
-      L('M48 61 V44 M41 50 L48 43 L55 50',2.8,.95),
+      L('M16 61 L35 45 M25 45 H35 V55',3,.95),
+      L('M14 60 Q48 48 82 60',1.8,.28),
       FG([
-        C(48,17,8,{opacity:'.68'}),
-        P('M29 40 C31.5 29 38.5 26 48 26 C57.5 26 64.5 29 67 40 Z')
+        C(55,16,8.2,{opacity:'.72'}),
+        P('M34 42 C37 29 44.5 25 55 25 C65.5 25 73 29 76 42 Z'),
+        L('M42 42 L37 54 M68 42 L73 54',2,.32)
       ])
     ]],
     "1인칭 POV": [VB, [
-      L('M12 18 Q48 4 84 18 M12 56 Q48 67 84 56',2.4,.45),
-      L('M18 24 L35 34 M78 24 L61 34',1.6,.28,{'stroke-dasharray':'2.5 3'}),
+      L('M10 17 Q48 3 86 17 M10 55 Q48 69 86 55',2.6,.52),
+      L('M14 23 L32 33 M82 23 L64 33',1.8,.34,{'stroke-dasharray':'3 3'}),
       FG([
-        C(48,31,9),
-        P('M30 56 C32.5 44.5 39.5 41 48 41 C56.5 41 63.5 44.5 66 56 Z',{opacity:'.82'})
+        P('M55 20 C62 22 65 29 63 37 C60 33 58 28 55 24 Z',{opacity:'.6',stroke:'none'}),
+        C(48,30,9.5),
+        P('M29 56 C32 44 39 40 48 40 C57 40 64 44 67 56 Z',{opacity:'.86'})
       ])
     ]],
     "1인칭 뒤에서": [VB, [
@@ -873,7 +900,102 @@ window.rdSilhouettesV311 = {
     "multi-after-spit": [VB, [BED, VAPOR(0,-2), BG([mStand(12,13,1,.8), mHeadTorsoTop(46,9), mKneelBehind(74,18)],.25), FG([G({transform:'translate(8 2)'}, F_ALLFOURS)])]],
 
     "1v5-after-filming": [VB, [BED, PILLOW, VAPOR(4,-2), R(8,10,16,12,2.5,{opacity:'.6','stroke-width':'1.8'}), C(16,16,2.8,{opacity:'.6'}), BG([mHeadTorsoTop(42,10), mHeadTorsoTop(62,10), mStand(82,14,-1,.78)],.25), FG(F_AFTER_SPRAWL)]],
-    "1v5-after-tangle": [VB, [BED, PILLOW, VAPOR(0,-2), BG([mStand(12,16,1,.76), mHeadTorsoTop(34,10), mHeadTorsoTop(56,10), mStand(82,16,-1,.76)],.25), FG(F_AFTER_SPRAWL)]]
+    "1v5-after-tangle": [VB, [BED, PILLOW, VAPOR(0,-2), BG([mStand(12,16,1,.76), mHeadTorsoTop(34,10), mHeadTorsoTop(56,10), mStand(82,16,-1,.76)],.25), FG(F_AFTER_SPRAWL)]],
+
+    /* ==================== v3.26.0 NEW POSES (40종 — 162/162 100% 완성) ==================== */
+    "1v1-bed-edge": [VB, [P('M8 44 H54 V61 H8 Z',{opacity:'.16'}), L('M8 44 H54 V61',2.2,.3), BED, BG([mStand(70,9,-1)]), FG([fHair(36,25,5,'left'), C(36,25,5.2), P('M30 31 L20 44 H26 L36 37 L50 44 L62 39 L63 45 L50 52 L39 46 L29 46 Z')])]],
+    "1v1-chair-cowgirl": [VB, [...CHAIR, BG([C(34,24,5), P('M28 31 H42 L44 46 L54 58 H47 L39 48 H28 Z')]), FG([fHair(46,15,5,'right'), C(46,15,5.2), P('M40 21 C45 20 50 23 51 31 L48 42 L34 45 L33 56 H28 L30 41 L40 34 Z')])]],
+    "1v1-carry-behind": [VB, [BED, BG([mStand(58,8,-1)]), FG([fHair(44,15,5,'left'), C(44,15,5.2), P('M38 22 C43 20 48 23 49 32 L54 39 L44 45 L32 39 L34 34 L43 37 L40 28 Z')])]],
+    "1v1-deep-kiss": [VB, [BED, BG([C(56,18,5.6), P('M50 25 C56 24 62 27 64 38 L66 60 H52 L50 38 Z')]), FG([fHair(43,21,5.2,'left'), C(43,21,5.4), P('M37 28 C42 26 48 29 50 38 L49 60 H35 L36 40 Z'), L('M46 21 H52',2.4,.8)])]],
+    "1v1-side-face": [VB, [PILLOW, BED, BG([C(24,42,5.2), P('M29 44 C38 42 52 44 64 48 L80 56 L77 61 L55 56 L30 56 Z')]), FG([fHair(72,41,5,'right'), C(72,41,5.2), P('M66 44 C58 43 48 45 42 47 L28 33 L33 29 L48 42 L68 51 Z')])]],
+    "1v1-window-standing": [VB, [...WINDOW_L, BG([mStand(60,10,-1)]), FG([fHair(32,22,5,'right'), C(32,22,5.2), P('M17 31 L30 28 L49 34 L46 60 H40 L41 42 L26 36 L17 35 Z')])]],
+    "1v1-bathtub-lap": [VB, [...TUB, BG([C(30,24,5), P('M24 31 H38 L42 43 H24 Z')]), FG([fHair(54,21,5,'right'), C(54,21,5.2), P('M48 28 C53 27 58 30 59 41 H40 L43 32 Z')])]],
+    "1v1-counter-sit": [VB, [P('M8 38 H46 V61 H8 Z',{opacity:'.15'}), L('M8 38 H46 V61',2.3,.3), BED, BG([mStand(66,9,-1)]), FG([fHair(34,17,5,'left'), C(34,17,5.2), P('M28 24 C34 23 40 26 42 36 L56 38 L58 45 L44 44 L34 39 L26 39 Z')])]],
+    "1v1-stairs-rail": [VB, [L('M8 61 H28 V52 H44 V43 H62',2.2,.26), L('M10 38 L46 24',2.6,.34), BG([mStand(68,8,-1)]), FG([fHair(36,20,5,'right'), C(36,20,5.2), P('M22 33 L35 26 L53 33 L50 58 H44 L45 41 L32 35 L20 37 Z')])]],
+    "1v1-wrists-pinned": [VB, [PILLOW, BED, BG([C(54,22,5.2), P('M48 28 C55 28 63 33 68 44 L78 58 H66 L55 46 L36 38 L22 46 L20 42 L38 33 Z')]), FG([fHair(24,48,4.8,'left'), C(24,48,5), P('M12 43 L28 49 L52 50 L72 44 L74 50 L54 57 L28 57 L11 48 Z')])]],
+    "1v1-cowgirl-pov": [VB, [L('M10 15 Q48 3 86 15 M10 57 Q48 69 86 57',2,.38), FG([fHair(48,19,5.4,'left'), C(48,19,5.6), P('M36 28 C41 25 55 25 60 28 L66 50 L56 54 L48 45 L40 54 L30 50 Z')])]],
+    "1v1-oral-pov": [VB, [L('M10 15 Q48 3 86 15 M10 57 Q48 69 86 57',2,.38), FG([fHair(48,28,5.8,'right'), C(48,28,6.2), P('M32 58 C35 44 41 39 48 39 C55 39 61 44 64 58 Z'), C(48,30,1.5,{fill:'var(--rd-sil-bg)',stroke:'none'})])]],
+    "1v1-standing-leg-up": [VB, [BED, BG([mStand(60,9,-1)]), FG([fHair(38,16,5,'left'), C(38,16,5.2), P('M32 23 C38 22 44 26 45 36 L44 60 H38 L38 42 L22 36 L24 31 L38 35 Z')])]],
+    "1v1-bed-head-hang": [VB, [P('M26 42 H88 V61 H26 Z',{opacity:'.16'}), L('M26 42 H88 M26 42 V61',2.2,.3), BG([mKneelBehind(68,12)]), FG([fHair(20,50,5,'left'), C(21,49,5), P('M24 44 C32 39 46 39 58 40 L60 47 H30 L24 49 Z')])]],
+    "1v1-sofa-armrest": [VB, [P('M12 32 H30 V61 H12 Z',{opacity:'.18'}), L('M12 32 H30 V61',2.2,.32), BED, BG([mStand(66,10,-1)]), FG([fHair(28,24,5,'right'), C(28,24,5.2), P('M18 33 L34 31 L54 36 L52 60 H46 L46 43 L26 39 Z')])]],
+    "1v1-chair-femdom": [VB, [...CHAIR, BG([C(32,23,5), P('M26 30 H40 L42 46 L52 59 H45 L37 48 H26 Z')]), FG([fHair(52,13,5,'right'), C(52,13,5.2), P('M45 20 L35 23 L35 27 L46 27 L49 41 L36 45 L35 58 H41 L44 47 L56 44 Z')])]],
+    "1v1-female-pin": [VB, [PILLOW, BED, BG([mRecline(2)]), FG([fHair(46,18,5,'left'), C(46,18,5.2), P('M40 24 L26 46 L31 49 L44 33 L52 46 L68 50 L66 56 L48 53 L42 42 Z')])]],
+    "1v1-under-desk": [VB, [...DESK_W, BG([C(58,16,5), P('M52 23 H64 L66 34 H52 Z'), P('M54 36 V59 H62 V36 Z')]), FG([fHair(36,42,4.8,'left'), C(36,42,5), P('M30 48 C35 46 43 46 48 48 L48 59 H26 Z')])]],
+    "1v1-behind-curtain": [VB, [L('M12 8 H84',2.4,.34), L('M16 8 Q20 34 15 61 M80 8 Q76 34 81 61',2.2,.32), BED, BG([mStand(56,10,-1)]), FG([fHair(40,17,5,'left'), C(40,17,5.2), P('M34 24 C39 22 45 25 47 36 L46 60 H34 L35 38 Z')])]],
+    "1v1-hotspring-rock": [VB, [P('M8 38 C12 24 22 22 30 30 L34 48 H8 Z',{opacity:'.2'}), L('M8 52 Q26 48 44 52 T86 52',2,.34), VAPOR(-14,-4), BG([mStand(62,12,-1)]), FG([fHair(34,24,5,'right'), C(34,24,5.2), P('M25 32 L38 30 L52 36 L50 52 H42 L43 42 L26 38 Z')])]],
+    "1v1-ribbon-bound": [VB, [PILLOW, BED, L('M18 39 C14 35 14 43 18 39 C22 35 22 43 18 39',1.8,.72), BG([mKneelBehind(68,14)]), FG([fHair(28,47,4.8,'left'), C(28,47,5), P('M18 41 L32 49 L56 48 L70 36 L75 40 L59 56 L29 56 L16 45 Z')])]],
+    "1v1-blindfold-chin": [VB, [BED, BG([C(62,16,5.4), P('M56 23 C62 22 68 25 70 38 L72 60 H58 L56 36 L44 30 L45 26 L56 30 Z')]), FG([fHair(38,22,5.2,'left'), C(38,22,5.4), R(33,20,10,3.2,1,{fill:'var(--rd-sil-bg)',stroke:'none'}), P('M32 29 C38 28 44 31 46 42 L46 60 H30 L31 41 Z')])]],
+    "1v1-back-hug-kiss": [VB, [BED, BG([C(56,15,5.4), P('M50 22 C57 21 63 25 65 38 L66 60 H52 L50 38 L38 35 L39 30 L51 32 Z')]), FG([fHair(42,19,5.2,'left'), C(42,19,5.4), P('M36 26 C42 25 48 28 50 40 L49 60 H35 L36 39 Z')])]],
+    "1v1-wall-leg-up": [VB, [...WALL_L, BG([mStand(58,9,-1)]), FG([fHair(28,17,5,'right'), C(28,17,5.2), P('M22 24 C28 23 34 27 36 38 L35 60 H29 L29 44 L48 34 L46 29 L33 36 Z')])]],
+
+    "tentacle-chair": [VB, [...CHAIR, BG([TENT('M10 18 Q24 26 38 24 M86 16 Q66 28 50 28 M86 48 Q64 46 48 44')]), FG([fHair(38,17,5,'left'), C(38,17,5.2), P('M32 24 C37 23 43 26 44 36 L54 44 L56 59 H50 L48 47 L34 45 L32 34 Z')])]],
+    "tentacle-prone": [VB, [BED, BG([TENT('M10 38 Q28 48 46 44 T84 42 M18 24 Q42 36 68 32')]), FG([fHair(24,46,4.8,'left'), C(24,46,5), P('M29 48 C40 46 56 47 72 52 L82 58 H30 Z')])]],
+    "tentacle-bed-limbs": [VB, [PILLOW, BED, BG([TENT('M10 16 L24 44 M86 16 L70 42 M12 58 L28 52 M84 58 L68 52')]), FG([fHair(30,46,4.8,'left'), C(30,46,5), P('M22 39 L36 49 L58 49 L72 39 L76 44 L61 56 L33 56 L19 44 Z')])]],
+    "tentacle-water": [VB, [L('M8 22 Q24 18 40 22 T72 22 T88 22',1.8,.34), BG([TENT('M12 58 C24 46 30 34 44 34 C58 34 66 48 84 56 M18 40 Q48 54 78 38')]), FG([fHair(48,22,5,'right'), C(48,22,5.2), P('M42 29 C47 28 53 31 54 42 L58 58 H52 L48 46 L42 58 H36 L41 42 Z')])]],
+    "tentacle-under-clothes": [VB, [BED, BG([TENT('M14 54 Q30 44 44 36 M82 54 Q66 42 52 34 M24 60 Q48 48 72 60')]), FG([fHair(48,15,5,'left'), C(48,15,5.2), P('M41 22 C46 20 50 20 55 22 L60 44 H36 Z'), P('M40 44 L38 60 H44 L48 47 L52 60 H58 L56 44 Z')])]],
+
+    "1v2-standing-hug": [VB, [BED, BG([mStand(28,9,1,.94), mStand(68,9,-1,.94)]), FG([fHair(48,16,4.8,'left'), C(48,16,5), P('M42 23 C46 21 50 21 54 23 L55 59 H41 Z')])]],
+    "1v2-sofa-between": [VB, [...SOFA, BG([C(24,24,4.8), P('M18 31 H30 L32 54 H18 Z'), C(72,24,4.8), P('M66 31 H78 L78 54 H64 Z')]), FG([fHair(48,22,4.8,'left'), C(48,22,5), P('M42 29 C46 27 50 27 54 29 L56 56 H40 Z')])]],
+    "1v2-arms-held": [VB, [BED, BG([mStand(22,10,1,.92), mStand(74,10,-1,.92)]), FG([fHair(48,17,4.8,'right'), C(48,17,5), P('M25 27 L42 24 H54 L71 27 L70 32 L55 30 L54 59 H42 L41 30 L26 32 Z')])]],
+    "1v2-bed-kiss-caress": [VB, [PILLOW, BED, BG([C(22,26,4.8), P('M16 33 L28 45 L18 58 H12 Z'), C(72,22,4.8), P('M66 29 L56 44 L76 58 H66 Z')]), FG([fHair(36,46,4.6,'left'), C(36,46,4.8), P('M41 48 C50 47 60 48 68 51 L70 57 H40 Z')])]],
+
+    "multi-3p-chair-flanked": [VB, [...CHAIR, BG([mStand(18,10,1,.88), mStand(78,10,-1,.88), C(50,12,4.4), P('M45 18 H55 L56 32 H44 Z')]), FG([fHair(38,21,4.8,'left'), C(38,21,5), P('M32 28 H44 L46 45 L56 58 H49 L41 47 H32 Z')])]],
+    "multi-3p-table-surrounded": [VB, [...DESK_W, BG([mStand(16,9,1,.86), mStand(48,8,1,.82), mStand(80,9,-1,.86)]), FG([fHair(30,27,4.6,'left'), C(30,27,4.8), P('M35 29 C45 27 58 28 68 30 L68 35 H34 Z')])]],
+
+    "1v1-after-embrace": [VB, [PILLOW, BED, VAPOR(4,-2), BG([C(32,44,5), P('M36 47 C48 44 62 46 78 52 L76 59 H34 Z')],.32), FG([fHair(42,46,4.8,'left'), C(42,46,5), P('M46 49 C55 47 66 49 78 55 L76 60 H44 Z')])]],
+    "1v1-after-sheet-wrap": [VB, [BED, FG([fHair(46,20,5.2,'left'), C(46,20,5.4), P('M30 59 C32 39 38 30 48 30 C58 30 64 39 66 59 Z')]), L('M34 42 Q48 48 62 42 M32 51 Q48 56 64 51',1.8,.4)]],
+    "1v1-after-sofa-slump": [VB, [...SOFA, VAPOR(6,-4), FG([fHair(44,24,5,'left'), C(44,24,5.2), P('M38 31 C45 30 52 34 55 44 L66 58 H58 L48 48 L36 56 L32 52 L40 42 Z')])]],
+    "1v1-after-shower": [VB, [L('M72 9 V18 L60 22',2.4,.42), L('M56 26 L46 38 M61 28 L53 41 M66 28 L60 42',1.6,.34,{'stroke-dasharray':'3 3'}), BED, FG([fHair(38,20,5.2,'left'), C(38,20,5.4), P('M32 27 C37 26 43 29 45 40 L44 60 H32 L33 40 Z')])]],
+    "1v1-after-overhead-sheets": [VB, [L('M12 18 Q48 10 84 22 M10 56 Q48 66 86 52',1.8,.28), FG([fHair(46,26,5.2,'left'), C(46,26,5.4), P('M38 33 C45 31 53 33 58 40 L68 54 L61 58 L50 47 L38 57 L32 53 L41 42 Z')]), L('M22 36 Q32 32 38 38 M64 34 Q74 30 82 38',1.6,.3)]]
+  },
+
+  /* ==================== 9. LIGHTING MISSING (8종 — #group-light 12/12 100% 완성) ==================== */
+  "light": {
+    "rim lighting": [VB, [
+      L('M62 12 C73 16 78 27 76 40 C74 50 70 57 66 61',3.4,.95),
+      L('M67 16 L76 12 M73 28 L83 26 M74 42 L83 44',2,.55),
+      FG([C(46,23,10.5,{opacity:'.72'}), P('M27 61 C30 44 37 38 46 38 C55 38 62 44 65 61 Z',{opacity:'.72'})])
+    ]],
+    "backlighting, rim light": [VB, [
+      C(48,30,19,{opacity:'.22'}),
+      L('M48 6 V13 M24 14 L30 19 M72 14 L66 19 M16 32 H24 M72 32 H80',2.4,.75),
+      FG([C(48,28,9.5), P('M30 61 C33 45 39 40 48 40 C57 40 63 45 66 61 Z')])
+    ]],
+    "soft lighting, warm lighting": [VB, [
+      L('M48 7 V16',2.2,.55),
+      P('M34 16 H62 L68 30 H28 Z',{opacity:'.88'}),
+      P('M31 30 H65 L78 60 H18 Z',{opacity:'.18'}),
+      L('M38 40 Q48 44 58 40 M33 50 Q48 55 63 50',1.8,.38)
+    ]],
+    "blue hour, cool lighting": [VB, [
+      P('M58 14 A15 15 0 1 0 71 36 A11.5 11.5 0 1 1 58 14 Z',{opacity:'.92'}),
+      C(28,19,2.2,{opacity:'.7'}), C(38,13,1.6,{opacity:'.55'}),
+      L('M10 48 H86 M18 55 H78 M28 61 H68',2.2,.35)
+    ]],
+    "neon lights, colorful lighting": [VB, [
+      R(18,16,60,34,8,{fill:'none',stroke:'currentColor','stroke-width':'3',opacity:'.92'}),
+      R(24,22,48,22,5,{fill:'none',stroke:'currentColor','stroke-width':'1.6',opacity:'.45'}),
+      L('M34 33 L42 26 L47 36 L55 27 L62 33',2.8,.95),
+      L('M22 57 H74',2.4,.32)
+    ]],
+    "spotlight, dramatic shadows": [VB, [
+      P('M40 9 H56 L53 18 H43 Z'),
+      P('M43 18 H53 L78 58 H18 Z',{opacity:'.22'}),
+      E(48,58,28,6.5,{opacity:'.62'}),
+      L('M43 18 L20 57 M53 18 L76 57',1.8,.55)
+    ]],
+    "dappled sunlight, sunbeams": [VB, [
+      P('M14 10 C28 10 38 18 42 28 C30 28 20 22 14 10 Z',{opacity:'.85'}),
+      P('M32 8 C46 10 54 19 56 30 C44 28 36 20 32 8 Z',{opacity:'.62'}),
+      L('M42 28 L66 56 M54 24 L80 50 M30 32 L50 60',2.4,.48),
+      E(62,56,7,3.2,{opacity:'.55'}), E(46,60,5,2.4,{opacity:'.4'})
+    ]],
+    "candlelight, warm glow": [VB, [
+      C(48,21,15,{opacity:'.16'}),
+      P('M48 10 C53 17 54 24 48 28 C42 24 43 17 48 10 Z'),
+      R(40,32,16,28,3,{opacity:'.82'}),
+      L('M30 60 H66',2.2,.4)
+    ]]
   }
 };
 })();
