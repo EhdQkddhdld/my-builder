@@ -1,9 +1,9 @@
 {
-  "web": "3.25.3",
+  "web": "3.26.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-06",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "샷 간 구도 차이를 뚜렷하게 강화: 정면 사선 외 4방향에서 중화성 three-quarter view를 제거하고 각도 가중치(1.4~1.6)·원근 태그·반대 방향 UC 차단을 강화했습니다."
+  "note": "전 슬라이더 3분할 개편(표정 강도 0/3/5 포함, 구 기록 호환) 및 체위·샷 검수 모드 추가(이미지 하단 원탭 통과/수정 바, 증상 칩 저장+다음 샷 자동 이동, 체위×샷 진행 도장판, 통과 샷 대조 포함 수정 리포트 묶어 복사)."
 }
