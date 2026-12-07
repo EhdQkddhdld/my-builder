@@ -600,9 +600,11 @@ body.rd-v30 .mb328-pitch-bar button{
   color:#B6BAC9!important;
   transition:color .18s var(--v29-ease),transform .18s var(--v29-ease);
 }
+body.rd-v30 .mb328-pitch-bar button[aria-pressed="true"]{
+  color:var(--v29-ink)!important;font-weight:800!important;
+}
 body.rd-v30 .mb328-pitch-bar.rd-v29-has-pill button[aria-pressed="true"]{
   background:transparent!important;border-color:transparent!important;
-  color:var(--v29-ink)!important;font-weight:800!important;
 }
 
 /* Frosted Liquid Glass Cards, Chips & Pose/Shot Facets */
@@ -701,6 +703,18 @@ body.rd-v30 .mb326-dot-btn[data-status="pass"]{
 body.rd-v30 .mb326-dot-btn[data-status="fix"]{
   border-color:rgba(251,191,36,.62)!important;background:rgba(251,191,36,.14)!important;
 }
+body.rd-v30 .mb326-dot-btn[aria-current="true"]{
+  border-color:#F4EFE6!important;
+  box-shadow:0 0 0 2px #F4EFE6!important;
+}
+body.rd-v30 .mb326-dot-btn[data-hotfixed="true"]{
+  border:2px solid #6EE7B7!important;
+  box-shadow:0 0 0 1px rgba(110,231,183,.32),inset 0 0 0 1px rgba(110,231,183,.18)!important;
+}
+body.rd-v30 .mb326-dot-btn[data-hotfixed="true"][aria-current="true"]{
+  border:2px solid #6EE7B7!important;
+  box-shadow:0 0 0 2px #F4EFE6!important;
+}
 
 /* Floating Glass Bottom Docks & Liquid Cream Primary CTAs */
 body.rd-v30 .d3-foot,
@@ -751,7 +765,14 @@ body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
   transition:transform 85ms var(--v29-ease)!important;
 }
 
-/* Full Reduced-Motion Instant Fallback */
+/* Full Reduced-Motion Instant Fallback (OS + in-app toggle) */
+html[data-ob-reduced] .rd-v29-pill,html[data-ob-reduced] .rd-v29-pressed,
+html[data-ob-reduced] body.rd-v30 .chip,html[data-ob-reduced] body.rd302 #rd-v30-detail .d32-facet,
+html[data-ob-reduced] body.rd-v30 .mb328-pitch-bar button,html[data-ob-reduced] body.rd-v30 #rd-v27-appbar #r25-tabs button,
+html[data-ob-reduced] body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
+  transition:none!important;animation:none!important;
+}
+html[data-ob-reduced] .rd-v29-pressed{transform:none!important}
 @media(prefers-reduced-motion:reduce){
   .rd-v29-pill,.rd-v29-pressed,
   body.rd-v30 .chip,body.rd302 #rd-v30-detail .d32-facet,

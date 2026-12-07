@@ -158,7 +158,7 @@ function v29SyncBox(box,snap){
  if(r.width<=0){v29StopBox(box);st.ready=false;st.pill.style.opacity="0";return;}
  const isLine=st.pill.classList.contains("rd-v29-pill-line");
  const pad=isLine?Math.round(r.width*0.18):0;
- const tx=(r.left-bRect.left)+pad;
+ const tx=(r.left-bRect.left-(box.clientLeft||0))+pad;
  const tw=Math.max(8,r.width-pad*2);
  st.tx=tx;st.tw=tw;
  if(snap||reduce()||!st.ready){
