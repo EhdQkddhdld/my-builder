@@ -294,7 +294,7 @@ function preferredCameraShots(shots, selectedId) {
 
 function formatCameraCardAngle(angle,isDot) {
   if(!angle)return angle;
-  const pitch=angle.startsWith("pov, ")?"":cameraPitchV328;
+  const pitch=(angle.startsWith("pov, ")||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
   if(isDot){
     if(pitch==="high")return angle.includes("high angle")?angle+", from above":angle+", high angle, from above";
     if(pitch==="low")return angle.replace(/,\s*high angle\b/i,"")+", low angle, from below";

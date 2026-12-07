@@ -19,6 +19,7 @@ function syncAllPitchBars(){
   b.setAttribute('aria-pressed',String((b.dataset.pitch||'')===cur));
  }
 }
+window.rdSyncPitchBars=syncAllPitchBars;
 function makePitchToggleBar(onAfter){
  const bar=node('div',null,'mb328-pitch-bar');
  bar.setAttribute('role','group');bar.setAttribute('aria-label','카메라 높이');
