@@ -4427,7 +4427,7 @@ function resolveSmartCropTier({femaleFocusCrop,count,pose,shot,cine,isPovShot,mo
   }
   if(shot.isCrop||shot.fullTight)return "strong";
   if(shot.cameraCard)return "head_only";
-  if(rearHybrid)return "strong";
+  if(rearHybrid)return pose?.id==="1v1-anal"?"head_only":"strong";
   if(SUPPORT_TORSO_POSE_IDS.has(pose?.id))return "head_only";
   return "strong";
 }
@@ -7736,19 +7736,26 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   }
 
   const preferred = [];
+  const isTwoFlank = count === "1:2" && /^(?:1v2-spitroast|1v2-wall-dp|1v2-bed-side|1v2-standing-spitroast)$/.test(id);
+  const isTwoVertical = count === "1:2" && id === "1v2-mating-dp" && !isHorizontal;
+  const isTwoCowgirlOral = count === "1:2" && id === "1v2-cowgirl-oral";
   if (isKneelOral && count === "1:2") preferred.push("B2", "D2");
   else if (isKneelOral && (count === "1:3" || count === "1:4")) preferred.push("B2", "D2", "A3", "E3");
+  else if (isTwoFlank) preferred.push("B3", "D3");
+  else if (isTwoVertical) preferred.push("C2", "C4");
+  else if (isTwoCowgirlOral) preferred.push("C4", "D3");
   else {
     preferred.push(roleCell(poseObj.boy1Role));
     if (maleCount >= 2) preferred.push(roleCell(poseObj.boy2Role));
-    if (maleCount >= 3) preferred.push("A2");
-    if (maleCount >= 4) preferred.push("E2");
+    if (maleCount >= 3) preferred.push("D3");
+    if (maleCount >= 4) preferred.push("A2");
+    if (maleCount >= 5) preferred.push("E2");
   }
   const fallbackPool = count === "1:1"
     ? ["B3", "D3", "C2", "C4"]
     : count === "1:2"
       ? ["B3", "D3", "C4", "C2", "B2", "D2"]
-      : ["B3", "D3", "A2", "E2", "B2", "D2", "C2", "C4"];
+      : ["B3", "D3", "C4", "A2", "E2", "B2", "D2", "C2"];
   const used = new Set([girlCell]);
   const coords = [girlCell];
   for (let i = 0; i < maleCount; i++) {
