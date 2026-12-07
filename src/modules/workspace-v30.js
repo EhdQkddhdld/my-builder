@@ -2052,7 +2052,9 @@ function build(){
  appbar.insertBefore(homeLink,$('rd-v27-menu'));appbar.insertBefore(tabs,$('rd-v27-menu'));appbar.insertBefore(studioMenu,$('rd-v27-menu'));
  document.addEventListener('change',mb313MenuDot);document.addEventListener('input',e=>{if(e.isComposing||e.target?.id==='mb314-hotfix-note'||e.target?.id==='mb326-audit-note')return;mb313MenuDot();});mb313MenuDot();
  const keyboardLayout=()=>{
-  const editing=Boolean(document.activeElement?.matches('input:not([type=range]):not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]'));
+  const ae=document.activeElement;
+  if(isMemoInput(ae)){B.classList.remove('mb313-keyboard');return;}
+  const editing=Boolean(ae?.matches('input:not([type=range]):not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]'));
   const shrunk=!!window.visualViewport&&innerHeight-window.visualViewport.height>120;
   B.classList.toggle('mb313-keyboard',editing&&shrunk);
  };
@@ -2559,8 +2561,6 @@ function build(){
     poseChipsWrap.append(poseChipsLbl,poseChipsRow);
     const hotfixNote=node('textarea','mb314-hotfix-note','mb314-hotfix-note');
     hotfixNote.rows=2;
-    hotfixNote.setAttribute('lang','ko');hotfixNote.setAttribute('inputmode','text');
-    hotfixNote.setAttribute('autocomplete','off');hotfixNote.setAttribute('autocorrect','off');hotfixNote.setAttribute('autocapitalize','off');hotfixNote.spellcheck=false;
     hotfixNote.addEventListener('compositionstart',()=>{hotfixNoteComposing=true;});
     hotfixNote.addEventListener('compositionend',()=>{hotfixNoteComposing=false;syncSymptomChipStates();});
     hotfixNote.addEventListener('blur',()=>{hotfixNoteComposing=false;});
@@ -2804,8 +2804,8 @@ function build(){
      const auditFixPanel=node('div','mb326-audit-fix-panel','mb326-audit-fix-panel');auditFixPanel.hidden=true;
      const auditSymRow=node('div','mb326-audit-sym-row','mb315-hf-chips');
      const auditNote=node('input','mb326-audit-note','mb326-audit-note');
-     auditNote.type='text';auditNote.setAttribute('lang','ko');auditNote.setAttribute('inputmode','text');
-     auditNote.setAttribute('autocomplete','off');auditNote.setAttribute('autocorrect','off');auditNote.setAttribute('autocapitalize','off');auditNote.spellcheck=false;
+     auditNote.type='search';
+     auditNote.setAttribute('aria-label','검수 추가 메모');
      auditNote.placeholder='추가 메모 (선택 · 예: 측면인데 정면으로 나옴)';
      auditNote.addEventListener('compositionstart',()=>{auditNoteComposing=true;});
      auditNote.addEventListener('compositionend',()=>{auditNoteComposing=false;});
