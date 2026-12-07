@@ -754,25 +754,31 @@ function openUnifiedDesign(first='style'){
  const navChecks=new Map(),navSubs=new Map();
  for(const [key,label] of Object.entries({style:'01 기본',char:'02 캐릭터',pose:'03 포즈',shot:'04 샷'})){
   const stage=node('section','mb313-'+key,'mb313-stage');stage.tabIndex=-1;
-  const h=node('h2',null,null,label),hint=node('span',null,null,' ⓘ');hint.setAttribute('aria-hidden','true');h.append(hint);stage.append(h);host.append(stage);
+  if(key!=='style'){
+   const h=node('h2',null,null,label),hint=node('span',null,null,' ⓘ');hint.setAttribute('aria-hidden','true');h.append(hint);stage.append(h);
+  }
+  host.append(stage);
   stages.set(key,stage);
   const b=button('',()=>jumpDetail(key));b.setAttribute('aria-controls',stage.id);b.dataset.stageKey=key;
   const topRow=node('span',null,'mb315-nav-top');
   const lblEl=node('span',null,'mb315-nav-lbl',label);
-  const chkEl=node('span',null,'mb315-nav-chk','✓');chkEl.setAttribute('aria-hidden','true');chkEl.hidden=true;
+  const chkEl=node('span',null,'mb315-nav-chk','•');chkEl.setAttribute('aria-hidden','true');chkEl.dataset.state='todo';
   topRow.append(lblEl,chkEl);
   const subEl=node('span',null,'mb315-nav-sub','');
   b.append(topRow,subEl);
   nav.append(b);links.set(key,b);navChecks.set(key,chkEl);navSubs.set(key,subEl);
   if(key!=='shot')for(const n of detailMap.get(key).ns)take(n,stage);
  }
+ const coverBar=ep(node('div','mb331-cover-bar','mb331-cover-bar'));
+ coverBar.setAttribute('role','group');coverBar.setAttribute('aria-label','현재 선택 요약');
+ host.prepend(coverBar);
  const trigger=document.activeElement;
  const d={unified:true,key:'style',top:main.scrollTop,trigger,host,bar,jump:nav,done,moved,step:B.dataset.rdStep,stages,links};detail=d;
  const quickJump=node('div','mb315-quick-jump','mb315-quick-jump');
  const jumpTop=button('↑ 맨 위로',()=>jumpDetail('style'));
  quickJump.append(jumpTop);
  const shotCtaBar=node('div','mb315-shot-cta','mb315-shot-cta');
- const shotCtaInfo=node('span','mb315-shot-cta-info','mb315-shot-cta-info','구도를 고르면 바로 생성할 수 있어요');
+ const shotCtaInfo=node('span','mb315-shot-cta-info','mb315-shot-cta-info','남은 단계: 캐릭터·포즈·샷');
  const cta=button('이 구도로 이미지 생성 →',()=>{if(!busy()&&!batch())runBuilderGeneration();});
  cta.className='mb313-design-cta';
  shotCtaBar.append(shotCtaInfo,cta);
@@ -847,28 +853,52 @@ function openUnifiedDesign(first='style'){
  const side=ep(node('aside','mb314-design-side','mb314-design-side'));
  side.append(node('h2',null,null,'장면 구성'));
  const live=node('p','mb314-scene-live','mb314-scene-live','선택 없음');
+ const sideChips=node('div','mb331-side-chips','mb331-side-chips');
  const sideGo=button('바로 이미지 생성',()=>{if(!busy()&&!batch())runBuilderGeneration();});
  sideGo.className='mb314-side-go';
- side.append(live,sideGo);host.append(side);
+ const promptHead=node('h3',null,'mb331-prompt-head','최종 프롬프트 미리보기');
+ const promptPre=node('p','mb331-prompt-preview','mb331-prompt-preview','항목을 고르면 프롬프트가 표시돼요');
+ side.append(live,sideChips,sideGo,promptHead,promptPre);host.append(side);
+ const paintSummaryChips=(container,items)=>{
+  container.replaceChildren();
+  for(const it of items){
+   const b=button((it.done?'✓ ':'• ')+it.label+': '+(it.val||'미선택'),()=>{d.lockSpy(700);jumpDetail(it.key);});
+   b.className='mb331-sum-chip';b.dataset.done=it.done?'true':'false';b.dataset.stageKey=it.key;
+   container.append(b);
+  }
+ };
  const paintLive=()=>{
   const stVal=selection('group-style'), cntVal=selection('group-count'), chVal=selection('group-char'), psVal=chipKo('group-pose-preset'), hasShot=Boolean(getActiveSingle('group-shot')), shVal=hasShot?appliedShotSummary():'';
   const text=[stVal||'그림체 미선택',cntVal||'인원 미선택',chVal||'캐릭터 미선택',psVal||'포즈 미선택',shVal||'샷 미선택'].join(' · ');
   if(live.textContent!==text)live.textContent=text;
+  const poseShort=psVal?psVal.split(' (')[0]:'';
   const tabMeta={
    style:{done:Boolean(stVal&&cntVal),sub:cntVal||stVal||''},
    char:{done:Boolean(chVal),sub:chVal||''},
-   pose:{done:Boolean(psVal),sub:psVal?psVal.split(' (')[0]:''},
+   pose:{done:Boolean(psVal),sub:poseShort},
    shot:{done:hasShot,sub:shVal}
   };
   for(const [k,info] of Object.entries(tabMeta)){
    const btn=links.get(k), chk=navChecks.get(k), sub=navSubs.get(k);
    if(btn)btn.dataset.done=info.done?'true':'false';
-   if(chk)chk.hidden=!info.done;
+   if(chk){chk.hidden=false;chk.textContent=info.done?'✓':'•';chk.dataset.state=info.done?'done':'todo';}
    if(sub)sub.textContent=info.sub;
   }
+  const summaryItems=[
+   {key:'style',label:'기본',done:Boolean(stVal&&cntVal),val:[stVal,cntVal].filter(Boolean).join(' · ')},
+   {key:'char',label:'캐릭터',done:Boolean(chVal),val:chVal},
+   {key:'pose',label:'포즈',done:Boolean(psVal),val:poseShort},
+   {key:'shot',label:'샷',done:hasShot,val:shVal}
+  ];
+  paintSummaryChips(sideChips,summaryItems);
+  paintSummaryChips(coverBar,summaryItems);
+  const mainPrompt=(typeof copySlots!=='undefined'&&Array.isArray(copySlots)&&copySlots[0]?.text)?String(copySlots[0].text):'';
+  const previewTxt=mainPrompt||'항목을 고르면 프롬프트가 표시돼요';
+  if(promptPre.textContent!==previewTxt)promptPre.textContent=previewTxt;
   const readyAll=Boolean(cntVal&&chVal&&psVal);
+  const missing=[!cntVal?'인원':'',!chVal?'캐릭터':'',!psVal?'포즈':'',!hasShot?'샷':''].filter(Boolean);
   shotCtaBar.dataset.ready=readyAll?'true':'false';
-  shotCtaInfo.textContent=shVal?(psVal.split(' (')[0]+' · '+shVal):readyAll?'이 구도로 바로 생성할 수 있어요':'인원·캐릭터·포즈를 고르면 바로 생성돼요';
+  shotCtaInfo.textContent=shVal?(poseShort+' · '+shVal):readyAll?'바로 생성 가능':('남은 단계: '+missing.join('·'));
  };
  const basePaint=d.paint;d.paint=()=>{basePaint?.();paintLive();};paintLive();
  refreshIndex();
@@ -2357,6 +2387,7 @@ function build(){
  window.addEventListener('orientationchange',onViewportReflow,{passive:true});
  let backTrapActive=false,ignoreNextPop=false,lastOverlaySig='';
  const hasOpenOverlay=()=>Boolean(
+  window.rdV28DialogOpen?.()||
   document.querySelector('dialog.mb313-picker[open],dialog.d3-picker[open]')||
   B.classList.contains('rd-fs-open')||B.classList.contains('rd-gv-open')||
   B.classList.contains('rd-menu-open')||B.classList.contains('rd-cb-open')||
@@ -2364,8 +2395,9 @@ function build(){
   document.querySelector('#mb326-audit-fix-panel:not([hidden])')||
   window.rdSheet?.isOpen?.()
  );
+ const canTrapWebBack=()=>Boolean(hasOpenOverlay()||(!window.AndroidBridge&&current&&current!=='home'));
  const disarmBackTrap=()=>{
-  if(!backTrapActive||hasOpenOverlay())return;
+  if(!backTrapActive||canTrapWebBack())return;
   backTrapActive=false;
   try{
    if(history.state&&history.state.mb315Overlay){
@@ -2375,7 +2407,7 @@ function build(){
   }catch(_){ignoreNextPop=false;}
  };
  const syncBackTrap=()=>{
-  const open=hasOpenOverlay();
+  const open=canTrapWebBack();
   const sig=String(open);
   if(sig===lastOverlaySig)return;
   lastOverlaySig=sig;
@@ -2390,15 +2422,17 @@ function build(){
  document.addEventListener('click',()=>setTimeout(syncBackTrap,0),true);
  document.addEventListener('close',()=>setTimeout(syncBackTrap,0),true);
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')setTimeout(syncBackTrap,0);},true);
- new MutationObserver(()=>setTimeout(syncBackTrap,0)).observe(B,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>setTimeout(syncBackTrap,0)).observe(B,{attributes:true,attributeFilter:['class','data-rd-workspace'],childList:true});
  window.addEventListener('popstate',()=>{
   if(ignoreNextPop){ignoreNextPop=false;return;}
-  if(hasOpenOverlay()){
+  if(canTrapWebBack()){
    backTrapActive=false;
+   lastOverlaySig='';
    back();
    setTimeout(syncBackTrap,0);
   }else{
    backTrapActive=false;
+   lastOverlaySig='';
   }
  });
 
