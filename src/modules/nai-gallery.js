@@ -56,10 +56,11 @@
     const isBreast=/\bbreast focus\b/.test(dist)&&Boolean(raw?.isCrop);
     const isFullTight=Boolean(shot?.fullTight);
     const isSide=/\bfrom side\b/.test(angle);
+    const isTwoWidePose=count==="1:2"&&/^(?:1v2-spitroast|1v2-bed-side|1v2-mating-dp|1v2-wall-dp|1v2-cowgirl-oral|1v2-double-oral|1v2-dp-cowgirl)$/.test(pid);
     if(isFullTight)return {size:"832x1216",label:"세로",reason:"원근 밀착(하체→얼굴)"};
     if(isWide)return {size:"1216x832",label:"가로",reason:isMulti3?"다인원 와이드 구도":"와이드 전경 구도"};
-    if(isMulti3&&(isFull||isSide))return {size:"1216x832",label:"가로",reason:"다인원 전신 구도"};
-    if(isMulti3)return {size:"1024x1024",label:"정사각",reason:"다인원 밀착 구도"};
+    if(isMulti3&&!isFace)return {size:"1216x832",label:"가로",reason:"다인원 구도 공간 확보"};
+    if(isTwoWidePose&&!isFace)return {size:"1216x832",label:"가로",reason:"1:2 좌우 배치 공간 확보"};
     if(phase==="aftersex"&&isFull)return {size:"1216x832",label:"가로",reason:"사후여운 누운 전신"};
     if(ptype==="standing"||/cowgirl|suspend|lift|wall/.test(pid)){
       if(isSide&&isFull&&/doggy|allfours/.test(pid))return {size:"1216x832",label:"가로",reason:"측면 전신 구도"};

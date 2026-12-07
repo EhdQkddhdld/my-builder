@@ -29,7 +29,7 @@ const CAMERA_CARDS_V312 = {
   "1v1-anal": "RH SH FH TH",
   "1v1-spooning": "SH RH FH SCface",
   "1v1-irrumatio": "SH FH TH PH RH",
-  "1v1-wall": "SH FH RH TH",
+  "1v1-wall": "SH FH FW TH",
   "1v1-desk": "SH FH RH TH",
   "1v1-doggy": "RH SH FH PH",
   "1v1-prone": "SH RH FH TH",
@@ -176,7 +176,7 @@ const CAMERA_DIRECTIONS_V312 = {
 };
 const CAMERA_CLOSEUP_V312 = {
   face: ["얼굴·표정","face focus"],
-  action: ["동작","close-up, lower body, crotch focus"],
+  action: ["동작","tight close-up, extreme close-up, crotch focus, lower body"],
   feet: ["다리·발","feet focus"],
   mirror: ["거울·표정","mirror reflection, face focus"]
 };
@@ -230,7 +230,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const closeup=range==="C";
     const full=range==="W";
     const fullDistance=multi?"full body":"full body, tight framing";
-    const distance=full?fullDistance:closeup?"close-up":"cowboy shot, feet out of frame";
+    const distance=full?fullDistance:closeup?"close-up":"medium shot, thighs up, knees out of frame";
     const label=direction.label+" "+(full?"전신":closeup?subject[0]+" 초근접":"반신");
     const backbone=legacy.find(shot=>cameraLegacyDirection(shot)===dir&&!shot.isCrop&&
       (dir==="P"||(full?/\bfull body\b/.test(shot.distTag)&&!/\bwide shot\b/.test(shot.distTag):/\bcowboy shot\b/.test(shot.distTag))))||
@@ -258,13 +258,16 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
       Object.fromEntries(Object.entries(backbone.allowedTouches).map(([role,pool])=>[role,patchPool(pool,cfg,frame)]));
     const focus=closeup&&subject[1]!=="close-up"?", "+subject[1].replace(/^close-up,\s*/i,""):"";
-    const cleanGirlPatch=dir==="L"&&typeof backbone.girlPatchAdd==="string"
+    let cleanGirlPatch=(dir==="L"||pose.id==="1v1-standing-sex")&&typeof backbone.girlPatchAdd==="string"
       ?backbone.girlPatchAdd.replace(/\bbetween legs perspective\b/gi,"").replace(/,\s*,+/g,",").replace(/^\s*,\s*|\s*,\s*$/g,"")
       :backbone.girlPatchAdd;
+    if(otsRear&&(pose.id==="1v2-cowgirl-oral"||pose.id==="1v1-lotus")){
+      cleanGirlPatch=[cleanGirlPatch,"facing another"].filter(Boolean).join(", ");
+    }
     const boy1PatchAdd=otsRear
       ?[backbone.boy1PatchAdd,"back to viewer, back, over-the-shoulder"].filter(Boolean).join(", ")
       :(dir==="R"&&!closeup&&pose.id==="1v1-anal")
-        ?[backbone.boy1PatchAdd,"male hands on hips, partial male torso"].filter(Boolean).join(", ")
+        ?[backbone.boy1PatchAdd,"male hands on her hips, partial male torso, male waist, silhouette"].filter(Boolean).join(", ")
         :backbone.boy1PatchAdd;
     return {
       ...frame,shotId:"v312-"+pose.id+"-"+code.toLowerCase(),cameraCard:true,
@@ -287,6 +290,9 @@ function restoreRemovedCameraWideShotV3192(shots, pose, count, id) {
   if(/^[tl][hw]$/.test(tail)){
     const fallback=prefix+"f"+tail[1];
     return shots.find(shot=>shot.cameraCard&&shot.shotId===fallback)||shots.find(shot=>shot.cameraCard);
+  }
+  if(pose.id==="1v1-wall"&&tail==="rh"){
+    return shots.find(shot=>shot.cameraCard&&shot.shotId===prefix+"sh")||shots.find(shot=>shot.cameraCard);
   }
   if(count!=="1:1"||!/^[fsrt]w$/.test(tail))return undefined;
   const half=id.slice(0,-1)+"h";
@@ -315,7 +321,7 @@ function formatCameraCardAngle(angle,isDot) {
   if(angle===CAMERA_DIRECTIONS_V312.F.tags)base="1.35::from front, three-quarter view::, 1.1::dynamic angle::";
   else if(angle===CAMERA_DIRECTIONS_V312.S.tags)base="1.55::from side, side view, profile::";
   else if(angle===CAMERA_DIRECTIONS_V312.R.tags)base="1.4::from behind, 3/4 rear view::, 1.2::three-quarter view, diagonal angle::";
-  else if(angle==="over-the-shoulder, 3/4 rear view")base="1.45::from behind, over-the-shoulder::, 1.3::3/4 rear view::";
+  else if(angle==="over-the-shoulder, 3/4 rear view")base="1.45::over-the-shoulder, behind male::, 1.25::from behind male, 3/4 rear view::";
   else if(angle===CAMERA_DIRECTIONS_V312.T.tags){
     const w=curShot?.cameraRange==="W"?"1.6":"1.55";
     return w+"::high angle, from above::, 1.25::looking down, foreshortening::";
@@ -331,11 +337,18 @@ function formatCameraCardAngle(angle,isDot) {
 
 const CAMERA_POSE_PATCH_V312 = {
   "1v1-bent-over": {mainDesc:"arched back, standing, bent over"},
+  "1v1-standing-sex": {mainDesc:"standing sex, standing doggystyle, penis in pussy"},
   "1v1-desk": {girlPose:"facing another",boy1Pose:"facing another"},
   "1v1-standing-front": {mainDesc:"standing missionary, facing another"},
+  "1v2-spitroast": {mainDesc:"1.3::spit roast, two men, penis in mouth, penis in pussy::"},
+  "1v2-bed-side": {mainDesc:"1.25::two men, penis in mouth, penis in pussy::"},
+  "1v2-wall-dp": {mainDesc:"1.3::double penetration, two penises, two men::"},
+  "1v2-mating-dp": {mainDesc:"1.3::double penetration, two penises, two men::"},
   "1v2-kiss-vaginal": {mainDesc:"face to face",boy2Pose:"beside her"},
   "1v2-cunnilingus-oral": {mainDesc:"boy sandwich",boy2Pose:"in front of her face"},
-  "1v2-paizuri-oral": {mainDesc:"one man beside another",boy2Pose:"beside her"}
+  "1v2-paizuri-oral": {mainDesc:"one man beside another",boy2Pose:"beside her"},
+  "multi-3p-dp-oral": {mainDesc:"1.35::three men, double penetration, oral, fellatio::"},
+  "multi-allfours-dp-oral": {mainDesc:"1.35::three men, double penetration, oral, fellatio::"}
 };
 const CAMERA_SANDWICH_V312=new Set(["1v2-dp-cowgirl","1v2-cowgirl-oral","1v2-spitroast","1v2-standing-spitroast","1v2-mating-dp","1v2-wall-dp"]);
 
