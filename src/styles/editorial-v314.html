@@ -510,4 +510,255 @@ body.rd-v30 dialog.mb322-studio-settings .mb314-studio-size-block{margin-top:4px
   body.rd-v30:has(.mb313-design) #mb315-shot-cta{display:none!important}
   body.rd-v30[data-studio-tab=image] .mb313-media{position:sticky!important;top:8px!important;align-self:start!important}
 }
+
+/* v3.29.0: Spatial Liquid Glass + 60~120Hz VRR Native UI/UX — presentation & motion only */
+body.rd-v30{
+  --v29-canvas:#06070B;
+  --v29-glass:linear-gradient(155deg,rgba(255,255,255,.082) 0%,rgba(255,255,255,.026) 100%);
+  --v29-glass-hi:linear-gradient(155deg,rgba(255,255,255,.125) 0%,rgba(255,255,255,.045) 100%);
+  --v29-glass-active:linear-gradient(155deg,rgba(247,244,238,.20) 0%,rgba(247,244,238,.08) 100%);
+  --v29-bar:rgba(10,12,20,.76);
+  --v29-rim:rgba(255,255,255,.14);
+  --v29-rim-soft:rgba(255,255,255,.09);
+  --v29-cream:#F7F4EE;
+  --v29-ink:#0B0D14;
+  --v29-spec:inset 0 1px 0 rgba(255,255,255,.15);
+  --v29-ease:cubic-bezier(.22,1,.36,1);
+  --ob-base:#06070B;--ob-surface:rgba(255,255,255,.06);--ob-raised:rgba(255,255,255,.09);
+  --ob-text:#F7F4EE;--ob-muted:#B6BAC9;--ob-cta:#F7F4EE;--ob-ink:#0B0D14;
+  --mb-control-primary:#F7F4EE;--mb-control-ink:#0B0D14;--mb-control-edge:rgba(255,255,255,.16);
+  background-color:#06070B!important;
+  background-image:
+    radial-gradient(ellipse 72% 46% at 14% -4%,rgba(116,148,255,.115) 0%,transparent 62%),
+    radial-gradient(ellipse 68% 44% at 88% 104%,rgba(247,244,238,.085) 0%,transparent 60%)!important;
+  background-attachment:fixed;
+  color:#F7F4EE;
+}
+
+/* Floating Spatial Glass Appbar & Sliding Workspace Switcher */
+body.rd-v30 #rd-v27-appbar{
+  background:var(--v29-bar)!important;
+  border-bottom:1px solid var(--v29-rim)!important;
+  backdrop-filter:blur(20px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(150%)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.32),inset 0 -1px 0 rgba(255,255,255,.05);
+}
+body.rd-v30:is([data-rd-workspace=builder],[data-rd-workspace=studio]) #rd-v27-appbar #r25-tabs::before{
+  background:rgba(255,255,255,.06)!important;
+  border:1px solid var(--v29-rim)!important;
+  border-radius:999px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+body.rd-v30 #rd-v27-appbar #r25-tabs button{
+  z-index:1;border-radius:999px!important;color:#B6BAC9!important;
+  transition:color .2s var(--v29-ease),transform .18s var(--v29-ease);
+}
+body.rd-v30 #rd-v27-appbar #r25-tabs button[aria-pressed=true]{color:#F7F4EE!important}
+body.rd-v30 #rd-v27-appbar #r25-tabs.rd-v29-has-pill button[aria-pressed=true]::before{display:none!important}
+
+/* Sliding Spatial Pill Indicators (60~120Hz rAF spring) */
+.rd-v29-pill{
+  position:absolute;top:6px;bottom:6px;left:0;z-index:0;pointer-events:none;
+  border-radius:999px;opacity:0;will-change:transform,width;
+  background:linear-gradient(155deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.09) 100%);
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(0,0,0,.28);
+}
+.rd-v29-pill.rd-v29-pill-cream{
+  top:4px;bottom:4px;border-radius:10px;
+  background:var(--v29-cream);border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 4px 14px rgba(247,244,238,.22),inset 0 1px 0 #fff;
+}
+.rd-v29-pill.rd-v29-pill-line{
+  top:auto;bottom:0;height:2.5px;border-radius:999px;border:0;
+  background:var(--v29-cream);box-shadow:0 0 10px rgba(247,244,238,.55);
+}
+
+/* Spatial Glass 4-Step Stage Nav */
+body.rd-v30:has(.mb313-design) .mb313-stage-nav{
+  background:rgba(10,12,20,.72)!important;
+  border-bottom:1px solid var(--v29-rim-soft)!important;
+  backdrop-filter:blur(18px) saturate(140%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+}
+body.rd-v30:has(.mb313-design) .mb313-stage-nav.rd-v29-has-pill button[aria-current=page]::after{display:none!important}
+body.rd-v30:has(.mb313-design) .mb313-stage-nav button{
+  z-index:1;transition:color .2s var(--v29-ease);
+}
+
+/* 3-Way Vertical Pitch Toggle (hidden on 1st-person POV) */
+.mb328-pitch-bar[hidden]{display:none!important}
+body.rd-v30 .mb328-pitch-bar{
+  position:relative;isolation:isolate;
+  background:rgba(255,255,255,.055)!important;
+  border:1px solid var(--v29-rim)!important;
+  border-radius:14px!important;
+  box-shadow:var(--v29-spec),0 6px 18px rgba(0,0,0,.22);
+}
+body.rd-v30 .mb328-pitch-bar button{
+  position:relative;z-index:1;border-radius:10px!important;
+  color:#B6BAC9!important;
+  transition:color .18s var(--v29-ease),transform .18s var(--v29-ease);
+}
+body.rd-v30 .mb328-pitch-bar.rd-v29-has-pill button[aria-pressed="true"]{
+  background:transparent!important;border-color:transparent!important;
+  color:var(--v29-ink)!important;font-weight:800!important;
+}
+
+/* Frosted Liquid Glass Cards, Chips & Pose/Shot Facets */
+body.rd-v30 .chip:not(.active):not(.locked):not(.dimmed){
+  background:var(--v29-glass)!important;
+  border:1px solid var(--v29-rim)!important;
+  box-shadow:var(--v29-spec)!important;
+  color:#F7F4EE!important;
+  transition:transform .18s var(--v29-ease),border-color .18s var(--v29-ease),background-color .18s var(--v29-ease);
+}
+body.rd-v30 .chip.active:not(.locked):not(.dimmed){
+  background:var(--v29-glass-active)!important;
+  border:1.5px solid var(--v29-cream)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 6px 20px rgba(247,244,238,.12)!important;
+  color:var(--v29-cream)!important;
+}
+body.rd-v30 #rd-v30-detail :is(#group-style,#group-char,#group-place,#group-light) .chip:not(.active){
+  background:var(--v29-glass)!important;border:1px solid var(--v29-rim)!important;box-shadow:var(--v29-spec)!important;
+}
+body.rd302 #rd-v30-detail .mb312-poses .d32-facet,
+body.rd302 #rd-v30-detail .mb312-shot-cards .d32-facet,
+body.rd-v30 .flow-refine-drawer .chip{
+  contain:layout style paint;
+}
+body.rd302 #rd-v30-detail .mb312-poses .d32-facet,
+body.rd302 #rd-v30-detail .mb312-shot-cards .d32-facet{
+  border-radius:16px!important;
+  background:var(--v29-glass)!important;
+  border:1px solid var(--v29-rim)!important;
+  box-shadow:var(--v29-spec),0 6px 16px rgba(0,0,0,.22)!important;
+  --rd-sil-bg:#141722;
+  transition:transform .18s var(--v29-ease),border-color .2s var(--v29-ease),box-shadow .2s var(--v29-ease);
+}
+body.rd302 #rd-v30-detail .mb312-poses .d32-facet[aria-pressed="true"],
+body.rd302 #rd-v30-detail .mb312-shot-cards button[aria-pressed="true"],
+body[data-studio-tab=image] .mb312-shot-cards button[aria-pressed="true"]{
+  background:var(--v29-glass-active)!important;
+  border:1.5px solid var(--v29-cream)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 6px 22px rgba(247,244,238,.14)!important;
+  color:var(--v29-cream)!important;
+  --rd-sil-bg:#212430;
+}
+/* Keep hotfixed emerald ring legible above glass rim */
+body.rd302 #rd-v30-detail .mb312-shot-cards .d32-facet[data-hotfixed="true"]{
+  border:2px solid #6EE7B7!important;
+  box-shadow:0 0 0 1px rgba(110,231,183,.30),inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+
+/* Spatial Glass Surfaces: Side Panel, Studio Stage, Audit Bar, Refine, Home, Settings, Lab */
+body.rd-v30 .mb314-design-side,
+body.rd-v30 .mb326-audit-bar,
+body.rd-v30 .flow-refine-drawer,
+body.rd-v30 .mb314-studio-size-block,
+body.rd-v30 #rd-v30-settings :is(.r25-settings-group,.r25-settings-status,.r25-settings-adv),
+body.rd-v30 #rd-v30-lab .vault-tabs,
+body.rd-v30 #rd-v30-lab .cat-tabs,
+body.rd-v30 .mb326-board-card{
+  background:var(--v29-glass)!important;
+  border:1px solid var(--v29-rim)!important;
+  box-shadow:var(--v29-spec),0 10px 28px rgba(0,0,0,.30)!important;
+  backdrop-filter:blur(16px) saturate(135%);
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+}
+body[data-studio-tab=image] .flow-refine-cat{
+  background:var(--v29-glass)!important;
+  border:1px solid var(--v29-rim)!important;
+  box-shadow:var(--v29-spec)!important;
+  transition:transform .18s var(--v29-ease),border-color .18s var(--v29-ease);
+}
+body[data-studio-tab=image] .flow-refine-cat[aria-pressed=true]{
+  background:var(--v29-glass-active)!important;
+  border:1.5px solid var(--v29-cream)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 16px rgba(247,244,238,.12)!important;
+}
+body.rd-v30 .rd-v30-launch button{
+  background:var(--v29-glass)!important;
+  border:1px solid var(--v29-rim)!important;
+  box-shadow:var(--v29-spec),0 12px 30px rgba(0,0,0,.34)!important;
+  transition:transform .2s var(--v29-ease),border-color .2s var(--v29-ease);
+}
+body.rd-v30 .rd-v30-launch button[data-space=builder]{
+  background:linear-gradient(145deg,rgba(247,244,238,.16) 0%,rgba(126,158,255,.10) 55%,rgba(255,255,255,.04) 100%)!important;
+  border:1px solid rgba(247,244,238,.28)!important;
+}
+body.rd-v30 .mb326-dot-btn,
+body.rd-v30 .mb326-audit-actions button,
+body.rd-v30 .mb326-audit-save-stay{
+  background:rgba(255,255,255,.07)!important;
+  border-color:var(--v29-rim)!important;
+  box-shadow:var(--v29-spec);
+  transition:transform .16s var(--v29-ease),border-color .18s var(--v29-ease);
+}
+body.rd-v30 .mb326-dot-btn[data-status="pass"]{
+  border-color:rgba(110,231,183,.58)!important;background:rgba(110,231,183,.13)!important;
+}
+body.rd-v30 .mb326-dot-btn[data-status="fix"]{
+  border-color:rgba(251,191,36,.62)!important;background:rgba(251,191,36,.14)!important;
+}
+
+/* Floating Glass Bottom Docks & Liquid Cream Primary CTAs */
+body.rd-v30 .d3-foot,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-foot{
+  background:rgba(10,12,20,.80)!important;
+  border-top:1px solid var(--v29-rim)!important;
+  backdrop-filter:blur(22px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%)!important;
+  box-shadow:0 -10px 28px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10);
+}
+body.rd-v30 .d3-foot .mb-flow-prev{
+  background:rgba(255,255,255,.08)!important;
+  border:1px solid var(--v29-rim)!important;
+  color:#E4E7F2!important;
+}
+body.rd-v30 :is(.d3-foot .d3-primary,.mb313-design-cta,.mb314-side-go,#rd-nai-modal #mb315-batch-go,.mb326-audit-save-next):not(:disabled){
+  background:linear-gradient(180deg,#FAF8F4 0%,#EFE9DE 100%)!important;
+  color:var(--v29-ink)!important;
+  border:1px solid rgba(255,255,255,.90)!important;
+  box-shadow:0 6px 22px rgba(247,244,238,.18),inset 0 1px 0 #fff!important;
+  transition:transform .18s var(--v29-ease),box-shadow .2s var(--v29-ease);
+}
+
+/* Studio Media Frame + Shimmer-to-Reveal (GPU-only) */
+body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+  background:linear-gradient(155deg,rgba(255,255,255,.09) 0%,rgba(20,23,36,.78) 55%,rgba(10,12,20,.92) 100%)!important;
+  border:1px solid var(--v29-rim)!important;
+  box-shadow:var(--v29-spec),0 14px 36px rgba(0,0,0,.42)!important;
+}
+body.rd-v30 .mb314-glass-btn{
+  background:rgba(12,14,24,.58)!important;
+  border:1px solid rgba(255,255,255,.20)!important;
+  backdrop-filter:blur(14px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(150%)!important;
+  box-shadow:var(--v29-spec),0 4px 14px rgba(0,0,0,.32);
+}
+@keyframes rdV29Reveal{
+  from{opacity:.01;transform:scale(1.02)}
+  to{opacity:1;transform:scale(1)}
+}
+body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
+  animation:rdV29Reveal .28s var(--v29-ease) both;
+}
+
+/* Tactile Micro-Press (GPU-composited transform only) */
+.rd-v29-pressed{
+  transform:scale(.968)!important;
+  transition:transform 85ms var(--v29-ease)!important;
+}
+
+/* Full Reduced-Motion Instant Fallback */
+@media(prefers-reduced-motion:reduce){
+  .rd-v29-pill,.rd-v29-pressed,
+  body.rd-v30 .chip,body.rd302 #rd-v30-detail .d32-facet,
+  body.rd-v30 .mb328-pitch-bar button,body.rd-v30 #rd-v27-appbar #r25-tabs button,
+  body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
+    transition:none!important;animation:none!important;
+  }
+  .rd-v29-pressed{transform:none!important}
+}
 </style>
