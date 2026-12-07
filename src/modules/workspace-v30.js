@@ -9,7 +9,11 @@ const HOTFIXED_SHOTS=window.RD_HOTFIXED_SHOTS=new Set([
  'v312-1v1-standing-sex-rh','v312-1v1-standing-sex-rcaction','v312-1v1-standing-sex-lh',
  'v312-1v1-rev-cowgirl-rh','v312-1v1-rev-cowgirl-fh','v312-1v1-rev-cowgirl-lh',
  'v312-1v1-cowgirl-lh',
- 'v312-1v1-missionary-rh','v312-1v1-missionary-lh'
+ 'v312-1v1-missionary-rh','v312-1v1-missionary-lh',
+ 'v312-1v2-dp-cowgirl-sh','v312-1v1-irrumatio-ph','v312-1v1-wall-rh',
+ 'v312-1v1-lotus-rh','v312-1v1-lotus-fcface',
+ 'v312-1v1-spooning-rh','v312-1v1-spooning-scface',
+ 'v312-1v1-doggy-sh','v312-1v1-anal-rh'
 ]);
 const PITCH_OPTS=[['','━ 눈높이'],['high','↘ 위에서'],['low','↗ 아래에서']];
 const pitchKo=v=>v==='high'?'위에서':v==='low'?'아래에서':'눈높이';
@@ -17,7 +21,7 @@ function isPitchHiddenShot(shot){
  const s=shot||(typeof getCurrentShot==='function'?getCurrentShot():null);
  if(!s)return false;
  const dir=s.cameraDirection||(typeof cameraLegacyDirection==='function'?cameraLegacyDirection(s):'');
- return dir==='P'||String(s.angleTag||'').startsWith('pov, ');
+ return dir==='P'||!!s.isCrop||String(s.angleTag||'').startsWith('pov, ');
 }
 function syncAllPitchBars(){
  const cur=window.rdGetCameraPitch?.()||'';
