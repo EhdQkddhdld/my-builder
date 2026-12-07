@@ -938,12 +938,13 @@
     stage.dataset.mb315Wave3="1";
     let sx=null,sy=null,spId=null;
     stage.addEventListener("pointerdown",ev=>{
+      if(ev.pointerType==="touch")return;
       if(busy||abMode||!cur||histItems.length<2)return;
       if(ev.target.closest?.("button"))return;
       sx=ev.clientX;sy=ev.clientY;spId=ev.pointerId;
     },{passive:true});
     stage.addEventListener("pointerup",ev=>{
-      if(sx==null||spId!==ev.pointerId)return;
+      if(ev.pointerType==="touch"||sx==null||spId!==ev.pointerId)return;
       const dx=ev.clientX-sx,dy=ev.clientY-sy;sx=null;spId=null;
       if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.35){
         stageSwipeAt=Date.now();
@@ -951,6 +952,30 @@
       }
     },{passive:true});
     stage.addEventListener("pointercancel",ev=>{if(spId===ev.pointerId){sx=null;spId=null;}},{passive:true});
+    let tx=null,ty=null,tLastX=null,tAxis="";
+    stage.addEventListener("touchstart",ev=>{
+      if(busy||abMode||!cur||histItems.length<2||ev.touches.length!==1)return;
+      if(ev.target.closest?.("button"))return;
+      const t=ev.touches[0];tx=tLastX=t.clientX;ty=t.clientY;tAxis="";
+    },{passive:true});
+    stage.addEventListener("touchmove",ev=>{
+      if(tx===null||ev.touches.length!==1){tx=null;tAxis="";return;}
+      const t=ev.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;tLastX=t.clientX;
+      if(!tAxis){
+        if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.1)tAxis="x";
+        else if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.2)tAxis="y";
+      }
+      if(tAxis==="x"&&ev.cancelable)ev.preventDefault();
+    },{passive:false});
+    stage.addEventListener("touchend",()=>{
+      if(tx===null)return;
+      const dx=(tLastX??tx)-tx,axis=tAxis;tx=ty=tLastX=null;tAxis="";
+      if(axis==="x"&&Math.abs(dx)>40){
+        stageSwipeAt=Date.now();
+        stepHistoryBy(dx<0?1:-1);
+      }
+    },{passive:true});
+    stage.addEventListener("touchcancel",()=>{tx=ty=tLastX=null;tAxis="";},{passive:true});
     stage.addEventListener("click",ev=>{
       if(Date.now()-stageSwipeAt<400){
         ev.preventDefault();ev.stopImmediatePropagation();return;
@@ -1256,7 +1281,10 @@
           if(cancelled)throw new Error("__cancel");
           blob=new Blob([img.data],{type:mimeOf(img.name)});
         }finally{clearTimeout(to);}
-        const activeCharName=document.querySelector("#group-char .chip.active .ko")?.textContent?.trim()||"";const meta={...frozen,...sentPromptMeta(frozen.body),model:o.model,width:body.parameters.width,height:body.parameters.height,steps:o.steps,scale:o.scale,sampler:o.sampler,noise:o.noise,rescale:o.rescale,seed:requestSeed,refineGroupId:activeGroupId,seedLocked:Boolean(seedLocked),isRefine:Boolean(isRefine),charName:activeCharName};
+        const activeCharName=document.querySelector("#group-char .chip.active .ko")?.textContent?.trim()||"";
+        const metaShotId=stepState?.shot||document.querySelector("#group-shot .chip.active")?.dataset?.val||"";
+        const metaShotLabel=prompt._shotLabel||document.querySelector("#group-shot .chip.active")?.textContent?.trim()||"";
+        const meta={...frozen,...sentPromptMeta(frozen.body),model:o.model,width:body.parameters.width,height:body.parameters.height,steps:o.steps,scale:o.scale,sampler:o.sampler,noise:o.noise,rescale:o.rescale,seed:requestSeed,refineGroupId:activeGroupId,seedLocked:Boolean(seedLocked),isRefine:Boolean(isRefine),charName:activeCharName,shotId:metaShotId,shotLabel:metaShotLabel};
         if(pair)meta.poseShotAB="AB"[index];
         let rec;try{rec=await galAdd(blob,meta);rec.saved=true;}catch(e){rec={id:Date.now(),ts:Date.now(),meta,saved:false};toast(e.message,"warn");}
         if(pair)showPoseShotABResult(rec,blob,index);
