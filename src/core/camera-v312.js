@@ -167,16 +167,16 @@ const CAMERA_CARDS_V312 = {
 };
 
 const CAMERA_DIRECTIONS_V312 = {
-  F: {label:"정면 사선", icon:"정면 사선", tags:"three-quarter view, eye-level", old:"front"},
+  F: {label:"정면 사선", icon:"정면 사선", tags:"from front, three-quarter view, dynamic angle", old:"front"},
   S: {label:"측면", icon:"측면", tags:"from side, side view, profile", old:"side"},
-  R: {label:"후방 사선", icon:"후방 사선", tags:"from behind, back, over-the-shoulder", old:"behind"},
+  R: {label:"후방 사선", icon:"후방 사선", tags:"from behind, 3/4 rear view, three-quarter view", old:"behind"},
   T: {label:"위 사선", icon:"위에서", tags:"high angle, from above, looking down, foreshortening", old:"above"},
-  L: {label:"아래 사선", icon:"아래에서", tags:"low angle, from below, dramatic foreshortening, worm's-eye view", old:"below"},
+  L: {label:"아래 사선", icon:"아래에서", tags:"low angle, from below, three-quarter view", old:"below"},
   P: {label:"1인칭 POV", icon:"1인칭 POV", tags:"pov, from above", old:"above"}
 };
 const CAMERA_CLOSEUP_V312 = {
   face: ["얼굴·표정","face focus"],
-  action: ["동작","close-up"],
+  action: ["동작","close-up, lower body, crotch focus"],
   feet: ["다리·발","feet focus"],
   mirror: ["거울·표정","mirror reflection, face focus"]
 };
@@ -195,6 +195,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
   const plan=CAMERA_CARDS_V312[pose.id];
   if(!plan)throw new Error("Missing v3.12 camera plan for "+pose.id);
   const multi=["1:2","1:3","1:4","1:5"].includes(count);
+  const supinePose=/\b(?:on back|missionary|mating press)\b/i.test((pose.mainDesc||"")+" "+(pose.girlPose||""));
   const baseCodes=plan.split(" ").filter(code=>code[0]!=="P"||count==="1:1");
   const codes=baseCodes.some(code=>code[0]==="L")?baseCodes:[...baseCodes,baseCodes.every(code=>code[1]==="W")?"LW":"LH"];
   return codes.map(code=>{
@@ -218,13 +219,17 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       dir==="T"?["from below","low angle","eye-level"]:
       dir==="L"?["from above","high angle","eye-level","bird's-eye view"]:[];
     if(full)shotAddUc.push("wide shot","very wide shot","distant");
-    const hideFace=dir==="P"?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
-    const hideChest=dir==="P"?false:backbone.hideChest;
+    const supineRear=dir==="R"&&supinePose&&!closeup;
+    const hideFace=dir==="P"||supineRear?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
+    const hideChest=dir==="P"||supineRear?false:backbone.hideChest;
     const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
     const frame={...backbone,hideFace,hideChest,hideHip};
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
       Object.fromEntries(Object.entries(backbone.allowedTouches).map(([role,pool])=>[role,patchPool(pool,cfg,frame)]));
-    const focus=closeup&&subject[1]!=="close-up"?", "+subject[1]:"";
+    const focus=closeup&&subject[1]!=="close-up"?", "+subject[1].replace(/^close-up,\s*/i,""):"";
+    const cleanGirlPatch=dir==="L"&&typeof backbone.girlPatchAdd==="string"
+      ?backbone.girlPatchAdd.replace(/\bbetween legs perspective\b/gi,"").replace(/,\s*,+/g,",").replace(/^\s*,\s*|\s*,\s*$/g,"")
+      :backbone.girlPatchAdd;
     return {
       ...frame,shotId:"v312-"+pose.id+"-"+code.toLowerCase(),cameraCard:true,
       label,angleTag,distTag:closeup&&code.endsWith("face")?CROP.FACE:distance+focus,
@@ -232,7 +237,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       isLookback:dir==="R"&&(pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
       keepFullDist:full,showFeet:full,allowedTouches,
       shotAddUc,
-      girlPatchAdd:backbone.girlPatchAdd
+      girlPatchAdd:cleanGirlPatch
     };
   });
 }
@@ -253,15 +258,15 @@ function preferredCameraShots(shots, selectedId) {
 
 function formatCameraCardAngle(angle,isDot) {
   if(!angle||isDot)return angle;
-  if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.4::three-quarter view, eye-level::";
+  if(angle===CAMERA_DIRECTIONS_V312.F.tags)return "1.35::from front, three-quarter view::, 1.1::dynamic angle::";
   if(angle===CAMERA_DIRECTIONS_V312.S.tags)return "1.55::from side, side view, profile::";
-  if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.55::from behind, back::, 1.2::over-the-shoulder::";
+  if(angle===CAMERA_DIRECTIONS_V312.R.tags)return "1.4::from behind, 3/4 rear view::, 1.15::three-quarter view::";
   // Use the same selected shot as generate(), including its A/B override.
   if(angle===CAMERA_DIRECTIONS_V312.T.tags){
     const w=getCurrentShot()?.cameraRange==="W"?"1.6":"1.55";
     return w+"::high angle, from above::, 1.25::looking down, foreshortening::";
   }
-  if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.55::low angle, from below::, 1.25::dramatic foreshortening, worm's-eye view::";
+  if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.35::low angle, from below::, 1.15::three-quarter view::";
   if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
   return "1.2::"+angle+"::";
 }
