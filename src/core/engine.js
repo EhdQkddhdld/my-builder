@@ -950,6 +950,13 @@ function filterCustomTagSlot(rawText, shotObj, opts = {}, onDrop = null) {
 /*@@MB_DATA:CORE_BED_1V1_IDS@@*/
 /*@@MB_DATA:ARCHIVED_POSE_IDS@@*/
 let showPoseVariations = true;
+const POSE_BASE5_TEST_MODE = true;
+const POSE_BASE5_ORDER = ["1v1-missionary", "1v1-doggy", "1v1-cowgirl", "1v1-standing-sex", "1v1-lotus"];
+const POSE_BASE5_IDS = new Set(POSE_BASE5_ORDER);
+if (typeof window !== "undefined") {
+  window.RD_POSE_BASE5_TEST_MODE = POSE_BASE5_TEST_MODE;
+  window.RD_POSE_BASE5_ORDER = POSE_BASE5_ORDER;
+}
 
 function isCuratedPose(id,count,phase){
   return !ARCHIVED_POSE_IDS.has(id)&&
@@ -5161,12 +5168,30 @@ function updateSliderLabels(root=document){
 function updateOptionsByCount(
   preferredPose=getActiveSingle("group-pose-preset"),preferredShot=getActiveSingle("group-shot")
 ){
+  if(POSE_BASE5_TEST_MODE){
+    document.querySelectorAll("#group-count .chip").forEach(c=>{
+      const is1v1=c.dataset.val==="1:1";
+      c.classList.toggle("hidden",!is1v1);
+      if(!is1v1)c.classList.remove("active");
+    });
+    if(getActiveSingle("group-count")!=="1:1"){
+      chipByVal("#group-count .chip","1:1")?.classList.add("active");
+    }
+    document.querySelectorAll("#group-scene-phase .chip").forEach(c=>{
+      const isAct=c.dataset.val==="active";
+      c.classList.toggle("hidden",!isAct);
+      if(!isAct)c.classList.remove("active");
+    });
+    if(getActiveSingle("group-scene-phase")!=="active"){
+      chipByVal("#group-scene-phase .chip","active")?.classList.add("active");
+    }
+  }
   const count=getActiveSingle("group-count");
   const phase=getActiveSingle("group-scene-phase");
   const badgeMap={tentacles:"촉수 · 1girl",solo:"1girl 단독 모드","1:1":"1:1 커플 모드","1:2":"1:2 (3인) 모드","1:3":"1:3 (4인) 다인원 모드","1:4":"1:4 (5인) 다인원 모드","1:5":"1:5 (6인) 최대 구도"};
-  document.getElementById("badge-step2").textContent=badgeMap[count]||"인원 미선택";
+  document.getElementById("badge-step2").textContent=POSE_BASE5_TEST_MODE?"1:1 베이스 5종 테스트":(badgeMap[count]||"인원 미선택");
   const poseContainer=document.getElementById("group-pose-preset");
-  paintPoseVariationToggle(document,showPoseVariations,count==="1:1"&&phase==="active");
+  paintPoseVariationToggle(document,showPoseVariations,!POSE_BASE5_TEST_MODE&&count==="1:1"&&phase==="active");
   poseContainer.replaceChildren();
   if(!count){
     renderEmptyNotice(poseContainer,"먼저 1-2. 등장 인원을 선택하면 체위 목록이 표시됩니다.");
@@ -5183,11 +5208,19 @@ function updateOptionsByCount(
   }
   const typeOrder={standing:0,sitting:1,lying:2};
   const isLegacy=pose=>ARCHIVED_POSE_IDS.has(pose.id)||(count==="1:3"&&LEGACY_SHARED_MULTI_IDS.has(pose.id));
-  const poses=getPoseList(preferredPose).filter(pose=>ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
-    (pose.id===preferredPose&&isLegacy(pose))).sort((a,b)=>
-    (typeOrder[a.type]??3)-(typeOrder[b.type]??3));
+  let poses;
+  if(POSE_BASE5_TEST_MODE){
+    poses=getPoseList(preferredPose)
+      .filter(pose=>POSE_BASE5_IDS.has(pose.id))
+      .sort((a,b)=>POSE_BASE5_ORDER.indexOf(a.id)-POSE_BASE5_ORDER.indexOf(b.id));
+    if(!POSE_BASE5_IDS.has(preferredPose)&&poses.length)preferredPose=poses[0].id;
+  }else{
+    poses=getPoseList(preferredPose).filter(pose=>ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
+      (pose.id===preferredPose&&isLegacy(pose))).sort((a,b)=>
+      (typeOrder[a.type]??3)-(typeOrder[b.type]??3));
+  }
   const favorites=new Set(readFavorites().poses);
-  const ordered=[...poses.filter(p=>favorites.has(p.id)),...poses.filter(p=>!favorites.has(p.id))];
+  const ordered=POSE_BASE5_TEST_MODE?poses:[...poses.filter(p=>favorites.has(p.id)),...poses.filter(p=>!favorites.has(p.id))];
   const hasPreferred=poses.some(p=>p.id===preferredPose);
   for(const pose of ordered){
     const chip=document.createElement("div");
@@ -5234,11 +5267,11 @@ function setupChips(containerId,isRadio=false,onChangeCallback=null){
     }
     const isCurrentlyActive=chip.classList.contains('active');
     const clickedVal=chip.getAttribute('data-val');
+    if(isRadio&&isCurrentlyActive&&(containerId==="group-count"||(POSE_BASE5_TEST_MODE&&containerId==="group-scene-phase")))return;
     const touch=containerId==="group-tough"?allocateCurrent(isCurrentlyActive?[]:[clickedVal]):null;
     if(touch?.unassigned.length)return;
     pushUndo();
     if(isRadio){
-      if(containerId==="group-count"&&isCurrentlyActive)return;
       container.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
       if(!isCurrentlyActive){
         chip.classList.add('active');

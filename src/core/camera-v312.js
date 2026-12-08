@@ -22,16 +22,16 @@ const CAMERA_CARDS_V312 = {
   "solo-foreplay-undress": "FH SW FW RH",
   "1v1-cowgirl": "FH SH RH PH",
   "1v1-rev-cowgirl": "RH SH FH PH",
-  "1v1-missionary": "FH SH TH PH RH",
+  "1v1-missionary": "FH SH RH PH",
   "1v1-mating-press": "FH SH RH TH",
-  "1v1-standing-sex": "SH RH FH RCaction",
-  "1v1-lotus": "FH SH RH FCface",
+  "1v1-standing-sex": "FH SH RH PH",
+  "1v1-lotus": "FH SH RH PH",
   "1v1-anal": "RH SH FH TH",
   "1v1-spooning": "SH RH FH SCface",
   "1v1-irrumatio": "SH FH TH PH RH",
   "1v1-wall": "SH FH FW TH",
   "1v1-desk": "SH FH RH TH",
-  "1v1-doggy": "RH SH FH PH",
+  "1v1-doggy": "FH SH RH PH",
   "1v1-prone": "SH RH FH TH",
   "1v1-missionary-flat": "SH FH TH RH",
   "1v1-cunnilingus": "SH FH TH SCaction RH",
@@ -209,7 +209,8 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
   if(!plan)throw new Error("Missing v3.12 camera plan for "+pose.id);
   const multi=["1:2","1:3","1:4","1:5"].includes(count);
   const poseBlob=(pose.mainDesc||"")+" "+(pose.girlPose||"");
-  const otsRearPose=/\b(?:on back|missionary|mating press|face to face|facing another|back against wall|pressed against wall|lotus)\b/i.test(poseBlob);
+  const otsRearPose=pose.id!=="1v1-cowgirl"&&/\b(?:on back|missionary|mating press|face to face|facing another|back against wall|pressed against wall|lotus)\b/i.test(poseBlob);
+  const isRearSexPose=/\bsex from behind\b/i.test(poseBlob);
   const oralPovPose=/\b(?:oral|fellatio|irrumatio|deepthroat|facefuck|paizuri)\b/i.test(poseBlob);
   const rawCodes=plan.split(" ").filter(code=>(code[0]!=="P"||count==="1:1")&&((code[0]!=="T"&&code[0]!=="L")||code[1]==="C"));
   const dirOrder="FSRTLP", rangeOrder="HWC";
@@ -244,14 +245,17 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       pitch==="high"?["from below","low angle","eye-level"]:
       pitch==="low"?["from above","high angle","eye-level","bird's-eye view"]:
       dir==="R"||dir==="T"||dir==="L"?[]:["from above","from below"];
-    const shotAddUc=dir==="F"?["from behind","from side",...pitchUc]:
+    const shotAddUc=dir==="F"?[...(isRearSexPose?[]:["from behind"]),"from side",...pitchUc]:
       dir==="R"?(otsRear?["from front","straight-on","from side","side view","profile",...pitchUc]:["from front","straight-on",...pitchUc]):
-      dir==="S"?["from front","from behind",...pitchUc]:
+      dir==="S"?["from front",...(isRearSexPose?[]:["from behind"]),...pitchUc]:
       dir==="T"?["from below","low angle","eye-level"]:
       dir==="L"?["from above","high angle","eye-level","bird's-eye view"]:[];
     if(full)shotAddUc.push("wide shot","very wide shot","distant");
     if(pose.id==="1v1-doggy"||pose.id==="1v1-anal")shotAddUc.push("missionary","on back","lying on back");
-    const hideFace=dir==="P"||otsRear?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
+    if(pose.id==="1v1-standing-sex")shotAddUc.push("lying","on bed","sitting");
+    if(pose.id==="1v1-lotus")shotAddUc.push("lying","on back","doggystyle");
+    const doggyRearLookback=!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-doggy";
+    const hideFace=dir==="P"||otsRear||doggyRearLookback?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
     const hideChest=dir==="P"||otsRear?false:backbone.hideChest;
     const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
     const frame={...backbone,hideFace,hideChest,hideHip};
@@ -275,7 +279,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       ...frame,shotId:"v312-"+pose.id+"-"+code.toLowerCase(),cameraCard:true,
       label,angleTag,distTag:distOut,
       isCrop:closeup,keepFocusTags:actionCloseup,cameraRange:range,cameraDirection:dir,cameraSubject:code.slice(2),
-      isLookback:!otsRear&&dir==="R"&&(pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
+      isLookback:!otsRear&&dir==="R"&&(doggyRearLookback||pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
       keepFullDist:full,showFeet:full,allowedTouches,
       shotAddUc,
       girlPatchAdd:cleanGirlPatch,

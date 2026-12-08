@@ -1,9 +1,9 @@
 {
-  "web": "3.30.4",
+  "web": "3.31.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-08",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "QC 2차 전수 수색 일괄 수정: 검수 리포트 한글 IME(textarea·키보드 가림·자동 복원·중복방지·보관함 직행), 샷 방향 UC 32% 증발 및 action 초근접 crotch focus 복구, 즐겨찾기 필터·피치 전역 오염·이중 스크롤 수정, 반신 medium shot 전수 동기화, 도트 가중치 유출 제거, Fold8 드로어/커버바/CTA 가림 및 13px/44px 보정, 화풍 가챠 타임아웃·롤백·무료 크기 가드, Curated UC 프리셋 수정, Android 뒤로가기·보안·저장 안정화."
+  "note": "체위 베이스 5종 테스트모드 돌입: 1:1 기본 5종(정상위·후배위·기승위·입위·좌위) 외 체위 숨김(원본 데이터 보존), 초근접 제외 4슬롯(FH·SH·RH·PH) 통일 및 1차 진단 충돌 4건 수정(후배위·입위 from behind UC 충돌·기승위 OTS 제외·후배위 RH lookback·입위/좌위 자세 방어 UC), 검수모드 5종×4샷(20칸) 자동 연동 및 다음 체위 자동 이동, group-count 재클릭 Undo 순서 보정."
 }

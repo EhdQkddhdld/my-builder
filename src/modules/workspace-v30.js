@@ -1485,7 +1485,12 @@ function getPoseHotfixSymptoms(cntVal,poseId,phaseVal){
  return ['체위 자세 미반영','결합부 위치 어긋남','남캐 크기·배치 어색','여캐 너무 멀음'];
 }
 function isAuditModeOn(){
- try{return localStorage.getItem(AUDIT_MODE_KEY)==='1';}catch(_){return false;}
+ try{
+  const v=localStorage.getItem(AUDIT_MODE_KEY);
+  if(v==='1')return true;
+  if(v==='0')return false;
+  return Boolean(window.RD_POSE_BASE5_TEST_MODE);
+ }catch(_){return Boolean(window.RD_POSE_BASE5_TEST_MODE);}
 }
 function setAuditModeOn(on){
  try{localStorage.setItem(AUDIT_MODE_KEY,on?'1':'0');return true;}catch(_){return false;}
@@ -1525,15 +1530,22 @@ function clearAuditBoard(){
  try{localStorage.removeItem(AUDIT_BOARD_KEY);return true;}catch(_){return false;}
 }
 function getAuditPoseList(){
- const count=getActiveSingle('group-count')||'1:1';
- const phase=getActiveSingle('group-scene-phase')||'active';
+ const base5Mode=Boolean(window.RD_POSE_BASE5_TEST_MODE&&Array.isArray(window.RD_POSE_BASE5_ORDER));
+ const count=base5Mode?'1:1':(getActiveSingle('group-count')||'1:1');
+ const phase=base5Mode?'active':(getActiveSingle('group-scene-phase')||'active');
  let raw=[];
  try{raw=typeof getPoseList==='function'?getPoseList():[];}catch(_){raw=[];}
- if(!raw.length){
+ if(!raw.length||base5Mode){
   const table=phase==='aftersex'?POSE_AFTER_BY_COUNT:POSE_BY_COUNT;
   raw=table[sequencePoseGroup(count,phase)]||[];
  }
- return raw.filter(p=>p&&!ARCHIVED_POSE_IDS.has(p.id)).map(p=>typeof resolveRetunedPose==='function'?resolveRetunedPose(p,count):p).filter(Boolean);
+ let list=raw.filter(p=>p&&!ARCHIVED_POSE_IDS.has(p.id)).map(p=>typeof resolveRetunedPose==='function'?resolveRetunedPose(p,count):p).filter(Boolean);
+ if(base5Mode){
+  const order=window.RD_POSE_BASE5_ORDER;
+  const allow=new Set(order);
+  list=list.filter(p=>allow.has(p.id)).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+ }
+ return list;
 }
 function getAuditShotsForPose(poseObj,count){
  if(!poseObj)return [];
@@ -1542,6 +1554,24 @@ function getAuditShotsForPose(poseObj,count){
   const selected=poseObj.id===getActiveSingle('group-pose-preset')?getActiveSingle('group-shot'):'';
   return typeof preferredCameraShots==='function'?preferredCameraShots(list,selected):list;
  }catch(_){return [];}
+}
+function findNextPendingAuditTarget(poseObj,shotObj,cntVal,board){
+ const shots=getAuditShotsForPose(poseObj,cntVal);
+ const curIdx=shots.findIndex(s=>s.shotId===shotObj?.shotId);
+ const uninspected=shots.find((s,idx)=>idx!==curIdx&&!board[auditEntryKey(poseObj.id,s.shotId)]);
+ if(uninspected)return {pose:poseObj,shot:uninspected,samePose:true,pending:true};
+ const poses=getAuditPoseList();
+ const pIdx=poses.findIndex(p=>p.id===poseObj.id);
+ if(poses.length>1){
+  for(let step=1;step<poses.length;step++){
+   const nextPose=poses[(Math.max(0,pIdx)+step)%poses.length];
+   const nextShots=getAuditShotsForPose(nextPose,cntVal);
+   const pendShot=nextShots.find(s=>!board[auditEntryKey(nextPose.id,s.shotId)]);
+   if(pendShot)return {pose:nextPose,shot:pendShot,samePose:false,pending:true};
+  }
+ }
+ const fallbackShot=shots.length>1?shots[(Math.max(0,curIdx)+1)%shots.length]:null;
+ return fallbackShot&&fallbackShot.shotId!==shotObj?.shotId?{pose:poseObj,shot:fallbackShot,samePose:true,pending:false}:null;
 }
 function shortShotLabel(label){
  return String(label||'').replace(/\s*\([^)]*\)\s*/g,'').trim()||String(label||'');
@@ -1679,7 +1709,8 @@ function openAuditBoard(trigger){
    return {pose,shots,cells,p,f,pend};
   });
 
-  status.textContent=`[${count}] 체위 ${poses.length}종 · 통과 ${sumPass} · 수정 ${sumFix} · 미검사 ${sumPending}`+(totalBoardFix>sumFix?` (전체 보관 수정 ${totalBoardFix}건)`:'');
+  const modeTag=window.RD_POSE_BASE5_TEST_MODE?`${count} · 베이스 5종`:count;
+  status.textContent=`[${modeTag}] 체위 ${poses.length}종 · 통과 ${sumPass} · 수정 ${sumFix} · 미검사 ${sumPending}`+(totalBoardFix>sumFix?` (전체 보관 수정 ${totalBoardFix}건)`:'');
 
   for(const r of rows){
    if(filter==='pending'&&r.pend===0)continue;
@@ -3109,17 +3140,18 @@ function build(){
       if(!poseObj||!shotObj){window.rdToast?.('체위와 샷을 먼저 선택해 주세요','warn');return;}
       writeAuditEntry({status:'pass',pose:poseObj.id,label:poseObj.label,shotId:shotObj.shotId,shot:shotObj.label,count:cntVal,symptoms:[],note:''});
       removePoseReportFor(poseObj.id,shotObj.label);paintReportCount();
-      const shots=getAuditShotsForPose(poseObj,cntVal);
       const board=readAuditBoard().items||{};
-      const curIdx=shots.findIndex(s=>s.shotId===shotObj.shotId);
-      const uninspected=shots.find((s,idx)=>idx!==curIdx&&!board[auditEntryKey(poseObj.id,s.shotId)]);
-      const nextShot=uninspected||(shots.length>1?shots[(Math.max(0,curIdx)+1)%shots.length]:null);
-      if(nextShot&&nextShot.shotId!==shotObj.shotId){
-       selectPoseAndShotAtomic(poseObj.id,nextShot.shotId);
-       window.rdToast?.(uninspected?('통과 기록 · 다음 샷('+shortShotLabel(nextShot.label)+')'):'모든 샷 검수 완료! 검수 현황에서 다음 체위를 선택하세요','ok');
+      const nextTarget=findNextPendingAuditTarget(poseObj,shotObj,cntVal,board);
+      if(nextTarget){
+       selectPoseAndShotAtomic(nextTarget.pose.id,nextTarget.shot.shotId);
+       const nextName=shortShotLabel(nextTarget.shot.label);
+       const msg=nextTarget.pending
+        ?(nextTarget.samePose?`통과 기록 · 다음 샷(${nextName})`:`이 체위 완료! 다음 체위(${nextTarget.pose.label.split(' (')[0]} · ${nextName})`)
+        :'모든 샷 검수 완료! 검수 현황에서 결과를 확인하세요';
+       window.rdToast?.(msg,'ok');
       }else{
        syncAuditUI();
-       window.rdToast?.('이 체위의 모든 샷 검수 완료!','ok');
+       window.rdToast?.('모든 베이스 샷 검수 완료!','ok');
       }
      });
      auditPassBtn.id='mb326-audit-pass';auditPassBtn.className='mb326-audit-pass';
@@ -3185,12 +3217,14 @@ function build(){
       auditSelectedSyms.clear();auditNote.value='';syncAuditSymButtons();setFixPanelOpen(false);
       if(advanceNext){
        const boardAfter=readAuditBoard().items||{};
-       const curIdx=shots.findIndex(s=>s.shotId===shotObj.shotId);
-       const uninspected=shots.find((s,idx)=>idx!==curIdx&&!boardAfter[auditEntryKey(poseObj.id,s.shotId)]);
-       const nextShot=uninspected||(shots.length>1?shots[(Math.max(0,curIdx)+1)%shots.length]:null);
-       if(nextShot&&nextShot.shotId!==shotObj.shotId){
-        selectPoseAndShotAtomic(poseObj.id,nextShot.shotId);
-        window.rdToast?.(reportWarn||('수정 담기 완료 · 다음 샷('+shortShotLabel(nextShot.label)+')'),reportWarn?'warn':'ok');
+       const nextTarget=findNextPendingAuditTarget(poseObj,shotObj,cntVal,boardAfter);
+       if(nextTarget){
+        selectPoseAndShotAtomic(nextTarget.pose.id,nextTarget.shot.shotId);
+        const nextName=shortShotLabel(nextTarget.shot.label);
+        const msg=nextTarget.samePose
+         ?`수정 담기 완료 · 다음 샷(${nextName})`
+         :`수정 담기 완료 · 다음 체위(${nextTarget.pose.label.split(' (')[0]} · ${nextName})`;
+        window.rdToast?.(reportWarn||msg,reportWarn?'warn':'ok');
         return;
        }
       }
