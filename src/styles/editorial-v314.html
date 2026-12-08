@@ -966,4 +966,354 @@ body.rd-v30 #mb331-cover-bar{margin:0 0 8px!important}
 body.rd-v30 :is(#mb313-pose,#rd-main) #group-scene-phase .chip:is(.hidden,[hidden]),body.rd-v30 :is(#mb313-style,#rd-main) #group-count .chip:is(.hidden,[hidden]){display:none!important}
 @media (max-width:600px){body.rd-v30 .mb326-audit-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}body.rd-v30 .mb326-audit-actions button{white-space:nowrap!important;min-height:44px!important}}
 body.rd-v30 .rd-v30-setting input[type=checkbox]{min-height:44px}
+
+/* === v3.32.0: Canvas-First Studio + Obsidian Indigo (#6E7BF2) + UI Diet === */
+:root{
+  --mb332-bg:#08090C;
+  --mb332-surface:#111218;
+  --mb332-chip:#181A22;
+  --mb332-border:rgba(255,255,255,.08);
+  --mb332-accent:#6E7BF2;
+  --mb332-accent-hover:#5A67E0;
+  --mb332-accent-soft:rgba(110,123,242,.18);
+  --mb332-accent-ring:rgba(110,123,242,.48);
+  --mb332-accent-text:#D4DAFF;
+  --mb332-text:#ECEEF2;
+  --mb332-muted:#9398A8;
+  --mb332-glass:rgba(14,16,23,.88);
+}
+
+/* 1. 3-Tier Near-Black Surface Ladder */
+body.rd-v30,
+body.rd-v30 #rd-shell,
+body.rd-v30 #rd-v30-pane,
+body.rd-v30 #rd-v30-home,
+body.rd-v30 #rd-nai-modal,
+body.rd-v30 #rd-nai-modal .rd-st-view{
+  background:var(--mb332-bg)!important;
+  color:var(--mb332-text)!important;
+}
+body.rd-v30 #rd-v27-appbar,
+body.rd-v30 .mb313-stage-nav,
+body.rd-v30 #rd-nai-modal .rd-st-foot{
+  background:var(--mb332-glass)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+  border-color:var(--mb332-border)!important;
+}
+
+/* 2. UI Diet: hide duplicate cover bar, quick jump, and duplicate audit board button */
+body.rd-v30 #mb331-cover-bar,
+body.rd-v30 #mb315-quick-jump,
+body.rd-v30 #mb326-audit-board-btn{
+  display:none!important;
+}
+
+/* 3. Home Canvas-First Hero CTA */
+.mb332-home-hero{
+  width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  padding:16px 18px;margin:0 0 12px;border-radius:18px;cursor:pointer;text-align:left;
+  min-height:76px;box-sizing:border-box;
+  background:linear-gradient(135deg,#6E7BF2 0%,#5461DC 100%)!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 10px 28px rgba(110,123,242,.28),inset 0 1px 0 rgba(255,255,255,.24)!important;
+  transition:transform .14s ease,filter .14s ease;
+}
+.mb332-home-hero:active{transform:scale(.99);filter:brightness(.96)}
+.mb332-hero-eyebrow{
+  font-size:13px!important;font-weight:800;letter-spacing:.06em;color:rgba(255,255,255,.84)!important;
+}
+.mb332-hero-title{
+  font-size:18px!important;font-weight:850;letter-spacing:-.02em;color:#FFFFFF!important;line-height:1.25;
+}
+.mb332-hero-sub{
+  font-size:13.5px!important;font-weight:500;color:rgba(255,255,255,.90)!important;line-height:1.35;
+}
+body.rd-v30 .rd-v30-launch > button{
+  background:var(--mb332-surface)!important;
+  border:1px solid var(--mb332-border)!important;
+  box-shadow:none!important;
+}
+
+/* 4. Borderless Unselected Chips + Obsidian Indigo Active States */
+body.rd-v30 .chip:not(.active):not(.locked):not(.dimmed),
+body.rd-v30 .mb312-shot-cards button:not([aria-pressed="true"]),
+body.rd-v30 .mb315-hf-chip:not([aria-pressed="true"]),
+body.rd-v30 .mb330-gacha-chip:not([aria-pressed="true"]),
+body.rd-v30 .mb330-gacha-opts button:not([aria-pressed="true"]){
+  background:var(--mb332-chip)!important;
+  border:1.5px solid transparent!important;
+  color:var(--mb332-text)!important;
+  box-shadow:none!important;
+}
+body.rd-v30 .chip.active,
+body.rd-v30 .mb312-shot-cards button[aria-pressed="true"],
+body.rd-v30 .mb315-hf-chip[aria-pressed="true"],
+body.rd-v30 .mb330-gacha-chip[aria-pressed="true"],
+body.rd-v30 .mb330-gacha-opts button[aria-pressed="true"],
+body.rd-v30 #rd-flow-seedlock:is([aria-pressed="true"],.on,.active){
+  background:var(--mb332-accent-soft)!important;
+  border:1.5px solid var(--mb332-accent)!important;
+  color:var(--mb332-accent-text)!important;
+  box-shadow:0 0 0 1px rgba(110,123,242,.20)!important;
+}
+body.rd-v30 .chip.active .ko,
+body.rd-v30 .mb312-shot-cards button[aria-pressed="true"] :is(svg,.d32-icon,.ko,.en){
+  color:var(--mb332-accent-text)!important;
+}
+body.rd-v30 .chip.active .en{
+  color:#B4BEFA!important;
+}
+
+/* Switch (#dot-toggle) in Obsidian Indigo */
+body.rd-v30 #dot-toggle{
+  background:var(--mb332-chip)!important;
+  border:1px solid var(--mb332-border)!important;
+  color:var(--mb332-text)!important;
+}
+body.rd-v30 #dot-toggle[aria-pressed="true"]::before{
+  background:var(--mb332-accent)!important;
+  border-color:var(--mb332-accent)!important;
+}
+body.rd-v30 #dot-toggle[aria-pressed="true"]::after{
+  background:#FFFFFF!important;
+}
+
+/* 5. Single Primary Indigo CTA across Builder, Studio, Gacha & Audit */
+body.rd-v30 #mb315-batch-go,
+body.rd-v30 .mb313-design-cta,
+body.rd-v30 #mb315-shot-cta-go,
+body.rd-v30 .mb330-gacha-cta,
+body.rd-v30 #mb326-audit-save-next{
+  background:var(--mb332-accent)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 6px 20px rgba(110,123,242,.28)!important;
+}
+body.rd-v30 #mb315-batch-go:active,
+body.rd-v30 .mb313-design-cta:active,
+body.rd-v30 .mb330-gacha-cta:active{
+  background:var(--mb332-accent-hover)!important;
+}
+body.rd-v30 .mb313-stage-nav button[aria-current="page"]{
+  color:#FFFFFF!important;
+  border-bottom:2px solid var(--mb332-accent)!important;
+}
+body.rd-v30 .mb313-stage-nav button[aria-current="page"] .mb315-nav-sub{
+  color:var(--mb332-accent-text)!important;
+}
+
+/* 6. 3-Tier Typography + Accent Heading Bar + Monospace Prompt Preview */
+body.rd-v30 .mb315-refine-head h2,
+body.rd-v30 #rd-v30-detail .row-head > label{
+  font-size:16px!important;font-weight:800!important;color:var(--mb332-text)!important;
+}
+body.rd-v30 .mb315-refine-head h2::before,
+body.rd-v30 #rd-v30-detail .row-head > label::before{
+  content:"";display:inline-block;width:3px;height:14px;border-radius:2px;
+  background:var(--mb332-accent);margin-right:8px;vertical-align:-2px;
+}
+body.rd-v30 #mb313-prompt-preview,
+body.rd-v30 .mb331-prompt-preview,
+body.rd-v30 .mb313-prompt-detail{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;
+  background:var(--mb332-surface)!important;
+  border:1px solid var(--mb332-border)!important;
+  color:#D8DCE8!important;
+  font-size:13px!important;
+}
+
+/* 7. Canvas-First 5-Tool Dock & Live Quick Picker Sheet */
+.mb332-dock-wrap{
+  display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;margin-bottom:4px;
+}
+.mb332-canvas-dock{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+  padding:6px;border-radius:16px;
+  background:var(--mb332-surface);
+  border:1px solid var(--mb332-border);
+  min-width:0;box-sizing:border-box;
+}
+.mb332-dock-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:54px;padding:6px 4px;border-radius:12px;cursor:pointer;
+  background:var(--mb332-chip)!important;
+  border:1.5px solid transparent!important;
+  color:var(--mb332-text)!important;
+  min-width:0;overflow:hidden;
+  transition:background-color .14s ease,border-color .14s ease;
+}
+.mb332-dock-btn[data-active="true"]{
+  background:var(--mb332-accent-soft)!important;
+  border-color:var(--mb332-accent)!important;
+  color:var(--mb332-accent-text)!important;
+}
+.mb332-dock-ico{font-size:16px;line-height:1}
+.mb332-dock-lbl{font-size:13px!important;font-weight:800;line-height:1.2;white-space:nowrap}
+.mb332-dock-sub{
+  font-size:13px!important;font-weight:600;color:var(--mb332-muted);line-height:1.15;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mb332-dock-btn[data-active="true"] .mb332-dock-sub{color:var(--mb332-accent-text)}
+
+.mb332-quick-sheet{
+  display:flex;flex-direction:column;gap:10px;
+  padding:12px;border-radius:16px;
+  background:var(--mb332-surface);
+  border:1px solid var(--mb332-accent-ring);
+  box-shadow:0 12px 28px rgba(0,0,0,.42);
+  min-width:0;box-sizing:border-box;
+}
+.mb332-quick-sheet[hidden]{display:none!important}
+.mb332-qhead{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+}
+.mb332-qtitle{
+  font-size:15px!important;font-weight:800;color:var(--mb332-text);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mb332-qhead-btns{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.mb332-qfull{
+  min-height:44px;padding:0 12px;border-radius:11px;font-size:13px!important;font-weight:750;cursor:pointer;
+  background:var(--mb332-chip)!important;border:1px solid var(--mb332-border)!important;
+  color:var(--mb332-accent-text)!important;white-space:nowrap;
+}
+.mb332-qclose{
+  min-width:44px;width:44px;min-height:44px;height:44px;border-radius:11px;font-size:16px;font-weight:700;cursor:pointer;
+  background:var(--mb332-chip)!important;border:1px solid var(--mb332-border)!important;
+  color:var(--mb332-text)!important;display:inline-grid;place-items:center;
+}
+.mb332-qbody{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;min-width:0}
+.mb332-qrow{display:flex;gap:6px;min-width:0}
+.mb332-qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.mb332-qpill{
+  min-height:44px;padding:8px 10px;border-radius:12px;font-size:13.5px!important;font-weight:700;cursor:pointer;
+  background:var(--mb332-chip)!important;border:1.5px solid transparent!important;
+  color:var(--mb332-text)!important;text-align:left;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mb332-qpill-wide{width:100%;text-align:center}
+.mb332-qpill.active{
+  background:var(--mb332-accent-soft)!important;
+  border-color:var(--mb332-accent)!important;
+  color:var(--mb332-accent-text)!important;
+}
+.mb332-qempty{margin:4px 0;font-size:13.5px;color:var(--mb332-muted);text-align:center}
+
+/* Collapse refine controls cleanly when 다듬기 toggle is off so Canvas + Dock stay ultra clean */
+body.rd-v30[data-studio-tab=image] .flow-refine-options.mb332-refine-collapsed > :not(.mb332-dock-wrap):not(.mb313-preview-row){
+  display:none!important;
+}
+
+/* Fold8 Cover: sleek prominent image stage */
+@media(max-width:839px){
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+    height:clamp(225px,37dvh,285px)!important;max-height:285px!important;
+    background:var(--mb332-surface)!important;
+    border:1px solid var(--mb332-border)!important;
+    border-radius:16px!important;
+  }
+  .mb332-dock-sub{display:none!important}
+  .mb332-dock-btn{min-height:48px;padding:6px 2px}
+}
+@media(min-width:840px){
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+    background:var(--mb332-surface)!important;
+    border:1px solid var(--mb332-border)!important;
+    border-radius:18px!important;
+  }
+  .mb332-qbody{max-height:300px}
+}
+
+
+/* === v3.32.0 Polish: Indigo CTA/Active Parity + Cover/Unfold Dock Placement === */
+body.rd-v30 #rd-nai-modal .mb315-batch-row #mb315-batch-go,
+body.rd-v30 #rd-nai-modal #mb315-batch-go,
+body.rd-v30 #mb315-batch-go{
+  background:linear-gradient(135deg,#6E7BF2 0%,#5A67E0 100%)!important;
+  color:#FFFFFF!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  box-shadow:0 6px 20px rgba(110,123,242,.32)!important;
+}
+body.rd-v30 #rd-nai-modal .mb315-batch-btn[aria-pressed="true"],
+body.rd-v30 #rd-nai-modal .mb315-batch-btn.on,
+body.rd-v30 .mb326-pitch-btn[aria-pressed="true"],
+body.rd-v30 .mb326-pitch-btn.on,
+body.rd-v30 #mb326-audit-toggle[aria-pressed="true"]{
+  background:rgba(110,123,242,.22)!important;
+  border:1.5px solid #6E7BF2!important;
+  color:#D4DAFF!important;
+  box-shadow:none!important;
+}
+body.rd-v30 .mb326-pitch-btn:not([aria-pressed="true"]),
+body.rd-v30 #rd-nai-modal .mb315-batch-btn:not([aria-pressed="true"]){
+  background:#181A22!important;
+  border:1px solid rgba(255,255,255,.08)!important;
+  color:#B4B9C8!important;
+}
+/* Compact stage on Cover so Canvas + Badges + 5-Tool Dock all fit comfortably in first fold,
+   and when Quick Sheet is open, keep Canvas pinned in view while ONLY .mb332-qbody scrolls above .rd-st-foot */
+@media(max-width:839px){
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+    height:clamp(195px,32dvh,240px)!important;max-height:240px!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-st-body{
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-st-view{
+    gap:6px!important;
+    padding-top:6px!important;
+    padding-bottom:12px!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal #rd-nai-stage{
+    height:clamp(150px,24dvh,172px)!important;max-height:172px!important;min-height:150px!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #mb332-quick-sheet{
+    padding:9px 10px!important;gap:7px!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #mb332-quick-sheet .mb332-qhead{
+    touch-action:none!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-nai-hist{
+    display:none!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #mb332-quick-sheet .mb332-qbody{
+    max-height:clamp(108px,calc(100dvh - 448px),176px);
+    overflow-y:auto!important;
+    touch-action:pan-y!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    padding-bottom:6px;
+  }
+}
+/* Unfold 2-column Canvas-First split: Left = Canvas+Badges+Audit, Right = 5-Tool Dock + Quick Sheet + Preview/Refine */
+@media(min-width:840px){
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-view{
+    grid-template-columns:minmax(0,1.06fr) minmax(300px,.94fr)!important;
+    grid-template-rows:auto auto 1fr!important;
+    align-items:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] .mb313-media{
+    position:relative!important;grid-column:1!important;grid-row:1 / span 2!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+    height:clamp(260px,54dvh,390px)!important;
+  }
+  body.rd-v30[data-studio-tab=image] #mb326-audit-bar{
+    grid-column:1!important;grid-row:3!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] #mb332-dock-wrap{
+    grid-column:2!important;grid-row:1!important;align-self:start!important;margin-bottom:0!important;
+  }
+  body.rd-v30[data-studio-tab=image] .flow-refine-options{
+    grid-column:2!important;grid-row:2 / span 2!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] .mb313-preview-row{
+    grid-column:auto!important;grid-row:auto!important;margin:0!important;
+  }
+}
+
 </style>
