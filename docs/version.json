@@ -1,9 +1,9 @@
 {
-  "web": "3.31.0",
+  "web": "3.31.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-08",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "체위 베이스 5종 테스트모드 돌입: 1:1 기본 5종(정상위·후배위·기승위·입위·좌위) 외 체위 숨김(원본 데이터 보존), 초근접 제외 4슬롯(FH·SH·RH·PH) 통일 및 1차 진단 충돌 4건 수정(후배위·입위 from behind UC 충돌·기승위 OTS 제외·후배위 RH lookback·입위/좌위 자세 방어 UC), 검수모드 5종×4샷(20칸) 자동 연동 및 다음 체위 자동 이동, group-count 재클릭 Undo 순서 보정."
+  "note": "테스트모드 UI·완주 폴리싱: Fold8 커버 요약 바(#mb331-cover-bar) 단계 탭 겹침 해소, 커버 검수 바 4버튼 2×2 그리드 1줄 정렬, 테스트모드 삽입해제 직후 버튼 숨김 및 03 포즈 전체 기본 노출, 20번째 마지막 칸 완료 시 FH 되감김 방지 및 완료 토스트 통일, 카오스·수정 내보내기 베이스 5종 범위 동기화."
 }

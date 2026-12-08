@@ -5171,7 +5171,7 @@ function updateOptionsByCount(
   if(POSE_BASE5_TEST_MODE){
     document.querySelectorAll("#group-count .chip").forEach(c=>{
       const is1v1=c.dataset.val==="1:1";
-      c.classList.toggle("hidden",!is1v1);
+      c.classList.toggle("hidden",!is1v1);c.hidden=!is1v1;
       if(!is1v1)c.classList.remove("active");
     });
     if(getActiveSingle("group-count")!=="1:1"){
@@ -5179,7 +5179,7 @@ function updateOptionsByCount(
     }
     document.querySelectorAll("#group-scene-phase .chip").forEach(c=>{
       const isAct=c.dataset.val==="active";
-      c.classList.toggle("hidden",!isAct);
+      c.classList.toggle("hidden",!isAct);c.hidden=!isAct;
       if(!isAct)c.classList.remove("active");
     });
     if(getActiveSingle("group-scene-phase")!=="active"){
@@ -11256,7 +11256,7 @@ function planChaos(){
   for(const count of counts){
     for(const [phase,table] of tables){
       const poses=(table[sequencePoseGroup(count,phase)]||[]).filter(pose=>
-        isCuratedPose(pose.id,count,phase)&&(!lockedPoseId||pose.id===lockedPoseId)&&
+        isCuratedPose(pose.id,count,phase)&&(!POSE_BASE5_TEST_MODE||POSE_BASE5_IDS.has(pose.id))&&(!lockedPoseId||pose.id===lockedPoseId)&&
         (placeKind===null||isPlaceSceneCompatible(placeKind,poseScene(pose))));
       if(poses.length)combos.push({count,phase,poses});
     }
