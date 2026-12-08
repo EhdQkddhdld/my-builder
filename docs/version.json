@@ -1,9 +1,9 @@
 {
-  "web": "3.30.3",
+  "web": "3.30.4",
   "web_file": "docs/index.html",
-  "web_updated": "2026-12-07",
+  "web_updated": "2026-12-08",
   "apk": "1.3",
   "apk_version_code": 4,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "체위+샷 실기 핫픽스 5종: 반신(medium shot, thighs up)·초근접 거리 계단 분리, 1:2·1:3 다인원 가로 비율 및 좌/중/우 분산 좌표·DP/스핏로스트 가중 보강, 대면 체위 후방(OTS) 역기승위 방지 및 1v1-wall 후방 대체, 서서 뒤에서 결합(1v1-standing-sex) 보강, 1v1-anal 후방 남캐 완전 투명화 완화."
+  "note": "QC 2차 전수 수색 일괄 수정: 검수 리포트 한글 IME(textarea·키보드 가림·자동 복원·중복방지·보관함 직행), 샷 방향 UC 32% 증발 및 action 초근접 crotch focus 복구, 즐겨찾기 필터·피치 전역 오염·이중 스크롤 수정, 반신 medium shot 전수 동기화, 도트 가중치 유출 제거, Fold8 드로어/커버바/CTA 가림 및 13px/44px 보정, 화풍 가챠 타임아웃·롤백·무료 크기 가드, Curated UC 프리셋 수정, Android 뒤로가기·보안·저장 안정화."
 }

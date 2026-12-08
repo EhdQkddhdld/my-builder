@@ -298,7 +298,15 @@ public class MainActivity extends Activity {
 
     private boolean isOwnHost(Uri u) {
         Uri b = Uri.parse(APP_URL);
-        return u != null && b.getHost().equalsIgnoreCase(u.getHost()) && b.getPort() == u.getPort();
+        if (u == null || b.getHost() == null) return false;
+        String scheme = u.getScheme(), path = u.getPath(), bp = b.getPath();
+        if (scheme == null || !scheme.equalsIgnoreCase(b.getScheme())) return false;
+        if (!b.getHost().equalsIgnoreCase(u.getHost()) || b.getPort() != u.getPort()) return false;
+        if (bp != null && !bp.isEmpty()) {
+            String trimmed = bp.endsWith("/") ? bp.substring(0, bp.length() - 1) : bp;
+            return path != null && (path.equals(trimmed) || path.startsWith(bp));
+        }
+        return true;
     }
 
     private class Client extends WebViewClient {
@@ -412,7 +420,17 @@ public class MainActivity extends Activity {
             if (fileCb != null) fileCb.onReceiveValue(null);
             fileCb = cb;
             try {
-                startActivityForResult(p.createIntent(), REQ_FILE);
+                Intent intent = p.createIntent();
+                String[] types = p.getAcceptTypes();
+                if (types != null) {
+                    for (String t : types) {
+                        if (t != null && (t.contains("json") || t.contains(".json"))) {
+                            intent.setType("*/*");
+                            break;
+                        }
+                    }
+                }
+                startActivityForResult(intent, REQ_FILE);
             } catch (ActivityNotFoundException e) {
                 fileCb = null;
                 return false;
@@ -425,7 +443,13 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int req, int res, Intent data) {
         if (req == REQ_FILE && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            Uri[] result = WebChromeClient.FileChooserParams.parseResult(res, data);
+            if (result == null && res == RESULT_OK && data != null && data.getClipData() != null) {
+                int cnt = data.getClipData().getItemCount();
+                result = new Uri[cnt];
+                for (int i = 0; i < cnt; i++) result[i] = data.getClipData().getItemAt(i).getUri();
+            }
+            fileCb.onReceiveValue(result);
             fileCb = null;
             return;
         }
@@ -439,6 +463,8 @@ public class MainActivity extends Activity {
         if (n == null || n.trim().isEmpty()) n = "download";
         n = n.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_").trim();
         if (n.length() > 120) n = n.substring(n.length() - 120);
+        n = n.replaceAll("^\\.+", "");
+        if (n.isEmpty() || ".".equals(n) || "..".equals(n)) n = "download";
         return n;
     }
 
@@ -466,6 +492,9 @@ public class MainActivity extends Activity {
                     try (OutputStream o = r.openOutputStream(item)) {
                         if (o == null) { r.delete(item, null, null); return false; }
                         o.write(data);
+                    } catch (Throwable writeErr) {
+                        try { r.delete(item, null, null); } catch (Throwable ignored) {}
+                        return false;
                     }
                     cv.clear();
                     cv.put(MediaStore.MediaColumns.IS_PENDING, 0);
@@ -485,7 +514,7 @@ public class MainActivity extends Activity {
                     MediaScannerConnection.scanFile(MainActivity.this, new String[]{f.getAbsolutePath()}, new String[]{mime}, null);
                     return true;
                 }
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 return false;
             }
         }

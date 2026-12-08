@@ -258,6 +258,8 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
       Object.fromEntries(Object.entries(backbone.allowedTouches).map(([role,pool])=>[role,patchPool(pool,cfg,frame)]));
     const focus=closeup&&subject[1]!=="close-up"?", "+subject[1].replace(/^close-up,\s*/i,""):"";
+    const actionCloseup=closeup&&code.endsWith("action");
+    const distOut=closeup&&code.endsWith("face")?CROP.FACE:actionCloseup?subject[1]:distance+focus;
     let cleanGirlPatch=(dir==="L"||pose.id==="1v1-standing-sex")&&typeof backbone.girlPatchAdd==="string"
       ?backbone.girlPatchAdd.replace(/\bbetween legs perspective\b/gi,"").replace(/,\s*,+/g,",").replace(/^\s*,\s*|\s*,\s*$/g,"")
       :backbone.girlPatchAdd;
@@ -271,8 +273,8 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
         :backbone.boy1PatchAdd;
     return {
       ...frame,shotId:"v312-"+pose.id+"-"+code.toLowerCase(),cameraCard:true,
-      label,angleTag,distTag:closeup&&code.endsWith("face")?CROP.FACE:distance+focus,
-      isCrop:closeup,cameraRange:range,cameraDirection:dir,cameraSubject:code.slice(2),
+      label,angleTag,distTag:distOut,
+      isCrop:closeup,keepFocusTags:actionCloseup,cameraRange:range,cameraDirection:dir,cameraSubject:code.slice(2),
       isLookback:!otsRear&&dir==="R"&&(pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
       keepFullDist:full,showFeet:full,allowedTouches,
       shotAddUc,
@@ -312,10 +314,13 @@ function formatCameraCardAngle(angle,isDot) {
   const cineKey=typeof getActiveSingle==="function"?getActiveSingle("group-cine-frame"):"";
   const cineOverrides=Boolean(cineKey&&typeof CINE_FRAME_PRESETS!=="undefined"&&CINE_FRAME_PRESETS[cineKey]?.overrideAngle?.length);
   const pitch=(angle.startsWith("pov, ")||curShot?.isCrop||cineOverrides||VERTICAL_ANGLE_RE.test(angle)||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
+  const curPose=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
+  const poseTxt=[curPose?.mainDesc,curPose?.girlPose,curPose?.boy1Pose].filter(Boolean).join(", ");
   if(isDot){
-    if(pitch==="high")return angle.includes("high angle")?angle+", from above":angle+", high angle, from above";
-    if(pitch==="low")return angle.replace(/,\s*high angle\b/i,"")+", low angle, from below";
-    return angle;
+    const dotBase=(angle.startsWith("pov, oral, ")&&curPose?.id==="1v1-paizuri")?"pov, "+angle.slice(11):angle;
+    if(pitch==="high")return dotBase.includes("high angle")?dotBase+", from above":dotBase+", high angle, from above";
+    if(pitch==="low")return dotBase.replace(/,\s*high angle\b/i,"")+", low angle, from below";
+    return dotBase;
   }
   let base;
   if(angle===CAMERA_DIRECTIONS_V312.F.tags)base="1.35::from front, three-quarter view::, 1.1::dynamic angle::";
@@ -330,8 +335,8 @@ function formatCameraCardAngle(angle,isDot) {
   else if(angle.startsWith("pov, oral, "))return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, 1.2::"+angle.slice(11)+"::";
   else if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
   else base="1.2::"+angle+"::";
-  if(pitch==="high")return base+", 1.5::high angle, from above, looking down::";
-  if(pitch==="low")return base+", 1.5::low angle, from below, looking up::";
+  if(pitch==="high")return base+(/\blooking up\b/i.test(poseTxt)?", 1.5::high angle, from above::":", 1.5::high angle, from above, looking down::");
+  if(pitch==="low")return base+(/\blooking down\b/i.test(poseTxt)?", 1.5::low angle, from below::":", 1.5::low angle, from below, looking up::");
   return base;
 }
 
