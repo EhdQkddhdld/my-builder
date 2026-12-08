@@ -9756,7 +9756,7 @@ function negativeText(skinBal,framing,onDrop=null){
     .flatMap(slot=>poseOvUc?.[slot]||[]).join(", "):"";
   if(isCowgirlDp)parts.push(pruneConflictingUcTokens([positiveCustomTags,dpOverrides].join(", "),["reverse cowgirl position"]).join(", "));
   if(!isAfterSex&&frontStraddlePose&&["1v1-cowgirl","1v1-sitting-lap","1v1-lotus","1v2-cowgirl-oral"].includes(frontStraddlePose.id)){
-    const autoRev=frontStraddlePose.id==="1v2-cowgirl-oral"?["reverse cowgirl position"]:["reverse cowgirl position","facing away"];
+    const autoRev=(frontStraddlePose.id==="1v2-cowgirl-oral"||(frontStraddlePose.id==="1v1-lotus"&&shot?.cameraDirection==="R"))?["reverse cowgirl position"]:["reverse cowgirl position","facing away"];
     parts.push(pruneConflictingUcTokens(positiveCustomTags,autoRev).join(", "));
   }
   if(framing?.addRearWideUc)parts.push(REAR_WIDE_UC);
