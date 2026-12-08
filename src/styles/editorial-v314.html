@@ -172,7 +172,7 @@ body[data-studio-tab=image] .rd-nai-hist:not([hidden]){
 }
 .rd-nai-th img{width:100%;height:100%;object-fit:cover;display:block}
 .rd-nai-th.on{border-color:#B58CF4;box-shadow:0 0 0 1px rgba(181,140,244,.25)}
-.mb314-hist-num{position:absolute;left:5px;top:3px;font-size:10px;font-weight:800;color:#F4EFE6;text-shadow:0 1px 3px #000}
+.mb314-hist-num{position:absolute;left:5px;top:3px;font-size:13px;font-weight:800;color:#F4EFE6;text-shadow:0 1px 3px #000}
 .mb314-hist-pin{position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;background:#B58CF4}
 .mb313-all-history{flex:0 0 auto;height:50px;border:0!important;background:#14161F!important;color:#A2A8BA!important;border-radius:11px}
 
@@ -870,7 +870,7 @@ body.rd-v30 .mb315-cost-pill.free{
 /* 2. Cover bottom bar safe clearance so it never covers section headings */
 @media(max-width:839px){
   body.rd-v30:has(.mb313-design) #rd-v30-detail.mb313-design{
-    padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))!important;
   }
 }
 
@@ -956,4 +956,12 @@ body.rd-v30 #mb313-prompt-preview{
   white-space:pre-wrap!important;max-height:220px!important;overflow-y:auto!important;
   font-size:13px!important;line-height:1.45!important;word-break:break-word!important;
 }
+
+/* v3.30.4 QC: Fold8 overlap, 13px floor, 44px touch, textarea audit-note */
+.mb315-ab-badge{font-size:13px!important;line-height:1.1}
+#mb326-audit-note{resize:vertical;min-height:56px;line-height:1.45;font-size:14px;font-family:inherit;user-select:text;-webkit-user-select:text}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-view{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #mb326-audit-bar{margin-bottom:12px}
+body.rd-v30 #mb331-cover-bar{margin-top:46px!important}
+body.rd-v30 .rd-v30-setting input[type=checkbox]{min-height:44px}
 </style>

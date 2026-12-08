@@ -664,7 +664,8 @@ function applyDotDiet(text,onDrop=null){
     return !drop;
   },tokens);
   dotDietDroppedCount+=removed;
-  return removed?filtered:text;
+  const res=removed?filtered:text;
+  return res.replace(/-?\d+(?:\.\d+)?::([^:]+)::/g,"$1");
 }
 
 function dotDietNotice(estTokens){
@@ -2979,7 +2980,7 @@ function expandPoseDirectionsV391(shots, poseObj, count, cfg) {
     if (/\bwide shot\b/i.test(shot.distTag)) return "wide";
     if (/\bfull body\b/i.test(shot.distTag)) return "full";
     if (/\bupper body\b/i.test(shot.distTag)) return "upper";
-    if (/\bcowboy shot\b/i.test(shot.distTag)) return "cow";
+    if (/\b(?:cowboy shot|medium shot)\b/i.test(shot.distTag)) return "cow";
     return "other";
   };
   const angBucketOf = shot => {
@@ -5237,6 +5238,7 @@ function setupChips(containerId,isRadio=false,onChangeCallback=null){
     if(touch?.unassigned.length)return;
     pushUndo();
     if(isRadio){
+      if(containerId==="group-count"&&isCurrentlyActive)return;
       container.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
       if(!isCurrentlyActive){
         chip.classList.add('active');
@@ -5247,6 +5249,10 @@ function setupChips(containerId,isRadio=false,onChangeCallback=null){
           clearChips("#group-male-build .chip");
           chipByVal("#group-male-build .chip",build)?.classList.add("active");
         }
+      }
+      if(containerId==="group-cine-frame"){
+        if(typeof renderShots==="function")renderShots(getActiveSingle("group-shot"));
+        if(typeof window!=="undefined")window.rdSyncPitchBars?.();
       }
     }else if(containerId==="group-outfit-addon"){
       lastAutoDroppedAddons.clear();
@@ -5690,7 +5696,7 @@ function dedupePrompt(text){
     }
     if(atom.type==="malformed"){
       for(const part of atom.raw.split(",")){
-        const tag=part.trim().replace(/\s+/g," ");
+        const tag=part.replace(/-?\d+(?:\.\d+)?::|::/g,"").trim().replace(/\s+/g," ");
         const k=normKey(tag);
         if(!tag||!k||seenPlainKeys.has(k)||weightedInnerKeys.has(k))continue;
         seenPlainKeys.add(k);
@@ -6559,11 +6565,10 @@ function checkedLabSets(rows){
  return rows;
 }
 function readLabSets(){
- return checkedLabSets(JSON.parse(localStorage.getItem(LAB_SETS_KEY)||"[]"));
+ try{return checkedLabSets(JSON.parse(localStorage.getItem(LAB_SETS_KEY)||"[]"));}catch(_){return [];}
 }
 function storeLabSet(set){
- const rows=readLabSets().filter(row=>row.id!==set.id);rows.unshift(set);
- localStorage.setItem(LAB_SETS_KEY,JSON.stringify(rows));
+ try{const rows=readLabSets().filter(row=>row.id!==set.id);rows.unshift(set);localStorage.setItem(LAB_SETS_KEY,JSON.stringify(rows));}catch(_){}
 }
 function labNode(tag,text){
  const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;
@@ -9708,8 +9713,8 @@ function negativeText(skinBal,framing,onDrop=null){
     parts.push(pruneConflictingUcTokens(positiveCustomTags,patched??auto).join(", "));
   }
   if(shot?.isCrop)parts.push(shot.hideFace
-    ?"portrait, face focus, headshot, looking at viewer, upper body, cowboy shot, full body"
-    :"upper body, cowboy shot, full body");
+    ?"portrait, face focus, headshot, looking at viewer, upper body, cowboy shot, medium shot, full body"
+    :"upper body, cowboy shot, medium shot, full body");
   const frontStraddlePose=getCurrentPoseObj();
   const isCowgirlDp=!isAfterSex&&frontStraddlePose?.id==="1v2-dp-cowgirl";
   const poseOvUc=getActivePoseOverride(frontStraddlePose,isAfterSex);
@@ -9721,8 +9726,7 @@ function negativeText(skinBal,framing,onDrop=null){
     parts.push(pruneConflictingUcTokens(positiveCustomTags,autoRev).join(", "));
   }
   if(framing?.addRearWideUc)parts.push(REAR_WIDE_UC);
-  const poseContextTags=[frontStraddlePose?.mainDesc,frontStraddlePose?.girlPose,frontStraddlePose?.boy1Pose,frontStraddlePose?.boy2Pose,frontStraddlePose?.contactTargets].filter(Boolean).join(", ");
-  const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist,poseContextTags].filter(Boolean).join(", ");
+  const shotPosContext=[positiveCustomTags,framing?.rawAngle,framing?.baseDist].filter(Boolean).join(", ");
   const emitAngleUc=(list,positiveContext=shotPosContext)=>{
     const ctxLow=String(positiveContext||"").toLowerCase();
     const semFiltered=list.filter(tok=>{
@@ -9738,8 +9742,8 @@ function negativeText(skinBal,framing,onDrop=null){
   };
   if(isCowgirlDp&&!cineSpec&&!shot?.isCrop&&!shot?.fullTight){
     const dpShotContext=[shotPosContext,dpOverrides].filter(Boolean).join(", ");
-    if(framing?.baseDist==="full body")emitAngleUc(["cowboy shot","upper body","close-up"],dpShotContext);
-    else if(/^cowboy shot\b/.test(framing?.baseDist||""))emitAngleUc(["full body","wide shot"],dpShotContext);
+    if(framing?.baseDist==="full body")emitAngleUc(["cowboy shot","medium shot","upper body","close-up"],dpShotContext);
+    else if(/^(?:cowboy shot|medium shot)\b/.test(framing?.baseDist||""))emitAngleUc(["full body","wide shot"],dpShotContext);
   }
   if(shot?.variationAddUc?.length)emitAngleUc(shot.variationAddUc);
   else if(!framing?.angleOverridden&&shot?.shotAddUc?.length){
@@ -11441,7 +11445,7 @@ window.resetAllSelections=function(options){
 };
 
 window.clearHistory=async function(){
-  if(!localStorage.getItem(HISTORY_KEY))return;
+  try{if(!localStorage.getItem(HISTORY_KEY))return;}catch(_){return;}
   if(!await rdConfirm({title:"삭제 확인",body:"최근 복사 기록을 모두 삭제할까요?",confirmText:"삭제",danger:true}))return;
   if(!writeStorageWithUndo(HISTORY_KEY,null,{remove:true,viewOnly:true}))return;
   paintHistory();
@@ -12081,7 +12085,7 @@ document.getElementById("art-restore").addEventListener("click",restoreDefaultAr
 
 const STYLE_SEED_KEY="nai_v366_styles_seeded";
 function seedV366BuiltinStylesOnce(){
-  if(localStorage.getItem(STYLE_SEED_KEY)==="1")return;
+  try{if(localStorage.getItem(STYLE_SEED_KEY)==="1")return;}catch(_){return;}
   const styles=readArtStyles().map(s=>({...s}));
   let stylesChanged=false;
   /* v2.9: 렐라·아카쿠라 기본 화풍은 삭제됨 — 더 이상 시드하지 않음 */
@@ -13050,7 +13054,7 @@ function formatDistKo(distText,shot){
   }
   if(/\bwide shot\b/i.test(distText))return /\bfull body\b/i.test(distText)?"와이드 전신":"와이드 샷";
   if(/\bfull body\b/i.test(distText))return "전신";
-  if(/\bcowboy shot\b/i.test(distText))return "반신";
+  if(/\b(?:cowboy shot|medium shot)\b/i.test(distText))return "반신";
   if(/\bupper body\b/i.test(distText))return "상반신";
   if(/\blower body\b/i.test(distText))return /\bfeet focus\b/i.test(distText)?"하체·발 중심":"하체";
   return distText||"기본";
@@ -13197,7 +13201,7 @@ function resolveBgEnrich({shot,framing,place,light,isDot,lensOut}){
   if(shot?.hideHip&&!wide)return inactive("상반신 집중 샷에서는 배경 보강이 자동 보류돼요.",true);
   const spec=PLACE_BG_ENRICH[place];
   if(!spec)return inactive();
-  const upper=Boolean(shot&&!wide&&/\bcowboy shot\b/i.test(dist));
+  const upper=Boolean(shot&&!wide&&/\b(?:cowboy shot|medium shot)\b/i.test(dist));
   const blindsAlt=upper?spec.upperBlindsAlt:spec.blindsAlt;
   const useBlindsAlt=!isDot&&blindsAlt&&/blinds/i.test(light||"");
   const plainTags=upper?spec.upperTags:spec.tags;
