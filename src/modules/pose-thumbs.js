@@ -25,7 +25,7 @@ function iconFor(shot){
   else if(/\bpov\b/.test(a)) fig='<rect x="6" y="10" width="16" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.35"/>'+'<circle cx="14" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.35"/>';
   if(crop) fig+='<rect x="8" y="12" width="12" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2 2"/>';
   else if(/full body|wide shot/.test(d)) fig=person(14,22,0.85);
-  else if(/cowboy|medium shot/.test(d)) fig=person(14,18,1)+'<path d="M8 28 h12" fill="none" stroke="currentColor" stroke-width="1.35"/>';
+  else if(/cowboy|medium shot|medium close-up/.test(d)) fig=person(14,18,1)+'<path d="M8 28 h12" fill="none" stroke="currentColor" stroke-width="1.35"/>';
   else if(/upper body/.test(d)) fig=person(14,16,1)+'<path d="M8 26 h12" fill="none" stroke="currentColor" stroke-width="1.35"/>';
   return svg(fig+cam);
 }

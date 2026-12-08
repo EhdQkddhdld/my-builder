@@ -209,7 +209,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
   if(!plan)throw new Error("Missing v3.12 camera plan for "+pose.id);
   const multi=["1:2","1:3","1:4","1:5"].includes(count);
   const poseBlob=(pose.mainDesc||"")+" "+(pose.girlPose||"");
-  const otsRearPose=pose.id!=="1v1-cowgirl"&&/\b(?:on back|missionary|mating press|face to face|facing another|back against wall|pressed against wall|lotus)\b/i.test(poseBlob);
+  const otsRearPose=pose.id!=="1v1-cowgirl"&&pose.id!=="1v1-lotus"&&/\b(?:on back|missionary|mating press|face to face|facing another|back against wall|pressed against wall|lotus)\b/i.test(poseBlob);
   const isRearSexPose=/\bsex from behind\b/i.test(poseBlob);
   const oralPovPose=/\b(?:oral|fellatio|irrumatio|deepthroat|facefuck|paizuri)\b/i.test(poseBlob);
   const rawCodes=plan.split(" ").filter(code=>(code[0]!=="P"||count==="1:1")&&((code[0]!=="T"&&code[0]!=="L")||code[1]==="C"));
@@ -231,15 +231,17 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const closeup=range==="C";
     const full=range==="W";
     const fullDistance=multi?"full body":"full body, tight framing";
-    const distance=full?fullDistance:closeup?"close-up":"medium shot, thighs up, knees out of frame";
-    const label=direction.label+" "+(full?"전신":closeup?subject[0]+" 초근접":"반신");
+    const distance=full?fullDistance:closeup?"close-up":"medium close-up, thighs up, knees out of frame";
+    const otsRearEarly=dir==="R"&&otsRearPose&&!closeup;
+    const label=(otsRearEarly&&pose.id==="1v1-missionary"?"어깨너머 후방":direction.label)+" "+(full?"전신":closeup?subject[0]+" 초근접":"반신");
     const backbone=legacy.find(shot=>cameraLegacyDirection(shot)===dir&&!shot.isCrop&&
       (dir==="P"||(full?/\bfull body\b/.test(shot.distTag)&&!/\bwide shot\b/.test(shot.distTag):/\bcowboy shot\b/.test(shot.distTag))))||
       buildExpandedShotV391(pose,count,cfg,full?"full":"cow",direction.old);
     const nativePov=(backbone.angleTag.match(/\bfrom (?:above|behind|below)\b/i)||[])[0];
     const safePovDir=nativePov&&!/\bfrom behind\b/i.test(nativePov)?nativePov:"from above";
-    const otsRear=dir==="R"&&otsRearPose&&!closeup;
-    const angleTag=dir==="P"?(oralPovPose?"pov, oral, "+safePovDir:"pov, "+safePovDir):
+    const otsRear=otsRearEarly;
+    const standingRearPov=dir==="P"&&pose.id==="1v1-standing-sex";
+    const angleTag=standingRearPov?"pov, from behind, from above":dir==="P"?(oralPovPose?"pov, oral, "+safePovDir:"pov, "+safePovDir):
       otsRear?"over-the-shoulder, 3/4 rear view":direction.tags;
     const pitchUc=(dir==="P"||closeup||cineOverridesAngle)?[]:
       pitch==="high"?["from below","low angle","eye-level"]:
@@ -251,12 +253,13 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       dir==="T"?["from below","low angle","eye-level"]:
       dir==="L"?["from above","high angle","eye-level","bird's-eye view"]:[];
     if(full)shotAddUc.push("wide shot","very wide shot","distant");
+    else if(!closeup)shotAddUc.push("full body","wide shot","far away","distant");
     if(pose.id==="1v1-doggy"||pose.id==="1v1-anal")shotAddUc.push("missionary","on back","lying on back");
     if(pose.id==="1v1-standing-sex")shotAddUc.push("lying","on bed","sitting");
     if(pose.id==="1v1-lotus")shotAddUc.push("lying","on back","doggystyle");
-    const doggyRearLookback=!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-doggy";
+    const doggyRearLookback=!otsRear&&dir==="R"&&!closeup&&(pose.id==="1v1-doggy"||pose.id==="1v1-lotus");
     const hideFace=dir==="P"||otsRear||doggyRearLookback?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
-    const hideChest=dir==="P"||otsRear?false:backbone.hideChest;
+    const hideChest=dir==="P"||otsRear?false:(!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-lotus")?true:backbone.hideChest;
     const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
     const frame={...backbone,hideFace,hideChest,hideHip};
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
@@ -267,8 +270,14 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     let cleanGirlPatch=(dir==="L"||pose.id==="1v1-standing-sex")&&typeof backbone.girlPatchAdd==="string"
       ?backbone.girlPatchAdd.replace(/\bbetween legs perspective\b/gi,"").replace(/,\s*,+/g,",").replace(/^\s*,\s*|\s*,\s*$/g,"")
       :backbone.girlPatchAdd;
-    if(otsRear&&(pose.id==="1v2-cowgirl-oral"||pose.id==="1v1-lotus")){
+    if(otsRear&&pose.id==="1v2-cowgirl-oral"){
       cleanGirlPatch=[cleanGirlPatch,"facing another"].filter(Boolean).join(", ");
+    }
+    if(otsRear&&pose.id==="1v1-missionary"){
+      cleanGirlPatch=[cleanGirlPatch,"facing viewer"].filter(Boolean).join(", ");
+    }
+    if(standingRearPov||(!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-lotus")){
+      cleanGirlPatch=[cleanGirlPatch,"back to viewer, looking back"].filter(Boolean).join(", ");
     }
     const boy1PatchAdd=otsRear
       ?[backbone.boy1PatchAdd,"back to viewer, back, over-the-shoulder"].filter(Boolean).join(", ")
@@ -330,17 +339,18 @@ function formatCameraCardAngle(angle,isDot) {
   if(angle===CAMERA_DIRECTIONS_V312.F.tags)base="1.35::from front, three-quarter view::, 1.1::dynamic angle::";
   else if(angle===CAMERA_DIRECTIONS_V312.S.tags)base="1.55::from side, side view, profile::";
   else if(angle===CAMERA_DIRECTIONS_V312.R.tags)base="1.4::from behind, 3/4 rear view::, 1.2::three-quarter view, diagonal angle::";
-  else if(angle==="over-the-shoulder, 3/4 rear view")base="1.45::over-the-shoulder, behind male::, 1.25::from behind male, 3/4 rear view::";
+  else if(angle==="over-the-shoulder, 3/4 rear view")base="1.45::over-the-shoulder, behind male, male back in foreground::, 1.25::from behind male, 3/4 rear view::";
   else if(angle===CAMERA_DIRECTIONS_V312.T.tags){
     const w=curShot?.cameraRange==="W"?"1.6":"1.55";
     return w+"::high angle, from above::, 1.25::looking down, foreshortening::";
   }
   else if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.35::low angle, from below::, 1.15::three-quarter view::";
+  else if(angle==="pov, from behind, from above")return "1.45::pov, pov hands, hands on her hips::, 1.3::from behind, from above::";
   else if(angle.startsWith("pov, oral, "))return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, 1.2::"+angle.slice(11)+"::";
   else if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
   else base="1.2::"+angle+"::";
-  if(pitch==="high")return base+(/\blooking up\b/i.test(poseTxt)?", 1.5::high angle, from above::":", 1.5::high angle, from above, looking down::");
-  if(pitch==="low")return base+(/\blooking down\b/i.test(poseTxt)?", 1.5::low angle, from below::":", 1.5::low angle, from below, looking up::");
+  if(pitch==="high")return (/\blooking up\b/i.test(poseTxt)?"1.7::high angle, steep high angle, from above, bird's-eye view::, ":"1.7::high angle, steep high angle, from above, bird's-eye view, looking down::, ")+base;
+  if(pitch==="low")return (/\blooking down\b/i.test(poseTxt)?"1.7::low angle, dramatic low angle, from below, worm's-eye view::, ":"1.7::low angle, dramatic low angle, from below, worm's-eye view, looking up::, ")+base;
   return base;
 }
 

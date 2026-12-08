@@ -2987,7 +2987,7 @@ function expandPoseDirectionsV391(shots, poseObj, count, cfg) {
     if (/\bwide shot\b/i.test(shot.distTag)) return "wide";
     if (/\bfull body\b/i.test(shot.distTag)) return "full";
     if (/\bupper body\b/i.test(shot.distTag)) return "upper";
-    if (/\b(?:cowboy shot|medium shot)\b/i.test(shot.distTag)) return "cow";
+    if (/\b(?:cowboy shot|medium shot|medium close-up)\b/i.test(shot.distTag)) return "cow";
     return "other";
   };
   const angBucketOf = shot => {
@@ -5664,6 +5664,7 @@ function stripHiddenSubjectFeatures(text,shotObj,opts={},onDrop=null){
     if(!shotObj.fullTight&&!shotObj.keepFocusTags&&dist!==CROP.CROTCH&&dist!==CROP.ASS&&/\b(?:crotch focus|pussy focus)\b/i.test(norm))return reject("샷 포커스 정규화");
     if(!shotObj.fullTight&&!shotObj.keepFocusTags&&dist!==CROP.ASS&&(shotObj.isCrop||isFullOrWide||isSide)&&/\b(?:ass focus|hip focus)\b/i.test(norm))return reject("샷 포커스 정규화");
     if(dist!==CROP.BREAST&&(shotObj.isCrop||isFullOrWide)&&/\bbreast focus\b/i.test(norm))return reject("샷 포커스 정규화");
+    if(shotObj.cameraCard&&shotObj.showFeet===false&&/\b(?:boots?|high heel boots?|knee boots?|thigh boots?|shoes?|heels?|high heels?|sneakers?|loafers?|sandals?|slippers?|footwear)\b/i.test(norm))return reject("반신 샷 하단 신발 정리");
     return true;
   },tokens);
 }
@@ -7752,8 +7753,8 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
     return coords?{mode:"grid",reason:"빌더 내부 5×5 배치 가이드",coords:coords.slice()}:
       {mode:"ai",reason:"구도 미확정",coords:[]};
   }
-  if (count === "1:1" && !isSide) {
-    return { mode: "ai", reason: "전후·상하 밀착 중첩 구도는 전역 AI's choice 권장", coords: [] };
+  if (count === "1:1") {
+    return { mode: "ai", reason: "1:1 밀착 결합 구도는 전역 AI's choice 권장", coords: [] };
   }
 
   const isKneelOral = /irrumatio|fellatio|paizuri|handjob|double-oral|bukkake|after-oral/.test(id);
@@ -9776,7 +9777,7 @@ function negativeText(skinBal,framing,onDrop=null){
   if(isCowgirlDp&&!cineSpec&&!shot?.isCrop&&!shot?.fullTight){
     const dpShotContext=[shotPosContext,dpOverrides].filter(Boolean).join(", ");
     if(framing?.baseDist==="full body")emitAngleUc(["cowboy shot","medium shot","upper body","close-up"],dpShotContext);
-    else if(/^(?:cowboy shot|medium shot)\b/.test(framing?.baseDist||""))emitAngleUc(["full body","wide shot"],dpShotContext);
+    else if(/^(?:cowboy shot|medium shot|medium close-up)\b/.test(framing?.baseDist||""))emitAngleUc(["full body","wide shot"],dpShotContext);
   }
   if(shot?.variationAddUc?.length)emitAngleUc(shot.variationAddUc);
   else if(!framing?.angleOverridden&&shot?.shotAddUc?.length){
@@ -13087,7 +13088,7 @@ function formatDistKo(distText,shot){
   }
   if(/\bwide shot\b/i.test(distText))return /\bfull body\b/i.test(distText)?"와이드 전신":"와이드 샷";
   if(/\bfull body\b/i.test(distText))return "전신";
-  if(/\b(?:cowboy shot|medium shot)\b/i.test(distText))return "반신";
+  if(/\b(?:cowboy shot|medium shot|medium close-up)\b/i.test(distText))return "반신";
   if(/\bupper body\b/i.test(distText))return "상반신";
   if(/\blower body\b/i.test(distText))return /\bfeet focus\b/i.test(distText)?"하체·발 중심":"하체";
   return distText||"기본";
@@ -13234,7 +13235,7 @@ function resolveBgEnrich({shot,framing,place,light,isDot,lensOut}){
   if(shot?.hideHip&&!wide)return inactive("상반신 집중 샷에서는 배경 보강이 자동 보류돼요.",true);
   const spec=PLACE_BG_ENRICH[place];
   if(!spec)return inactive();
-  const upper=Boolean(shot&&!wide&&/\b(?:cowboy shot|medium shot)\b/i.test(dist));
+  const upper=Boolean(shot&&!wide&&/\b(?:cowboy shot|medium shot|medium close-up)\b/i.test(dist));
   const blindsAlt=upper?spec.upperBlindsAlt:spec.blindsAlt;
   const useBlindsAlt=!isDot&&blindsAlt&&/blinds/i.test(light||"");
   const plainTags=upper?spec.upperTags:spec.tags;
