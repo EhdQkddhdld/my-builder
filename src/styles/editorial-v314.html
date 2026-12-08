@@ -1316,4 +1316,335 @@ body.rd-v30 #rd-nai-modal .mb315-batch-btn:not([aria-pressed="true"]){
   }
 }
 
+
+/* === v3.32.1: Full Obsidian Indigo Unification + Pro Studio Polish === */
+:root,
+body.rd-v30{
+  --accent:#6E7BF2!important;
+  --accent-hover:#7F8BF7!important;
+  --accent-ink:#FFFFFF!important;
+  --ob-cta:#5A67E0!important;
+  --ob-ink:#FFFFFF!important;
+  --ob-accent:#6E7BF2!important;
+  --ob-select-edge:#6E7BF2!important;
+  --r25-accent:#6E7BF2!important;
+  --r25-hi:#D4DAFF!important;
+  --r25-ink:#FFFFFF!important;
+  --mb-control-primary:#5A67E0!important;
+  --mb-control-ink:#FFFFFF!important;
+  --mb-control-focus:#8A96FF!important;
+  --v29-cream:#6E7BF2!important;
+  --v29-glass-active:rgba(110,123,242,.18)!important;
+  --mb332-cta:#5A67E0;
+  --mb332-cta-hover:#4E5BD4;
+}
+
+/* 1. Unified Near-Black Surfaces across ALL Workspaces */
+body.rd-v30 #rd-v30-lab,
+body.rd-v30 #rd-gal,
+body.rd-v30 #rd-v30-detail{
+  background:var(--mb332-bg,#08090C)!important;
+}
+
+/* 2. WCAG AA (4.72:1) Primary Indigo CTAs — High-Specificity Victory over legacy :is() */
+body.rd-v30 #mb332-home-hero,
+body.rd-v30 #rd-nai-modal .mb315-batch-row #mb315-batch-go,
+body.rd-v30 #rd-shell #rd-v30-detail .mb313-design-cta,
+body.rd-v30 #rd-shell #mb315-shot-cta .mb313-design-cta,
+body.rd-v30 #rd-nai-modal #mb326-audit-bar #mb326-audit-save-next,
+body.rd-v30 #rd-nai-modal #rd-flow-regen,
+body.rd-v30 .mb330-gacha-cta,
+body.rd-v30 #mb314-design-side .mb314-side-go,
+body.rd-v30 .d3-foot .d3-primary{
+  background:linear-gradient(135deg,#5562DA 0%,#4652C8 100%)!important;
+  color:#FFFFFF!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  box-shadow:0 6px 20px rgba(90,103,224,.30)!important;
+}
+body.rd-v30 .mb332-hero-eyebrow,
+body.rd-v30 .mb332-hero-sub{
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+
+/* 3. Zero Cream (#F7F4EE/#F4EFE6) & Zero Legacy Lavender (#B58CF4) Leaks */
+body.rd-v30 #rd-nai-modal .mb315-batch-row button.mb315-batch-btn[aria-pressed="true"],
+body.rd-v30 #rd-nai-modal .mb315-batch-row button.mb315-batch-btn.on,
+body.rd-v30 .mb328-pitch-bar button[aria-pressed="true"],
+body.rd-v30 #rd-v30-detail .chip.active:not(.locked):not(.dimmed),
+body.rd-v30 #rd-v30-detail :is(#group-style,#group-char,#group-place,#group-light,#group-pose-preset) .chip.active:not(.locked):not(.dimmed),
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active:not(.locked):not(.dimmed),
+body.rd-v30.rd302 #rd-v30-detail .mb312-shot-cards button[aria-pressed="true"],
+body.rd-v30 #rd-gal .rd-lib-modes button[aria-pressed="true"],
+body.rd-v30 #rd-gal .mb315-gal-cols button[aria-pressed="true"],
+body.rd-v30 #rd-v30-lab .r25-lab-tools button[aria-pressed="true"],
+body.rd-v30 #rd-v30-lab :is(.vault-tab.active,.cat-tab.active),
+body.rd-v30 .mb314-ratio button[aria-pressed="true"],
+body.rd-v30 .flow-refine-cat[aria-pressed="true"],
+body.rd-v30 .mb315-hf-chip[data-active="true"],
+body.rd-v30 #rd-v30-nav button[aria-current="page"],
+body.rd-v30 .v5-chip.active{
+  background:rgba(110,123,242,.20)!important;
+  border:1.5px solid #6E7BF2!important;
+  color:#D4DAFF!important;
+  box-shadow:none!important;
+}
+body.rd-v30 #rd-v30-detail :is(#group-style,#group-char,#group-place,#group-light) .chip:not(.active):not(.locked):not(.dimmed){
+  background:var(--mb332-chip,#181A22)!important;
+  border:1.5px solid transparent!important;
+  color:var(--mb332-text,#ECEEF2)!important;
+  box-shadow:none!important;
+}
+body.rd-v30 .mb328-pitch-bar .rd-v29-pill.rd-v29-pill-cream{
+  background:rgba(110,123,242,.24)!important;
+  border:1.5px solid #6E7BF2!important;
+  box-shadow:none!important;
+}
+body.rd-v30 #rd-v30-detail .chip.active .ko,
+body.rd-v30.rd302 #rd-v30-detail .mb312-shot-cards button[aria-pressed="true"] :is(.ko,.en,.mb316-shot-ratio,svg){
+  color:#D4DAFF!important;
+}
+body.rd-v30 #r25-tabs .rd-v29-pill{
+  background:rgba(110,123,242,.22)!important;
+  border:1px solid rgba(110,123,242,.48)!important;
+}
+body.rd-v30 .flow-refine-cat .flow-dot,
+body.rd-v30 #mb315-auto-advance[aria-pressed="true"]::before,
+body.rd-v30 #mb315-haptic-toggle[aria-pressed="true"]::before{
+  background:#6E7BF2!important;
+}
+body.rd-v30 .rd-nai-th.on,
+body.rd-v30 .mb330-gacha-th.on,
+body.rd-v30 .rd-nai-th.ab-b,
+body.rd-v30 .mb315-hist-ref{
+  border-color:#6E7BF2!important;
+  box-shadow:0 0 0 1px rgba(110,123,242,.40)!important;
+}
+body.rd-v30 input[type="checkbox"],
+body.rd-v30 input[type="range"]{
+  accent-color:#6E7BF2!important;
+}
+
+/* 4. Remove Double Underline on Builder Stage Nav */
+body.rd-v30 .mb313-stage-nav .rd-v29-pill.rd-v29-pill-line,
+body.rd-v30 .mb313-stage-nav button[aria-current="page"]::after{
+  display:none!important;
+}
+body.rd-v30:has(.mb313-design) .mb313-stage-nav button[aria-current="page"]{
+  color:#FFFFFF!important;
+  border-bottom:2px solid #6E7BF2!important;
+}
+
+/* 5. Home Hierarchy & Balanced 3 Cards (Zero Cutoff on Unfold 933x612 + Clean Arrow Color) */
+body.rd-v30 #rd-v30-home .rd-v30-launch > button,
+body.rd-v30 #rd-v30-home .rd-v30-launch button[data-space="builder"]{
+  background:var(--mb332-surface,#111218)!important;
+  border:1px solid var(--mb332-border,rgba(255,255,255,.08))!important;
+  box-shadow:none!important;
+  min-height:84px!important;
+  padding:14px 16px!important;
+}
+body.rd-v30 #rd-v30-home .rd-v30-launch button[data-space="builder"] b{
+  font-size:18px!important;
+}
+body.rd-v30 #rd-v30-home .rd-v30-launch-icon{
+  background:rgba(110,123,242,.14)!important;
+  border:1px solid rgba(110,123,242,.26)!important;
+  color:#D4DAFF!important;
+}
+body.rd-v30 #rd-v30-home .rd-v30-launch-arrow,
+body.rd-v30 #rd-v30-home .rd-v30-launch-arrow svg{
+  background:rgba(255,255,255,.07)!important;
+  color:#ECEEF2!important;
+}
+@media(min-width:840px){
+  body.rd-v30 #rd-v30-home .rd-v30-launch{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:12px!important;
+  }
+  body.rd-v30 #rd-v30-home .rd-v30-launch button[data-space="builder"]{
+    grid-column:auto!important;
+    min-height:132px!important;
+  }
+}
+
+/* 6. 5-Tool Dock Monochrome SVG + Filled Dot + Active Bar */
+.mb332-dock-btn{
+  position:relative;
+}
+.mb332-dock-ico{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;color:#B8BDD0;
+}
+.mb332-dock-btn[data-active="true"] .mb332-dock-ico{
+  color:#D4DAFF;
+}
+.mb332-dock-btn[data-active="true"]::after{
+  content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);
+  width:20px;height:2.5px;border-radius:999px;background:#6E7BF2;
+}
+@media(max-width:839px){
+  .mb332-dock-btn[data-filled="true"]:not([data-active="true"])::before{
+    content:"";position:absolute;top:6px;right:7px;
+    width:5px;height:5px;border-radius:50%;background:#6E7BF2;
+  }
+}
+.mb332-qtitle{
+  display:inline-flex;align-items:center;gap:7px;
+}
+
+/* 7. 85-Character Smart Search + Game Tabs + Recent 5 Bar */
+.mb332-qsearch{
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;
+  padding:0 0 4px;background:var(--mb332-surface,#111218);
+}
+.mb332-qsearch input{
+  flex:1;min-width:0;min-height:44px;padding:0 12px!important;border-radius:11px;
+  background:#181A22;border:1px solid rgba(255,255,255,.12);color:#ECEEF2;font-size:13.5px;outline:none;
+}
+.mb332-qsearch input:focus{border-color:#6E7BF2;box-shadow:0 0 0 2px rgba(110,123,242,.22)}
+.mb332-qsearch-clr{
+  min-width:44px;width:44px;min-height:44px;border-radius:11px;cursor:pointer;
+  background:#181A22;border:1px solid rgba(255,255,255,.12);color:#ECEEF2;font-size:15px;
+}
+.mb332-qtabs{
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;flex:0 0 auto;
+}
+.mb332-qtab{
+  flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:999px;cursor:pointer;
+  background:#181A22!important;border:1px solid transparent!important;color:#A8AEBF!important;
+  font-size:13px!important;font-weight:700;white-space:nowrap;
+}
+.mb332-qtab.active{
+  background:rgba(110,123,242,.20)!important;border-color:#6E7BF2!important;color:#D4DAFF!important;
+}
+.mb332-qrecent{
+  display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0;flex:0 0 auto;
+}
+.mb332-qrecent[hidden]{display:none!important}
+.mb332-qrecent-lbl{font-size:13px;font-weight:750;color:#8E94A8;flex:0 0 auto}
+.mb332-qrecent .mb332-qpill{flex:0 0 auto;padding:6px 11px}
+
+/* 8. Empty Canvas Viewfinder + Interactive 4-Pill Summary */
+#rd-nai-stage:is(.img,.load,.err) #mb332-stage-empty{display:none!important}
+#rd-nai-stage:not(.img):not(.load):not(.err):has(#mb332-stage-empty) > :is(.rd-nai-ph,p){display:none!important}
+.mb332-stage-empty{
+  width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  padding:12px;box-sizing:border-box;
+  background:radial-gradient(60% 60% at 50% 42%,rgba(110,123,242,.10),transparent 72%),
+             radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:100% 100%,18px 18px;
+}
+.mb332-vf{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:12px 18px;border-radius:14px;
+  border:1.5px dashed rgba(110,123,242,.45);
+  background:rgba(14,16,23,.55);
+}
+.mb332-vf-ratio{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13.5px!important;font-weight:800;color:#D4DAFF;
+}
+.mb332-vf-hint{font-size:13px!important;color:#9398A8}
+.mb332-stage-pills{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%;
+}
+.mb332-stage-pill{
+  min-height:44px;padding:6px 11px;border-radius:999px;cursor:pointer;
+  background:rgba(24,26,34,.85)!important;border:1px dashed rgba(255,255,255,.16)!important;
+  color:#A8AEBF!important;font-size:13px!important;font-weight:700;
+}
+.mb332-stage-pill.filled{
+  background:rgba(110,123,242,.16)!important;border:1px solid rgba(110,123,242,.52)!important;
+  color:#D4DAFF!important;
+}
+
+/* 9. Studio Layout Polish: Hide Empty Hist Gap, Hide Preview When Refine Collapsed, Cover Image+Hist Fit, Unfold Sticky Canvas */
+body.rd-v30[data-studio-tab=image] .rd-nai-hist:empty{display:none!important}
+body.rd-v30[data-studio-tab=image] .flow-refine-options.mb332-refine-collapsed > :not(.mb332-dock-wrap){
+  display:none!important;
+}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-view{
+  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;
+}
+body.rd-v30 #mb315-size-badge,
+body.rd-v30 #mb315-refine-reset,
+body.rd-v30 .mb314-studio-auto-btn{
+  min-height:44px!important;font-size:13px!important;
+}
+body.rd-v30 #mb315-seed-badge{font-size:13px!important}
+@media(max-width:839px){
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal :is(.rd-nai-hist,#mb315-hist-bar,.mb313-imghint){
+    display:none!important;
+  }
+}
+@media(max-width:839px) and (max-height:580px){
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-st-body{
+    overflow-y:auto!important;
+  }
+}
+@media(min-width:840px){
+  body.rd-v30[data-studio-tab=image] .mb313-media{
+    position:sticky!important;top:8px!important;grid-column:1!important;grid-row:1 / span 2!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb326-audit-bar:not([hidden])) #rd-nai-modal #rd-nai-stage{
+    height:clamp(200px,38dvh,270px)!important;
+  }
+  body.rd-v30[data-studio-tab=image] .flow-refine-actions{
+    grid-column:2!important;
+  }
+}
+
+/* 10. Lab 4-Col Tabs, Settings Close Button + Unfold 2x2 Actions, Builder Badge & CTA Info Fixes */
+body.rd-v30 #rd-v30-lab .r25-lab-tools{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+.mb332-set-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;
+}
+.mb332-set-head h2{margin:0!important;font-size:20px!important}
+.mb332-set-close{
+  min-width:44px;width:44px;min-height:44px;height:44px;border-radius:12px;cursor:pointer;
+  background:#181A22!important;border:1px solid rgba(255,255,255,.12)!important;color:#ECEEF2!important;
+  font-size:17px;display:inline-grid;place-items:center;
+}
+@media(min-width:840px){
+  body.rd-v30.rd-menu-open #rd-v27-menu-extra{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+  }
+}
+body.rd-v30 .mb312-shot-cards .mb315-hotfix-badge,
+body.rd-v30 .mb312-shot-cards [class*="hotfix"]{
+  left:auto!important;right:10px!important;top:10px!important;
+}
+@media(max-width:839px){
+  body.rd-v30 #mb315-shot-cta #mb315-shot-cta-info{
+    min-width:118px!important;
+  }
+}
+
+/* 11. Smooth Sheet Motion + Reduced Motion Guard */
+@keyframes mb332SheetIn{
+  from{opacity:0;transform:translateY(6px) scale(.992)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.mb332-quick-sheet:not([hidden]){
+  animation:mb332SheetIn 160ms cubic-bezier(.22,1,.36,1);
+}
+.mb332-dock-btn:active,.mb332-qpill:active,.mb332-home-hero:active{
+  transform:scale(.975);
+}
+html[data-ob-reduced] .mb332-quick-sheet,
+html[data-ob-reduced] .mb332-dock-btn:active,
+html[data-ob-reduced] .mb332-qpill:active,
+html[data-ob-reduced] .mb332-home-hero:active{
+  animation:none!important;transition:none!important;transform:none!important;filter:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .mb332-quick-sheet,.mb332-dock-btn:active,.mb332-qpill:active,.mb332-home-hero:active{
+    animation:none!important;transition:none!important;transform:none!important;filter:none!important;
+  }
+}
+
 </style>
