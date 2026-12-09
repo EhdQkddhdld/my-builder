@@ -140,7 +140,6 @@ function editVault(card){
     });top.push(sample);
   }
   open(tag||"작가",{top,acts:[
-    add&&btn("＋ 연구에 담기","btn-action",()=>{if(window.rdPaletteWorkflow?.addArtist(tag))close();}),
     pin&&btn(pinned?"★ 즐겨찾기 해제":"☆ 즐겨찾기","mini",()=>{pin.click();close();}),
     del&&btn("🗑 삭제","mini rd-danger",async ()=>{if(!await rdConfirm({title:"삭제 확인",body:"'"+tag+"' 작가를 저장소에서 삭제할까요?",confirmText:"삭제",danger:true}))return;del.dataset.rdOk="1";del.click();close();})
   ].filter(Boolean)});

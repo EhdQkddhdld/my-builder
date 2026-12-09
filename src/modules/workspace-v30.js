@@ -1249,7 +1249,7 @@ function setSpace(next,restoreView=false){
  if(current==='builder'&&next==='studio'){savedDesignScroll=$('rd-main')?.scrollTop||0;if(detail?.unified&&detail.key)lastCoreTab=detail.key;}
  if(current==='studio'&&next==='builder'){savedStudioScroll=document.querySelector('.rd-st-body')?.scrollTop||0;}
  window.rdCloseCanvasQuickSheet?.();window.rdFlowCloseRefineDrawer?.();if(detail)closeDetail(false,false);if(current==='lab'&&next!=='lab')window.rdReleaseResearchViews?.();if(previewExit){previewExit.cancel();previewExit=null;}storePos();if(current==='gallery'||current==='studio')window.rdNai.leaveGalleryView(current);if(B.classList.contains('rd-gv-open'))$('rd-gal-viewer').querySelector('[data-gv-close]').click();window.rdV27ClosePip?.();window.rdV27Menu?.(false);window.rdSheet?.close();B.classList.remove('rd-cb-open');
- current=next;B.dataset.rdWorkspace=next;if(next==='studio')B.dataset.studioTab='image';else delete B.dataset.studioTab;window.rdDesignTabs?.();const bar=$('rd-v27-summary');if(bar)bar.textContent=next==='home'?'My Builder':next==='lab'?'화풍 연구소':labels[next];
+ current=next;B.dataset.rdWorkspace=next;if(next==='studio')B.dataset.studioTab='image';else delete B.dataset.studioTab;window.rdDesignTabs?.();const bar=$('rd-v27-summary');if(bar)bar.textContent=next==='home'?'NAI 빌더':next==='lab'?'연구소':next==='studio'?'스튜디오':labels[next];
  const builder=next==='builder';hide($('rd-main'),!builder);hide($('rd-right'),!builder);hide($('step-nav'),!builder);hide($('rd-v30-pane'),builder);
  const pane=$('rd-v30-pane');pane.dataset.space=next;hide($('rd-v30-home'),next!=='home');hide($('rd-v30-lab'),next!=='lab');hide($('rd-nai-modal'),next!=='studio');hide($('rd-gal'),next!=='gallery');
  B.classList.remove('rd-nai-open','rd-gal-open');
@@ -1760,39 +1760,40 @@ window.rd313OpenInputSetup=({keyOnly=false}={})=>{
  if(keyOnly){const fold=$('rd-nai-settings');if(fold)fold.open=true;$('rd-nai-key')?.focus();}
  return true;
 };
-function mb313Menu(trigger){
- if(busy()||batch())return;const ui=mb313Dialog('스튜디오 설정',trigger);if(!ui)return;
- ui.d.classList.add('mb322-studio-settings','mb334-set-dialog');
+function mb313Menu(trigger, initialTab='basic'){
+ if(busy()||batch())return;const ui=mb313Dialog('설정',trigger);if(!ui)return;
+ ui.d.classList.add('mb322-studio-settings','mb334-set-dialog','mb313-settings-dialog');
  const closeBtn=ui.d.querySelector('.mb313-close');
- if(closeBtn){closeBtn.textContent='✕';closeBtn.setAttribute('aria-label','스튜디오 설정 닫기');}
- const costBar=node('div',null,'mb315-cost-bar');
- const costPill=node('span',null,'mb315-cost-pill');
- costBar.append(costPill);ui.content.append(costBar);
+ if(closeBtn){closeBtn.textContent='✕';closeBtn.setAttribute('aria-label','설정 닫기');}
 
- const quickGrid=node('div',null,'mb334-set-quick-grid');
- const qPrompt=button('완성 프롬프트 보기',()=>{ui.d.close();openReview('output-blocks');});
- const qNew=button('새 장면 시작',()=>{ui.d.close();newScene();});
- const qHist=button('최근 복사 기록',()=>{ui.d.close();openReview('history-fold');});
- quickGrid.append(qPrompt,qNew,qHist);
- ui.content.append(quickGrid);
-
- const setTabs=node('div','mb334-set-tabs','mb334-set-tabs');setTabs.setAttribute('role','tablist');
- const tabBasicBtn=button('기본 설정',()=>switchSetTab('basic'));tabBasicBtn.setAttribute('role','tab');tabBasicBtn.dataset.setTab='basic';
+ const setTabs=node('div','mb334-set-tabs','mb334-set-tabs mb335-set-tabs-3');setTabs.setAttribute('role','tablist');
+ const tabBasicBtn=button('생성 설정',()=>switchSetTab('basic'));tabBasicBtn.setAttribute('role','tab');tabBasicBtn.dataset.setTab='basic';
  const tabQualBtn=button('퀄리티 · UC',()=>switchSetTab('quality'));tabQualBtn.setAttribute('role','tab');tabQualBtn.dataset.setTab='quality';
- setTabs.append(tabBasicBtn,tabQualBtn);
+ const tabAppBtn=button('앱 · API',()=>switchSetTab('app'));tabAppBtn.setAttribute('role','tab');tabAppBtn.dataset.setTab='app';
+ setTabs.append(tabBasicBtn,tabQualBtn,tabAppBtn);
  ui.content.append(setTabs);
 
  const basicPane=node('div','mb334-pane-basic','mb334-set-pane');
  const qualPane=node('div','mb334-pane-quality','mb334-set-pane');
- qualPane.hidden=true;
- ui.content.append(basicPane,qualPane);
+ const appPane=node('div','mb335-pane-app','mb334-set-pane');
+ qualPane.hidden=true;appPane.hidden=true;
+ ui.content.append(basicPane,qualPane,appPane);
+
  const switchSetTab=tab=>{
-  const isQual=tab==='quality';
-  basicPane.hidden=isQual;qualPane.hidden=!isQual;
-  tabBasicBtn.setAttribute('aria-selected',String(!isQual));
-  tabQualBtn.setAttribute('aria-selected',String(isQual));
+  const curTab=(tab==='quality'||tab==='app')?tab:'basic';
+  basicPane.hidden=curTab!=='basic';
+  qualPane.hidden=curTab!=='quality';
+  appPane.hidden=curTab!=='app';
+  tabBasicBtn.setAttribute('aria-selected',String(curTab==='basic'));
+  tabQualBtn.setAttribute('aria-selected',String(curTab==='quality'));
+  tabAppBtn.setAttribute('aria-selected',String(curTab==='app'));
  };
- switchSetTab('basic');
+ switchSetTab(initialTab);
+
+ /* === Tab 1: 생성 설정 === */
+ const costBar=node('div',null,'mb315-cost-bar');
+ const costPill=node('span',null,'mb315-cost-pill');
+ costBar.append(costPill);basicPane.append(costBar);
 
  const modelCard=node('section',null,'mb334-set-card');
  modelCard.append(node('h3',null,'mb334-set-card-title','생성 모델 · 샘플러'));
@@ -1825,14 +1826,15 @@ function mb313Menu(trigger){
   const minus=button('−',()=>nudge(-stepVal));minus.className='mb315-step-btn';minus.setAttribute('aria-label',(id==='rd-nai-steps'?'스텝':'CFG')+' 감소');
   const plus=button('+',()=>nudge(stepVal));plus.className='mb315-step-btn';plus.setAttribute('aria-label',(id==='rd-nai-steps'?'스텝':'CFG')+' 증가');
   const lockBtn=field.querySelector('.rd-st-lock-btn');
+  const lockOrigParent=lockBtn?.parentNode,lockOrigNext=lockBtn?.nextSibling;
+  const numOrigParent=num.parentNode,numOrigNext=num.nextSibling;
   row.append(minus,num,plus);
   if(lockBtn)row.append(lockBtn);
   field.append(row);
-  stepperControls.push({rng,minus,plus});
+  stepperControls.push({minus,plus,rng});
   ui.onCleanup(()=>{
-   const head=field.querySelector('.rd-st-lock-head');
-   if(lockBtn&&head)head.append(lockBtn);
-   field.append(num);
+   if(numOrigParent)numOrigParent.insertBefore(num,numOrigNext?.parentNode===numOrigParent?numOrigNext:null);
+   if(lockBtn&&lockOrigParent)lockOrigParent.insertBefore(lockBtn,lockOrigNext?.parentNode===lockOrigParent?lockOrigNext:null);
    row.remove();
    field.classList.remove('mb334-param-field');
    if(origParent)origParent.insertBefore(field,origNext?.parentNode===origParent?origNext:null);
@@ -1842,106 +1844,45 @@ function mb313Menu(trigger){
  const studioOptCard=node('section',null,'mb334-set-card');
  studioOptCard.append(node('h3',null,'mb334-set-card-title','스튜디오 옵션'));
  const autoAdvRow=node('label',null,'rd-v30-setting mb334-toggle-row','자동 단계 이동');
- const autoAdvCb=node('input');autoAdvCb.type='checkbox';autoAdvCb.checked=isAutoAdvanceOn();
+ const autoAdvCb=node('input','mb334-auto-advance');autoAdvCb.type='checkbox';autoAdvCb.checked=isAutoAdvanceOn();
  autoAdvCb.addEventListener('change',()=>{setAutoAdvanceOn(autoAdvCb.checked);const orig=$('mb315-auto-advance');if(orig)orig.checked=autoAdvCb.checked;window.rdToast?.(autoAdvCb.checked?'자동 단계 이동을 켰어요':'자동 단계 이동을 껐어요');});
- autoAdvRow.append(autoAdvCb);
- studioOptCard.append(autoAdvRow);
- const v5OrigBtn=document.querySelector('#mb323-v5-settings button');
- if(v5OrigBtn){
+ autoAdvRow.append(autoAdvCb);studioOptCard.append(autoAdvRow);
+ const origV5=$('mb323-v5-toggle');
+ if(origV5){
   const v5Row=node('label',null,'rd-v30-setting mb334-toggle-row','체위 자연어 보강 (V5)');
-  const v5Cb=node('input');v5Cb.type='checkbox';
-  v5Cb.checked=v5OrigBtn.getAttribute('aria-pressed')==='true';
-  v5Cb.addEventListener('change',()=>{v5OrigBtn.click();queueMicrotask(()=>{v5Cb.checked=v5OrigBtn.getAttribute('aria-pressed')==='true';});});
-  v5Row.append(v5Cb);
-  studioOptCard.append(v5Row);
+  const v5Cb=node('input','mb334-v5-toggle');v5Cb.type='checkbox';v5Cb.checked=origV5.checked;
+  v5Cb.addEventListener('change',()=>{origV5.checked=v5Cb.checked;origV5.dispatchEvent(new Event('change',{bubbles:true}));});
+  v5Row.append(v5Cb);studioOptCard.append(v5Row);
  }
  basicPane.append(studioOptCard);
 
- /* --- Tab 2: 퀄리티 태그 · UC 프리셋 --- */
- const curNaiOpts=window.rdNai?.getOpts?.()||{};
- const qualCard=node('section',null,'mb334-set-card');
- qualCard.append(node('h3',null,'mb334-set-card-title','퀄리티 태그 설정'));
- const qToggleRow=node('label',null,'rd-v30-setting mb334-toggle-row','NAI 기본 퀄리티 태그 자동 추가');
- const qToggleCb=node('input','mb334-quality-toggle');qToggleCb.type='checkbox';qToggleCb.checked=Boolean(curNaiOpts.qualityToggle);
- qToggleCb.addEventListener('change',()=>{window.rdNai?.setQualityUcOpts?.({qualityToggle:qToggleCb.checked});window.rdToast?.(qToggleCb.checked?'NAI 퀄리티 태그를 켰어요':'NAI 퀄리티 태그를 껐어요');});
- qToggleRow.append(qToggleCb);
- qualCard.append(qToggleRow);
-
- const qPresetLbl=node('span',null,'mb334-sub-lbl','추가 퀄리티 태그 프리셋');
- const qPresetSeg=node('div','mb334-qpreset-seg','mb334-seg-group');
- const qPreviewMap={default:'빌더 기본 프롬프트 그대로 사용',v45:'best quality, very aesthetic, masterpiece, absurdres, no text',clean:'very aesthetic, masterpiece, clean lineart, highres'};
- let activeQP=curNaiOpts.qualityPreset||'default';
- const qCustomInp=document.createElement('input');
- qCustomInp.type='text';qCustomInp.id='mb334-custom-quality';qCustomInp.className='mb334-inp-prompt';
- qCustomInp.placeholder='예: best quality, very aesthetic, masterpiece';
- qCustomInp.value=curNaiOpts.customQuality||'';
- const saveCustomQ=()=>window.rdNai?.setQualityUcOpts?.({customQuality:qCustomInp.value.trim()});
- qCustomInp.addEventListener('input',saveCustomQ);
- qCustomInp.addEventListener('change',saveCustomQ);
- const qPreview=node('p','mb334-q-preview','mb334-tag-preview');
- const qBtns=[['default','빌더 기본'],['v45','V4.5/V5'],['clean','클린·샤프'],['custom','직접 입력']].map(([k,lbl])=>{
-  const b=button(lbl,()=>{activeQP=k;window.rdNai?.setQualityUcOpts?.({qualityPreset:k});syncQualUcUI();});
-  b.dataset.qp=k;qPresetSeg.append(b);return b;
- });
- qualCard.append(qPresetLbl,qPresetSeg,qPreview,qCustomInp);
- qualPane.append(qualCard);
-
- const ucCard=node('section',null,'mb334-set-card');
- ucCard.append(node('h3',null,'mb334-set-card-title','UC 프리셋 (네거티브)'));
- const ucSeg=node('div','mb334-ucpreset-seg','mb334-seg-group');
- let activeUC=curNaiOpts.ucPreset||'none';
- const ucNote=node('p','mb334-uc-note','mb334-tag-preview');
- const ucNoteMap={none:'없음 · 빌더 기본 네거티브 태그만 전송해요',light:'Light · 가벼운 품질 보정 네거티브를 함께 적용해요',heavy:'Heavy · 강한 네거티브 적용 + 중복 태그 자동 정리'};
- const ucBtns=[['none','없음'],['light','Light'],['heavy','Heavy']].map(([k,lbl])=>{
-  const b=button(lbl,()=>{activeUC=k;window.rdNai?.setQualityUcOpts?.({ucPreset:k});syncQualUcUI();window.rdToast?.('UC 프리셋: '+lbl);});
-  b.dataset.uc=k;ucSeg.append(b);return b;
- });
- const customUcLbl=node('span',null,'mb334-sub-lbl','추가 네거티브(UC) 태그 (선택)');
- const customUcInp=document.createElement('input');
- customUcInp.type='text';customUcInp.id='mb334-custom-uc';customUcInp.className='mb334-inp-prompt';
- customUcInp.placeholder='예: watermark, text, signature';
- customUcInp.value=curNaiOpts.customUc||'';
- const saveCustomUc=()=>window.rdNai?.setQualityUcOpts?.({customUc:customUcInp.value.trim()});
- customUcInp.addEventListener('input',saveCustomUc);
- customUcInp.addEventListener('change',saveCustomUc);
- ucCard.append(ucSeg,ucNote,customUcLbl,customUcInp);
- qualPane.append(ucCard);
-
- const syncQualUcUI=()=>{
-  for(const b of qBtns)b.setAttribute('aria-pressed',String(b.dataset.qp===activeQP));
-  qCustomInp.hidden=activeQP!=='custom';
-  qPreview.hidden=activeQP==='custom';
-  qPreview.textContent=qPreviewMap[activeQP]||'';
-  for(const b of ucBtns)b.setAttribute('aria-pressed',String(b.dataset.uc===activeUC));
-  ucNote.textContent=ucNoteMap[activeUC]||'';
- };
- syncQualUcUI();
  const sizeBlock=node('div',null,'mb314-studio-size-block');
  const sizeHead=node('div',null,'mb314-studio-size-head');
- sizeHead.append(node('span',null,'mb314-studio-size-lbl','이미지 크기 · 자동 크기'));
- const autoToggle=button('자동 크기',()=>{$('rd-nai-autosize')?.click();queueMicrotask(syncStudioSize);});
- autoToggle.className='mb314-studio-auto-btn';
- sizeHead.append(autoToggle);
- const autoReason=node('div',null,'mb315-auto-reason');
- const ratioRow=node('div',null,'mb314-ratio');ratioRow.setAttribute('role','group');ratioRow.setAttribute('aria-label','이미지 비율');
+ const autoToggle=button('자동 해상도',()=>{$('rd-nai-autosize')?.click();queueMicrotask(syncStudioSize);});
+ autoToggle.className='mb314-auto-btn';
+ const sizeCurrent=node('span',null,'mb314-size-current');
+ sizeHead.append(autoToggle,sizeCurrent);
+ const autoReason=node('p',null,'mb314-auto-reason');
+ const ratioRow=node('div',null,'mb314-ratio-row');
  const ratioBtns=[['세로','832×1216'],['가로','1216×832'],['정사각','1024×1024']].map(([lbl,dim])=>{
-  const b=button(lbl,()=>{
+  const b=button('',()=>{
    const orig=[...document.querySelectorAll('#rd-nai-sizes button,.rd-nai-sizes button')].find(x=>x.textContent.includes(lbl)||x.textContent.includes(dim));
-   orig?.click();queueMicrotask(syncStudioSize);
+   if(orig)orig.click();
+   queueMicrotask(syncStudioSize);
   });
-  b.dataset.ratioLbl=lbl;b.dataset.ratioDim=dim;
-  ratioRow.append(b);return b;
+  b.className='mb314-ratio-btn';b.dataset.ratioLbl=lbl;b.dataset.ratioDim=dim;
+  b.append(node('b',null,null,lbl),node('small',null,null,dim));
+  ratioRow.append(b);
+  return b;
  });
  const syncStudioSize=()=>{
-  const autoOrig=$('rd-nai-autosize');
-  const isAuto=autoOrig?.getAttribute('aria-pressed')==='true'||autoOrig?.classList.contains('on')||/ON|켜짐/i.test(autoOrig?.textContent||'');
-  autoToggle.setAttribute('aria-pressed',String(isAuto));
-  autoToggle.textContent=isAuto?'자동 크기 ON':'자동 크기 OFF';
-  const info=window.rdNai?.getAutoSizeInfo?.();
-  if(info){
-   autoReason.textContent=info.auto?('자동 · '+info.label+' ('+info.reason+')'):('수동 · '+info.label+' · 추천: '+info.recommended.label+' ('+info.reason+')');
-  }
-  const opts=window.rdNai?.compareOptions?.();
+  const opts=window.rdNai?.getOpts?.();
+  const auto=Boolean(opts?.autoSize);
+  autoToggle.setAttribute('aria-pressed',String(auto));
+  const curSize=(opts?.size||'832x1216').replace('x','×');
+  sizeCurrent.textContent=curSize;
+  const origReason=$('rd-nai-autosize-reason')?.textContent?.trim();
+  autoReason.textContent=auto?(origReason||'구도에 맞춰 세로·가로 비율을 자동으로 골라요'):'수동 비율 선택 중 · 아래에서 직접 바꿀 수 있어요';
   const free=opts?window.rdNai?.isFree?.(opts):true;
   costPill.className='mb315-cost-pill '+(free?'free':'paid');
   costPill.textContent=free?'Opus 무료 조건 범위':'Anlas 소모 범위';
@@ -1956,27 +1897,142 @@ function mb313Menu(trigger){
  ui.content.addEventListener('input',()=>queueMicrotask(syncStudioSize));
  ui.content.addEventListener('change',()=>queueMicrotask(syncStudioSize));
  ui.content.addEventListener('click',()=>queueMicrotask(syncStudioSize));
- syncStudioSize();
  sizeBlock.append(sizeHead,autoReason,ratioRow);
  basicPane.append(sizeBlock);
- ui.d.classList.add('mb313-settings-dialog');
+
+ /* === Tab 2: 퀄리티 · UC (#10) === */
+ const curNaiOpts=window.rdNai?.getOpts?.()||{};
+ const qualCard=node('section',null,'mb334-set-card');
+ qualCard.append(node('h3',null,'mb334-set-card-title','퀄리티 태그 설정'));
+ const qToggleRow=node('label',null,'rd-v30-setting mb334-toggle-row','NAI 기본 퀄리티 태그 자동 추가');
+ const qToggleCb=node('input','mb334-quality-toggle');qToggleCb.type='checkbox';qToggleCb.checked=Boolean(curNaiOpts.qualityToggle);
+ qToggleCb.addEventListener('change',()=>{window.rdNai?.setQualityUcOpts?.({qualityToggle:qToggleCb.checked});syncQualUcUI();window.rdToast?.(qToggleCb.checked?'NAI 기본 퀄리티 태그를 켰어요':'NAI 기본 퀄리티 태그를 껐어요');});
+ qToggleRow.append(qToggleCb);
+ qualCard.append(qToggleRow);
+ const qExplain=node('p','mb334-q-preview','mb334-tag-preview');
+ qualCard.append(qExplain);
+ qualPane.append(qualCard);
+
+ const ucCard=node('section',null,'mb334-set-card');
+ ucCard.append(node('h3',null,'mb334-set-card-title','UC 프리셋 (네거티브)'));
+ const ucSeg=node('div','mb334-ucpreset-seg','mb334-seg-group');
+ let activeUC=curNaiOpts.ucPreset||'none';
+ const ucNote=node('p','mb334-uc-note','mb334-tag-preview');
+ const ucNoteMap={none:'없음 · 빌더 기본 네거티브 태그만 전송해요',light:'Light · 가벼운 품질 보정 네거티브를 함께 적용해요',heavy:'Heavy · 강한 네거티브 적용 + 중복 태그 자동 정리'};
+ const ucBtns=[['none','없음'],['light','Light'],['heavy','Heavy']].map(([k,lbl])=>{
+  const b=button(lbl,()=>{activeUC=k;window.rdNai?.setQualityUcOpts?.({ucPreset:k});syncQualUcUI();window.rdToast?.('UC 프리셋: '+lbl);});
+  b.dataset.uc=k;ucSeg.append(b);return b;
+ });
+ const customUcLbl=node('span',null,'mb334-sub-lbl','추가 네거티브(UC) 태그 (선택)');
+ const customUcInp=node('input');
+ customUcInp.type='text';customUcInp.id='mb334-custom-uc';customUcInp.className='mb334-inp-prompt';
+ customUcInp.placeholder='예: watermark, text, signature';
+ customUcInp.value=curNaiOpts.customUc||'';
+ const saveCustomUc=()=>window.rdNai?.setQualityUcOpts?.({customUc:customUcInp.value});
+ customUcInp.addEventListener('input',saveCustomUc);
+ customUcInp.addEventListener('change',saveCustomUc);
+ ucCard.append(ucSeg,ucNote,customUcLbl,customUcInp);
+ qualPane.append(ucCard);
+
+ const syncQualUcUI=()=>{
+  const qOn=qToggleCb.checked;
+  qExplain.textContent=qOn
+   ?'ON · NovelAI 서버 기본 퀄리티 태그를 프롬프트 끝에 자동 추가해요 (빌더 기본 태그: very aesthetic, masterpiece, no text)'
+   :'OFF · 빌더 기본 퀄리티 프롬프트만 전송해요 (빌더 기본 태그: very aesthetic, masterpiece, no text)';
+  for(const b of ucBtns)b.setAttribute('aria-pressed',String(b.dataset.uc===activeUC));
+  ucNote.textContent=ucNoteMap[activeUC]||'';
+ };
+ syncQualUcUI();
+ syncStudioSize();
+
  const resetDef=button('기본값 복원',()=>{
   window.rdNai?.resetToDefaults?.();
-  activeQP='default';activeUC='none';
-  qToggleCb.checked=false;qCustomInp.value='';customUcInp.value='';
+  activeUC='none';
+  qToggleCb.checked=false;customUcInp.value='';
+  window.rdNai?.setQualityUcOpts?.({qualityToggle:false,qualityPreset:'default',customQuality:'',ucPreset:'none',customUc:''});
   syncQualUcUI();
   queueMicrotask(syncStudioSize);
-  window.rdToast?.('스튜디오 설정을 기본값으로 복원했어요','ok');
+  window.rdToast?.('생성 설정을 기본값으로 복원했어요','ok');
  });
- const setup=button('생성 입력·API 설정',()=>{
-  ui.d.addEventListener('close',()=>{go('studio');window.rd313OpenInputSetup();},{once:true});
-  ui.d.close();
- });
- const actions=node('div',null,'mb313-settings-actions');
- actions.append(resetDef,setup,button('앱 설정',()=>{ui.d.close();window.rdV27Menu?.(true);}),button('장면 초기화',()=>{
+ const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts');
+ basicActions.append(resetDef,button('장면 초기화',()=>{
   ui.d.addEventListener('close',()=>newScene(),{once:true});ui.d.close();
  }));
- ui.content.append(actions);
+ basicPane.append(basicActions);
+
+ /* === Tab 3: 앱 · API (#19 통합) === */
+ status();
+ const statusCard=node('section',null,'mb334-set-card mb335-app-status-card');
+ statusCard.append(
+  node('h3',null,'mb334-set-card-title','현재 상태'),
+  node('p',null,'mb335-stat-line',$('rd-v30-key-status')?.textContent||'API 키 확인 중'),
+  node('p',null,'mb335-stat-line',$('rd-v30-draft-status')?.textContent||'임시 저장 상태 확인 중'),
+  node('p',null,'mb335-stat-line',$('rd-v30-counts')?.textContent||'')
+ );
+ appPane.append(statusCard);
+
+ const apiCard=node('section',null,'mb334-set-card');
+ apiCard.append(node('h3',null,'mb334-set-card-title','연결 · API'));
+ const apiRow=node('div',null,'mb335-btn-grid-2');
+ apiRow.append(button('API 키 관리',()=>{ui.d.addEventListener('close',()=>{window.rd313OpenInputSetup?.({keyOnly:true});},{once:true});ui.d.close();}));
+ const apiTest=$('mb315-key-test'),apiTestStatus=$('mb315-key-status');
+ if(apiTest){ui.take(apiTest);apiRow.append(apiTest);}
+ apiCard.append(apiRow);
+ if(apiTestStatus){ui.take(apiTestStatus);apiCard.append(apiTestStatus);}
+ appPane.append(apiCard);
+
+ const behaviorCard=node('section',null,'mb334-set-card');
+ behaviorCard.append(node('h3',null,'mb334-set-card-title','화면 · 동작'));
+ const startRow=node('label',null,'rd-v30-setting mb334-toggle-row','시작 화면');
+ const startSel=node('select','mb335-start-mode');
+ for(const [v,t] of [['home','홈 화면'],['last','마지막 작업 공간']]){const o=node('option',null,null,t);o.value=v;startSel.append(o);}
+ startSel.value=prefs.startMode||'home';
+ startSel.addEventListener('change',()=>{prefs.startMode=startSel.value;write(PREF,prefs);const orig=$('rd-v30-start-mode');if(orig)orig.value=prefs.startMode;});
+ startRow.append(startSel);
+
+ const hapticRow=node('label',null,'rd-v30-setting mb334-toggle-row','생성 완료 햅틱 진동');
+ const hapticCb=node('input','mb335-haptic-toggle');hapticCb.type='checkbox';
+ hapticCb.checked=Boolean($('mb315-haptic-toggle')?$('mb315-haptic-toggle').checked:localStorage.getItem('rd_haptic_v1')!=='0');
+ hapticCb.addEventListener('change',()=>{
+  const orig=$('mb315-haptic-toggle');
+  if(orig){orig.checked=hapticCb.checked;orig.dispatchEvent(new Event('change',{bubbles:true}));}
+  else{try{localStorage.setItem('rd_haptic_v1',hapticCb.checked?'1':'0');}catch(_){}}
+ });
+ hapticRow.append(hapticCb);
+
+ const restoreRow=node('label',null,'rd-v30-setting mb334-toggle-row','이전 작업 자동 복원');
+ const restoreCb=node('input','mb335-restore-draft');restoreCb.type='checkbox';restoreCb.checked=Boolean(prefs.restoreDraft);
+ restoreCb.addEventListener('change',()=>{
+  prefs.restoreDraft=restoreCb.checked;write(PREF,prefs);
+  const orig=$('rd-v30-restore-draft');if(orig)orig.checked=prefs.restoreDraft;
+  if(prefs.restoreDraft){lastDraft='';saveDraft();}
+  status();
+ });
+ restoreRow.append(restoreCb);
+
+ const motionRow=node('label',null,'rd-v30-setting mb334-toggle-row','모션 줄이기');
+ const motionCb=node('input','mb335-reduced-motion');motionCb.type='checkbox';motionCb.checked=Boolean(window.rdObMotionPreference?.());
+ motionCb.addEventListener('change',()=>{window.rdObSetMotionPreference?.(motionCb.checked);const orig=$('rd-ob-reduced-motion');if(orig)orig.checked=motionCb.checked;});
+ motionRow.append(motionCb);
+
+ behaviorCard.append(startRow,hapticRow,restoreRow,motionRow);
+ appPane.append(behaviorCard);
+
+ const dataCard=node('section',null,'mb334-set-card');
+ dataCard.append(node('h3',null,'mb334-set-card-title','백업 · 데이터'));
+ const dataGrid=node('div',null,'mb335-btn-grid-2');
+ dataGrid.append(
+  button('설정 백업 저장',()=>window.exportSettings?.()),
+  button('백업 불러오기',()=>$('import-file')?.click()),
+  button('앱 HTML 저장',()=>window.downloadSelfHTML?.()),
+  button('임시 저장 비우기',()=>{ui.d.addEventListener('close',()=>$('rd-v30-clear-draft')?.click(),{once:true});ui.d.close();})
+ );
+ dataCard.append(dataGrid);
+ appPane.append(dataCard);
+
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v3.35.0');
+ appPane.append(verFooter);
+
  ui.show();
 }
 function studioPromptText(prompt){
@@ -2238,12 +2294,12 @@ function build(){
  const pane=ep(node('main','rd-v30-pane'));$('rd-shell').append(pane);const home=node('div','rd-v30-home'),lab=node('div','rd-v30-lab');pane.append(home,lab);
  const launch=node('div',null,'rd-v30-launch');const homeHead=node('div',null,'r25-home-head');const brand=node('div',null,'hf015-brand');
  const logo=node('img');logo.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggMTA4Ij48cmVjdCB3aWR0aD0iMTA4IiBoZWlnaHQ9IjEwOCIgcng9IjI2IiBmaWxsPSIjMTAxMTEzIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTQgNTQpIiBmaWxsPSIjRjNFREUyIj48cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgwKSIgZD0iTS00IC0zMCBBMzAgMzAgMCAwIDEgMjQgLTE4IEw3IDEyIEwtNCAtN1oiLz48cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSg2MCkiIGQ9Ik0tNCAtMzAgQTMwIDMwIDAgMCAxIDI0IC0xOCBMNyAxMiBMLTQgLTdaIi8+PHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTIwKSIgZD0iTS00IC0zMCBBMzAgMzAgMCAwIDEgMjQgLTE4IEw3IDEyIEwtNCAtN1oiLz48cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxODApIiBkPSJNLTQgLTMwIEEzMCAzMCAwIDAgMSAyNCAtMTggTDcgMTIgTC00IC03WiIvPjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDI0MCkiIGQ9Ik0tNCAtMzAgQTMwIDMwIDAgMCAxIDI0IC0xOCBMNyAxMiBMLTQgLTdaIi8+PHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzAwKSIgZD0iTS00IC0zMCBBMzAgMzAgMCAwIDEgMjQgLTE4IEw3IDEyIEwtNCAtN1oiLz48Y2lyY2xlIHI9IjkuNyIgZmlsbD0iIzEwMTExMyIvPjwvZz48L3N2Zz4=';logo.alt='';logo.width=320;logo.height=320;
- const brandText=node('div');brandText.append(node('h1',null,null,'My Builder'),node('small',null,null,'Imagine. Compose. Create.'));brand.append(logo,brandText);
+ const brandText=node('div');brandText.append(node('h1',null,null,'NAI 빌더'),node('small',null,null,'Imagine. Compose. Create.'));brand.append(logo,brandText);
  const homeActions=node('div',null,'r25-home-actions');
  const homeReset=button('초기화',()=>newScene({stayHome:true}));homeReset.id='rd-v30-home-reset';homeReset.setAttribute('aria-label','현재 장면 초기화');
- homeActions.append(homeReset,button('설정',()=>window.rdV27Menu?.(true)));
- homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','CANVAS STUDIO'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭 · 포즈 · 샷 바로 조절'),mb333HeroSum);home.append(homeHead,mb332Hero,launch);
- for(const [s,t,sub,icon] of [['builder','빌더','장면 설계 · 이미지 생성','☷'],['lab','연구소','작가 · 화풍 비교','♧'],['gallery','갤러리','보관 작품 · 전체 기록','▧']]){
+ const homeSettingsBtn=button('설정',()=>mb313Menu(homeSettingsBtn,'app'));homeActions.append(homeReset,homeSettingsBtn);
+ homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','CANVAS STUDIO'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭터 · 포즈 · 샷 바로 조절'),mb333HeroSum);home.append(homeHead,mb332Hero,launch);
+ for(const [s,t,sub,icon] of [['builder','빌더','장면 설계 · 이미지 생성','☷'],['lab','연구소','화풍 가챠 · 작가 도감 · 내 그림체','♧'],['gallery','보관함','보관 작품 · 전체 기록','▧']]){
   const b=button('',()=>go(s));b.dataset.space=s;
   const symbol=node('span',null,'rd-v30-launch-icon',icon);symbol.setAttribute('aria-hidden','true');
   b.append(symbol,node('b',null,null,t),node('small',null,null,sub));
@@ -2462,13 +2518,14 @@ function build(){
  const gachaPreviewBtn=button('태그만 뽑기',()=>{if(!gachaBusy){rollGachaSlots();paintGachaChips();window.rdHaptic?.('tap');}});
  gachaOpts.append(gachaPinBtn);
  const gachaActions=node('div',null,'mb330-gacha-actions');
- const gachaSaveStyleBtn=button('★ 그림체 저장',saveGachaStyle);
+ const gachaSaveStyleBtn=button('★ 저장',saveGachaStyle);
  const gachaCopyBtn=button('📋 태그 복사',copyGachaTags);
- const gachaSaveGalBtn=button('🖼 보관함 저장',saveGachaToGallery);
+ const gachaSaveGalBtn=button('',()=>{});gachaSaveGalBtn.hidden=true;
  gachaSaveStyleBtn.id='mb330-gacha-save-style';
+ gachaSaveStyleBtn.className='mb335-gacha-save-btn';
  gachaCopyBtn.id='mb330-gacha-copy';
- gachaSaveGalBtn.id='mb330-gacha-save-gal';
- gachaActions.append(gachaSaveStyleBtn,gachaSaveGalBtn);
+ const gachaCtaRow=node('div',null,'mb335-gacha-cta-row');
+ gachaCtaRow.append(gachaGoBtn,gachaSaveStyleBtn);
  const gachaHistBar=node('div','mb334-gacha-hist-bar','mb315-hist-bar');
  gachaHistBar.hidden=true;
  const gachaHistPos=node('span','mb334-gacha-hist-pos','mb315-hist-pos','');
@@ -2531,7 +2588,7 @@ function build(){
  const gachaHistRow=node('div',null,'mb330-gacha-hist');
  gachaHistRow.setAttribute('aria-label','이번 세션 가챠 기록');
  gachaHistRow.hidden=true;
- gacha.append(gachaStage,gachaGoBtn,gachaChips,gachaOpts,gachaActions,gachaHistBar,gachaHistRow);
+ gacha.append(gachaStage,gachaCtaRow,gachaChips,gachaOpts,gachaHistBar,gachaHistRow);
  lab.append(gacha);
  function paintGachaOpts(){
   for(const cb of gachaCountBtns)cb.setAttribute('aria-pressed',String(cb.dataset.gachaCount===gachaCountMode));
@@ -2726,17 +2783,29 @@ function build(){
   if(key==='compare'){window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));window.rdRefreshLabSets?.().catch(e=>window.rdToast?.(e.message,'warn'))}else window.rdReleaseResearchViews?.();
   for(const b of labTools.children)b.setAttribute('aria-pressed',String(b.dataset.tab===key));
   if(key==='collection'){
-   collection.replaceChildren();for(const style of readArtStyles()){
-    const apply=button('빌더에 적용',()=>{go('builder');openDetail('style');const chip=chipByVal('#group-style .chip',style.id);if(chip&&!chip.classList.contains('active'))chip.click()});
-    const row=node('article',null,'r25-style');row.dataset.coverKey='style/'+style.id;row.append(node('b',null,null,style.name),apply);collection.append(row);
+   collection.replaceChildren();
+   const watchStyleSheetClose=()=>{
+    const obs=new MutationObserver(()=>{if(!B.classList.contains('rd-sh-open')){obs.disconnect();if(current==='lab')labTab('collection');}});
+    obs.observe(B,{attributes:true,attributeFilter:['class']});
+   };
+   for(const style of readArtStyles()){
+    const apply=button('스튜디오에 적용',()=>{
+     const chip=chipByVal('#group-style .chip',style.id);
+     if(chip&&!chip.classList.contains('active'))chip.click();
+     window.rdOpenDesignTab?.('image');
+     window.rdToast?.(style.name+' 화풍을 스튜디오에 적용했어요','ok');
+    });
+    const editBtn=button('편집',()=>{
+     const chip=chipByVal('#group-style .chip',style.id);
+     if(window.rdUx?.editArt){watchStyleSheetClose();window.rdUx.editArt(chip);}
+    });
+    editBtn.className='mb335-style-edit-btn';
+    const actWrap=node('div',null,'mb335-style-acts');
+    actWrap.append(editBtn,apply);
+    const row=node('article',null,'r25-style');row.dataset.coverKey='style/'+style.id;row.append(node('b',null,null,style.name),actWrap);collection.append(row);
    }
-   const edit=button('그림체 추가 · 편집',()=>{
-    const scroll=pos().scrollTop;
-    go('builder');
-    if(openDetail('style'))detail.returnLab=()=>{
-     go('lab');labTab('collection');pos().scrollTop=scroll;
-     collection.lastElementChild?.focus({preventScroll:true});
-    };
+   const edit=button('＋ 새 그림체 추가',()=>{
+    if(window.rdUx?.newArt){watchStyleSheetClose();window.rdUx.newArt();}
    });
    collection.append(edit);
    cardThumbs.paint(collection).catch(e=>window.rdToast?.(e.message,'warn'));
@@ -2754,8 +2823,8 @@ function build(){
   B.dataset.studioTab='image';paintTabs();
   window.rdFlowSyncGenTop?.();window.rdFlowSyncRefine?.(window.rdNai?.getCurRec?.());
  };
- const studioOnlyTab=node('span','mb334-studio-title','mb334-studio-title','스튜디오');
- tabs.append(studioOnlyTab);
+ /* v3.35.0: 스튜디오 타이틀은 좌측 #rd-v27-summary로 통일 */
+ tabs.hidden=true;
  function paintTabs(){if(current==='studio')installStudioTools();}
  window.rdDesignTabs=paintTabs;window.rdOpenDesignTab=switchTab;
  const homeLink=ep(button('홈',()=>{if(batch())return;if(current==='gallery'){window.rdV30BackFromGallery?.();return;}go('home');}));homeLink.id='mb313-title-home';homeLink.setAttribute('aria-label','홈');
@@ -3202,7 +3271,7 @@ function build(){
     const refHead=node('div',null,'mb315-refine-head');
     const refHeadLeft=node('div',null,'mb315-refine-head-l');
     const refCnt=node('span','mb315-refine-cnt','mb315-refine-cnt');refCnt.hidden=true;
-    const refTitle=node('h2',null,'mb333-ref-title','다듬기');
+    const refTitle=node('h2',null,'mb333-ref-title');refTitle.append(mb332Svg('refine',16),document.createTextNode(' 다듬기'));
     refHeadLeft.append(refTitle,refCnt);
     const refReset=button('초기화',resetRefinementsOnly);refReset.id='mb315-refine-reset';refReset.className='mb315-refine-reset';refReset.disabled=true;
     const refClose=button('✕',()=>window.rdCloseCanvasRefine?.());refClose.className='mb332-qclose';refClose.setAttribute('aria-label','다듬기 닫기');
@@ -3502,10 +3571,10 @@ function build(){
      return svg;
     }
     const mb332Tools=[
-     {id:'style',label:'화풍',detailKey:'style'},
-     {id:'char',label:'캐릭',detailKey:'char'},
-     {id:'pose',label:'포즈',detailKey:'pose'},
-     {id:'shot',label:'샷',detailKey:'shot'},
+     {id:'style',label:'화풍',detailKey:''},
+     {id:'char',label:'캐릭터',detailKey:''},
+     {id:'pose',label:'포즈',detailKey:''},
+     {id:'shot',label:'샷',detailKey:''},
      {id:'refine',label:'다듬기',detailKey:''}
     ];
     const mb332ToolBtns=new Map();
@@ -3624,16 +3693,24 @@ function build(){
      const meta=mb332Tools.find(x=>x.id===mb332ActiveTool);
      const head=node('div',null,'mb332-qhead');
      const title=node('strong',null,'mb332-qtitle');
-     title.append(mb332Svg(meta?.id||'style',16),document.createTextNode(' '+(meta?.label||'')+' 바로 바꾸기'));
+     title.append(mb332Svg(meta?.id||'style',16),document.createTextNode(' '+(meta?.label||'')));
      const headBtns=node('div',null,'mb332-qhead-btns');
-     if(meta?.detailKey){
-      const openFull=button('상세 열기 ↗',()=>{
-       mb332ActiveTool='';mb332Sheet.hidden=true;mb332SyncDockLabels();
-       go('builder');
-       requestAnimationFrame(()=>openDetail(meta.detailKey,false));
-      });
-      openFull.className='mb332-qfull';
-      headBtns.append(openFull);
+     if(mb332ActiveTool==='style'){
+      const dotSrc=$('dot-toggle');
+      if(dotSrc){
+       const isDot=dotSrc.getAttribute('aria-pressed')==='true';
+       const isDis=Boolean(dotSrc.disabled);
+       const dotLbl=isDis?'도트 전용':(isDot?'도트 ON':'도트 OFF');
+       const dotHeadBtn=button(dotLbl,()=>{
+        if(batch()||busy()||dotSrc.disabled)return;
+        dotSrc.click();
+        queueMicrotask(()=>{mb332AfterSelect();mb332RenderQuickSheet({keepScroll:true});});
+       });
+       dotHeadBtn.disabled=isDis;
+       dotHeadBtn.className='mb332-qfull mb335-dot-head-btn'+(isDot?' active':'');
+       dotHeadBtn.setAttribute('aria-pressed',String(isDot));
+       headBtns.append(dotHeadBtn);
+      }
      }
      const closeBtn=button('✕',()=>{mb332ActiveTool='';mb332RenderQuickSheet();});
      closeBtn.className='mb332-qclose';closeBtn.setAttribute('aria-label','빠른 선택 닫기');
@@ -3671,23 +3748,6 @@ function build(){
      };
 
      if(mb332ActiveTool==='style'){
-      const dotSrc=$('dot-toggle');
-      if(dotSrc){
-       const dotRow=node('div',null,'mb332-qrow');
-       const isDot=dotSrc.getAttribute('aria-pressed')==='true';
-       const isDis=Boolean(dotSrc.disabled);
-       const dotLbl=isDis?'도트 전용 화풍 (고정)':(isDot?'도트 모드 ON · 끄기':'도트 모드 OFF · 켜기');
-       const dotBtn=button(dotLbl,()=>{
-        if(batch()||busy()||dotSrc.disabled)return;
-        dotSrc.click();
-        queueMicrotask(()=>{mb332AfterSelect();mb332RenderQuickSheet({keepScroll:true});});
-       });
-       dotBtn.disabled=isDis;
-       dotBtn.className='mb332-qpill mb332-qpill-wide'+(isDot?' active':'');
-       dotBtn.setAttribute('aria-pressed',String(isDot));
-       dotRow.append(dotBtn);
-       body.append(dotRow);
-      }
       addChipGrid('group-style','화풍 항목을 불러올 수 없어요',true);
      }else if(mb332ActiveTool==='char'){
       const allChars=mb332CollectChips('group-char');
@@ -3867,7 +3927,11 @@ function build(){
      auditBoardBtn.id='mb326-audit-board-btn';auditBoardBtn.className='mb326-audit-board-btn';auditBoardBtn.hidden=!isAuditModeOn();
      badgeBar.append(szBadge,seedBtn,auditToggle,auditBoardBtn);
      const mediaHost=stage.closest('.mb313-media');
-     if(mediaHost)mediaHost.prepend(badgeBar); else stage.before(badgeBar);
+     const topBarHost=$('rd-v27-appbar');
+     const menuAnchor=$('mb313-menu');
+     if(topBarHost&&menuAnchor)topBarHost.insertBefore(badgeBar,menuAnchor);
+     else if(topBarHost)topBarHost.append(badgeBar);
+     else if(mediaHost)mediaHost.prepend(badgeBar); else stage.before(badgeBar);
      (mediaHost||stage).after(mb332DockWrap);
     }
     if(stage&&!$('mb326-audit-bar')){
@@ -4162,7 +4226,7 @@ function build(){
    const on=Boolean(window.rdNai?.getRefineSeedLock?.());
    const sd=rec?.meta?.seed;
    btn.setAttribute('aria-pressed',String(on));
-   btn.textContent=on?('시드 고정'+(sd!=null?' '+sd:'')):'새 시드';
+   btn.textContent=on?('시드 고정'+(sd!=null?' '+sd:'')):'시드 고정';
   }
   function decorateInsertBar(){
    const bar=$('insert-state-bar');if(!bar)return;
@@ -4782,4 +4846,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   setTimeout(()=>{const u=$('rd-v27-undo');if(u&&!u.getAttribute('aria-label'))u.setAttribute('aria-label','되돌리기');paintRecent();recordCurrentPose();},0);
   window.rdRecentPoses={list:readRecent,paint:paintRecent,record:recordCurrentPose};
  })();
+
+/* v3.35.0: Android WebView 백그라운드 복귀 시 검은 화면(GPU 프레임 미갱신) 자동 리페인트 복구 */
+(function installWebViewResumeRepaint(){
+ let timer=0;
+ const wake=()=>{
+  if(document.hidden)return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+   requestAnimationFrame(()=>{
+    const root=document.documentElement;
+    if(!root)return;
+    root.style.opacity='0.9999';
+    void root.offsetHeight;
+    requestAnimationFrame(()=>{root.style.opacity='';});
+   });
+  },60);
+ };
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
+ window.addEventListener('pageshow',wake);
+ window.addEventListener('focus',wake);
+})();
 })();

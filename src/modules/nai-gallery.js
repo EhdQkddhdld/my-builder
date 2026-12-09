@@ -12,7 +12,6 @@
   const SIZES=[["832x1216","세로 832×1216"],["1216x832","가로 1216×832"],["1024x1024","정사각 1024×1024"],["1024x1536","세로 대형 1024×1536 (Anlas)"],["1536x1024","가로 대형 1536×1024 (Anlas)"]];
   const SAMPLERS=[["k_euler_ancestral","Euler Ancestral"],["k_euler","Euler"],["k_dpmpp_2s_ancestral","DPM++ 2S Ancestral"],["k_dpmpp_2m_sde","DPM++ 2M SDE"],["k_dpmpp_2m","DPM++ 2M"],["k_dpmpp_sde","DPM++ SDE"]];
   const UC_PRESETS=[["none","없음"],["light","Light"],["heavy","Heavy"]];
-  const QUALITY_PRESETS={default:"",v45:"best quality, very aesthetic, masterpiece, absurdres, no text",clean:"very aesthetic, masterpiece, clean lineart, highres"};
   const DEF={model:"nai-diffusion-5-full",ucPreset:"none",qualityToggle:false,qualityPreset:"default",customQuality:"",customUc:"",size:"832x1216",autoSize:true,steps:28,stepsLock:false,scale:5,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
   const HEAVY_UC_OVERLAP=new Set(["lowres","worst quality","bad quality","very displeasing","artistic error","jpeg artifacts","scan artifacts","chromatic aberration","dithering","halftone","screentone","multiple views","negative space","blank page","logo","too many watermarks","blurry"]);
   function resolveUcPresetNum(model,preset){
@@ -226,9 +225,8 @@
     const nc=p.chars.map(c=>({char_caption:c.uc,centers:[useCoords?c.cell:{x:0.5,y:0.5}]}));
     const ucPresetKey=o.ucPreset==="heavy"||o.ucPreset==="light"||o.ucPreset==="none"?o.ucPreset:"none";
     const ucPresetNum=resolveUcPresetNum(o.model,ucPresetKey);
-    const qPresetKey=o.qualityPreset==="v45"||o.qualityPreset==="clean"||o.qualityPreset==="custom"?o.qualityPreset:"default";
-    const extraQ=qPresetKey==="custom"?String(o.customQuality||"").trim():(QUALITY_PRESETS[qPresetKey]||"");
-    const effectivePos=extraQ?(p.pos?(p.pos+", "+extraQ):extraQ):p.pos;
+    // Keep legacy quality settings in storage, but no longer append presets removed from the editor.
+    const effectivePos=p.pos;
     const baseNeg=ucPresetKey==="heavy"?stripHeavyUcOverlap(p.neg):p.neg;
     const extraUc=String(o.customUc||"").trim();
     const effectiveNeg=extraUc?(baseNeg?(baseNeg+", "+extraUc):extraUc):baseNeg;
@@ -1811,7 +1809,7 @@
     });
     grid.replaceChildren(...nodes);
     pruneThumbUrls();
-    if(!galItems.length){const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=String(galQuery||"").trim()?"검색 결과가 없어요. 다른 키워드나 시드로 찾아보세요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 생성 창에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal");go.type="button";go.addEventListener("click",()=>{if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
+    if(!galItems.length){const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=String(galQuery||"").trim()?"검색 결과가 없어요. 다른 키워드나 시드로 찾아보세요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 스튜디오에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal mb335-gal-cta");go.type="button";go.addEventListener("click",()=>{if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
     grid.scrollTop=oldTop;
     $("rd-gal-clear").disabled=!galItems.length;$("rd-gal-selmode").disabled=!galItems.length;const pr=$("rd-gal-prune");if(pr)pr.disabled=!all.some(r=>!r.pinned);
   }
@@ -2445,9 +2443,7 @@
   }
 
   function init(){ensureAutoSizeDefault();buildSettings();buildGenButton();buildPrevBar();buildModal();syncAutoSize();buildGallery();
-    for(const [mode,title] of [["builder","빌더"],["lab","연구 결과"]]){
-      const filter=studioNode("button",title);filter.type="button";filter.dataset.libMode=mode;filter.setAttribute("role","tab");$("rd-lib-hist").parentElement.append(filter);
-    }
+    /* v3.35.0: 보관함 필터 단순화 (전체 · 핀 고정만 유지) */
     wrapSave();migrateOld().then(galRefreshCount);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   let compareOwned=false;

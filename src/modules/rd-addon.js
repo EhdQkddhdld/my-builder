@@ -25,7 +25,7 @@
     if(!filter||document.getElementById("rd-cat-legend"))return;
     const bar=document.createElement("div");bar.id="rd-cat-legend";bar.className="rd-cat-legend";
     bar.setAttribute("role","group");bar.setAttribute("aria-label","카테고리 빠른 필터");
-    const items=[["","전체",""],["__fav","★ 즐겨찾기","#f5cf5a"],["일반","일반","#6aa8ff"],["반실사","반실사","#ff9a62"],["__mine","내 작가","#4fd6a8"]];
+    const items=[["","전체",""],["일반","일반","#6aa8ff"],["반실사","반실사","#ff9a62"],["__mine","내 작가","#4fd6a8"]];
     for(const [val,label,color] of items){
       if(val&&![...filter.options].some(o=>o.value===val))continue;
       const b=document.createElement("button");b.type="button";b.className="rd-cat";b.dataset.cat=val;b.textContent=label;if(color)b.style.setProperty("--c",color);

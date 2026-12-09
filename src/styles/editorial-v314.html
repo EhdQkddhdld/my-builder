@@ -1955,4 +1955,139 @@ body.rd-v30 #rd-v30-lab .r25-lab-tools{grid-template-columns:repeat(3,minmax(0,1
 .mb334-inp-prompt{width:100%;min-height:42px;padding:8px 12px;border-radius:10px;background:#181b28;border:1px solid rgba(255,255,255,.1);color:#eef0f8;font-size:13px;box-sizing:border-box}
 .mb334-inp-go{width:100%;min-height:46px;border-radius:12px;font-size:14px;font-weight:700}
 
+
+/* === v3.35.0 Complete UI Polish, Unified 3-Tab Settings, Top-Bar Integration, Lab/Gallery Diet === */
+/* #1 & #2: Studio title left-aligned identically to Lab/Gallery + top-bar integrated badges (#3) */
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #r25-tabs{display:none!important}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #rd-v27-summary{display:block!important;flex:0 0 auto!important;margin-right:4px!important;font-size:15px!important;font-weight:800!important;color:#f4f6ff!important;white-space:nowrap!important}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #rd-v30-reset{display:none!important}
+body.rd-v30:not([data-rd-workspace=studio]) #rd-v27-appbar #mb315-stage-badges{display:none!important}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges{
+  display:flex!important;align-items:center!important;gap:4px!important;flex:1 1 auto!important;min-width:0!important;
+  margin:0 2px!important;padding:0!important;overflow-x:auto!important;scrollbar-width:none;justify-content:flex-end!important
+}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges > button,
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges > span{
+  min-height:32px!important;height:32px!important;min-width:0!important;padding:0 8px!important;border-radius:8px!important;
+  font-size:11.5px!important;font-weight:700!important;background:#181b28!important;border:1px solid rgba(255,255,255,.11)!important;
+  color:#dce0f4!important;white-space:nowrap!important;flex:0 0 auto!important
+}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb315-size-badge{margin-right:auto!important}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges > button:is([aria-pressed="true"],.on,.active){
+  background:rgba(104,117,245,.24)!important;border:1.5px solid #7b88ff!important;color:#fff!important
+}
+/* Glass action buttons back to top:10px since stage badges moved up to #rd-v27-appbar */
+body.rd-v30 #rd-nai-modal .mb313-media .mb314-glass{top:10px!important;right:10px!important}
+
+/* #4: Dot mode toggle inside style sheet header */
+.mb335-dot-head-btn{
+  min-height:36px!important;padding:0 12px!important;border-radius:10px!important;
+  background:#1a1e2e!important;border:1px solid rgba(255,255,255,.14)!important;color:#dce0f4!important;
+  font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important
+}
+.mb335-dot-head-btn.active,.mb335-dot-head-btn[aria-pressed="true"]{
+  background:rgba(104,117,245,.24)!important;border-color:#7b88ff!important;color:#fff!important
+}
+
+/* #6: Refine hub header & 8-category grid alignment */
+body.rd-v30 .flow-refine-options{padding:12px!important}
+body.rd-v30 .mb315-refine-head{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 10px!important;padding:0!important}
+body.rd-v30 .mb333-ref-title{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0!important;font-size:14.5px!important;font-weight:800!important;color:#f2f4ff!important}
+body.rd-v30 .flow-refine-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin:0!important;padding:0!important}
+body.rd-v30 .flow-refine-cat{min-height:44px!important;width:100%!important;padding:0 6px!important;justify-content:center!important;text-align:center!important}
+
+/* On wide screens the studio scrolls; on the cover the fitted sheet body scrolls. */
+@media(min-width:840px){
+  body.rd-v30 #mb332-quick-sheet:has(.mb332-qsearch) .mb332-qbody{max-height:none!important;overflow:visible!important}
+}
+
+/* #9, #10, #11, #19: Unified 3-Tab Settings Modal + High-Readability Polish */
+body.rd-v30 dialog.mb334-set-dialog .mb313-picker-body{padding-bottom:24px!important}
+.mb334-set-pane{display:flex;flex-direction:column;gap:10px}
+.mb334-set-pane[hidden]{display:none!important}
+.mb335-set-tabs-3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:4px!important;border-radius:12px!important;background:#141724!important;border:1px solid rgba(255,255,255,.12)!important;margin-bottom:14px!important}
+.mb335-set-tabs-3 button{min-height:40px!important;font-size:12.5px!important;font-weight:700!important;color:#aab2cf!important;white-space:nowrap!important}
+.mb335-set-tabs-3 button[aria-selected="true"]{background:rgba(104,117,245,.28)!important;border-color:#7b88ff!important;color:#fff!important}
+
+/* High-readability settings cards & controls (#11) */
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card,
+body.rd-v30 dialog.mb334-set-dialog .mb314-studio-size-block{
+  background:#151825!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:14px!important;padding:14px!important;margin-bottom:0!important;gap:10px!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card-title{
+  font-size:12.5px!important;font-weight:800!important;color:#b2bce0!important;letter-spacing:.02em!important;margin-bottom:2px!important
+}
+body.rd-v30 dialog.mb334-set-dialog .rd-nai-f label,
+body.rd-v30 dialog.mb334-set-dialog .mb334-param-field .rd-st-lock-head{
+  font-size:13.5px!important;font-weight:700!important;color:#f1f4ff!important;margin:0!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-param-field{gap:6px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-param-field > :not(.rd-st-lock-head):not(.mb334-stepper-inline){display:none!important}
+body.rd-v30 dialog.mb334-set-dialog select,
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline input[type="number"],
+body.rd-v30 dialog.mb334-set-dialog .mb334-inp-prompt{
+  background:#1d2133!important;border:1px solid rgba(255,255,255,.16)!important;color:#ffffff!important;font-size:14px!important;font-weight:700!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .mb315-step-btn,
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .rd-st-lock-btn{
+  background:#1d2133!important;border:1px solid rgba(255,255,255,.16)!important;color:#ffffff!important;font-size:16px!important;font-weight:700!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-tag-preview{
+  background:#0d0f18!important;border:1px solid rgba(255,255,255,.11)!important;color:#c7cee6!important;font-size:12.5px!important;line-height:1.5!important
+}
+.mb335-stat-line{margin:0;font-size:13px;line-height:1.45;color:#dce2f5}
+.mb335-btn-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mb335-btn-grid-2 button,.mb335-basic-acts button{
+  min-height:42px!important;border-radius:11px!important;background:#1d2133!important;border:1px solid rgba(255,255,255,.14)!important;
+  color:#eef1ff!important;font-size:13px!important;font-weight:700!important
+}
+.mb335-basic-acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:4px!important}
+.mb335-set-ver{margin:6px 0 0;text-align:center;font-size:12px;color:#8e97b8}
+#mb335-start-mode{min-height:38px!important;padding:0 10px!important;border-radius:9px!important;max-width:160px!important}
+
+/* #13: Lab '나의 그림체' edit + apply button row */
+.mb335-style-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.mb335-style-edit-btn{min-height:38px!important;padding:0 12px!important;border-radius:10px!important;background:#1a1e2e!important;border:1px solid rgba(255,255,255,.14)!important;color:#d6dcf2!important;font-size:12.5px!important;font-weight:700!important}
+
+/* #14: Lab gacha CTA + Save button side-by-side */
+.mb335-gacha-cta-row{display:flex;align-items:stretch;gap:8px;width:100%}
+.mb335-gacha-cta-row .mb330-gacha-cta{flex:1 1 auto!important;min-width:0!important}
+.mb335-gacha-save-btn{
+  flex:0 0 auto!important;min-height:48px!important;padding:0 16px!important;border-radius:14px!important;
+  background:#181b28!important;border:1px solid rgba(123,136,255,.4)!important;color:#e6e9ff!important;
+  font-size:13.5px!important;font-weight:700!important;white-space:nowrap!important
+}
+.mb335-gacha-save-btn:disabled{opacity:.42!important}
+
+/* #15, #16, #17: Lab Weight Lab removal + Artist Vault header/dropdown removal + sticky bar opaque */
+#rd210-compare,#rd210-mixer{display:none!important}
+#artist-vault-fold > summary{display:none!important}
+#vault-filter{display:none!important}
+body.rd-v30 #rd-v30-lab .r25-lab-tools{
+  background:#0b0c12!important;z-index:40!important;padding:8px 0!important;
+  box-shadow:0 6px 14px rgba(8,9,14,.85)!important;border-bottom:1px solid rgba(255,255,255,.07)!important
+}
+
+/* #18: Gallery single-row filter + columns + crisp Indigo empty CTA */
+body.rd-v30 #rd-gal .mb315-gal-bar{
+  display:grid!important;grid-template-columns:minmax(0,1fr) max-content!important;
+  align-items:center!important;gap:8px!important;padding:6px 14px!important
+}
+body.rd-v30 #rd-gal .mb315-gal-bar .rd-lib-modes{width:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;min-width:0!important}
+body.rd-v30 #rd-gal .mb315-gal-bar .rd-lib-modes button{min-height:44px!important;padding:0 6px!important;font-size:13px!important;white-space:nowrap!important}
+body.rd-v30 #rd-gal .mb315-gal-bar .mb315-gal-cols{width:auto!important;display:grid!important;grid-template-columns:repeat(3,44px);gap:4px!important}
+body.rd-v30 #rd-gal .mb315-gal-bar .mb315-gal-cols button{min-height:44px!important;min-width:44px!important;padding:0 4px!important;font-size:13px!important;white-space:nowrap!important}
+body.rd-v30 #rd-gal .mb335-gal-cta{
+  margin-top:12px!important;min-height:44px!important;padding:0 20px!important;border-radius:12px!important;
+  background:#5c68f0!important;border:1px solid #7b88ff!important;color:#fff!important;font-size:14px!important;font-weight:700!important
+}
+
+/* #20: Home header single-line subtitle & crisp alignment */
+body.rd-v30 .hf015-brand small{white-space:nowrap!important;font-size:12px!important;color:#9aa3c2!important}
+body.rd-v30 .r25-home-head{align-items:center!important;gap:8px!important}
+body.rd-v30 .r25-home-actions{flex-shrink:0!important}
+
+/* P2-1 from v3.34.1 QC: clean remaining cream icon tint in refine drawer */
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip.is-default-on) :is(svg,.d32-icon){color:#fff!important;stroke:#fff!important}
+
 </style>
