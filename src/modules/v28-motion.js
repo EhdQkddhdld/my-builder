@@ -8,18 +8,23 @@ const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.classNa
 const button=(text,cls,fn)=>{const n=make("button",cls,text);n.type="button";n.addEventListener("click",fn);return n;};
 const hapticKey="rd_android_haptic_v1";
 function readHapticPrefs(){
- let p={};try{p=JSON.parse(localStorage.getItem(hapticKey)||"{}")||{}}catch(_){}
- return {touch:p.touch!==false,strength:["weak","normal","strong"].includes(p.strength)?p.strength:"normal",complete:p.complete!==false,warn:p.warn!==false};
+ let p={};try{const parsed=JSON.parse(localStorage.getItem(hapticKey)||"{}");if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))p=parsed;}catch(_){}
+ let webComp=true;try{webComp=localStorage.getItem("rd_haptic_v1")!=="0";}catch(_){}
+ return {touch:p.touch!==false,strength:["weak","normal","strong"].includes(p.strength)?p.strength:"normal",complete:p.complete!==false&&webComp,warn:p.warn!==false};
 }
 window.rdAndroidHapticPrefs=readHapticPrefs;
-window.rdAndroidSaveHapticPrefs=function(p){try{localStorage.setItem(hapticKey,JSON.stringify(p));return true}catch(_){return false}};
+window.rdAndroidSaveHapticPrefs=function(p){try{localStorage.setItem(hapticKey,JSON.stringify(p));localStorage.setItem("rd_haptic_v1",p.complete===false?"0":"1");return true}catch(_){return false}};
 window.rdHaptic=function(kind){
  try{
   const bridge=window.AndroidBridge,p=readHapticPrefs();
-  if(!bridge||!["tap","step","heavy","copy","success","warn"].includes(kind))return;
+  if(!["tap","step","heavy","copy","success","warn"].includes(kind))return;
   if(kind==="success"?!p.complete:kind==="warn"?!p.warn:!p.touch)return;
-  if(typeof bridge.hapticKind==="function")bridge.hapticKind(kind,p.strength);
-  else if(typeof bridge.haptic==="function")bridge.haptic();
+  if(bridge){
+   if(typeof bridge.hapticKind==="function")bridge.hapticKind(kind,p.strength);
+   else if(typeof bridge.haptic==="function")bridge.haptic();
+  }else if(kind==="success"){
+   navigator.vibrate?.(18);
+  }
  }catch(_){}
 };
 let dialog=null;

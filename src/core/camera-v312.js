@@ -296,7 +296,7 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
       label,angleTag,distTag:distOut,
       isCrop:closeup,keepFocusTags:actionCloseup,cameraRange:range,cameraDirection:dir,cameraSubject:code.slice(2),
       isLookback:!otsRear&&dir==="R"&&(doggyRearLookback||pose.id==="1v1-rev-cowgirl"||pose.id==="solo-allfours"||backbone.isLookback),
-      keepFullDist:full,showFeet:full,allowedTouches,
+      keepFullDist:full,showFeet:full||subject===CAMERA_CLOSEUP_V312.feet,allowedTouches,
       shotAddUc,
       girlPatchAdd:cleanGirlPatch,
       boy1PatchAdd
@@ -335,11 +335,11 @@ function formatCameraCardAngle(angle,isDot) {
   const cineOverrides=Boolean(cineKey&&typeof CINE_FRAME_PRESETS!=="undefined"&&CINE_FRAME_PRESETS[cineKey]?.overrideAngle?.length);
   const pitch=(angle.startsWith("pov, ")||curShot?.isCrop||cineOverrides||VERTICAL_ANGLE_RE.test(angle)||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
   const curPose=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
-  const poseTxt=[curPose?.mainDesc,curPose?.girlPose,curPose?.boy1Pose].filter(Boolean).join(", ");
+  const normSentinel=a=>String(a||"").replace(/\b(?:lotus female rear view|standing rear view)\b/gi,"from behind, 3/4 rear view");
   if(isDot){
-    const dotBase=(angle.startsWith("pov, oral, ")&&curPose?.id==="1v1-paizuri")?"pov, "+angle.slice(11):(angle==="lotus female rear view"||angle==="standing rear view")?"from behind, 3/4 rear view":angle;
-    if(pitch==="high")return dotBase.includes("high angle")?dotBase+", from above":dotBase+", high angle, from above";
-    if(pitch==="low")return dotBase.replace(/,\s*high angle\b/i,"")+", low angle, from below";
+    const dotBase=(angle.startsWith("pov, oral, ")&&curPose?.id==="1v1-paizuri")?"pov, "+angle.slice(11):normSentinel(angle);
+    if(pitch==="high")return dotBase+", high angle, from above";
+    if(pitch==="low")return dotBase+", low angle, from below";
     return dotBase;
   }
   let base;
@@ -357,7 +357,7 @@ function formatCameraCardAngle(angle,isDot) {
   else if(angle==="pov, from behind, from above")return "1.45::pov, pov hands, hands on her hips::, 1.3::from behind, from above::";
   else if(angle.startsWith("pov, oral, "))return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, 1.2::"+angle.slice(11)+"::";
   else if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
-  else base="1.2::"+angle+"::";
+  else base="1.2::"+normSentinel(angle)+"::";
   const isSideAng=angle===CAMERA_DIRECTIONS_V312.S.tags;
   if(pitch==="high")return base+", 1.25::high angle, from above::, "+(isSideAng?"side profile view from a slightly elevated angle":"camera positioned above looking down");
   if(pitch==="low")return base+", 1.25::low angle, from below::, "+(isSideAng?"side profile view from a low angle":"camera positioned low looking upward");
