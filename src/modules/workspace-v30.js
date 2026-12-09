@@ -1761,7 +1761,16 @@ function openAuditBoard(trigger){
 }
 function mb313MenuDot(){
  const b=$('mb313-menu'),actual=window.rdNai?.compareOptions?.(),defaults=window.rdNai?.defaultOptions?.();
- if(b&&actual&&defaults)b.toggleAttribute('data-non-default',['model','ucPreset','sampler','steps','scale'].some(k=>actual[k]!==defaults[k])||actual.autoSize===false);
+ let labChanged=false;
+ try{
+  const raw=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');
+  if(raw&&(Boolean(raw.qualityToggle)||(['light','heavy'].includes(raw.ucPreset))||Boolean(String(raw.customUc||'').trim())))labChanged=true;
+ }catch{}
+ if(b&&actual&&defaults){
+  const curOpts=window.rdNai?.getOpts?.()||{};
+  const studioQualChanged=Boolean(curOpts.qualityToggle)!==Boolean(defaults.qualityToggle)||Boolean(String(curOpts.customUc||'').trim());
+  b.toggleAttribute('data-non-default',['model','ucPreset','sampler','steps','scale'].some(k=>actual[k]!==defaults[k])||actual.autoSize===false||studioQualChanged||labChanged);
+ }
 }
 window.rd313OpenInputSetup=({keyOnly=false}={})=>{
  const form=$('rd-nai-form');
@@ -1962,7 +1971,7 @@ function mb313Menu(trigger, initialTab='basic'){
   const qOn=qToggleCb.checked;
   qExplain.textContent=qOn
    ?'ON · 기본 퀄리티 태그에 NovelAI 서버 기본 퀄리티 태그를 함께 추가해요'
-   :'OFF · 선택한 화풍의 기본 퀄리티 태그만 전송해요';
+   :(qualScope==='lab'?'OFF · 연구소 기본 퀄리티 태그만 전송해요':'OFF · 선택한 화풍의 기본 퀄리티 태그만 전송해요');
   for(const b of ucBtns)b.setAttribute('aria-pressed',String(b.dataset.uc===activeUC));
   ucNote.textContent=ucNoteMap[activeUC]||'';
  };
@@ -2078,7 +2087,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.1'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.3'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2440,7 +2449,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.25.0'),APP_DATE='2026-12-10';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.3'),APP_DATE='2026-12-10';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -3865,37 +3874,23 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        return p;
       };
       const paintCharGrid=()=>{
-       const q=mb332CharQuery.trim().toLowerCase();
-       const qCho=mb332Chosung(q);
-       // Hide game tabs & recent bar while typing so matched char appears IMMEDIATELY at row 1!
-       tabsRow.hidden=Boolean(q);
+       tabsRow.hidden=false;
        recentWrap.replaceChildren();
-       if(!q){
-        const recVals=mb332ReadRecentChars();
-        const recChips=recVals.map(v=>allChars.find(c=>(c.dataset.val||c.querySelector('.ko')?.textContent?.trim())===v)).filter(Boolean);
-        if(recChips.length){
-         recentWrap.hidden=false;
-         recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
-         for(const rc of recChips)recentWrap.append(makeCharPill(rc));
-        }else{recentWrap.hidden=true;}
+       const recVals=mb332ReadRecentChars();
+       const recChips=recVals.map(v=>allChars.find(c=>(c.dataset.val||c.querySelector('.ko')?.textContent?.trim())===v)).filter(Boolean);
+       if(recChips.length){
+        recentWrap.hidden=false;
+        recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
+        for(const rc of recChips)recentWrap.append(makeCharPill(rc));
        }else{recentWrap.hidden=true;}
-       // When typing, search across ALL games so user never misses a match
-       const matched=allChars.filter(c=>{
-        if(!q&&mb332CharGame!=='all'&&(c.closest('.char-folder')?.dataset.game||'')!==mb332CharGame)return false;
-        if(!q)return true;
-        const ko=(c.querySelector('.ko')?.textContent||c.textContent||'').toLowerCase();
-        const sr=(c.dataset.search||'').toLowerCase();
-        const isChoOnly=/^[ㄱ-ㅎ\s]+$/.test(q);
-        return ko.includes(q)||sr.includes(q)||(isChoOnly&&mb332Chosung(ko).includes(qCho));
-       });
+       const matched=allChars.filter(c=>mb332CharGame==='all'||(c.closest('.char-folder')?.dataset.game||'')===mb332CharGame);
        gridWrap.replaceChildren();
        if(!matched.length){
-        gridWrap.append(node('p',null,'mb332-qempty','검색 결과가 없어요'));
+        gridWrap.append(node('p',null,'mb332-qempty','표시할 캐릭터가 없어요'));
         return;
        }
        matched.sort((a,b)=>(b.classList.contains('active')?1:0)-(a.classList.contains('active')?1:0));
        for(const src of matched)gridWrap.append(makeCharPill(src));
-       if(q)body.scrollTop=0;
       };
       paintCharGrid();
      }else if(mb332ActiveTool==='pose'){

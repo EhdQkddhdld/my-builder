@@ -2262,4 +2262,49 @@ body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb335-gacha-cta-row{
   background:rgba(11,12,18,.94)!important;backdrop-filter:blur(14px)!important;
   border-top:1px solid rgba(255,255,255,.08)!important;margin:0!important;box-sizing:border-box!important
 }
+
+/* === v3.35.3: QC Hotfix (Unfold Dock-Refine 8px, Unfold Gacha History Col-1, Cover Home Header Gap) === */
+@media(min-width:840px){
+  /* P1: Use 1fr on row 2 so .mb313-media surplus never stretches row 1 (#mb332-dock-wrap), keeping Dock->Refine gap exact 8px */
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-view{
+    grid-template-rows:auto 1fr auto!important;
+  }
+  body.rd-v30[data-studio-tab=image] .mb313-media{
+    grid-column:1!important;grid-row:1 / span 2!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] #mb326-audit-bar{
+    grid-column:1!important;grid-row:3!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] #mb332-dock-wrap{
+    grid-column:2!important;grid-row:1!important;align-self:start!important;
+  }
+  body.rd-v30[data-studio-tab=image] .flow-refine-options{
+    grid-column:2!important;grid-row:2 / span 2!important;align-self:start!important;
+  }
+  /* P2-1: Keep Unfold Gacha history directly under #mb330-gacha-stage in column 1 */
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha{
+    grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr)!important;
+    grid-template-rows:auto auto auto 1fr!important;
+    align-items:start!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-stage{
+    grid-column:1!important;grid-row:1!important;min-height:300px!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha #mb334-gacha-hist-bar{
+    grid-column:1!important;grid-row:2!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-hist{
+    grid-column:1!important;grid-row:3!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-chips{
+    grid-column:2!important;grid-row:1!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-opts{
+    grid-column:2!important;grid-row:2 / span 3!important;
+  }
+}
+/* P2-2: Cover Home header breathing room between brand subtitle and 초기화/설정 buttons */
+body.rd-v30 .r25-home-head{gap:12px!important}
+body.rd-v30 .r25-home-actions{grid-template-columns:repeat(2,minmax(72px,86px))!important}
+body.rd-v30 .r25-home-actions > button{padding:0 8px!important;font-size:13px!important}
 </style>
