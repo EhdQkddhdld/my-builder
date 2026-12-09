@@ -1875,7 +1875,9 @@ function mb313Menu(trigger){
  qCustomInp.type='text';qCustomInp.id='mb334-custom-quality';qCustomInp.className='mb334-inp-prompt';
  qCustomInp.placeholder='예: best quality, very aesthetic, masterpiece';
  qCustomInp.value=curNaiOpts.customQuality||'';
- qCustomInp.addEventListener('change',()=>{window.rdNai?.setQualityUcOpts?.({customQuality:qCustomInp.value.trim()});});
+ const saveCustomQ=()=>window.rdNai?.setQualityUcOpts?.({customQuality:qCustomInp.value.trim()});
+ qCustomInp.addEventListener('input',saveCustomQ);
+ qCustomInp.addEventListener('change',saveCustomQ);
  const qPreview=node('p','mb334-q-preview','mb334-tag-preview');
  const qBtns=[['default','빌더 기본'],['v45','V4.5/V5'],['clean','클린·샤프'],['custom','직접 입력']].map(([k,lbl])=>{
   const b=button(lbl,()=>{activeQP=k;window.rdNai?.setQualityUcOpts?.({qualityPreset:k});syncQualUcUI();});
@@ -1899,7 +1901,9 @@ function mb313Menu(trigger){
  customUcInp.type='text';customUcInp.id='mb334-custom-uc';customUcInp.className='mb334-inp-prompt';
  customUcInp.placeholder='예: watermark, text, signature';
  customUcInp.value=curNaiOpts.customUc||'';
- customUcInp.addEventListener('change',()=>{window.rdNai?.setQualityUcOpts?.({customUc:customUcInp.value.trim()});});
+ const saveCustomUc=()=>window.rdNai?.setQualityUcOpts?.({customUc:customUcInp.value.trim()});
+ customUcInp.addEventListener('input',saveCustomUc);
+ customUcInp.addEventListener('change',saveCustomUc);
  ucCard.append(ucSeg,ucNote,customUcLbl,customUcInp);
  qualPane.append(ucCard);
 
@@ -1958,6 +1962,9 @@ function mb313Menu(trigger){
  ui.d.classList.add('mb313-settings-dialog');
  const resetDef=button('기본값 복원',()=>{
   window.rdNai?.resetToDefaults?.();
+  activeQP='default';activeUC='none';
+  qToggleCb.checked=false;qCustomInp.value='';customUcInp.value='';
+  syncQualUcUI();
   queueMicrotask(syncStudioSize);
   window.rdToast?.('스튜디오 설정을 기본값으로 복원했어요','ok');
  });

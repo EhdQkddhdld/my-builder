@@ -2525,7 +2525,7 @@
         builderState:cur?.meta?.builderState||captureState(),
         source:"inpaint",
         ...sentPromptMeta(body),
-        model:inpaintModel,width,height,steps:o.steps,scale:o.scale,sampler:o.sampler,noise:o.noise,rescale:o.rescale,seed,
+        model:inpaintModel,width:normW,height:normH,steps:o.steps,scale:o.scale,sampler:o.sampler,noise:o.noise,rescale:o.rescale,seed,
         refineGroupId:refineGroupId||newRefineGroup(),seedLocked:false,isRefine:true,isInpaint:true,
         charName:cur?.meta?.charName||"",shotId:cur?.meta?.shotId||"",shotLabel:cur?.meta?.shotLabel||""
       };

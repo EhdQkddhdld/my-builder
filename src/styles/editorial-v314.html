@@ -467,13 +467,13 @@ body[data-studio-tab=image] #rd-flow-seedlock:is([aria-pressed=true],.on,.active
 #rd-nai-pin.mb314-glass-btn[aria-pressed=true],
 .rd-nai-th.on{border-color:#F4EFE6!important;color:#F4EFE6!important;box-shadow:0 0 0 1px rgba(244,239,230,.28)!important}
 .mb314-hist-pin{background:#F4EFE6!important}
-body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed),
-body.rd-v30 .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed){
-  background:rgba(244,239,230,.12)!important;border:1.5px solid #F4EFE6!important;color:#F4EFE6!important;
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true]:not(.is-default-on),#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed),
+body.rd-v30 .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true]:not(.is-default-on),#cloth-quick-bar>button[aria-pressed=true]):not(.locked):not(.dimmed){
+  background:rgba(104,117,245,.2)!important;border:1.5px solid #7b88ff!important;color:#fff!important;
 }
 body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) :is(.ko,span,b),
-body.rd-v30 .flow-refine-drawer #cloth-quick-bar>button[aria-pressed=true] :is(span,b){color:#F4EFE6!important}
-body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) .en{color:#D6D0C4!important}
+body.rd-v30 .flow-refine-drawer #cloth-quick-bar>button[aria-pressed=true] :is(span,b){color:#fff!important}
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.selected,[aria-pressed=true]) .en{color:#b8c0ff!important}
 body.rd-v30 .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]) :is(svg,.d32-icon){
   color:#F4EFE6!important;stroke:#F4EFE6!important;
 }
@@ -1883,9 +1883,11 @@ body.rd-v30 .flow-refine-drawer .chip,
 body.rd-v30 #group-cloth-state .chip,
 body.rd-v30 .mb332-qbody .chip,
 body.rd-v30 .flow-refine-cat{background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#d4d8eb!important;border-radius:12px!important;box-shadow:none!important}
-body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.is-default-on:not(.active):not(.locked):not(.dimmed),
-body.rd-v30 .flow-refine-drawer .chip.is-default-on:not(.active):not(.locked):not(.dimmed),
-body.rd-v30 .chip.is-default-on:not(.active):not(.locked):not(.dimmed){background:rgba(104,117,245,.12)!important;border:1px dashed rgba(123,136,255,.55)!important;outline:none!important;color:#dbe0ff!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.is-default-on,#mb334-noop):not(.active):not(.locked):not(.dimmed),
+body.rd-v30 .flow-refine-drawer :is(.chip.is-default-on,#mb334-noop):not(.active):not(.locked):not(.dimmed),
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.is-default-on[aria-pressed="true"]:not(.active):not(.locked):not(.dimmed){background:rgba(104,117,245,.12)!important;border:1px dashed rgba(123,136,255,.55)!important;outline:none!important;color:#dbe0ff!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.is-default-on,#mb334-noop) :is(.ko,span,b){color:#dbe0ff!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip[aria-pressed="true"]:not(.is-default-on),#cloth-quick-bar>button[aria-pressed="true"]):not(.locked):not(.dimmed){background:rgba(104,117,245,.2)!important;border:1.5px solid #7b88ff!important;color:#fff!important}
 body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active:not(.locked):not(.dimmed),
 body.rd-v30 .flow-refine-drawer .chip.active,
 body.rd-v30 #group-cloth-state .chip.active,
@@ -1931,7 +1933,8 @@ body.rd-v30 dialog.mb334-set-dialog .mb314-studio-size-block{background:#12141e!
 /* App Settings cleanup: hide moved studio-only controls, fix status box & spacing */
 #mb323-v5-settings{display:none!important}
 body.rd-v30 #rd-v30-settings .r25-settings-status{display:flex!important;flex-direction:column!important;gap:4px!important;padding:10px 14px!important;width:100%!important;box-sizing:border-box!important}
-body.rd-v30 #rd-v30-settings .r25-settings-status p{margin:0!important;font-size:12.5px!important;line-height:1.4!important}
+body.rd-v30 #rd-v30-settings .r25-settings-status p{display:block!important;margin:0!important;font-size:12.5px!important;line-height:1.4!important;color:#c9cee0!important}
+.mb332-qhead{touch-action:none!important}
 #rd-v301-native-settings{display:flex!important;flex-direction:column!important;gap:10px!important}
 #rd-v301-native-settings .rd-v30-setting{margin:0!important;min-height:40px!important}
 #rd-v355-ov-wrap{display:grid!important;gap:8px!important}
