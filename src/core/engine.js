@@ -5213,7 +5213,7 @@ function updateOptionsByCount(
     poses=getPoseList(preferredPose)
       .filter(pose=>POSE_BASE5_IDS.has(pose.id))
       .sort((a,b)=>POSE_BASE5_ORDER.indexOf(a.id)-POSE_BASE5_ORDER.indexOf(b.id));
-    if(!POSE_BASE5_IDS.has(preferredPose)&&poses.length)preferredPose=poses[0].id;
+    if(!POSE_BASE5_IDS.has(preferredPose))preferredPose="";
   }else{
     poses=getPoseList(preferredPose).filter(pose=>ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
       (pose.id===preferredPose&&isLegacy(pose))).sort((a,b)=>
@@ -11433,7 +11433,8 @@ window.resetAllSelections=function(options){
   copiedTextByKey.clear();
   copySlotIndex=0;
   copySlotKeep="메인";
-  selectedArtId=defaultArtStyleIdV29();
+  selectedArtId="";
+  if(typeof window!=="undefined"){window.rdSetCameraPitch?.("");window.rdSyncPitchBars?.();}
   artEditorNewMode=false;
   pendingExtractedSkin="";
   stabilizeWeights=true;
@@ -12130,7 +12131,7 @@ function bootArt(){
   migrateArtStylesV29();
   seedV366BuiltinStylesOnce();
   readArtStyles();
-  selectedArtId=defaultArtStyleIdV29();
+  selectedArtId="";
   artEditorNewMode=false;
   paintArtStyles();
   syncArtEditorFromSelection();
@@ -12930,7 +12931,7 @@ function resolveEffectiveFraming({
     addRearWideUc:Boolean(cine?.key==="full_room"&&/\bfrom behind\b/i.test(rawAngle))
   };
 }
-const DIRECTIONAL_ANGLE_RE=/^(?:three-quarter view|from above|from directly above|from below|from directly below|from side|side view|profile|from behind|from front|straight-on|eye-level|high angle|steep high angle|low angle|bird's-eye view|worm's-eye view|overhead shot|over-the-shoulder|3\/4 rear view|foreshortening|dramatic foreshortening|dramatic perspective|dynamic perspective|wide-angle|close-up|intimate framing|tight framing|looking down)$/i;
+const DIRECTIONAL_ANGLE_RE=/^(?:three-quarter view|from above|from directly above|from below|from directly below|from side|side view|profile|from behind|from front|straight-on|eye-level|high angle|steep high angle|low angle|bird's-eye view|worm's-eye view|overhead shot|over-the-shoulder|3\/4 rear view|lotus female rear view|standing rear view|foreshortening|dramatic foreshortening|dramatic perspective|dynamic perspective|wide-angle|close-up|intimate framing|tight framing|looking down)$/i;
 let seqIntroMode="same";
 
 function sequencePlaceEnv(place){
@@ -13071,7 +13072,7 @@ function formatAngleKo(angleText,isLookback=false){
   else if(/\bfrom directly below\b/.test(angle))label="수직 아래에서";
   else if(/\bfrom above\b/.test(angle))label=pov?"1인칭 위에서":"위에서";
   else if(/\bfrom below\b/.test(angle))label=pov?"1인칭 아래에서":"아래에서";
-  else if(/\bfrom behind\b/.test(angle))label=pov?"1인칭 뒤에서":/\bhigh angle\b/.test(angle)?"뒤에서(약부감)":"뒤에서";
+  else if(/\b(?:from behind|3\/4 rear view|lotus female rear view|standing rear view|over-the-shoulder)\b/.test(angle))label=pov?"1인칭 뒤에서":/\bhigh angle\b/.test(angle)?"뒤에서(약부감)":"뒤에서";
   else if(/\bfrom side\b/.test(angle))label="측면";
   else if(pov)label="1인칭 POV";
   return label+(isLookback||/\blooking back\b/.test(angle)?"(뒤돌아봄)":"");
