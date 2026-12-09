@@ -1095,6 +1095,7 @@
       bar.append(pos,acts);
     }
     if(box&&bar.nextSibling!==box)box.before(bar);
+    window.rdMountSeedInHistBar?.();
     return bar;
   }
   function syncHistBar(){
@@ -1118,6 +1119,7 @@
       abBtn.setAttribute("aria-pressed",String(abMode));
       abBtn.textContent=abMode?"A/B 종료":"A/B 비교";
     }
+    window.rdMountSeedInHistBar?.();
     const delBtn=$("mb315-hist-del");
     if(delBtn)delBtn.disabled=busy||(!histItems.length&&(!cur||!cur.saved))||abMode||histDeletePending;
   }

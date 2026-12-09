@@ -2126,4 +2126,140 @@ body.rd-v30 #vault-list .vault-chip .vault-pin{max-width:100%!important;overflow
 body.rd-v30 .rd-v30-launch > button:not([data-space=builder]){justify-content:flex-start!important;align-items:flex-start!important}
 body.rd-v30 .hf015-brand small{font-size:13px!important}
 
+
+/* === v3.35.2: Full Real-Device UX Polish (Studio, Lab, Home, Unified Settings) === */
+/* 1. Dock-to-Refine 8px gap unification, collapsed ghost box removal & Refine header-to-grid gap */
+body.rd-v30[data-studio-tab=image] .mb332-dock-wrap{margin-bottom:0!important}
+body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-view{gap:8px!important}
+body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-view > #mb315-offline-bar{order:20!important}
+body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-st-view > .flow-refine-wrap{margin:0!important;padding:0!important}
+body.rd-v30[data-studio-tab=image] .flow-refine-options.mb332-refine-collapsed{display:none!important}
+body.rd-v30[data-studio-tab=image] .flow-refine-options:not(.mb332-refine-collapsed){
+  margin-top:0!important;display:flex!important;flex-direction:column!important;gap:12px!important
+}
+body.rd-v30[data-studio-tab=image] .flow-refine-options:not(.mb332-refine-collapsed) .mb315-refine-head{
+  margin:0!important;padding:0!important
+}
+
+/* 2. Studio top appbar breathing room + hide audit/seed from topbar + zero left clipping on size badge */
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar{
+  min-height:58px!important;padding-top:6px!important;padding-bottom:6px!important;align-items:center!important
+}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges{
+  justify-content:flex-start!important;gap:6px!important;overflow:hidden!important
+}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb326-audit-toggle,
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb326-audit-board-btn{display:none!important}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb315-size-badge{
+  flex:0 1 auto!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important
+}
+
+/* Seed-lock button inside History Bar (left of delete button) */
+body.rd-v30 #mb315-hist-bar #rd-flow-seedlock{
+  min-height:36px!important;height:36px!important;padding:0 11px!important;border-radius:10px!important;
+  font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;
+  background:#181b28!important;border:1px solid rgba(255,255,255,.12)!important;color:#dce0f4!important
+}
+body.rd-v30 #mb315-hist-bar #rd-flow-seedlock:is([aria-pressed="true"],.on,.active){
+  background:rgba(104,117,245,.24)!important;border:1.5px solid #7b88ff!important;color:#fff!important
+}
+
+/* 3. Cover Studio: Larger image canvas + bottom-anchored 5-tool dock + natural page scroll for sheets + always show history */
+@media(max-width:839px){
+  /* Natural full-page scroll when quick sheet is open (identical to 다듬기) */
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-st-body{
+    overflow-y:auto!important;overscroll-behavior-y:contain!important
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-st-view{
+    height:auto!important;min-height:0!important;overflow:visible!important;
+    padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important
+  }
+  body.rd-v30[data-studio-tab=image] #mb332-quick-sheet .mb332-qbody{
+    max-height:none!important;overflow:visible!important
+  }
+  /* Keep generated image history ALWAYS visible even when quick sheet or refine is open */
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal :is(.rd-nai-hist,#mb315-hist-bar),
+  body.rd-v30[data-studio-tab=image]:has(.flow-refine-options:not(.mb332-refine-collapsed)) #rd-nai-modal :is(.rd-nai-hist,#mb315-hist-bar){
+    display:flex!important
+  }
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal .rd-nai-hist:empty,
+  body.rd-v30[data-studio-tab=image] #rd-nai-modal #mb315-hist-bar[hidden]{display:none!important}
+
+  /* When idle (no sheet & no refine open): big prominent canvas + 5-tool dock docked right above bottom Generate bar */
+  body.rd-v30[data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-view{
+    min-height:calc(100dvh - 144px)!important;display:flex!important;flex-direction:column!important
+  }
+  body.rd-v30[data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal #rd-nai-stage{
+    height:clamp(340px,54dvh,520px)!important;max-height:520px!important;flex:1 1 auto!important
+  }
+  body.rd-v30[data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #mb332-dock-wrap{
+    margin-top:auto!important
+  }
+}
+
+/* 4. Remove all '카오스 고정' lock buttons in Refine & Builder */
+body.rd-v30 .lock-btn[data-lock]{display:none!important}
+
+/* 5. Unified Settings modal: slim '스튜디오 옵션' card + resolution chip gap + 44px/13px controls */
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card:has(#mb334-auto-advance){
+  padding:10px 14px!important;gap:4px!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card:has(#mb334-auto-advance) .mb334-set-card-title{
+  margin:0!important;font-size:12px!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card:has(#mb334-auto-advance) .mb334-toggle-row{
+  min-height:40px!important;padding:0!important;margin:0!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb314-ratio-row button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important
+}
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .mb315-step-btn,
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .rd-st-lock-btn{min-height:44px!important;height:44px!important}
+body.rd-v30 .mb335-set-ver{font-size:13px!important}
+body.rd-v30 .mb334-seg-group button,
+body.rd-v30 .mb334-inp-tools button,
+body.rd-v30 .mb334-inp-strength button,
+body.rd-v30 .slider-card .d3-slider-tick{min-height:44px!important;font-size:13px!important}
+
+/* 6. Home screen: overall scale-up + equal 초기화/설정 buttons + zero overlap on header & Lab card */
+body.rd-v30 .r25-home-head .hf015-brand{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
+body.rd-v30 .hf015-brand small{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:12.5px!important}
+body.rd-v30 .r25-home-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(78px,1fr))!important;gap:6px!important;flex-shrink:0!important
+}
+body.rd-v30 .r25-home-actions > button{
+  width:100%!important;min-height:44px!important;justify-content:center!important;padding:0 10px!important;white-space:nowrap!important
+}
+body.rd-v30 #rd-v30-home .mb332-home-hero,
+body.rd-v30 #rd-v30-home .rd-v30-launch > button[data-space=builder]{
+  min-height:178px!important;padding:22px 20px!important;border-radius:20px!important
+}
+body.rd-v30 #rd-v30-home .rd-v30-launch > button[data-space=builder] strong,
+body.rd-v30 #rd-v30-home .mb332-home-hero strong{font-size:23px!important}
+body.rd-v30 #rd-v30-home .rd-v30-launch > button[data-space=builder] small,
+body.rd-v30 #rd-v30-home .mb332-home-hero small{font-size:14.5px!important}
+body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]){
+  min-height:172px!important;padding:20px 16px!important;border-radius:20px!important;
+  justify-content:flex-start!important;align-items:flex-start!important
+}
+body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]) strong{font-size:20px!important;margin-top:8px!important}
+body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]) small{
+  font-size:13.5px!important;padding-right:38px!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;box-sizing:border-box!important
+}
+
+/* 7. Lab: remove outer frame around 3 tabs + fixed bottom Generate/Save bar for Gacha */
+body.rd-v30 #rd-v30-lab .r25-lab-tools{
+  background:#0b0c12!important;border:0!important;border-bottom:0!important;border-radius:0!important;
+  padding:6px 0!important;box-shadow:none!important;gap:8px!important
+}
+body.rd-v30[data-rd-workspace=lab] #mb330-gacha{
+  padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important
+}
+body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb335-gacha-cta-row{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:45!important;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  background:rgba(11,12,18,.94)!important;backdrop-filter:blur(14px)!important;
+  border-top:1px solid rgba(255,255,255,.08)!important;margin:0!important;box-sizing:border-box!important
+}
 </style>
