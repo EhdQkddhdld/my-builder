@@ -1826,4 +1826,130 @@ body.rd-v30 #mb315-app-version{
   text-align:center;color:#7E8498!important;font-size:13px!important;margin:8px 0 0!important;
 }
 
+
+/* === v3.34.0 Studio Unification, Design Tokens, Button-Only Sliders, Inpaint, Quality/UC & Settings === */
+body.rd-v30 #rd-v27-appbar #r25-tabs{background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important}
+body.rd-v30 #rd-v27-appbar #r25-tabs::before{display:none!important}
+.mb334-studio-title{display:inline-flex;align-items:center;justify-content:center;padding:6px 14px;border-radius:999px;background:rgba(104,117,245,.16);border:1px solid rgba(123,136,255,.45);color:#eef0ff;font-size:13px;font-weight:700;letter-spacing:-.01em}
+
+/* Top-integrated studio badges (higher specificity than legacy #mb315-stage-badges) */
+body.rd-v30 #rd-nai-modal #mb315-stage-badges{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important;margin:0 0 8px!important;padding:0!important;overflow-x:auto!important;scrollbar-width:none}
+body.rd-v30 #rd-nai-modal #mb315-stage-badges > button,
+body.rd-v30 #rd-nai-modal #mb315-stage-badges > span{min-height:36px!important;height:36px!important;padding:0 10px!important;border-radius:10px!important;font-size:12.5px!important;font-weight:700!important;background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#d4d8eb!important;white-space:nowrap!important;flex:0 0 auto!important}
+body.rd-v30 #rd-nai-modal #mb315-stage-badges #mb315-size-badge{margin-right:auto!important;flex:0 1 auto!important;overflow:hidden;text-overflow:ellipsis}
+body.rd-v30 #rd-nai-modal #mb315-stage-badges > button:is([aria-pressed="true"],.on,.active){background:rgba(104,117,245,.2)!important;border:1.5px solid #7b88ff!important;color:#fff!important}
+
+/* Prevent .mb314-glass top-right action buttons from overlapping top #mb315-stage-badges */
+body.rd-v30 #rd-nai-modal .mb313-media:has(> #mb315-stage-badges:not([hidden])) .mb314-glass{top:54px!important;right:10px!important}
+
+/* Unfold (min-width: 840px): prevent left stage & audit bar overlap when refine drawer is open */
+@media(min-width:840px){
+  body.rd-v30[data-studio-tab=image] .mb313-media{grid-row:1!important}
+  body.rd-v30[data-studio-tab=image]:has(#mb326-audit-bar:not([hidden])) #rd-nai-modal #rd-nai-stage{height:clamp(165px,30dvh,220px)!important;min-height:165px!important}
+}
+
+/* Bottom bar: single full-width generate CTA */
+body.rd-v30 #mb315-batch-seg{display:none!important}
+body.rd-v30 #mb315-batch-row{display:flex!important;width:100%!important;gap:8px!important}
+body.rd-v30 #mb315-batch-row #mb315-batch-go{flex:1 1 auto!important;width:100%!important;min-height:48px!important;height:48px!important;border-radius:14px!important;font-size:15px!important;font-weight:700!important}
+
+/* History bar & '전체 보기' at front */
+#mb315-ab-btn{display:none!important}
+#rd-nai-hist{display:flex;align-items:stretch;gap:8px}
+#rd-nai-hist .mb313-all-history{flex:0 0 auto;min-width:62px;padding:0 10px;border-radius:10px;background:#181b28!important;border:1px solid rgba(123,136,255,.32)!important;color:#c7ceff!important;font-size:12px!important;font-weight:700!important}
+
+/* Hide legacy visual range sliders -> unified responsive button rows */
+.slider-card .d3-slider,.slider-card input[type="range"]{display:none!important}
+.slider-card{background:#12141e!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important;padding:12px!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:10px!important}
+.slider-card .d3-slider-ticks{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:5px!important;margin:0!important;width:100%!important}
+.slider-card .d3-slider-tick{min-width:0!important;min-height:40px!important;padding:5px 2px!important;border-radius:10px!important;background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#d4d8eb!important;font-size:11px!important;font-weight:600!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.slider-card .d3-slider-tick[data-active="true"],.slider-card .d3-slider-tick[aria-pressed="true"]{background:rgba(104,117,245,.2)!important;border-color:#7b88ff!important;color:#fff!important;box-shadow:0 0 0 1px rgba(123,136,255,.25) inset!important}
+
+/* Unified Obsidian-Indigo Chips, Surfaces & Borders across ALL sheets & 8 refine tabs (zero cream/white leaks) */
+body.rd-v30 .flow-refine-options,
+body.rd-v30 .mb332-qsheet{background:#12141e!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:16px!important}
+body.rd-v30 .flow-refine-drawer{background:#0e1018!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important;padding:12px!important;margin-top:10px!important;display:flex!important;flex-direction:column!important;gap:14px!important}
+body.rd-v30 .flow-refine-drawer > div,
+body.rd-v30 .flow-refine-drawer > section,
+body.rd-v30 .flow-refine-drawer .sub-group{margin:0!important}
+body.rd-v30 .flow-refine-drawer .btn-group,
+body.rd-v30 .mb332-qbody .btn-group,
+body.rd-v30 #group-cloth-state{display:grid;gap:8px!important;margin:0!important}
+body.rd-v30 .flow-refine-drawer .btn-group + .btn-group,
+body.rd-v30 .flow-refine-drawer .sub-group + .sub-group,
+body.rd-v30 .flow-refine-drawer .sec-sub + .btn-group{margin-top:12px!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip,
+body.rd-v30 .flow-refine-drawer .chip,
+body.rd-v30 #group-cloth-state .chip,
+body.rd-v30 .mb332-qbody .chip,
+body.rd-v30 .flow-refine-cat{background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#d4d8eb!important;border-radius:12px!important;box-shadow:none!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.is-default-on:not(.active):not(.locked):not(.dimmed),
+body.rd-v30 .flow-refine-drawer .chip.is-default-on:not(.active):not(.locked):not(.dimmed),
+body.rd-v30 .chip.is-default-on:not(.active):not(.locked):not(.dimmed){background:rgba(104,117,245,.12)!important;border:1px dashed rgba(123,136,255,.55)!important;outline:none!important;color:#dbe0ff!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active:not(.locked):not(.dimmed),
+body.rd-v30 .flow-refine-drawer .chip.active,
+body.rd-v30 #group-cloth-state .chip.active,
+body.rd-v30 .mb332-qbody .chip.active,
+body.rd-v30 .flow-refine-cat[aria-pressed="true"]{background:rgba(104,117,245,.2)!important;border:1.5px solid #7b88ff!important;color:#fff!important;box-shadow:0 0 0 1px rgba(123,136,255,.25) inset!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip:is(.active,.is-default-on) .en,
+body.rd-v30 .flow-refine-drawer .chip:is(.active,.is-default-on) .en,
+body.rd-v30 #group-cloth-state .chip.active .en,
+body.rd-v30 .mb332-qbody .chip.active .en{color:#b8c0ff!important}
+.mb315-drawer-bar,.flow-refine-drawer-head{display:none!important}
+
+/* Studio Settings Dialog unified with App Settings + 2-Tab Quality/UC */
+body.rd-v30 dialog.mb334-set-dialog{background:#0d0e14!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:20px!important;color:#eef0f8!important;padding:16px!important;max-width:min(520px,94vw)!important}
+body.rd-v30 dialog.mb334-set-dialog .mb313-picker-head{display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:12px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb313-close{width:38px!important;height:38px!important;min-width:38px!important;padding:0!important;border-radius:10px!important;background:#181b28!important;border:1px solid rgba(255,255,255,.1)!important;color:#eef0f8!important;font-size:15px!important}
+.mb334-set-quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.mb334-set-quick-grid button{min-height:42px;padding:8px 6px;border-radius:12px;background:#181b28;border:1px solid rgba(255,255,255,.09);color:#e4e7f5;font-size:12px;font-weight:600}
+.mb334-set-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#12141e;border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.mb334-set-tabs button{min-height:38px;border-radius:9px;border:1px solid transparent;background:transparent;color:#9aa2be;font-size:13px;font-weight:700;cursor:pointer}
+.mb334-set-tabs button[aria-selected="true"]{background:rgba(104,117,245,.22);border-color:rgba(123,136,255,.5);color:#fff}
+.mb334-set-card{background:#12141e;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.mb334-set-card-title{margin:0;font-size:12px;font-weight:700;color:#8e96b2;letter-spacing:.01em}
+.mb334-sub-lbl{font-size:12.5px;font-weight:600;color:#c5cbe0}
+.mb334-seg-group{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.mb334-seg-group button{min-height:40px;padding:6px 4px;border-radius:10px;background:#181b28;border:1px solid rgba(255,255,255,.09);color:#d4d8eb;font-size:12px;font-weight:700;cursor:pointer}
+.mb334-seg-group button[aria-pressed="true"]{background:rgba(104,117,245,.22);border-color:#7b88ff;color:#fff}
+.mb334-tag-preview{margin:0;padding:8px 10px;border-radius:10px;background:#0b0c12;border:1px solid rgba(255,255,255,.07);color:#9aa2be;font-size:12px;line-height:1.45;word-break:break-word}
+.mb334-set-card .rd-nai-f{margin:0!important;display:flex!important;flex-direction:column!important;gap:6px!important}
+.mb334-set-card select{min-height:42px!important;border-radius:10px!important;background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#eef0f8!important;padding:0 10px!important}
+.mb334-param-field input[type="range"]{display:none!important}
+.mb334-param-field .rd-st-lock-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#d4d8eb}
+body.rd-v30 dialog.mb334-set-dialog div.mb334-stepper-inline{display:grid!important;grid-template-columns:44px 1fr 44px 44px!important;gap:6px!important;align-items:center!important;width:100%!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline input[type="number"]{min-height:42px!important;height:42px!important;text-align:center!important;border-radius:10px!important;background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#fff!important;font-weight:700!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .mb315-step-btn,
+body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .rd-st-lock-btn{min-height:42px!important;height:42px!important;width:44px!important;min-width:44px!important;padding:0!important;border-radius:10px!important;background:#181b28!important;border:1px solid rgba(255,255,255,.09)!important;color:#eef0f8!important;margin:0!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-toggle-row{display:flex!important;align-items:center!important;justify-content:space-between!important;min-height:40px!important;font-size:13.5px!important;color:#e6e9f6!important;gap:10px}
+body.rd-v30 dialog.mb334-set-dialog .mb334-toggle-row input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;width:44px!important;min-width:44px!important;height:24px!important;min-height:24px!important;border-radius:999px!important;background:#262a3d!important;border:1px solid rgba(255,255,255,.12)!important;position:relative!important;cursor:pointer;transition:background .18s;flex:0 0 auto!important;padding:0!important;margin:0!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-toggle-row input[type="checkbox"]::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#ECEEF2;transition:transform .18s}
+body.rd-v30 dialog.mb334-set-dialog .mb334-toggle-row input[type="checkbox"]:checked{background:#5A67E0!important;border-color:#6E7BF2!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-toggle-row input[type="checkbox"]:checked::after{transform:translateX(20px);background:#fff}
+body.rd-v30 dialog.mb334-set-dialog .mb314-studio-size-block{background:#12141e!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important;padding:12px!important;margin-bottom:10px!important}
+
+/* App Settings cleanup: hide moved studio-only controls, fix status box & spacing */
+#mb323-v5-settings{display:none!important}
+body.rd-v30 #rd-v30-settings .r25-settings-status{display:flex!important;flex-direction:column!important;gap:4px!important;padding:10px 14px!important;width:100%!important;box-sizing:border-box!important}
+body.rd-v30 #rd-v30-settings .r25-settings-status p{margin:0!important;font-size:12.5px!important;line-height:1.4!important}
+#rd-v301-native-settings{display:flex!important;flex-direction:column!important;gap:10px!important}
+#rd-v301-native-settings .rd-v30-setting{margin:0!important;min-height:40px!important}
+#rd-v355-ov-wrap{display:grid!important;gap:8px!important}
+
+/* Art Lab 3-tab grid (고급 비교 removed) */
+body.rd-v30 #rd-v30-lab .r25-lab-tools{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+
+/* Inpaint Editor Dialog */
+.mb334-inp-wrap{display:flex;flex-direction:column;gap:10px}
+.mb334-inp-canvas-box{position:relative;width:100%;max-height:46vh;display:flex;align-items:center;justify-content:center;background:#07080d;border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
+.mb334-inp-stage{position:relative;display:inline-flex;align-items:center;justify-content:center;max-width:100%;max-height:46vh;line-height:0}
+.mb334-inp-bg{max-width:100%;max-height:46vh;width:auto;height:auto;display:block}
+.mb334-inp-mask{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.mb334-inp-tools,.mb334-inp-strength{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mb334-inp-lbl{font-size:12px;color:#9aa2be;font-weight:600;margin-right:2px}
+.mb334-inp-tools button,.mb334-inp-strength button{flex:1 1 auto;min-height:38px;padding:6px 8px;border-radius:10px;background:#181b28;border:1px solid rgba(255,255,255,.09);color:#d4d8eb;font-size:12px;font-weight:600}
+.mb334-inp-tools button[aria-pressed="true"],.mb334-inp-strength button[aria-pressed="true"]{background:rgba(104,117,245,.22);border-color:#7b88ff;color:#fff}
+.mb334-inp-prompt{width:100%;min-height:42px;padding:8px 12px;border-radius:10px;background:#181b28;border:1px solid rgba(255,255,255,.1);color:#eef0f8;font-size:13px;box-sizing:border-box}
+.mb334-inp-go{width:100%;min-height:46px;border-radius:12px;font-size:14px;font-weight:700}
+
 </style>
