@@ -14,7 +14,7 @@ window.rdV27ClosePip=()=>{if(!body.classList.contains("rd-v27-pip-open"))return 
 window.rdV27Menu=menu;
 function summary(){
  const names=["group-style","group-count","group-char","group-pose-preset","group-shot"].map(id=>{const c=document.querySelector("#"+id+" .chip.active");return c?(c.querySelector(".ko")?.textContent||c.dataset.val||c.textContent||"").trim():"";}).filter(Boolean);
- const ws=window.rdV30Current?.();const value=ws&&ws!=="builder"?({home:"My Builder",lab:"화풍 연구소",studio:"스튜디오",gallery:"보관함"}[ws]||"My Builder"):(ws==="builder"?"빌더":(names.join(" · ")||"선택 없음"));const t=$("rd-v27-summary");if(t&&t.textContent!==value){t.textContent=value;t.title=value;}
+ const ws=window.rdV30Current?.();const value=ws&&ws!=="builder"?({home:"NAI 빌더",lab:"연구소",studio:"스튜디오",gallery:"보관함"}[ws]||"NAI 빌더"):(ws==="builder"?"빌더":(names.join(" · ")||"선택 없음"));const t=$("rd-v27-summary");if(t&&t.textContent!==value){t.textContent=value;t.title=value;}
  const u=$("rd-v27-undo"),orig=$("btn-undo");if(u&&orig)u.disabled=orig.disabled;
  const cp=$("rd-v27-copy");if(cp)cp.disabled=!copySlots.some(s=>s.name==="메인"&&s.text);
  window.rdNai?.syncPrev();

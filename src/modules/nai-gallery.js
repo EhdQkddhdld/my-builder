@@ -1811,7 +1811,7 @@
     });
     grid.replaceChildren(...nodes);
     pruneThumbUrls();
-    if(!galItems.length){const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=String(galQuery||"").trim()?"검색 결과가 없어요. 다른 키워드나 시드로 찾아보세요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 생성 창에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal");go.type="button";go.addEventListener("click",()=>{if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
+    if(!galItems.length){const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=String(galQuery||"").trim()?"검색 결과가 없어요. 다른 키워드나 시드로 찾아보세요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 스튜디오에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal mb335-gal-cta");go.type="button";go.addEventListener("click",()=>{if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
     grid.scrollTop=oldTop;
     $("rd-gal-clear").disabled=!galItems.length;$("rd-gal-selmode").disabled=!galItems.length;const pr=$("rd-gal-prune");if(pr)pr.disabled=!all.some(r=>!r.pinned);
   }
@@ -2445,9 +2445,7 @@
   }
 
   function init(){ensureAutoSizeDefault();buildSettings();buildGenButton();buildPrevBar();buildModal();syncAutoSize();buildGallery();
-    for(const [mode,title] of [["builder","빌더"],["lab","연구 결과"]]){
-      const filter=studioNode("button",title);filter.type="button";filter.dataset.libMode=mode;filter.setAttribute("role","tab");$("rd-lib-hist").parentElement.append(filter);
-    }
+    /* v3.35.0: 보관함 필터 단순화 (전체 · 핀 고정만 유지) */
     wrapSave();migrateOld().then(galRefreshCount);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   let compareOwned=false;

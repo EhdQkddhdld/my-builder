@@ -72,8 +72,7 @@
       const cn=document.createElement("span");cn.className="rd-catname";cn.textContent=CAT_KO[chip.dataset.cat]||"";
       const row2=document.createElement("span");row2.className="rd-row2";
       chip.prepend(av);rd210PaintThumb(av,chip.dataset.val);pin.before(meta);meta.append(pin,row2);
-      const add=document.createElement("button");add.type="button";add.className="rd-addslot";add.textContent="연구에 담기";add.setAttribute("aria-label",(chip.dataset.val||"")+" 연구에 담기");
-      row2.append(cn,add);if(del)row2.append(del);meta.append(rd210PhotoControls(chip.dataset.val));
+      row2.append(cn);if(del)row2.append(del);meta.append(rd210PhotoControls(chip.dataset.val));
     });
     document.querySelectorAll("#vault-list .vault-chip .rd-catname").forEach(cn=>{const c=cn.closest(".vault-chip").dataset.cat;const t=CAT_KO[c]||"";if(cn.textContent!==t)cn.textContent=t;});
   }
