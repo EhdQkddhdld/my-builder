@@ -29,6 +29,7 @@ import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -66,6 +67,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PERM = 1002;
     private static final String FOLDER = "MyBuilder";
 
+    private FrameLayout root;
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private File offlineHtml;
@@ -91,11 +93,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.parseColor("#101113"));
         getWindow().setNavigationBarColor(Color.parseColor("#101113"));
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#101113"));
-        web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#101113"));
-        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         // 안드로이드 15+ 는 화면 끝까지 그리기가 강제됨 → 상태바/내비바/키보드만큼 안쪽 여백
@@ -107,6 +106,23 @@ public class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
+
+        initWebView();
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+
+        root.requestApplyInsets();
+        if (state != null) web.restoreState(state);
+        if (web.getUrl() == null) web.loadUrl(APP_URL);
+    }
+
+    private void initWebView() {
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#101113"));
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -126,15 +142,6 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, cd, mime, len) -> openExternal(Uri.parse(url)));
-
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
-        }
-
-        root.requestApplyInsets();
-        if (state != null) web.restoreState(state);
-        if (web.getUrl() == null) web.loadUrl(APP_URL);
     }
 
     // ---------- 뒤로가기: 웹 → WebView 히스토리 → 2초 이내 두 번 누르면 종료 ----------
@@ -143,14 +150,15 @@ public class MainActivity extends Activity {
         interacted = true;
         backPending = true;
         final long generation = ++backGeneration;
-        web.evaluateJavascript(
+        final WebView backView = web;
+        backView.evaluateJavascript(
                 "(function(){try{return !!(window.rdHandleBack&&window.rdHandleBack());}catch(e){return false;}})()",
                 v -> {
-                    if (generation != backGeneration) return;
+                    if (generation != backGeneration || web != backView) return;
                     backPending = false;
                     if (!resumed || isFinishing() || isDestroyed()) return;
                     if ("true".equals(v)) { lastExitBackAt = 0; return; }
-                    if (web.canGoBack()) { lastExitBackAt = 0; web.goBack(); return; }
+                    if (backView.canGoBack()) { lastExitBackAt = 0; backView.goBack(); return; }
                     long now = SystemClock.elapsedRealtime();
                     if (lastExitBackAt != 0 && now - lastExitBackAt <= EXIT_WINDOW_MS) {
                         lastExitBackAt = 0;
@@ -168,21 +176,23 @@ public class MainActivity extends Activity {
         handleBack();
     }
 
-    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); if (web != null) web.saveState(out); }
     @Override protected void onPause() {
         resumed = false;
         backPending = false;
         ++backGeneration;
         lastExitBackAt = 0;
         super.onPause();
-        web.onPause();
+        if (web != null) web.onPause();
         CookieManager.getInstance().flush();
     }
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        web.onResume();
-        checkForWebUpdate();
+        if (web != null) {
+            web.onResume();
+            checkForWebUpdate();
+        }
     }
     @Override public void onUserInteraction() {
         super.onUserInteraction();
@@ -342,6 +352,23 @@ public class MainActivity extends Activity {
             openExternal(u);
             return true;
         }
+
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            if (view != web) return false;
+            pageReady = false;
+            backPending = false;
+            ++backGeneration;
+            lastExitBackAt = 0;
+            if (root != null) root.removeView(view);
+            try { view.destroy(); } catch (Throwable ignored) {}
+            web = null;
+            if (!isFinishing() && !isDestroyed()) {
+                initWebView();
+                web.loadUrl(APP_URL);
+            }
+            return true;
+        }
     }
 
     /** 캐시를 건너뛰고 최신 HTML 받기. 실패하면 null. */
@@ -403,7 +430,7 @@ public class MainActivity extends Activity {
 
     private static String offlinePage() {
         return "<!DOCTYPE html><html lang=ko><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                + "<title>My Builder</title><style>body{background:#101113;color:#E1DCD4;font:16px/1.6 sans-serif;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px}"
+                + "<title>NAI 빌더</title><style>body{background:#101113;color:#E1DCD4;font:16px/1.6 sans-serif;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px}"
                 + "button{margin-top:16px;font-size:16px;padding:12px 22px;border-radius:12px;border:0;background:#F3EDE2;color:#111}</style></head>"
                 + "<body><div><p>처음 한 번은 인터넷 연결이 필요해요.<br>연결한 뒤 다시 시도해 주세요.</p>"
                 + "<button onclick='location.reload()'>다시 시도</button></div></body></html>";

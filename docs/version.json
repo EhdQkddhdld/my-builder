@@ -1,9 +1,9 @@
 {
-  "web": "3.35.0",
+  "web": "3.35.1",
   "web_file": "docs/index.html",
-  "web_updated": "2026-12-09",
-  "apk": "1.4",
-  "apk_version_code": 5,
+  "web_updated": "2026-12-10",
+  "apk": "1.4.1",
+  "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.35.0 대규모 UX 통일: NAI 빌더 리브랜딩·홈 아이콘 통일, 스튜디오 최상단 바 통합·상세열기 제거·도트모드 헤더 이동·캐릭터 전체 펼치기, 설정 3탭 완전 통일·탭 전환 버그 수정·가독성 상향, 연구소 Weight Lab/연구담기/드롭다운 제거·나의 그림체 직접 편집·가챠 저장 버튼 통합, 보관함 1줄 최적화, 안드로이드 웹뷰 백그라운드 복귀 검은화면 복구."
+  "note": "v3.35.1 (APK 1.4.1 / versionCode 6) QC 전수 보완: 빈 캔버스 우상단 버튼 겹침 제거, 스튜디오 상단 칩·설정·도트·편집 44px/13px 상향, 통합 설정에 Android 전용 설정·캐시 새로고침·고급 패치 편입, Android WebView onRenderProcessGone 검은 화면 완전 복구, 캐릭터 완성형 검색 초성 과매칭 수정 및 한글 compositionend 반영, 잔존 크림색/구 명칭 정리, 보관함 검색 0건 지우기 CTA·펼침 도감 말줄임표·홈 카드 정렬."
 }

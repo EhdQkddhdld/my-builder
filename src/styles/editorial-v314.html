@@ -2087,7 +2087,43 @@ body.rd-v30 .hf015-brand small{white-space:nowrap!important;font-size:12px!impor
 body.rd-v30 .r25-home-head{align-items:center!important;gap:8px!important}
 body.rd-v30 .r25-home-actions{flex-shrink:0!important}
 
-/* P2-1 from v3.34.1 QC: clean remaining cream icon tint in refine drawer */
-body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip.is-default-on) :is(svg,.d32-icon){color:#fff!important;stroke:#fff!important}
+/* P2-1 from v3.34.1 QC + v3.35.1: clean remaining cream icon tint & legacy cream accents */
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.chip.active,.chip.selected,.chip.is-default-on,.chip[aria-pressed=true],#cloth-quick-bar>button[aria-pressed=true]) :is(svg,.d32-icon){color:#fff!important;stroke:#fff!important}
+body.rd-v30 .mb314-hist-num{color:#ffffff!important}
+body.rd-v30 .mb314-hist-pin{background:#5c68f0!important;color:#ffffff!important}
+body.rd-v30 .mb315-cost-pill.free{background:rgba(104,117,245,.18)!important;color:#dce2ff!important;border-color:rgba(123,136,255,.38)!important}
+body.rd-v30 .mb330-gacha-status{color:#eef1ff!important;border-color:rgba(123,136,255,.35)!important}
+body.rd-v30 .mb330-gacha-actions button{color:#eef1ff!important}
+body.rd-v30 .mb331-sum-chip[data-done="true"]{background:rgba(104,117,245,.2)!important;border-color:#7b88ff!important;color:#ffffff!important}
+
+/* v3.35.1 P1-1: Hide image-only floating overlay buttons on empty canvas so they never overlap the empty guide box */
+body.rd-v30 #rd-nai-modal .mb313-media:not(:has(#rd-nai-img)) .mb314-glass{display:none!important}
+
+/* v3.35.1 P1-2: Studio top-bar chips 44px touch target & 13px crisp font */
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges > button,
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges > span{
+  min-height:44px!important;height:44px!important;padding:0 9px!important;font-size:13px!important;border-radius:10px!important
+}
+
+/* v3.35.1 P2-4: 44px / 13px touch target polish across dot toggle, settings modal & lab edit */
+.mb335-dot-head-btn{min-height:44px!important;padding:0 14px!important;font-size:13px!important}
+.mb335-set-tabs-3 button{min-height:44px!important;font-size:13px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb313-picker-head button{min-width:44px!important;min-height:44px!important}
+.mb335-btn-grid-2 button,.mb335-basic-acts button{min-height:44px!important;font-size:13px!important}
+.mb335-full-btn{grid-column:1/-1!important}
+#mb335-start-mode{min-height:44px!important;font-size:13px!important}
+.mb335-style-edit-btn{min-height:44px!important;padding:0 14px!important;font-size:13px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card-title,
+body.rd-v30 dialog.mb334-set-dialog .mb334-tag-preview{font-size:13px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb335-native-card #rd-v301-native-settings{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+body.rd-v30 dialog.mb334-set-dialog .mb335-native-card #rd-v301-native-settings h2{font-size:13px!important;font-weight:800!important;color:#b2bce0!important;margin:0 0 8px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb335-adv-card details.r25-settings-adv{margin:0!important;border:0!important;background:transparent!important}
+body.rd-v30 dialog.mb334-set-dialog .mb335-adv-card details.r25-settings-adv > summary{min-height:44px!important;display:flex!important;align-items:center!important;font-size:13.5px!important;font-weight:700!important;color:#dce2f5!important}
+
+/* v3.35.1 P2-6: Unfold artist vault ellipsis + Cover home 2-col card top icon alignment + 13px subtitle */
+body.rd-v30 #vault-list .vault-chip .rd-meta{min-width:0!important;overflow:hidden!important}
+body.rd-v30 #vault-list .vault-chip .vault-pin{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;display:block!important}
+body.rd-v30 .rd-v30-launch > button:not([data-space=builder]){justify-content:flex-start!important;align-items:flex-start!important}
+body.rd-v30 .hf015-brand small{font-size:13px!important}
 
 </style>

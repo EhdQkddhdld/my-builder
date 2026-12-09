@@ -32,7 +32,7 @@ function init(){
  bar.append(label,undo,reset,chaos,mb);body.append(bar);
  const scr=ephemeral(node("div","rd-v27-menu-scrim"));scr.addEventListener("click",()=>menu(false));body.append(scr);
  const ps=ephemeral(node("div","rd-v27-pip-scrim"));ps.addEventListener("click",()=>pip(false));body.append(ps);
- const header=document.querySelector("#rd-left header");const extras=ephemeral(node("div","rd-v27-menu-extra"));extras.append(node("b",null,null,"My Builder v@@MB_VERSION@@"),node("small",null,null,"코어 v3.67.0"));
+ const header=document.querySelector("#rd-left header");const extras=ephemeral(node("div","rd-v27-menu-extra"));extras.append(node("b",null,null,"NAI 빌더 v@@MB_VERSION@@"),node("small",null,null,"코어 v3.67.0"));
  extras.append(btn(null,"완성 프롬프트 보기","m3-btn m3-btn-tonal",()=>{menu(false);window.rdV30Route?.("builder");window.jumpToStep("step-4");}),btn(null,"새 장면 시작","m3-btn m3-btn-danger",async ()=>{if(window.rdV30NewScene){menu(false);return window.rdV30NewScene();}if(!await rdConfirm({title:"초기화 확인",body:"모든 선택을 초기화할까요? 되돌리기로 복구할 수 있습니다.",confirmText:"초기화",danger:true}))return;menu(false);window.resetAllSelections();summary();}));
  extras.append(btn(null,"도움말 · 패치 노트","m3-btn m3-btn-outlined",()=>{menu(false);const d=document.querySelector(".corner-dock>details");if(d){window.rdSheet?.open("도움말 · 패치 노트",{nodes:[d]});}}));
  header.prepend(extras);

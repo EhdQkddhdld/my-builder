@@ -1337,6 +1337,16 @@ async function newScene(opts){
  schedule();
  window.rdToast?.('장면을 빈 상태로 초기화했어요','ok');
 }
+async function mb335ConfirmReset(trigger,options){
+ const settingsDialog=trigger.closest('dialog.mb334-set-dialog[open]');
+ if(settingsDialog){
+  await new Promise(resolve=>{
+   settingsDialog.addEventListener('close',resolve,{once:true});
+   settingsDialog.close();
+  });
+ }
+ return window.rdConfirm(options);
+}
 function mb313Dialog(title,trigger){
  const prior=document.querySelector('dialog.mb313-picker[open]');if(prior)return null;
  const scroller=pos();const savedScroll=scroller?scroller.scrollTop:0;
@@ -1385,7 +1395,7 @@ function poseReportsText(rows){
  for(const r of rows){if(!grp.has(r.pose))grp.set(r.pose,[]);grp.get(r.pose).push(r);}
  const ordered=[...grp.values()].sort((a,b)=>a[0].label.localeCompare(b[0].label,'ko'));
  const sections=ordered.map(group=>group.map(r=>'저장 일시: '+new Date(r.time).toLocaleString('ko-KR')+'\n'+r.text).join('\n\n'));
- return '[My Builder 체위 프롬프트 리포트 모음]\n총 '+rows.length+'건 · 체위 '+grp.size+'종\n\n'+sections.join('\n\n────────────\n\n');
+ return '[NAI 빌더 체위 프롬프트 리포트 모음]\n총 '+rows.length+'건 · 체위 '+grp.size+'종\n\n'+sections.join('\n\n────────────\n\n');
 }
 async function copyPoseReports(text,host){
  try{
@@ -1645,7 +1655,7 @@ function buildAuditFixExportText(){
   }
   return lines.join('\n');
  });
- return `[My Builder 체위+샷 검수 수정 리포트]\n총 수정 필요 ${fixes.length}건 (체위 ${ordered.length}종) · 같은 세션 통과 ${passes.length}건\n\n`+sections.join('\n\n────────────\n\n');
+ return `[NAI 빌더 체위+샷 검수 수정 리포트]\n총 수정 필요 ${fixes.length}건 (체위 ${ordered.length}종) · 같은 세션 통과 ${passes.length}건\n\n`+sections.join('\n\n────────────\n\n');
 }
 function openAuditBoard(trigger){
  const ui=mb313Dialog('체위 · 샷 검수 현황',trigger);
@@ -1937,8 +1947,8 @@ function mb313Menu(trigger, initialTab='basic'){
  const syncQualUcUI=()=>{
   const qOn=qToggleCb.checked;
   qExplain.textContent=qOn
-   ?'ON · NovelAI 서버 기본 퀄리티 태그를 프롬프트 끝에 자동 추가해요 (빌더 기본 태그: very aesthetic, masterpiece, no text)'
-   :'OFF · 빌더 기본 퀄리티 프롬프트만 전송해요 (빌더 기본 태그: very aesthetic, masterpiece, no text)';
+   ?'ON · 선택한 화풍의 기본 퀄리티 태그에 NovelAI 서버 기본 퀄리티 태그를 함께 추가해요'
+   :'OFF · 선택한 화풍의 기본 퀄리티 태그만 전송해요';
   for(const b of ucBtns)b.setAttribute('aria-pressed',String(b.dataset.uc===activeUC));
   ucNote.textContent=ucNoteMap[activeUC]||'';
  };
@@ -2027,10 +2037,28 @@ function mb313Menu(trigger, initialTab='basic'){
   button('앱 HTML 저장',()=>window.downloadSelfHTML?.()),
   button('임시 저장 비우기',()=>{ui.d.addEventListener('close',()=>$('rd-v30-clear-draft')?.click(),{once:true});ui.d.close();})
  );
+ const cacheBtn=$('mb315-cache-reload');
+ if(cacheBtn){ui.take(cacheBtn);cacheBtn.classList.add('mb335-full-btn');dataGrid.append(cacheBtn);}
  dataCard.append(dataGrid);
  appPane.append(dataCard);
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v3.35.0');
+ const nativeSet=$('rd-v301-native-settings');
+ if(nativeSet){
+  const nativeCard=node('section',null,'mb334-set-card mb335-native-card');
+  ui.take(nativeSet);
+  nativeCard.append(nativeSet);
+  appPane.append(nativeCard);
+ }
+
+ const advSet=document.querySelector('#rd-v30-settings details.r25-settings-adv');
+ if(advSet){
+  const advCard=node('section',null,'mb334-set-card mb335-adv-card');
+  ui.take(advSet);
+  advCard.append(advSet);
+  appPane.append(advCard);
+ }
+
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.1'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2326,7 +2354,7 @@ function build(){
    const sync=()=>{const patch=readDataPatch();stat.textContent=patch?'적용 중: '+(patch.name||'이름 없음')+' ('+(patch.updatedAt||'날짜 없음')+')':'기본값 사용 중';reset.disabled=!patch;};
    const refresh=()=>{sync();window.generate?.();};
    const load=button('패치 JSON 불러오기',()=>{try{assertDataPatchIdle();inp.click();}catch(e){report(e);}});load.id='mb-data-patch-load';
-   const reset=button('패치 초기화',async()=>{try{assertDataPatchIdle();if(!await rdConfirm({title:'데이터 패치 초기화',body:'데이터 패치만 지우고 기본값으로 되돌릴까요?',confirmText:'초기화',danger:true}))return;clearDataPatch();refresh();window.rdToast?.('데이터 패치를 초기화했어요');}catch(e){report(e);}});reset.id='mb-data-patch-reset';
+   const reset=button('패치 초기화',async()=>{try{assertDataPatchIdle();if(!await mb335ConfirmReset(reset,{title:'데이터 패치 초기화',body:'데이터 패치만 지우고 기본값으로 되돌릴까요?',confirmText:'초기화',danger:true}))return;assertDataPatchIdle();clearDataPatch();refresh();window.rdToast?.('데이터 패치를 초기화했어요');}catch(e){report(e);}});reset.id='mb-data-patch-reset';
    inp.addEventListener('change',async()=>{const f=inp.files?.[0];inp.value='';if(!f)return;try{assertDataPatchIdle();if(f.size>DATA_PATCH_LIMIT)throw new Error('256KB 이하의 JSON 파일만 사용할 수 있습니다.');saveDataPatch(await f.text());refresh();window.rdToast?.('데이터 패치 적용 완료');}catch(e){report(e);}});
    wrap.append(stat,inp,load,reset);sync();return wrap;
   })(),
@@ -2340,7 +2368,7 @@ function build(){
    inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;try{const parsed=JSON.parse(await f.text());const n=window.rdSavePromptOverrides(parsed);syncOv();window.generate?.();window.rdToast?.('프롬프트 보정 '+n+'개 체위 적용됨');}catch(e){window.rdToast?.('보정 JSON 오류: '+(e?.message||'형식 불일치'),'warn');}});
    const btnImp=button('보정 JSON 불러오기',()=>inp.click());
    const btnExp=button('보정 JSON 내보내기',()=>window.exportPromptOverrides?.());
-   const btnClr=button('보정 초기화',async()=>{if(!await rdConfirm({title:'프롬프트 보정 초기화',body:'적용 중인 JSON 보정 데이터를 모두 지우고 기본 출력으로 되돌릴까요?',confirmText:'초기화',danger:true}))return;window.rdClearPromptOverrides?.();syncOv();window.generate?.();window.rdToast?.('프롬프트 보정을 초기화했어요');});
+   const btnClr=button('보정 초기화',async()=>{if(!await mb335ConfirmReset(btnClr,{title:'프롬프트 보정 초기화',body:'적용 중인 JSON 보정 데이터를 모두 지우고 기본 출력으로 되돌릴까요?',confirmText:'초기화',danger:true}))return;window.rdClearPromptOverrides?.();syncOv();window.generate?.();window.rdToast?.('프롬프트 보정을 초기화했어요');});
    wrap.append(stat,inp,btnImp,btnExp,btnClr);
    return wrap;
   })());
@@ -2407,8 +2435,12 @@ function build(){
   hapticLabel.append(haptic);
   const keyRow=node('p','mb314-key-mask',null,'저장된 키 없음');
   const keyStatus=node('p','mb315-key-status','mb315-key-status','');keyStatus.hidden=true;
+  let keyTestGeneration=0;
+  keyStatus.addEventListener('rd:key-test-reset',()=>{++keyTestGeneration;});
+  const currentKey=()=>{try{return (localStorage.getItem('rd_nai_key_v1')||'').trim();}catch(_){return '';}};
   const test=button('연결 테스트',async()=>{
-   let key='';try{key=(localStorage.getItem('rd_nai_key_v1')||'').trim();}catch(_){}
+   const key=currentKey(),generation=++keyTestGeneration;
+   const isCurrent=()=>generation===keyTestGeneration&&currentKey()===key;
    if(!key){
     keyStatus.textContent='상태: 저장된 키 없음';keyStatus.dataset.state='warn';keyStatus.hidden=false;
     window.rdToast?.('저장된 키가 없어요. API 키 관리에서 넣어 주세요','warn');return;
@@ -2417,9 +2449,11 @@ function build(){
    const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),10000);
    try{
     const res=await fetch('https://api.novelai.net/user/subscription',{method:'GET',headers:{Authorization:'Bearer '+key},credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal});
+    if(!isCurrent())return;
     if(res.ok){
      let tierTxt='정상';
      try{const j=await res.json();tierTxt=j.tier>=3?'Opus':j.tier===2?'Scroll':j.tier===1?'Tablet':'무료';}catch(_){}
+     if(!isCurrent())return;
      keyStatus.textContent='상태: 정상 연결됨 ('+tierTxt+')';keyStatus.dataset.state='ok';keyStatus.hidden=false;
      window.rdToast?.('API 연결 정상 ('+tierTxt+')','ok');
     }else if(res.status===401||res.status===403){
@@ -2433,6 +2467,7 @@ function build(){
      window.rdToast?.('API 연결 오류 ('+res.status+')','warn');
     }
    }catch(e){
+    if(!isCurrent())return;
     const msg=e?.name==='AbortError'?'응답 시간 초과 (10초)':'네트워크/CORS 연결 오류';
     keyStatus.textContent='상태: '+msg;keyStatus.dataset.state='err';keyStatus.hidden=false;
     window.rdToast?.(msg,'warn');
@@ -3461,7 +3496,7 @@ function build(){
      const passLine=opts?.passContrast?`- 같은 체위 통과 샷(대조): ${opts.passContrast}`:'';
      const checkQuestions='원하는 구도(정면사선/측면/후방사선/위사선/아래사선)? · 인원 수/위치 맞았는지? · 의상/표정 의도대로 나왔는지?';
      return [
-      '[My Builder 프롬프트 핫픽스 리포트]',
+      '[NAI 빌더 프롬프트 핫픽스 리포트]',
       `- 인원/체위: [${m.cnt}] ${m.poseLbl} (${m.poseId})`,
       `- 샷: ${m.shotLbl} (${m.shotId})`,
       passLine,
@@ -3821,7 +3856,8 @@ function build(){
         if(!q)return true;
         const ko=(c.querySelector('.ko')?.textContent||c.textContent||'').toLowerCase();
         const sr=(c.dataset.search||'').toLowerCase();
-        return ko.includes(q)||sr.includes(q)||mb332Chosung(ko).includes(qCho);
+        const isChoOnly=/^[ㄱ-ㅎ\s]+$/.test(q);
+        return ko.includes(q)||sr.includes(q)||(isChoOnly&&mb332Chosung(ko).includes(qCho));
        });
        gridWrap.replaceChildren();
        if(!matched.length){
@@ -3832,11 +3868,13 @@ function build(){
        for(const src of matched)gridWrap.append(makeCharPill(src));
        if(q)body.scrollTop=0;
       };
-      searchInp.addEventListener('input',()=>{
+      const syncCharQuery=()=>{
        mb332CharQuery=searchInp.value;
        clrBtn.hidden=!mb332CharQuery;
        paintCharGrid();
-      });
+      };
+      searchInp.addEventListener('input',syncCharQuery);
+      searchInp.addEventListener('compositionend',syncCharQuery);
       paintCharGrid();
      }else if(mb332ActiveTool==='pose'){
       addChipGrid('group-pose-preset','먼저 인원/장면을 선택해 주세요',true);
