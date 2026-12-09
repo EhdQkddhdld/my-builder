@@ -1,0 +1,77 @@
+name: My Builder Auto QA
+
+on:
+  push:
+    branches: ['qa/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auto-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: TURBO capture baseline
+        id: turbo_base
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "base=$(git rev-parse refs/remotes/origin/main)" >> "$GITHUB_OUTPUT"
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Deterministic build and artifact drift
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f src/app.html || -f src/poses.json || -f tools/build_app.cjs || -f tools/check_build.cjs ]]; then
+            base="$(git rev-parse refs/remotes/origin/main)"
+            basever="$(git show "$base:docs/version.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["web"])')"
+            candidatever="$(python3 -c 'import json; print(json.load(open("docs/version.json"))["web"])')"
+            if [[ "$basever" == "3.5.7" && "$candidatever" == "3.5.8" ]]; then
+              node tools/check_build.cjs --baseline-ref d1adac76395cecf779ba6fdea9b476d40fd3f8f8
+            else
+              node tools/check_build.cjs
+            fi
+          fi
+      - name: HTML and JavaScript contracts
+        id: html
+        run: python3 tools/check_index.py docs/index.html
+      - name: Secret scan
+        id: secrets
+        run: python3 tools/scan_secrets.py
+      - name: Diff and protected blocks
+        id: protected
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(git rev-parse refs/remotes/origin/main)"
+          git merge-base --is-ancestor "$base" HEAD || { echo "Candidate must be based on current main"; exit 1; }
+          git diff --check "$base" HEAD
+          baseline="$(mktemp)"
+          trap 'rm -f "$baseline"' EXIT
+          git show "$base:docs/index.html" > "$baseline"
+          node --expose-internals tools/check_protected.cjs "$baseline" docs/index.html
+      - name: TURBO evidence collector
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        env:
+          TURBO_BASE: ${{ steps.turbo_base.outputs.base }}
+          TURBO_STARTED: ${{ steps.turbo_base.outputs.started }}
+          TURBO_BUILD: ${{ steps.build.outcome }}
+          TURBO_HTML: ${{ steps.html.outcome }}
+          TURBO_SECRETS: ${{ steps.secrets.outcome }}
+          TURBO_PROTECTED: ${{ steps.protected.outcome }}
+        run: python3 tools/turbo_report.py collect
