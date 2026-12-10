@@ -6535,8 +6535,17 @@ function checkedLabSets(rows){
    if(!shape(pm,["version","mode","preset","seedMode","plan"])||pm.version!==PALETTE_RESEARCH_VERSION||
       !PALETTE_MODES.includes(pm.mode)||!Object.hasOwn(PALETTE_POSE_MAP,pm.preset)||!PALETTE_SEED_MODES.includes(pm.seedMode))fail();
    const expCommon=paletteSourceSnapshot(pm.preset);
+   // History holds the original prompts, not whichever quality tail is used today.
+   const palettePrefix=[PALETTE_RESEARCH_BASE,PALETTE_POSE_MAP[pm.preset].tags].join(", ")+", ";
+   const legacyTail="best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text";
+   const savedPalettePos=[
+    expCommon.prompt.pos,
+    palettePrefix+"very aesthetic, masterpiece, no text",
+    palettePrefix+legacyTail,
+    palettePrefix+legacyTail+", -8::artist collaboration::"
+   ];
    if(set.common.style!==expCommon.style||set.common.stylePos!==""||
-      set.common.prompt.pos!==expCommon.prompt.pos||set.common.prompt.neg!==PALETTE_RESEARCH_UC||
+      !savedPalettePos.includes(set.common.prompt.pos)||set.common.prompt.neg!==PALETTE_RESEARCH_UC||
       set.common.prompt.chars.length!==0)fail();
    if(set.groups.length<2)fail();
   }
@@ -6600,10 +6609,12 @@ function checkedLabSets(rows){
  return rows;
 }
 function readLabSets(){
- try{return checkedLabSets(JSON.parse(localStorage.getItem(LAB_SETS_KEY)||"[]"));}catch(_){return [];}
+ try{return checkedLabSets(JSON.parse(localStorage.getItem(LAB_SETS_KEY)??"[]"));}
+ catch(e){throw new Error("저장된 연구 기록을 읽지 못했습니다. 기존 기록은 변경하지 않았습니다.",{cause:e});}
 }
 function storeLabSet(set){
- try{const rows=readLabSets().filter(row=>row.id!==set.id);rows.unshift(set);localStorage.setItem(LAB_SETS_KEY,JSON.stringify(rows));}catch(_){}
+ const rows=readLabSets().filter(row=>row.id!==set.id);rows.unshift(set);
+ localStorage.setItem(LAB_SETS_KEY,JSON.stringify(checkedLabSets(rows)));
 }
 function labNode(tag,text){
  const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;

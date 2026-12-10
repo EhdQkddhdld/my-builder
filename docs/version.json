@@ -1,10 +1,10 @@
 {
-  "web": "3.35.9",
+  "web": "3.35.10",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-10",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.35.9: 팔레트 연구 화풍 저장 UC를 연구소 전용(MIXER_LAB_UC)으로 통일, 기존 기기 CFG 5→7 1회 마이그레이션, 가챠 기본 여캐 중복 태그 정리, 롱프레스 해제 타이밍 보강, 커버 대기 화면 하단 여백 및 보조 폰트 13px 상향",
-  "version": "v3.35.9"
+  "note": "v3.35.10: 이전 가중치 연구 비교 기록과 백업 복원 호환 · 읽을 수 없는 연구 기록의 덮어쓰기 및 누락 백업 방지",
+  "version": "v3.35.10"
 }
