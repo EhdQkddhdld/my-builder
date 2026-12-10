@@ -12,6 +12,7 @@
 <meta name="rd-version" content="@@MB_VERSION@@">
 <meta name="theme-color" content="#0C0D12">
 <meta name="color-scheme" content="dark">
+<style id="mb-boot-guard-css">html,body{background:#0C0D12}body.mb-booting>*:not(#boot-error):not(#mb-boot-noscript){display:none!important}</style>
 <!--@@MB_PART:styles/v27-v30.html@@-->
 
 
@@ -34,13 +35,14 @@
 /*@@MB_PART:styles/quality-polish.css@@*/
 </style>
 </head>
-<body>
+<body class="mb-booting">
+<noscript id="mb-boot-noscript"><p style="margin:24px;color:#eef1ff;font:16px/1.5 system-ui,sans-serif;">NAI 빌더를 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
 <script id="rd-v28-js">
 /*@@MB_PART:modules/v28-motion.js@@*/
 </script>
 <div id="boot-error" style="display:none;margin:12px;padding:10px 12px;background:#3f1d1d;color:#fecaca;border:1px solid #7f1d1d;border-radius:8px;font-size:13px;white-space:pre-wrap;"></div>
 <script>
-window.onerror=function(msg,src,line,col){var el=document.getElementById("boot-error");if(!el)return;el.style.display="block";el.textContent="스크립트 오류로 멈춤: "+msg+" ("+line+":"+col+")";};
+window.onerror=function(msg,src,line,col){document.body&&document.body.classList.remove("mb-booting");var el=document.getElementById("boot-error");if(!el)return;el.style.display="block";el.textContent="스크립트 오류로 멈춤: "+msg+" ("+line+":"+col+")";};
 </script>
 <header>
   <div class="header-title-row">
