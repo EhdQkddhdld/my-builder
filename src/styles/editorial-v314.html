@@ -2115,6 +2115,7 @@ body.rd-v30 dialog.mb334-set-dialog .mb313-picker-head button{min-width:44px!imp
 .mb335-style-edit-btn{min-height:44px!important;padding:0 14px!important;font-size:13px!important}
 body.rd-v30 dialog.mb334-set-dialog .mb334-set-card-title,
 body.rd-v30 dialog.mb334-set-dialog .mb334-tag-preview{font-size:13px!important}
+body.rd-v30 dialog.mb334-set-dialog .mb335-q-tags{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px!important;line-height:1.5;color:#cfd6f4;word-break:break-word;user-select:text;-webkit-user-select:text}
 body.rd-v30 dialog.mb334-set-dialog .mb335-native-card #rd-v301-native-settings{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
 body.rd-v30 dialog.mb334-set-dialog .mb335-native-card #rd-v301-native-settings h2{font-size:13px!important;font-weight:800!important;color:#b2bce0!important;margin:0 0 8px!important}
 body.rd-v30 dialog.mb334-set-dialog .mb335-adv-card details.r25-settings-adv{margin:0!important;border:0!important;background:transparent!important}
@@ -2307,4 +2308,56 @@ body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb335-gacha-cta-row{
 body.rd-v30 .r25-home-head{gap:12px!important}
 body.rd-v30 .r25-home-actions{grid-template-columns:repeat(2,minmax(72px,86px))!important}
 body.rd-v30 .r25-home-actions > button{padding:0 8px!important;font-size:13px!important}
+
+/* === v3.35.4: Home Action Center Alignment + Unfold Gacha Right-Col Tight Spacing === */
+body.rd-v30 .r25-home-actions > button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;padding:0 8px!important;font-size:13px!important;line-height:1!important;text-align:center!important
+}
+body.rd-v30 .r25-home-actions > button .hf015-icon{
+  margin:0!important;width:15px!important;height:15px!important;flex:none!important
+}
+@media(min-width:840px){
+  /* Keep Unfold Gacha right-col chips & opts tightly stacked (12px) while stage spans rows 1-2 */
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha{
+    grid-template-rows:auto 1fr auto auto!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-stage{
+    grid-column:1!important;grid-row:1 / span 2!important;min-height:300px!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha #mb334-gacha-hist-bar{
+    grid-column:1!important;grid-row:3!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-hist{
+    grid-column:1!important;grid-row:4!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-chips{
+    grid-column:2!important;grid-row:1!important;
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-opts{
+    grid-column:2!important;grid-row:2 / span 3!important;
+  }
+}
+
+/* v3.35.4: 0px vertical alignment lock across all 5 Studio tools (화풍/캐릭터/포즈/샷/다듬기) + center 다듬기 초기화 */
+@media(max-width:839px){
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #rd-nai-modal .rd-st-view,
+  body.rd-v30[data-studio-tab=image]:has(.flow-refine-options:not(.mb332-refine-collapsed)) #rd-nai-modal .rd-st-view{
+    padding-top:8px!important;gap:8px!important;
+  }
+  body.rd-v30[data-studio-tab=image]:has(#mb332-quick-sheet:not([hidden])) #mb332-quick-sheet,
+  body.rd-v30[data-studio-tab=image] .flow-refine-options:not(.mb332-refine-collapsed){
+    padding:10px 12px!important;
+  }
+}
+body.rd-v30 #mb315-refine-reset{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;line-height:1!important
+}
+body.rd-v30 #mb315-refine-reset .hf015-icon{margin:0!important;width:15px!important;height:15px!important;flex:none!important}
+
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges{display:none!important}
+
+body.rd-v30 dialog.mb334-set-dialog .rd-st-lock-btn{display:none!important}
+
+body.rd-v30 dialog.mb334-set-dialog #stabilize-weights{width:100%!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border-radius:12px!important;font-size:13.5px!important;font-weight:700!important}
 </style>
