@@ -1920,39 +1920,51 @@ function mb313Menu(trigger, initialTab='basic'){
  sizeBlock.append(sizeHead,autoReason,ratioRow);
  basicPane.append(sizeBlock);
 
- /* === Tab 2: 퀄리티 · UC (스튜디오 / 연구소 독립 설정 · 서버 기본 프리셋 제거/None 고정) === */
+ /* === Tab 2: 퀄리티 · UC (통합 기본 설정 · 화풍별 프롬프트는 칩 꾹 탭으로 확인) === */
  const readLabQU=()=>{try{const r=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');if(r&&typeof r==='object')return {qualityToggle:false,ucPreset:'none',customUc:String(r.customUc||'')};}catch(_){}return {qualityToggle:false,ucPreset:'none',customUc:''};};
  const writeLabQU=patch=>{const next={...readLabQU(),...patch,qualityToggle:false,ucPreset:'none'};try{localStorage.setItem('mb335_lab_qual_uc_v1',JSON.stringify(next));}catch(_){}return next;};
- let qualScope=current==='lab'?'lab':'studio';
- const scopeBar=node('div','mb335-qu-scope','mb334-seg-group');
- const getScopeOpts=()=>qualScope==='lab'?readLabQU():(window.rdNai?.getOpts?.()||{});
- const setScopeOpts=patch=>{if(qualScope==='lab')writeLabQU(patch);else window.rdNai?.setQualityUcOpts?.({...patch,qualityToggle:false,ucPreset:'none'});};
- const scopeBtns=[['studio','스튜디오용'],['lab','연구소 (가챠)용']].map(([k,lbl])=>{
-  const b=button(lbl,()=>{qualScope=k;loadScopeToUI();});
-  b.dataset.scope=k;scopeBar.append(b);return b;
- });
- qualPane.append(scopeBar);
+ const setUnifiedQU=patch=>{
+  writeLabQU(patch);
+  window.rdNai?.setQualityUcOpts?.({...patch,qualityToggle:false,ucPreset:'none'});
+ };
 
  const qualCard=node('section',null,'mb334-set-card');
- const qualTitle=node('h3',null,'mb334-set-card-title','스튜디오 퀄리티 태그');
- qualCard.append(qualTitle);
- const qTagLbl=node('span',null,'mb334-sub-lbl','현재 프롬프트의 퀄리티 태그');
- const qTagContent=node('p','mb335-q-tags','mb334-tag-preview mb335-q-tags');
- qualCard.append(qTagLbl,qTagContent);
+ qualCard.append(
+  node('h3',null,'mb334-set-card-title','기본 퀄리티 태그'),
+  node('span',null,'mb334-sub-lbl','연구소 (가챠) 및 기본 프리셋에 자동 포함돼요 (스튜디오 화풍별 태그는 칩 꾹 탭으로 확인)')
+ );
+ const qTagContent=node('p','mb335-q-tags','mb334-tag-preview mb335-q-tags',MIXER_QUALITY_TAIL);
+ qualCard.append(qTagContent);
  qualPane.append(qualCard);
 
  const ucCard=node('section',null,'mb334-set-card');
- const ucTitle=node('h3',null,'mb334-set-card-title','스튜디오 네거티브 (UC)');
- const ucTagLbl=node('span',null,'mb334-sub-lbl','현재 프롬프트의 네거티브 (UC)');
- const ucTagContent=node('p','mb336-uc-tags','mb334-tag-preview mb335-q-tags');
- const customUcLbl=node('span',null,'mb334-sub-lbl','추가 네거티브(UC) 태그 (선택)');
+ ucCard.append(
+  node('h3',null,'mb334-set-card-title','기본 네거티브 (UC)'),
+  node('span',null,'mb334-sub-lbl','공통 기본 네거티브 태그')
+ );
+ const baNeg=typeof NEGATIVE_BA_PROMPT==='string'&&NEGATIVE_BA_PROMPT.trim()?NEGATIVE_BA_PROMPT:'';
+ const ucTagContent=node('p','mb336-uc-tags','mb334-tag-preview mb335-q-tags',baNeg);
+ const customUcLbl=node('label',null,'mb334-sub-lbl','추가 네거티브(UC) 태그 (선택)');
+ customUcLbl.htmlFor='mb334-custom-uc';
+ const legacyUc=node('div','mb337-uc-legacy');
+ const studioUcLine=node('pre',null,'mb337-chip-pre');
+ const labUcLine=node('pre',null,'mb337-chip-pre');
+ legacyUc.append(node('p',null,'mb334-tag-preview','이전 값이 달라요. 아래 입력을 두 곳에 적용하기 전까지 각각 유지돼요.'),studioUcLine,labUcLine);
+ let ucNeedsMerge=false;
  const customUcInp=node('input');
  customUcInp.type='text';customUcInp.id='mb334-custom-uc';customUcInp.className='mb334-inp-prompt';
  customUcInp.placeholder='예: watermark, text, signature';
- const saveCustomUc=()=>setScopeOpts({customUc:customUcInp.value});
+ const saveCustomUc=()=>{if(!ucNeedsMerge)setUnifiedQU({customUc:customUcInp.value});};
  customUcInp.addEventListener('input',saveCustomUc);
  customUcInp.addEventListener('change',saveCustomUc);
- ucCard.append(ucTitle,ucTagLbl,ucTagContent,customUcLbl,customUcInp);
+ const applyUc=button('두 곳에 공통 UC 적용',()=>{
+  if(!ucNeedsMerge)return;
+  setUnifiedQU({customUc:customUcInp.value});
+  loadScopeToUI();
+ });
+ applyUc.id='mb337-uc-apply';
+ applyUc.style.minHeight='44px';
+ ucCard.append(ucTagContent,legacyUc,customUcLbl,customUcInp,applyUc);
  qualPane.append(ucCard);
  const stabBtn=$('stabilize-weights');
  if(stabBtn){
@@ -1963,28 +1975,16 @@ function mb313Menu(trigger, initialTab='basic'){
   qualPane.append(stabCard);
  }
 
- const syncQualUcUI=()=>{
-  for(const b of scopeBtns)b.setAttribute('aria-pressed',String(b.dataset.scope===qualScope));
-  const labScope=qualScope==='lab';
-  qualTitle.textContent=labScope?'연구소 (가챠) 퀄리티 태그':'스튜디오 퀄리티 태그';
-  qTagLbl.textContent=labScope?'연구소 (가챠) 기본 퀄리티 태그':'현재 프롬프트의 퀄리티 태그';
-  const preview=labScope?null:(window.rdNai?.previewCurrentPrompt?.()||null);
-  const pos=preview?.pos||'';
-  const builtInQuality=new Set(expandArtChunks(MIXER_QUALITY_TAIL).map(chunk=>normTag(unwrapArtToken(chunk).t).toLowerCase()));
-  const quality=expandArtChunks(pos).filter(chunk=>{
-   const key=normTag(unwrapArtToken(chunk).t).toLowerCase();
-   return Object.hasOwn(QUALITY_TAGS,key)||builtInQuality.has(key)||/^year \d{4}$/.test(key);
-  });
-  qTagContent.textContent=labScope?MIXER_QUALITY_TAIL:(quality.join(', ')||'현재 프롬프트에 표시할 퀄리티 태그가 없어요');
-  ucTitle.textContent=labScope?'연구소 (가챠) 네거티브 (UC)':'스튜디오 네거티브 (UC)';
-  ucTagLbl.textContent=labScope?'연구소 (가챠) 기본 네거티브 (UC)':'현재 프롬프트의 네거티브 (UC)';
-  const baNeg=typeof NEGATIVE_BA_PROMPT==='string'&&NEGATIVE_BA_PROMPT.trim()?NEGATIVE_BA_PROMPT:'';
-  ucTagContent.textContent=labScope?baNeg:(String(preview?.neg||'').trim()||'현재 프롬프트에 표시할 네거티브 태그가 없어요');
- };
  const loadScopeToUI=()=>{
-  const o=getScopeOpts();
-  customUcInp.value=String(o.customUc||'');
-  syncQualUcUI();
+  const studioUc=String(window.rdNai?.getOpts?.()?.customUc??'');
+  const labUc=readLabQU().customUc;
+  ucNeedsMerge=studioUc!==labUc;
+  legacyUc.hidden=applyUc.hidden=!ucNeedsMerge;
+  if(ucNeedsMerge)legacyUc.style.removeProperty("display");else legacyUc.style.setProperty("display","none","important");
+  studioUcLine.textContent='스튜디오: '+(studioUc||'비어 있음');
+  labUcLine.textContent='가챠: '+(labUc||'비어 있음');
+  customUcLbl.textContent=ucNeedsMerge?'새 공통 추가 UC (적용 전에는 저장되지 않아요)':'추가 네거티브(UC) 태그 (선택)';
+  customUcInp.value=studioUc;
  };
  loadScopeToUI();
  syncStudioSize();
@@ -2091,7 +2091,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.6'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.7'));
  appPane.append(verFooter);
 
  ui.show();
@@ -3819,6 +3819,79 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      mb332Sheet.append(head);
 
      const body=node('div',null,'mb332-qbody');
+     const openChipPromptModal=(info,anchor)=>{
+      if(!info||!info.sections||!info.sections.length)return;
+      const ui=mb313Dialog(info.title||'칩 프롬프트',anchor);if(!ui)return;
+      if(info.sub)ui.content.append(node('p',null,'mb337-chip-sub',info.sub));
+      for(const sec of info.sections){
+       const card=node('section',null,'mb334-set-card mb337-chip-sec');
+       const headRow=node('div',null,'mb337-chip-sec-head');
+       headRow.append(node('h3',null,'mb334-set-card-title',sec.label));
+       if(sec.text){
+        const cp=button('복사',()=>{
+         navigator.clipboard?.writeText?.(sec.text).then(()=>window.rdToast?.('프롬프트를 복사했어요','ok')).catch(()=>window.rdToast?.('복사에 실패했어요','warn'));
+        });
+        cp.className='mb337-chip-copy';
+        headRow.append(cp);
+       }
+       const pre=node('pre',null,'mb337-chip-pre',sec.text||'등록된 태그가 없어요');
+       card.append(headRow,pre);
+       ui.content.append(card);
+      }
+      ui.show();
+     };
+     const bindChipLongPress=(el,getInfo)=>{
+      let timer=0,sx=0,sy=0;
+      const clear=()=>{if(timer){clearTimeout(timer);timer=0;}};
+      el.addEventListener('pointerdown',e=>{
+       if(e.button&&e.button!==0)return;
+       el._mb337LpFired=false;sx=e.clientX;sy=e.clientY;clear();
+       timer=setTimeout(()=>{
+        timer=0;el._mb337LpFired=true;
+        try{navigator.vibrate?.(15);}catch(_){}
+        openChipPromptModal(getInfo(),el);
+       },420);
+      });
+      el.addEventListener('pointermove',e=>{
+       if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))clear();
+      });
+      el.addEventListener('pointerup',clear);
+      el.addEventListener('pointercancel',clear);
+      el.addEventListener('pointerleave',clear);
+      el.addEventListener('click',e=>{
+       if(el._mb337LpFired){el._mb337LpFired=false;e.preventDefault();e.stopImmediatePropagation();}
+      },true);
+      el.addEventListener('contextmenu',e=>{
+       e.preventDefault();clear();
+       openChipPromptModal(getInfo(),el);
+      });
+     };
+     const getChipPromptInfo=(gid,src,lbl)=>{
+      if(gid==='group-style'){
+       const id=src.dataset.artId||src.dataset.val||'';
+       const item=(typeof readArtStyles==='function'?readArtStyles():[]).find(x=>x.id===id);
+       const posTxt=item?.pos?.trim()||'';
+       const negTxt=item?.neg?.trim()||'';
+       return {
+        title:(item?.name||lbl)+' · 화풍 프롬프트',
+        sub:item?.dotMode?'도트 모드 화풍 · 꾹 탭 미리보기':'화풍 칩 · 꾹 탭 미리보기',
+        sections:[
+         {label:'화풍 · 퀄리티 태그',text:posTxt},
+         {label:'화풍 전용 네거티브 (UC)',text:negTxt}
+        ]
+       };
+      }
+      if(gid==='group-pose-preset'){
+       const pid=src.dataset.val||'';
+       const pose=(typeof getPoseList==='function'?getPoseList():[]).find(p=>p.id===pid);
+       const sections=[];
+       if(pose?.mainDesc)sections.push({label:'장면(메인) 프롬프트',text:String(pose.mainDesc).trim()});
+       if(pose?.girlPose)sections.push({label:'포즈 프롬프트',text:String(pose.girlPose).trim()});
+       if(!sections.length)sections.push({label:'포즈 태그',text:pid});
+       return {title:lbl+' · 포즈 프롬프트',sub:'포즈 칩 · 꾹 탭 미리보기',sections};
+      }
+      return {title:lbl,sub:'칩 태그 미리보기',sections:[{label:'태그',text:src.dataset.val||lbl}]};
+     };
      const addChipGrid=(gid,emptyMsg,noToggleOff=false)=>{
       const chips=mb332CollectChips(gid);
       if(!chips.length){body.append(node('p',null,'mb332-qempty',emptyMsg||'선택 가능한 항목이 없어요'));return;}
@@ -3845,6 +3918,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const isOn=src.classList.contains('active');
        pill.className='mb332-qpill'+(isOn?' active':'');
        pill.setAttribute('aria-pressed',String(isOn));
+       bindChipLongPress(pill,()=>getChipPromptInfo(gid,src,lbl));
        g.append(pill);
       }
       body.append(g);
@@ -3900,6 +3974,16 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        });
        p.className='mb332-qpill'+(isOn?' active':'');
        p.setAttribute('aria-pressed',String(isOn));
+       bindChipLongPress(p,()=>{
+        const cid=src.dataset.val||'';
+        const ch=(typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{})[cid];
+        const sections=[];
+        if(ch?.baseTags)sections.push({label:'캐릭터 기본 태그',text:String(ch.baseTags).trim()});
+        const defSkin=ch?.skins?.default||(ch?.skins?Object.values(ch.skins)[0]:null);
+        if(defSkin?.tags)sections.push({label:'기본 의상 태그',text:String(defSkin.tags).trim()});
+        if(!sections.length)sections.push({label:'캐릭터 태그',text:cid||lbl});
+        return {title:(ch?.name||lbl)+' · 캐릭터 프롬프트',sub:'캐릭터 칩 · 꾹 탭 미리보기',sections};
+       });
        return p;
       };
       const paintCharGrid=()=>{
@@ -3950,6 +4034,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         pill.append(node('span',null,'mb333-qpill-txt',shortShotLabel(sh.label)||sh.label));
         pill.className='mb332-qpill'+(isOn?' active':'');
         pill.setAttribute('aria-pressed',String(isOn));
+        bindChipLongPress(pill,()=>{
+         const cam=[sh.distTag,sh.angleTag,...(Array.isArray(sh.extraTags)?sh.extraTags:[])].filter(Boolean).join(', ');
+         const patch=[sh.mainPatch,sh.posePatch].filter(Boolean).join('\n');
+         const sections=[{label:'카메라 · 샷 태그',text:cam||sh.shotId}];
+         if(patch)sections.push({label:'샷 보정 태그',text:patch});
+         return {title:(shortShotLabel(sh.label)||sh.label)+' · 샷 프롬프트',sub:'샷 칩 · 꾹 탭 미리보기',sections};
+        });
         g.append(pill);
        }
        body.append(g);
