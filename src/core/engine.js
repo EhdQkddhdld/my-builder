@@ -7335,9 +7335,19 @@ function bootArtistMixer(){
   const recipes=document.createElement("details");recipes.className="art-fold";const rsum=document.createElement("summary");rsum.textContent="믹스 레시피";const rname=document.createElement("input");rname.type="text";rname.maxLength=80;rname.placeholder="레시피 이름";rname.setAttribute("aria-label","레시피 이름");const rlist=document.createElement("div");rlist.id="rd210-recipe-list";recipes.append(rsum,rname,rd210Button("현재 연구 조합 저장",()=>window.rdPaletteWorkflow?.saveRecipe(rname.value)),rlist);
   const aux=document.createElement("details");aux.className="art-fold";const auxTitle=document.createElement("summary");auxTitle.textContent="작가 태그 일괄 등록";aux.append(auxTitle,paste,add,status);
   rd210BuildCompare(fold,recipes,aux);
-  anchor.after(fold);rd210PaintRecipes();void rd210LoadThumbs().catch(()=>{});
-  paintArtistVault();
-  refreshArtistMixerOptions();
+  anchor.after(fold);
+  let rdArtistLabHydrated=false;
+  function rdEnsureArtistLabHydrated(){
+    if(rdArtistLabHydrated)return;
+    rdArtistLabHydrated=true;
+    rd210PaintRecipes();
+    void rd210LoadThumbs().catch(()=>{});
+    paintArtistVault();
+    refreshArtistMixerOptions();
+  }
+  window.rdEnsureArtistLabHydrated=rdEnsureArtistLabHydrated;
+  anchor.addEventListener("toggle",()=>{if(anchor.open)rdEnsureArtistLabHydrated();});
+  fold.addEventListener("toggle",()=>{if(fold.open)rdEnsureArtistLabHydrated();});
 }
 
 function vaultStatus(message) {
@@ -7485,7 +7495,6 @@ function bootArtistVault() {
     generate();
   });
   paintStabilizeWeights();
-  paintArtistVault();
 }
 
 let selectedArtId="";

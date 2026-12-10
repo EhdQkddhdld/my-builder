@@ -2547,7 +2547,7 @@ function build(){
  /* v3.30.0: One-Button Art Style Gacha (zero innerHTML, zero Math.random, fixed solo nude spread-legs) */
  const gacha=ep(node('section','mb330-gacha','mb330-gacha'));
  gacha.setAttribute('aria-label','원버튼 화풍 가챠');
- let gachaCountMode='auto',gachaPinnedOnly=false,gachaBusy=false,gachaCurrent=null;
+ let gachaCountMode='auto',gachaPinnedOnly=false,gachaBusy=false,gachaCurrent=null,gachaWeightDirty=false;
  let gachaSlots=[]; // [{tag,label,weight,locked}]
  const gachaHistory=[]; // [{url,blob,slots,mixText,seed,charName}]
  const gachaRand=()=>{
@@ -2599,6 +2599,7 @@ function build(){
  }
  const syncGachaGoLabel=()=>{
   if(gachaBusy){gachaGoBtn.textContent='생성 중...';return;}
+  if(gachaWeightDirty&&gachaSlots.length){gachaGoBtn.textContent='▶ 이 조합으로 생성';return;}
   const allLocked=gachaSlots.length>0&&gachaSlots.every(s=>s.locked);
   gachaGoBtn.textContent=allLocked?'🎲 가중치 리롤 · 생성':'🎲 랜덤 뽑기 · 생성';
  };
@@ -2616,21 +2617,22 @@ function build(){
  gachaStage.append(gachaEmpty,gachaImg,gachaStatus);
  const gachaChips=node('div',null,'mb330-gacha-chips');
  gachaChips.setAttribute('role','group');gachaChips.setAttribute('aria-label','뽑힌 작가 목록 (탭해서 잠금)');
- const gachaGoBtn=button('🎲 랜덤 뽑기 · 생성',()=>runGacha(true));
+ const gachaGoBtn=button('🎲 랜덤 뽑기 · 생성',()=>runGacha(!(gachaWeightDirty&&gachaSlots.length)));
  gachaGoBtn.id='mb330-gacha-go';gachaGoBtn.className='mb330-gacha-cta';
  const gachaOpts=node('div',null,'mb330-gacha-opts');
  const gachaCountBtns=[];
  for(const [mode,lbl] of [['auto','2~4명'],['2','2명'],['3','3명'],['4','4명']]){
-  const cb=button(lbl,()=>{if(gachaBusy)return;gachaCountMode=mode;paintGachaOpts();});
+  const cb=button(lbl,()=>{if(gachaBusy)return;gachaCountMode=mode;gachaWeightDirty=false;paintGachaOpts();});
   cb.dataset.gachaCount=mode;gachaCountBtns.push(cb);gachaOpts.append(cb);
  }
  let gachaLockAll=false;
  const restoreGachaSlots=(slots,armed=false)=>{
   gachaSlots=slots.map(s=>({...s}));
   gachaLockAll=gachaSlots.length?gachaSlots.every(s=>s.locked):armed;
+  gachaWeightDirty=false;
   paintGachaChips();paintGachaOpts();
  };
- const gachaPinBtn=button('★ 핀만',()=>{if(gachaBusy)return;gachaPinnedOnly=!gachaPinnedOnly;paintGachaOpts();});
+ const gachaPinBtn=button('★ 핀만',()=>{if(gachaBusy)return;gachaPinnedOnly=!gachaPinnedOnly;gachaWeightDirty=false;paintGachaOpts();});
  gachaPinBtn.dataset.gachaPin='true';
  const gachaLockBtn=button('작가 고정',()=>{
   if(gachaBusy)return;
@@ -2710,7 +2712,10 @@ function build(){
   if(gLpFired){ev.preventDefault();gLpFired=false;return;}
   deleteOneGacha();
  });
- gachaHistActs.append(gachaHistDel);
+ const gachaHistSave=button('💾 보관함',saveGachaToGallery);
+ gachaHistSave.id='mb3312-gacha-hist-save';gachaHistSave.className='mb3312-hist-save';
+ gachaHistSave.setAttribute('aria-label','현재 가챠 이미지 보관함에 저장');
+ gachaHistActs.append(gachaHistSave,gachaHistDel);
  gachaHistBar.append(gachaHistPos,gachaHistActs);
  const gachaHistRow=node('div',null,'mb330-gacha-hist');
  gachaHistRow.setAttribute('aria-label','이번 세션 가챠 기록');
@@ -2735,14 +2740,19 @@ function build(){
    const cap=gachaCap(gachaSlots.length);
    const isHigh=Math.round(totalW*20)>Math.round(cap*20);
    const sumEl=node('span',null,'mb3311-gacha-sum'+(isHigh?' warn':''),'총 가중치 '+totalW.toFixed(2)+(isHigh?' · 자동 상한 '+cap.toFixed(2)+' 초과':' · 적정'));
+   const metaActs=node('div',null,'mb3312-gacha-meta-acts');
+   const copyMetaBtn=button('📋 복사',copyGachaTags);
+   copyMetaBtn.id='mb3312-gacha-copy';copyMetaBtn.className='mb3311-gacha-reroll mb3312-gacha-copy';copyMetaBtn.disabled=gachaBusy;
    const rerollWBtn=button('⚖️ 가중치 리롤',()=>{
     if(gachaBusy||!gachaSlots.length)return;
     const allLocked=gachaSlots.every(x=>x.locked);
     if(!assignGachaWeights(gachaSlots,allLocked))return;
+    gachaWeightDirty=true;
     paintGachaChips();window.rdHaptic?.('tap');
    });
    rerollWBtn.id='mb3311-gacha-reroll-w';rerollWBtn.className='mb3311-gacha-reroll';rerollWBtn.disabled=gachaBusy;
-   meta.append(sumEl,rerollWBtn);
+   metaActs.append(copyMetaBtn,rerollWBtn);
+   meta.append(sumEl,metaActs);
    gachaChips.append(meta);
    for(let i=0;i<gachaSlots.length;i++){
     const s=gachaSlots[i];
@@ -2756,6 +2766,7 @@ function build(){
     const minus=button('−',()=>{
      if(gachaBusy)return;
      s.weight=gachaSnap((Number(s.weight)||1)-0.05);
+     gachaWeightDirty=true;
      paintGachaChips();window.rdHaptic?.('tap');
     });
     minus.setAttribute('aria-label',gachaShortArtist(s.tag)+' 가중치 감소');
@@ -2764,6 +2775,7 @@ function build(){
     const plus=button('+',()=>{
      if(gachaBusy)return;
      s.weight=gachaSnap((Number(s.weight)||1)+0.05);
+     gachaWeightDirty=true;
      paintGachaChips();window.rdHaptic?.('tap');
     });
     plus.setAttribute('aria-label',gachaShortArtist(s.tag)+' 가중치 증가');
@@ -2791,7 +2803,18 @@ function build(){
   if(pool.length<2){if(gachaPinnedOnly)window.rdToast?.('핀한 작가가 2명 미만이라 전체 도감에서 뽑았어요');pool=rawVault.filter(a=>a&&a.tag);}
   if(!pool.length){window.rdToast?.('작가 도감이 비어 있어요','warn');return false;}
   const locked=gachaSlots.filter(s=>s.locked);
-  const desired=gachaCountMode==='auto'?gachaRandInt(2,4):Number(gachaCountMode)||3;
+  let desired;
+  if(gachaCountMode==='auto'){
+   if(locked.length>0){
+    const lockedTicks=locked.reduce((a,s)=>a+Math.round((Number(s.weight)||1)*20),0);
+    const valid=[2,3,4].filter(cnt=>cnt>=locked.length&&cnt<=pool.length&&(Math.round(gachaCap(cnt)*20)-lockedTicks)>=(cnt-locked.length)*6);
+    desired=valid.length?valid[gachaRandInt(0,valid.length-1)]:gachaRandInt(2,4);
+   }else{
+    desired=gachaRandInt(2,4);
+   }
+  }else{
+   desired=Number(gachaCountMode)||3;
+  }
   const targetCount=Math.max(locked.length,Math.min(pool.length,desired));
   const used=new Set(locked.map(s=>gachaFormatArtistTag(s.tag).toLowerCase()));
   const avail=pool.filter(a=>!used.has(gachaFormatArtistTag(a.tag).toLowerCase()));
@@ -2804,6 +2827,7 @@ function build(){
   if(!assignGachaWeights(picked,false))return false;
   if(gachaLockAll)for(const p of picked)p.locked=true;
   gachaSlots=picked;
+  gachaWeightDirty=false;
   paintGachaOpts();
   return gachaSlots.length>0;
  }
@@ -2835,6 +2859,8 @@ function build(){
   if(total){
    const idx=gachaCurrent?gachaHistory.indexOf(gachaCurrent):-1;
    gachaHistPos.textContent=idx>=0?('#'+(total-idx)+' / '+total):('총 '+total+'장');
+   gachaHistSave.disabled=gachaBusy||gachaSavingGal||!gachaCurrent?.blob||Boolean(gachaCurrent._saved);
+   gachaHistSave.textContent=gachaCurrent?._saved?'✓ 저장됨':'💾 보관함';
    gachaHistDel.disabled=gachaBusy;
   }
   for(const rec of gachaHistory){
@@ -2859,7 +2885,7 @@ function build(){
   const key=nai?.compareKey?.();
   if(!key){window.rdToast?.('스튜디오 설정에서 NAI API 키를 먼저 저장해 주세요','warn');return;}
   if(!nai.claimCompare?.()){window.rdToast?.('다른 이미지 생성이 진행 중이에요','warn');return;}
-  const prevSlots=gachaSlots.map(s=>({...s})),prevLockAll=gachaLockAll;
+  const prevSlots=gachaSlots.map(s=>({...s})),prevLockAll=gachaLockAll,prevWeightDirty=gachaWeightDirty;
   if(doRoll||!gachaSlots.length){
    if(!rollGachaSlots()){nai.releaseCompare?.();return;}
   }
@@ -2892,10 +2918,12 @@ function build(){
    if(gachaHistory.length>16){const old=gachaHistory.pop();if(old?.url)URL.revokeObjectURL(old.url);}
    gachaCurrent=rec;
    gachaImg.src=url;gachaImg.hidden=false;gachaEmpty.hidden=true;
+   gachaWeightDirty=false;
    window.rdHaptic?.('success');
    paintGachaHistory();
   }catch(err){
    restoreGachaSlots(prevSlots,prevLockAll);
+   gachaWeightDirty=prevWeightDirty;
    const msg=err?.name==='AbortError'?'응답 시간이 초과됐어요 (120초)':(err?.message||'화풍 가챠 생성에 실패했어요');
    window.rdToast?.(msg,'warn');
   }finally{
@@ -2934,26 +2962,29 @@ function build(){
  }
  let gachaSavingGal=false;
  async function saveGachaToGallery(){
-  if(gachaSavingGal||!gachaCurrent?.blob||!window.rdNai?.galAdd)return;
-  if(gachaCurrent._saved){window.rdToast?.('이미 보관함에 저장된 이미지예요');return;}
+  const savingRec=gachaCurrent;
+  if(gachaSavingGal||!savingRec?.blob||!window.rdNai?.galAdd)return;
+  if(savingRec._saved){window.rdToast?.('이미 보관함에 저장된 이미지예요');return;}
   gachaSavingGal=true;
+  gachaHistSave.disabled=true;
   try{
-   const sent=gachaCurrent.body&&window.rdNai.sentPromptMeta?window.rdNai.sentPromptMeta(gachaCurrent.body):null;
-   const meta=sent?{...sent,seed:gachaCurrent.seed,label:'화풍 가챠 · '+gachaCurrent.slots.map(s=>gachaShortArtist(s.tag)).join('+')}:{
-    prompt:gachaCurrent.prompt?.pos||'',uc:gachaCurrent.prompt?.neg||'',
-    chars:(gachaCurrent.prompt?.chars||[]).map(c=>({prompt:c.text||'',uc:c.uc||'',cell:c.cell||null})),
-    seed:gachaCurrent.seed,label:'화풍 가챠 · '+gachaCurrent.slots.map(s=>gachaShortArtist(s.tag)).join('+')
+   const sent=savingRec.body&&window.rdNai.sentPromptMeta?window.rdNai.sentPromptMeta(savingRec.body):null;
+   const meta=sent?{...sent,seed:savingRec.seed,label:'화풍 가챠 · '+savingRec.slots.map(s=>gachaShortArtist(s.tag)).join('+')}:{
+    prompt:savingRec.prompt?.pos||'',uc:savingRec.prompt?.neg||'',
+    chars:(savingRec.prompt?.chars||[]).map(c=>({prompt:c.text||'',uc:c.uc||'',cell:c.cell||null})),
+    seed:savingRec.seed,label:'화풍 가챠 · '+savingRec.slots.map(s=>gachaShortArtist(s.tag)).join('+')
    };
-   await window.rdNai.galAdd(gachaCurrent.blob,meta);
-   gachaCurrent._saved=true;
+   await window.rdNai.galAdd(savingRec.blob,meta);
+   savingRec._saved=true;
    window.rdHaptic?.('success');
    window.rdToast?.('보관함에 저장했어요');
   }catch(_){window.rdToast?.('보관함 저장에 실패했어요','warn');}
-  finally{gachaSavingGal=false;}
+  finally{gachaSavingGal=false;paintGachaHistory();}
  }
  window.addEventListener('pagehide',()=>{for(const rec of gachaHistory)if(rec?.url)URL.revokeObjectURL(rec.url);});
  paintGachaOpts();paintGachaChips();
  function labTab(key){
+  if(key==='vault'||key==='mixer'||key==='compare')window.rdEnsureArtistLabHydrated?.();
   for(const [name,element] of [['gacha',gacha],['vault',vault],['mixer',mixer],['compare',compare],['collection',collection]])if(element){element.hidden=name!==key;if(name===key&&element.tagName==='DETAILS')element.open=true}
   if(key==='compare'){window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));window.rdRefreshLabSets?.().catch(e=>window.rdToast?.(e.message,'warn'))}else window.rdReleaseResearchViews?.();
   for(const b of labTools.children)b.setAttribute('aria-pressed',String(b.dataset.tab===key));
@@ -4208,7 +4239,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      (mediaHost||stage).after(mb332DockWrap);
     }
     if(stage&&!$('mb326-audit-bar')){
-     const auditBar=ep(node('section','mb326-audit-bar','mb326-audit-bar'));auditBar.setAttribute('aria-label','체위·샷 검수');auditBar.hidden=!isAuditModeOn();
+     const auditBar=ep(node('section','mb326-audit-bar','mb326-audit-bar'));auditBar.setAttribute('aria-label','체위·샷 검수');auditBar.hidden=!isAuditModeOn()||!(getCurrentPoseObj()&&getCurrentShot());
      const auditTop=node('div',null,'mb326-audit-top');
      const auditHead=node('strong','mb326-audit-head','mb326-audit-head','체위와 샷을 선택해 주세요');
      const auditProg=node('span','mb326-audit-progress','mb326-audit-progress','0/0');
@@ -4372,8 +4403,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        shotTgl.textContent=auditLbl;
       }
       if(bBtn)bBtn.hidden=!on;
-      auditBar.hidden=!on;
-      if(!on){setFixPanelOpen(false);return;}
+      const hasAuditTarget=Boolean(poseObj&&shotObj&&shots.length);
+      auditBar.hidden=!on||!hasAuditTarget;
+      if(!on||!hasAuditTarget){setFixPanelOpen(false);return;}
 
       const fixTotal=allVals.filter(x=>x&&x.status==='fix').length;
       auditBoardInline.textContent=fixTotal?('현황 · 수정 '+fixTotal):'검수 현황';

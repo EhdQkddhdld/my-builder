@@ -2371,4 +2371,33 @@ body.rd-v30 .mb3311-gacha-step{display:inline-flex;align-items:center;gap:4px;fl
 body.rd-v30 .mb3311-gacha-step > button{min-width:44px;min-height:44px;padding:0;border:none!important;background:transparent!important;color:#eef1ff!important;font-size:17px;font-weight:800;cursor:pointer;border-radius:10px}
 body.rd-v30 .mb3311-gacha-step > button:disabled{opacity:.35;cursor:not-allowed}
 body.rd-v30 .mb3311-gacha-w{min-width:38px;text-align:center;font-size:13px;font-weight:750;color:#eef1ff;font-variant-numeric:tabular-nums}
+
+/* v3.35.12: Gacha compact layout + copy/gallery actions + startup content-visibility */
+body.rd-v30 .mb3311-gacha-meta{flex-wrap:wrap;row-gap:6px}
+body.rd-v30 .mb3312-gacha-meta-acts{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+body.rd-v30 .mb3312-gacha-copy{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.16)!important;color:#eef1ff!important}
+body.rd-v30 .mb3312-hist-save{min-height:44px;padding:0 12px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(104,117,245,.16)!important;border:1px solid rgba(124,136,245,.38)!important;color:#e7ecff!important;white-space:nowrap}
+body.rd-v30 .mb3312-hist-save:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:839px){
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha:has(.mb3311-gacha-row){gap:8px!important}
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha:has(.mb3311-gacha-row) .mb330-gacha-stage{
+    min-height:184px!important;max-height:36dvh!important;padding:10px!important
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha:has(.mb3311-gacha-row) .mb330-gacha-stage img{
+    max-height:calc(36dvh - 12px)!important
+  }
+}
+@media(min-width:840px){
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha{gap:8px 14px!important}
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-stage{
+    min-height:270px!important;max-height:48dvh!important
+  }
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-chips{gap:5px!important}
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-opts{gap:5px!important}
+}
+body.rd-v30 #artist-vault-fold,
+body.rd-v30 #artist-mixer-fold,
+body.rd-v30 .flow-refine-options.mb332-refine-collapsed{
+  content-visibility:auto;contain-intrinsic-size:auto 500px;
+}
 </style>
