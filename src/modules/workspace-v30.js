@@ -1849,14 +1849,12 @@ function mb313Menu(trigger, initialTab='basic'){
   if(lockBtn&&lockBtn.getAttribute('aria-pressed')==='true')lockBtn.click();
   if(rng.disabled)rng.disabled=false;
   if(num.disabled)num.disabled=false;
-  const lockOrigParent=lockBtn?.parentNode,lockOrigNext=lockBtn?.nextSibling;
   const numOrigParent=num.parentNode,numOrigNext=num.nextSibling;
   row.append(minus,num,plus);
   field.append(row);
   stepperControls.push({minus,plus,rng});
   ui.onCleanup(()=>{
    if(numOrigParent)numOrigParent.insertBefore(num,numOrigNext?.parentNode===numOrigParent?numOrigNext:null);
-   if(lockBtn&&lockOrigParent)lockOrigParent.insertBefore(lockBtn,lockOrigNext?.parentNode===lockOrigParent?lockOrigNext:null);
    row.remove();
    field.classList.remove('mb334-param-field');
    if(origParent)origParent.insertBefore(field,origNext?.parentNode===origParent?origNext:null);
@@ -3850,7 +3848,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         src.click();
         queueMicrotask(()=>{
          mb332AfterSelect();
-         const nextTool=isAutoAdvanceOn()?(gid==='group-style'?'char':gid==='group-pose-preset'?'shot':''):'';
+         const nowActive=src.classList.contains('active');
+         const nextTool=(isAutoAdvanceOn()&&nowActive)?(gid==='group-style'?'char':gid==='group-pose-preset'?'shot':''):'';
          if(nextTool)mb332ActiveTool=nextTool;
          mb332RenderQuickSheet({keepScroll:!nextTool});
         });
