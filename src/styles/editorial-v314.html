@@ -2233,7 +2233,7 @@ body.rd-v30 .slider-card .d3-slider-tick{min-height:44px!important;font-size:13p
 
 /* 6. Home screen: overall scale-up + equal 초기화/설정 buttons + zero overlap on header & Lab card */
 body.rd-v30 .r25-home-head .hf015-brand{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
-body.rd-v30 .hf015-brand small{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:12.5px!important}
+body.rd-v30 .hf015-brand small{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:13px!important}
 body.rd-v30 .r25-home-actions{
   display:grid!important;grid-template-columns:repeat(2,minmax(78px,1fr))!important;gap:6px!important;flex-shrink:0!important
 }
@@ -2350,7 +2350,7 @@ body.rd-v30 dialog.mb334-set-dialog .rd-st-lock-btn{display:none!important}
 
 body.rd-v30 dialog.mb334-set-dialog #stabilize-weights{width:100%!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border-radius:12px!important;font-size:13.5px!important;font-weight:700!important}
 body.rd-v30 .mb332-qpill{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body.rd-v30 .mb337-chip-sub{margin:0 0 8px;font-size:12.5px;color:#9aa3be}
+body.rd-v30 .mb337-chip-sub{margin:0 0 8px;font-size:13px;color:#9aa3be}
 body.rd-v30 .mb337-chip-sec{margin-bottom:10px}
 body.rd-v30 .mb337-chip-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 body.rd-v30 .mb337-chip-sec-head .mb334-set-card-title{margin:0}
@@ -2358,4 +2358,17 @@ body.rd-v30 .mb337-chip-copy{min-height:44px;padding:0 14px;border-radius:10px;b
 body.rd-v30 #mb337-uc-legacy{display:flex;flex-direction:column;gap:8px;margin:6px 0}
 body.rd-v30 .mb337-uc-apply{width:100%;min-height:44px;margin-top:8px;padding:0 14px;border-radius:12px;border:1px solid rgba(124,136,245,.45);background:rgba(104,117,245,.2);color:#eef1ff;font-size:13.5px;font-weight:700;cursor:pointer}
 body.rd-v30 .mb337-chip-pre{margin:0;padding:10px 12px;border-radius:10px;background:rgba(10,12,22,.68);border:1px solid rgba(255,255,255,.08);color:#e7ecfa;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto}
+
+/* v3.35.11: Gacha tiered weight meta bar + per-chip ±0.05 stepper (44px/13px) */
+body.rd-v30 .mb3311-gacha-meta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+body.rd-v30 .mb3311-gacha-sum{font-size:13px;font-weight:700;color:#b8c2e6;font-variant-numeric:tabular-nums;white-space:nowrap}
+body.rd-v30 .mb3311-gacha-sum.warn{color:#ffb86c}
+body.rd-v30 .mb3311-gacha-reroll{min-height:44px;padding:0 12px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(104,117,245,.16)!important;border:1px solid rgba(124,136,245,.38)!important;color:#e7ecff!important;white-space:nowrap}
+body.rd-v30 .mb3311-gacha-reroll:disabled{opacity:.45;cursor:not-allowed}
+body.rd-v30 .mb3311-gacha-row{width:100%;display:flex;align-items:center;gap:6px;min-width:0}
+body.rd-v30 .mb3311-gacha-row > .mb330-gacha-chip{flex:1 1 auto;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.rd-v30 .mb3311-gacha-step{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:0 2px}
+body.rd-v30 .mb3311-gacha-step > button{min-width:44px;min-height:44px;padding:0;border:none!important;background:transparent!important;color:#eef1ff!important;font-size:17px;font-weight:800;cursor:pointer;border-radius:10px}
+body.rd-v30 .mb3311-gacha-step > button:disabled{opacity:.35;cursor:not-allowed}
+body.rd-v30 .mb3311-gacha-w{min-width:38px;text-align:center;font-size:13px;font-weight:750;color:#eef1ff;font-variant-numeric:tabular-nums}
 </style>

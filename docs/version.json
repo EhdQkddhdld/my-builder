@@ -1,10 +1,10 @@
 {
-  "web": "3.35.10",
+  "web": "3.35.11",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-10",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.35.10: 이전 가중치 연구 비교 기록과 백업 복원 호환 · 읽을 수 없는 연구 기록의 덮어쓰기 및 누락 백업 방지",
-  "version": "v3.35.10"
+  "note": "v3.35.11: 화풍 가챠 인원별 밸런스 가중치·총합 캡 적용, 작가 고정 시 가중치 리롤 및 칩별 ±0.05 미세 조절·총 가중치 표시 추가, 연구소 퀄리티 태그 -6::artist collaboration:: 상향(구형 연구 기록 호환 유지)",
+  "version": "v3.35.11"
 }
