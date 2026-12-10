@@ -61,21 +61,7 @@
   /* ---- artist cards + mixer decoration ---- */
   const CAT_KO={clean:"클린",luminous:"루미너스",pastel:"파스텔",glossy:"글로시",mood:"무드",special:"스페셜",etc:"기타",gen:"일반",semi:"반실사"};
   function initials(tag){const s=String(tag||"").replace(/^artist:/i,"").replace(/[_()\s-]+/g," ").trim();const w=s.split(" ").filter(Boolean);return ((w[0]||"?")[0]+((w[1]||w[0]||"")[w[1]?0:1]||"")).toUpperCase();}
-  function decorateVault(){
-    /* v2.4: 저장소가 닫혀 있으면 꾸미지 않음 (초기 DOM ~600노드 절약). 열 때 toggle 이벤트로 처리 */
-    const vf=document.getElementById("artist-vault-fold");if(vf&&!vf.open)return;
-    document.querySelectorAll("#vault-list .vault-chip").forEach(chip=>{
-      if(chip.querySelector(".rd-av"))return;
-      const pin=chip.querySelector(".vault-pin"),del=chip.querySelector(".vault-del");if(!pin)return;
-      const av=document.createElement("button");av.type="button";av.className="rd-av";av.setAttribute("aria-label",(chip.dataset.val||"")+" 사진 등록 또는 변경");av.addEventListener("click",e=>{e.stopPropagation();window.rdUx?.editVault?.(chip);});rd210PaintThumb(av,chip.dataset.val);
-      const meta=document.createElement("span");meta.className="rd-meta";
-      const cn=document.createElement("span");cn.className="rd-catname";cn.textContent=CAT_KO[chip.dataset.cat]||"";
-      const row2=document.createElement("span");row2.className="rd-row2";
-      chip.prepend(av);rd210PaintThumb(av,chip.dataset.val);pin.before(meta);meta.append(pin,row2);
-      row2.append(cn);if(del)row2.append(del);meta.append(rd210PhotoControls(chip.dataset.val));
-    });
-    document.querySelectorAll("#vault-list .vault-chip .rd-catname").forEach(cn=>{const c=cn.closest(".vault-chip").dataset.cat;const t=CAT_KO[c]||"";if(cn.textContent!==t)cn.textContent=t;});
-  }
+  function decorateVault(){/* v3.35.15: A~Z name-only vault */}
   function decorateMixer(){/* Range controls are owned by refreshArtistMixerOptions. */}
   function quickAdd(chip){
     if(!window.rdPaletteWorkflow){toast("화풍 연구를 찾을 수 없어요","warn");return false;}

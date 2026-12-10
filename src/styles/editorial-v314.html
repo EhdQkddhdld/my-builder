@@ -2392,7 +2392,7 @@ body.rd-v30 .mb3312-hist-save:disabled{opacity:.42;cursor:not-allowed}
   body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-stage{
     min-height:270px!important;max-height:48dvh!important
   }
-  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-chips{gap:5px!important}
+  body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-chips{gap:5px!important;max-height:calc(100dvh - 335px)!important;overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px;scrollbar-width:thin}
   body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb330-gacha-opts{gap:5px!important}
 }
 body.rd-v30 #artist-vault-fold,
@@ -2400,4 +2400,42 @@ body.rd-v30 #artist-mixer-fold,
 body.rd-v30 .flow-refine-options.mb332-refine-collapsed{
   content-visibility:auto;contain-intrinsic-size:auto 500px;
 }
+
+/* v3.35.15: Clean A~Z name-only Artist Vault & Gacha Studio Character Selector */
+body.rd-v30 #artist-vault-fold > .gacha-bar:first-of-type,body.rd-v30 #rd-cat-legend{display:none!important}
+body.rd-v30 #vault-status{font-size:12.5px!important;color:#8E95AA!important;margin:6px 2px 8px!important}
+.mb33515-vault-az{
+  display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px;
+}
+.mb33515-vault-az button{
+  min-height:34px!important;min-width:32px!important;padding:4px 8px!important;
+  border-radius:8px!important;font-size:12px!important;font-weight:700!important;
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;
+  color:#A8AEC0!important;cursor:pointer;
+}
+.mb33515-vault-az button[aria-pressed="true"]{
+  background:rgba(124,140,255,.22)!important;border-color:#9BA8FF!important;color:#F7F4EE!important;
+}
+body.rd-v30 #vault-list{
+  display:flex!important;flex-wrap:wrap!important;gap:6px!important;
+  content-visibility:auto;contain-intrinsic-size:1200px;
+}
+body.rd-v30 #vault-list .mb33515-vault-name{
+  display:inline-flex!important;align-items:center!important;width:auto!important;
+  min-height:36px!important;padding:5px 11px!important;border-radius:10px!important;
+  font-size:12.5px!important;font-weight:600!important;line-height:1.2!important;
+  background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.11)!important;
+  color:#E6E8F0!important;cursor:pointer;white-space:nowrap;
+}
+body.rd-v30 #vault-list .mb33515-vault-name.pinned{
+  background:rgba(255,210,102,.15)!important;border-color:rgba(255,210,102,.55)!important;
+  color:#FFE59E!important;font-weight:750!important;
+}
+.mb33515-gacha-char-sel{
+  min-height:44px;max-width:210px;padding:6px 10px;border-radius:11px;
+  font-size:13px;font-weight:700;cursor:pointer;
+  background:rgba(255,255,255,.07)!important;border:1px solid var(--v29-rim,rgba(255,255,255,.16))!important;
+  color:#F7F4EE!important;text-overflow:ellipsis;
+}
+.mb33515-gacha-char-sel option{background:#121420;color:#F7F4EE}
 </style>

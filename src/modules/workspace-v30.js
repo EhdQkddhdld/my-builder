@@ -2557,17 +2557,37 @@ function build(){
   return u[0]/4294967296;
  };
  const gachaRandInt=(min,max)=>min+Math.floor(gachaRand()*(max-min+1));
- const gachaSnap=v=>Number(Math.max(0.30,Math.min(2.00,Math.round(v*20)/20)).toFixed(2));
- const gachaRandStep=(min,max)=>gachaSnap(min+gachaRandInt(0,Math.round((max-min)*20))*0.05);
- const GACHA_TIERS={
-  2:{cap:2.40,ranges:[[1.10,1.35],[0.75,1.05]]},
-  3:{cap:2.95,ranges:[[1.05,1.25],[0.75,0.95],[0.50,0.75]]},
-  4:{cap:3.20,ranges:[[0.95,1.15],[0.65,0.85],[0.65,0.85],[0.45,0.65]]}
- };
- const gachaCap=n=>GACHA_TIERS[n]?.cap??2.40;
- function assignGachaWeights(slots,rerollAll=false){
+ const gachaSnap=v=>Number(Math.max(0.10,Math.min(4.00,Math.round(v*20)/20)).toFixed(2));
+ const gachaRandStep=(min,max)=>gachaSnap(min+gachaRandInt(0,Math.max(0,Math.round((max-min)*20)))*0.05);
+ const GACHA_CAPS={2:3.50,3:4.80,4:6.00,5:7.20,6:8.50,7:9.50,8:10.50};
+ const GACHA_PATTERNS=['계단형','원탑형','다층형'];
+ let gachaPatternIdx=0;
+ const gachaCap=n=>GACHA_CAPS[n]??Math.min(12.00,Number((n*1.35).toFixed(2)));
+ function gachaPatternRanges(n,pat){
+  const out=[];
+  for(let i=0;i<n;i++){
+   const t=n>1?i/(n-1):0;
+   if(pat===1){
+    if(i===0)out.push([2.20,3.00]);
+    else if(i===1)out.push([0.90,1.40]);
+    else if(i<Math.ceil(n*0.6))out.push([0.55,1.00]);
+    else out.push([0.15,0.50]);
+   }else if(pat===2){
+    const hi=gachaSnap(1.15-t*0.55);
+    const lo=gachaSnap(Math.max(0.25,hi-0.25));
+    out.push([lo,hi]);
+   }else{
+    const hi=gachaSnap(2.15-t*1.65);
+    const lo=gachaSnap(Math.max(0.15,hi-0.45));
+    out.push([lo,hi]);
+   }
+  }
+  return out;
+ }
+ function assignGachaWeights(slots,rerollAll=false,cyclePattern=false){
   const n=slots.length;if(!n)return false;
-  const ranges=GACHA_TIERS[n]?.ranges??Array.from({length:n},()=>[0.75,1.15]);
+  const pat=cyclePattern?(gachaPatternIdx=(gachaPatternIdx+1)%3):(gachaPatternIdx=gachaRandInt(0,2));
+  const ranges=gachaPatternRanges(n,pat);
   const targetIdx=[];let lockedTicks=0;
   // Work in 0.05 steps so an exact cap never depends on float rounding.
   for(let i=0;i<n;i++){
@@ -2575,7 +2595,7 @@ function build(){
    else targetIdx.push(i);
   }
   const budget=Math.round(gachaCap(n)*20)-lockedTicks;
-  if(budget<targetIdx.length*6){
+  if(budget<targetIdx.length*2){
    window.rdToast?.('잠긴 가중치로는 '+n+'명 상한 '+gachaCap(n).toFixed(2)+'을 맞출 수 없어요. 작가 잠금을 풀거나 가중치를 낮춰 주세요.','warn');
    return false;
   }
@@ -2585,7 +2605,7 @@ function build(){
   const raw=targetIdx.map((_,k)=>Math.round(gachaRandStep(copy[k][0],copy[k][1])*20));
   const sum=raw.reduce((a,b)=>a+b,0);
   if(sum>budget){
-   const min=budget>=raw.length*9?9:6;
+   const min=budget>=raw.length*4?4:2;
    const ratio=budget/sum;
    for(let k=0;k<raw.length;k++)raw[k]=Math.max(min,Math.round(raw[k]*ratio));
    let extra=raw.reduce((a,b)=>a+b,0)-budget;
@@ -2611,7 +2631,7 @@ function build(){
  const gachaShortArtist=tag=>String(tag||'').replace(/^artist:/i,'');
  const gachaMixText=slots=>slots.map(s=>`${s.weight.toFixed(2).replace(/0$/,'').replace(/\.$/,'')}::${gachaFormatArtistTag(s.tag)}::`).join(', ');
  const gachaStage=node('div',null,'mb330-gacha-stage');
- const gachaEmpty=node('p',null,'mb330-gacha-empty','버튼 한 번으로 랜덤 작가 2~4명 · 인원별 밸런스 가중치 조합을 전라 솔로 구도로 바로 뽑아봐요');
+ const gachaEmpty=node('p',null,'mb330-gacha-empty','버튼 한 번으로 랜덤 작가 4~8명 · V5 다층 계단 가중치 조합을 전라 솔로 구도로 바로 뽑아봐요');
  const gachaImg=document.createElement('img');gachaImg.alt='화풍 가챠 결과';gachaImg.hidden=true;
  const gachaStatus=node('span',null,'mb330-gacha-status');gachaStatus.hidden=true;
  gachaStage.append(gachaEmpty,gachaImg,gachaStatus);
@@ -2621,7 +2641,7 @@ function build(){
  gachaGoBtn.id='mb330-gacha-go';gachaGoBtn.className='mb330-gacha-cta';
  const gachaOpts=node('div',null,'mb330-gacha-opts');
  const gachaCountBtns=[];
- for(const [mode,lbl] of [['auto','2~4명'],['2','2명'],['3','3명'],['4','4명']]){
+ for(const [mode,lbl] of [['auto','4~8명'],['4','4명'],['5','5명'],['6','6명'],['7','7명'],['8','8명']]){
   const cb=button(lbl,()=>{if(gachaBusy)return;gachaCountMode=mode;gachaWeightDirty=false;paintGachaOpts();});
   cb.dataset.gachaCount=mode;gachaCountBtns.push(cb);gachaOpts.append(cb);
  }
@@ -2645,7 +2665,37 @@ function build(){
  gachaLockBtn.id='mb335-gacha-lock-all';
  gachaLockBtn.dataset.gachaLock='true';
  const gachaPreviewBtn=button('태그만 뽑기',()=>{if(!gachaBusy&&rollGachaSlots()){paintGachaChips();window.rdHaptic?.('tap');}});
- gachaOpts.append(gachaPinBtn,gachaLockBtn);
+ let gachaCharId='__studio__';
+ const gachaCharSel=document.createElement('select');
+ gachaCharSel.id='mb33515-gacha-char';
+ gachaCharSel.className='mb33515-gacha-char-sel';
+ gachaCharSel.setAttribute('aria-label','가챠 캐릭터 선택');
+ function refreshGachaCharSelect(){
+  const prev=gachaCharId;
+  gachaCharSel.replaceChildren();
+  const studioChar=typeof getCurrentChar==='function'?getCurrentChar():null;
+  const optStudio=document.createElement('option');
+  optStudio.value='__studio__';
+  optStudio.textContent=studioChar?.name?('👤 스튜디오: '+studioChar.name):'👤 스튜디오 선택 (기본 여캐)';
+  gachaCharSel.append(optStudio);
+  const optDef=document.createElement('option');
+  optDef.value='__default__';
+  optDef.textContent='👤 기본 여캐 (랜덤 외형)';
+  gachaCharSel.append(optDef);
+  const chars=typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{};
+  for(const [cid,cobj] of Object.entries(chars)){
+   if(!cobj||!cobj.name)continue;
+   const opt=document.createElement('option');
+   opt.value=cid;
+   opt.textContent='👤 '+cobj.name;
+   gachaCharSel.append(opt);
+  }
+  gachaCharSel.value=(prev==='__studio__'||prev==='__default__'||Object.prototype.hasOwnProperty.call(chars,prev))?prev:'__studio__';
+  gachaCharId=gachaCharSel.value;
+ }
+ gachaCharSel.addEventListener('change',()=>{gachaCharId=gachaCharSel.value;window.rdHaptic?.('tap');});
+ refreshGachaCharSelect();
+ gachaOpts.append(gachaPinBtn,gachaLockBtn,gachaCharSel);
  const gachaActions=node('div',null,'mb330-gacha-actions');
  const gachaSaveStyleBtn=button('★ 저장',saveGachaStyle);
  const gachaCopyBtn=button('📋 태그 복사',copyGachaTags);
@@ -2746,9 +2796,10 @@ function build(){
    const rerollWBtn=button('⚖️ 가중치 리롤',()=>{
     if(gachaBusy||!gachaSlots.length)return;
     const allLocked=gachaSlots.every(x=>x.locked);
-    if(!assignGachaWeights(gachaSlots,allLocked))return;
+    if(!assignGachaWeights(gachaSlots,allLocked,true))return;
     gachaWeightDirty=true;
     paintGachaChips();window.rdHaptic?.('tap');
+    window.rdToast?.('가중치 리롤 · '+GACHA_PATTERNS[gachaPatternIdx]);
    });
    rerollWBtn.id='mb3311-gacha-reroll-w';rerollWBtn.className='mb3311-gacha-reroll';rerollWBtn.disabled=gachaBusy;
    metaActs.append(copyMetaBtn,rerollWBtn);
@@ -2770,7 +2821,7 @@ function build(){
      paintGachaChips();window.rdHaptic?.('tap');
     });
     minus.setAttribute('aria-label',gachaShortArtist(s.tag)+' 가중치 감소');
-    minus.disabled=gachaBusy||s.weight<=0.30;
+    minus.disabled=gachaBusy||s.weight<=0.10;
     const wVal=node('span',null,'mb3311-gacha-w',Number(s.weight).toFixed(2));
     const plus=button('+',()=>{
      if(gachaBusy)return;
@@ -2779,7 +2830,7 @@ function build(){
      paintGachaChips();window.rdHaptic?.('tap');
     });
     plus.setAttribute('aria-label',gachaShortArtist(s.tag)+' 가중치 증가');
-    plus.disabled=gachaBusy||s.weight>=2.00;
+    plus.disabled=gachaBusy||s.weight>=4.00;
     step.append(minus,wVal,plus);
     row.append(b,step);
     gachaChips.append(row);
@@ -2800,20 +2851,20 @@ function build(){
   }
   const rawVault=typeof readArtistVault==='function'?readArtistVault():[];
   let pool=rawVault.filter(a=>a&&a.tag&&(!gachaPinnedOnly||a.pinned));
-  if(pool.length<2){if(gachaPinnedOnly)window.rdToast?.('핀한 작가가 2명 미만이라 전체 도감에서 뽑았어요');pool=rawVault.filter(a=>a&&a.tag);}
+  if(pool.length<4){if(gachaPinnedOnly)window.rdToast?.('핀한 작가가 4명 미만이라 전체 도감에서 뽑았어요');pool=rawVault.filter(a=>a&&a.tag);}
   if(!pool.length){window.rdToast?.('작가 도감이 비어 있어요','warn');return false;}
   const locked=gachaSlots.filter(s=>s.locked);
   let desired;
   if(gachaCountMode==='auto'){
    if(locked.length>0){
     const lockedTicks=locked.reduce((a,s)=>a+Math.round((Number(s.weight)||1)*20),0);
-    const valid=[2,3,4].filter(cnt=>cnt>=locked.length&&cnt<=pool.length&&(Math.round(gachaCap(cnt)*20)-lockedTicks)>=(cnt-locked.length)*6);
-    desired=valid.length?valid[gachaRandInt(0,valid.length-1)]:gachaRandInt(2,4);
+    const valid=[4,5,6,7,8].filter(cnt=>cnt>=locked.length&&cnt<=pool.length&&(Math.round(gachaCap(cnt)*20)-lockedTicks)>=(cnt-locked.length)*2);
+    desired=valid.length?valid[gachaRandInt(0,valid.length-1)]:gachaRandInt(4,8);
    }else{
-    desired=gachaRandInt(2,4);
+    desired=gachaRandInt(4,8);
    }
   }else{
-   desired=Number(gachaCountMode)||3;
+   desired=Number(gachaCountMode)||4;
   }
   const targetCount=Math.max(locked.length,Math.min(pool.length,desired));
   const used=new Set(locked.map(s=>gachaFormatArtistTag(s.tag).toLowerCase()));
@@ -2833,19 +2884,25 @@ function build(){
  }
  function buildGachaPrompt(slots){
   const mix=gachaMixText(slots);
-  const charObj=typeof getCurrentChar==='function'?getCurrentChar():null;
-  const charBody=String(charObj?.body||'').trim();
+  const allChars=typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{};
+  let charObj=null;
+  if(gachaCharId==='__studio__'){
+   charObj=typeof getCurrentChar==='function'?getCurrentChar():null;
+  }else if(gachaCharId&&gachaCharId!=='__default__'){
+   charObj=allChars[gachaCharId]||null;
+  }
+  const charBody=String(charObj?.baseTags||charObj?.body||'').trim();
   const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, masterpiece, absurdres, highres, high complexity, best illustration, novel illustration, intricate details, detailed face, detailed eyes, detailed hair, detailed lighting, clean lineart, year 2025, year 2026, newest, no text, -6::artist collaboration::';
   const baseNeg=typeof MIXER_LAB_UC==='string'?MIXER_LAB_UC:'lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page, bad hands, bad anatomy, sepia, white haze, unfinished, bar censor, mosaic censoring';
   const pos=[
-   '1girl, solo, nude, completely nude, lying on back, spread legs, knees up, looking at viewer',
-   '1.3::from front, three-quarter view::, 1.2::medium shot, thighs up, knees out of frame::',
+   '1girl, solo, nude, completely nude, sitting, spread legs, straight-on, facing viewer, looking at viewer',
+   '1.3::from front, straight-on::, 1.2::medium shot, cowboy shot, thighs up::',
    '1.25::nsfw, rating:explicit, uncensored::',
    mix,qTail,'1.2::detailed skin, shiny skin, sweat::, -2.0::censored::'
   ].filter(Boolean).join(', ');
   const charText=[
    'girl',charBody||'long hair, medium breasts',
-   'nude, completely nude, on back, spread legs, knees up, looking at viewer'
+   'nude, completely nude, sitting, spread legs, straight-on, facing viewer, looking at viewer'
   ].filter(Boolean).join(', ');
   const charUc='clothes, dress, shirt, skirt, coat, jacket, underwear, panties, bra, thighhighs, socks, shoes, boots, muscular male, beard, 1boy';
   const neg=baseNeg+', clothes, dressed, clothed, underwear, panties, bra, 1boy, male';
@@ -2984,6 +3041,7 @@ function build(){
  window.addEventListener('pagehide',()=>{for(const rec of gachaHistory)if(rec?.url)URL.revokeObjectURL(rec.url);});
  paintGachaOpts();paintGachaChips();
  function labTab(key){
+  if(key==='gacha')refreshGachaCharSelect();
   if(key==='vault'||key==='mixer'||key==='compare')window.rdEnsureArtistLabHydrated?.();
   for(const [name,element] of [['gacha',gacha],['vault',vault],['mixer',mixer],['compare',compare],['collection',collection]])if(element){element.hidden=name!==key;if(name===key&&element.tagName==='DETAILS')element.open=true}
   if(key==='compare'){window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));window.rdRefreshLabSets?.().catch(e=>window.rdToast?.(e.message,'warn'))}else window.rdReleaseResearchViews?.();
