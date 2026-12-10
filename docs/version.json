@@ -1,10 +1,10 @@
 {
-  "web": "3.35.7",
+  "web": "3.35.8",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-10",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.35.7: 기본 UC 작가 3명 제외, 퀄리티 태그 -8::artist collaboration:: 추가, 스튜디오 앱바 ··· 우측 고정, 설정 퀄리티·UC 탭 통합, 칩 꾹 탭 프롬프트 미리보기, 툴바 열림/닫힘 레이아웃 일관성 개선",
-  "version": "v3.35.7"
+  "note": "v3.35.8: V5 기본 파라미터(Steps 28 · Guidance 7), 연구소 전용 V5 범용 Max 퀄리티(year 2025·2026·-2::artist collaboration::)·통합 UC 분리 적용(스튜디오 화풍 UC 유지), 캐릭터 퀵시트 모바일 스크롤 수정, 툴바 미선택 시 하단 고정·큰 캔버스 복원, customUc 충돌 UI 보완",
+  "version": "v3.35.8"
 }
