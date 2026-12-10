@@ -6982,7 +6982,7 @@ function rd210BuildCompare(host,recipes,aux){
   const styles=readArtStyles(),id="mix_"+rd210ResearchId();
   const base=source?.styleProfile,mix=rd210MixText(slots);
   const pos=source?.mode!=="palette"&&base&&source.stylePos?rd210InjectArtists(source.stylePos,mix,source.stylePos,{stripBaAnchor:source.style==="ba"}):mix+", "+MIXER_QUALITY_TAIL;
-  const row={id,name:name.trim()||"연구 화풍",dotMode:source?.mode==="palette"?false:(base?.dotMode||false),pos,skin:source?.mode==="palette"?"":(base?.skin||""),neg:source?.mode==="palette"?NEGATIVE_BA_PROMPT:(base?.neg??NEGATIVE_BA_PROMPT)};
+  const row={id,name:name.trim()||"연구 화풍",dotMode:source?.mode==="palette"?false:(base?.dotMode||false),pos,skin:source?.mode==="palette"?"":(base?.skin||""),neg:source?.mode==="palette"?(base?.neg||MIXER_LAB_UC):(base?.neg??NEGATIVE_BA_PROMPT)};
   if(!writeStorageWithUndo(ART_STYLES_KEY,[...styles,row],{viewOnly:true}))return;
   paintArtStyles();status.textContent="나의 그림체에 저장했습니다.";
  }

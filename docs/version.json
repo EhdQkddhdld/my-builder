@@ -1,10 +1,10 @@
 {
-  "web": "3.35.8",
+  "web": "3.35.9",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-10",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.35.8: V5 기본 파라미터(Steps 28 · Guidance 7), 연구소 전용 V5 범용 Max 퀄리티(year 2025·2026·-2::artist collaboration::)·통합 UC 분리 적용(스튜디오 화풍 UC 유지), 캐릭터 퀵시트 모바일 스크롤 수정, 툴바 미선택 시 하단 고정·큰 캔버스 복원, customUc 충돌 UI 보완",
-  "version": "v3.35.8"
+  "note": "v3.35.9: 팔레트 연구 화풍 저장 UC를 연구소 전용(MIXER_LAB_UC)으로 통일, 기존 기기 CFG 5→7 1회 마이그레이션, 가챠 기본 여캐 중복 태그 정리, 롱프레스 해제 타이밍 보강, 커버 대기 화면 하단 여백 및 보조 폰트 13px 상향",
+  "version": "v3.35.9"
 }

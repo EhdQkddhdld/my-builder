@@ -2736,7 +2736,7 @@ function build(){
    mix,qTail,'1.2::detailed skin, shiny skin, sweat::, -2.0::censored::'
   ].filter(Boolean).join(', ');
   const charText=[
-   'girl',charBody||'long hair, detailed face, detailed eyes, medium breasts',
+   'girl',charBody||'long hair, medium breasts',
    'nude, completely nude, on back, spread legs, knees up, looking at viewer'
   ].filter(Boolean).join(', ');
   const charUc='clothes, dress, shirt, skirt, coat, jacket, underwear, panties, bra, thighhighs, socks, shoes, boots, muscular male, beard, 1boy';
@@ -3844,14 +3844,17 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       ui.show();
      };
      const bindChipLongPress=(el,getInfo)=>{
-      let timer=0,sx=0,sy=0;
+      let timer=0,resetTimer=0,sx=0,sy=0;
       const clear=()=>{if(timer){clearTimeout(timer);timer=0;}};
+      const armReset=(ms)=>{if(resetTimer)clearTimeout(resetTimer);resetTimer=setTimeout(()=>{resetTimer=0;el._mb337LpFired=false;},ms);};
+      const release=()=>{clear();if(el._mb337LpFired)armReset(350);};
       el.addEventListener('pointerdown',e=>{
        if(e.button&&e.button!==0)return;
+       if(resetTimer){clearTimeout(resetTimer);resetTimer=0;}
        el._mb337LpFired=false;sx=e.clientX;sy=e.clientY;clear();
        timer=setTimeout(()=>{
         timer=0;el._mb337LpFired=true;
-        setTimeout(()=>{el._mb337LpFired=false;},600);
+        armReset(2500);
         try{navigator.vibrate?.(15);}catch(_){}
         openChipPromptModal(getInfo(),el);
        },420);
@@ -3859,9 +3862,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       el.addEventListener('pointermove',e=>{
        if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))clear();
       });
-      el.addEventListener('pointerup',clear);
-      el.addEventListener('pointercancel',clear);
-      el.addEventListener('pointerleave',clear);
+      el.addEventListener('pointerup',release);
+      el.addEventListener('pointercancel',release);
+      el.addEventListener('pointerleave',release);
       el.addEventListener('click',e=>{
        if(el._mb337LpFired){el._mb337LpFired=false;e.preventDefault();e.stopImmediatePropagation();}
       },true);
