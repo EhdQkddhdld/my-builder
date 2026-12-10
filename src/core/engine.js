@@ -5346,7 +5346,7 @@ document.getElementById("group-style").addEventListener("click",event=>{
     document.getElementById("art-fold").open=true;
     document.getElementById("art-name").value="";
     document.getElementById("art-paste").value="";
-    document.getElementById("art-neg").value=NEGATIVE_BASE_PROMPT;
+    document.getElementById("art-neg").value=NEGATIVE_BA_PROMPT;
     document.getElementById("art-dot-mode").checked=false;
     paintArtStyles();paintArtResult();
     document.getElementById("art-name").focus();
@@ -5363,8 +5363,8 @@ document.getElementById("art-dot-mode").addEventListener("change",()=>{
   const negBox=document.getElementById("art-neg");
   const curNeg=negBox.value.trim();
   if(dotCk.checked){
-    if(!curNeg||curNeg===NEGATIVE_BASE_PROMPT.trim())negBox.value=DOT_NEG;
-  }else if(curNeg===DOT_NEG.trim())negBox.value=NEGATIVE_BASE_PROMPT;
+    if(!curNeg||curNeg===NEGATIVE_BA_PROMPT.trim()||curNeg===NEGATIVE_BASE_PROMPT.trim())negBox.value=DOT_NEG;
+  }else if(curNeg===DOT_NEG.trim())negBox.value=NEGATIVE_BA_PROMPT;
 });
 document.getElementById("step2-seg").addEventListener("click",function(e){
   const btn=e.target.closest(".seg-btn");
@@ -6337,7 +6337,7 @@ function paletteSourceSnapshot(presetId){
   mode:"palette",
   style:"palette_"+preset.id,
   stylePos:"",
-  styleProfile:{neg:NEGATIVE_BASE_PROMPT,skin:"",dotMode:false},
+  styleProfile:{neg:NEGATIVE_BA_PROMPT,skin:"",dotMode:false},
   state:null
  };
 }
@@ -6981,7 +6981,7 @@ function rd210BuildCompare(host,recipes,aux){
   const styles=readArtStyles(),id="mix_"+rd210ResearchId();
   const base=source?.styleProfile,mix=rd210MixText(slots);
   const pos=source?.mode!=="palette"&&base&&source.stylePos?rd210InjectArtists(source.stylePos,mix,source.stylePos,{stripBaAnchor:source.style==="ba"}):mix+", "+MIXER_QUALITY_TAIL;
-  const row={id,name:name.trim()||"연구 화풍",dotMode:source?.mode==="palette"?false:(base?.dotMode||false),pos,skin:source?.mode==="palette"?"":(base?.skin||""),neg:source?.mode==="palette"?NEGATIVE_BASE_PROMPT:(base?.neg??NEGATIVE_BASE_PROMPT)};
+  const row={id,name:name.trim()||"연구 화풍",dotMode:source?.mode==="palette"?false:(base?.dotMode||false),pos,skin:source?.mode==="palette"?"":(base?.skin||""),neg:source?.mode==="palette"?NEGATIVE_BA_PROMPT:(base?.neg??NEGATIVE_BA_PROMPT)};
   if(!writeStorageWithUndo(ART_STYLES_KEY,[...styles,row],{viewOnly:true}))return;
   paintArtStyles();status.textContent="나의 그림체에 저장했습니다.";
  }
@@ -7266,7 +7266,7 @@ function saveArtistMixerStyle(){
   while(styles.some(item=>item.id===id))id+="_";
   styles.push({id,name,dotMode:false,
     pos:preview+", "+MIXER_QUALITY_TAIL,
-    skin:"",neg:NEGATIVE_BASE_PROMPT});
+    skin:"",neg:NEGATIVE_BA_PROMPT});
   if(!writeStorageWithUndo(ART_STYLES_KEY,styles))return;
   paintArtStyles();
   document.getElementById("artist-mixer-status").textContent="나의 그림체에 저장했습니다.";
@@ -9724,7 +9724,7 @@ function negativeText(skinBal,framing,onDrop=null){
   const shot=baseShot&&(framing?.effectiveShot||baseShot);
   const effectiveCine=!isBaStyle&&!framing&&!cine?currentCineFrame({shot:baseShot,isDot,overlays}):null;
   const cineSpec=framing?.cineSpec||cine?.spec||effectiveCine?.spec;
-  const parts=[styleObj?String(styleObj.neg||"").trim():NEGATIVE_BASE_PROMPT];
+  const parts=[styleObj?String(styleObj.neg||"").trim():NEGATIVE_BA_PROMPT];
   const count=getActiveSingle("group-count");
   if(!count||count==="solo")appendFemaleClothUC(parts,cloth,isDot);
   const place=getActiveSingle("group-place");

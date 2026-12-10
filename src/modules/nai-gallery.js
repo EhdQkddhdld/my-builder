@@ -224,16 +224,15 @@
     const useCoords=p.chars.length>0&&p.chars.every(c=>c.cell);
     const cc=p.chars.map(c=>({char_caption:c.text,centers:[useCoords?c.cell:{x:0.5,y:0.5}]}));
     const nc=p.chars.map(c=>({char_caption:c.uc,centers:[useCoords?c.cell:{x:0.5,y:0.5}]}));
-    const ucPresetKey=o.ucPreset==="heavy"||o.ucPreset==="light"||o.ucPreset==="none"?o.ucPreset:"none";
-    const ucPresetNum=resolveUcPresetNum(o.model,ucPresetKey);
-    // Keep legacy quality settings in storage, but no longer append presets removed from the editor.
+    const ucPresetNum=resolveUcPresetNum(o.model,"none");
+    // v3.35.6: NAI server quality/UC presets removed; always send None + qualityToggle:false.
     const effectivePos=p.pos;
-    const baseNeg=ucPresetKey==="heavy"?stripHeavyUcOverlap(p.neg):p.neg;
+    const baseNeg=p.neg;
     const extraUc=String(o.customUc||"").trim();
     const effectiveNeg=extraUc?(baseNeg?(baseNeg+", "+extraUc):extraUc):baseNeg;
     const body={input:effectivePos,model:o.model,action:"generate",parameters:{
       params_version:4,width:w,height:h,scale:+o.scale,sampler:o.sampler,steps:+o.steps,seed,n_samples:1,
-      ucPreset:ucPresetNum,qualityToggle:Boolean(o.qualityToggle),sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
+      ucPreset:ucPresetNum,qualityToggle:false,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
       add_original_image:false,cfg_rescale:+(o.rescale||0),noise_schedule:o.noise||"karras",legacy_v3_extend:false,uncond_scale:1,
       negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:[],reference_information_extracted_multiple:[],
       reference_strength_multiple:[],extra_noise_seed:seed,
@@ -583,18 +582,6 @@
     const stEl=$("rd-nai-stage");
     stEl.before(results);
     mountStageWave3(stEl);
-    const modelSel=$("rd-nai-model");
-    if(modelSel&&modelSel.parentElement&&!$("rd-nai-ucpreset")){
-      const ucLab=studioNode("label",undefined,"rd-nai-f rd-st-wide");
-      ucLab.append(studioNode("span","UC 기본 묶음"));
-      const ucSel=studioNode("select");ucSel.id="rd-nai-ucpreset";
-      for(const [val,lbl] of UC_PRESETS){
-        const op=studioNode("option",lbl);op.value=val;if(val===(o.ucPreset||"none"))op.selected=true;
-        ucSel.append(op);
-      }
-      ucLab.append(ucSel);
-      modelSel.parentElement.after(ucLab);
-    }
     paintSizes();refreshSettings();
   }
   function refreshSettings(){
@@ -639,9 +626,8 @@
     const stepsLock=stLockEl?stLockEl.getAttribute("aria-pressed")==="true":Boolean(o.stepsLock);
     const scaleLock=scLockEl?scLockEl.getAttribute("aria-pressed")==="true":Boolean(o.scaleLock);
     const autoSize=autoEl?autoEl.getAttribute("aria-pressed")==="true":Boolean(o.autoSize);
-    const rawUc=g("rd-nai-ucpreset");
-    const ucPreset=UC_PRESETS.some(x=>x[0]===rawUc)?rawUc:(UC_PRESETS.some(x=>x[0]===o.ucPreset)?o.ucPreset:DEF.ucPreset);
-    const n={model:g("rd-nai-model")||o.model,ucPreset,qualityToggle:Boolean(o.qualityToggle),qualityPreset:o.qualityPreset||DEF.qualityPreset,customQuality:String(o.customQuality||""),customUc:String(o.customUc||""),size:g("rd-nai-size")||o.size,autoSize,
+    const ucPreset="none";
+    const n={model:g("rd-nai-model")||o.model,ucPreset,qualityToggle:false,qualityPreset:o.qualityPreset||DEF.qualityPreset,customQuality:String(o.customQuality||""),customUc:String(o.customUc||""),size:g("rd-nai-size")||o.size,autoSize,
       steps:stepsLock?o.steps:Math.max(1,Math.min(50,parseInt(g("rd-nai-steps"),10)||DEF.steps)),stepsLock,
       scale:scaleLock?o.scale:Math.max(0,Math.min(10,parseFloat(g("rd-nai-scale"))||0)),scaleLock,
       sampler:g("rd-nai-sampler")||o.sampler,seed:(g("rd-nai-seed")??o.seed??"").trim(),
@@ -2551,13 +2537,13 @@
     }
   }
 
-  window.rdNai={leaveGalleryView,runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);const ucSel=$("rd-nai-ucpreset");if(ucSel&&patch&&patch.ucPreset)ucSel.value=patch.ucPreset;refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{if(typeof exitABCompare==="function")exitABCompare(true);newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+  window.rdNai={leaveGalleryView,runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getRefineSeedLock:()=>refineSeedLock,setRefineSeedLock:v=>{refineSeedLock=Boolean(v);return refineSeedLock;},resetRefineSession:()=>{if(typeof exitABCompare==="function")exitABCompare(true);newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true});
       saveOpts(next);
       const setV=(id,v)=>{const el=$(id);if(el){el.value=String(v);}};
-      setV("rd-nai-model",next.model);setV("rd-nai-ucpreset",next.ucPreset);setV("rd-nai-sampler",next.sampler);
+      setV("rd-nai-model",next.model);setV("rd-nai-sampler",next.sampler);
       setV("rd-nai-steps",next.steps);setV("rd-nai-steps-r",next.steps);
       setV("rd-nai-scale",next.scale);setV("rd-nai-scale-r",next.scale);
       setV("rd-nai-size",next.size);
@@ -2574,7 +2560,6 @@
       const o=getOpts();
       const ml=(MODELS.find(x=>x[0]===o.model)||[0,o.model])[1];
       const sl=(SAMPLERS.find(x=>x[0]===o.sampler)||[0,o.sampler])[1];
-      const ul=(UC_PRESETS.find(x=>x[0]===o.ucPreset)||[0,"없음"])[1];
-      return ml+" · UC "+ul+" · "+o.steps+"스텝 · CFG "+o.scale+" · "+sl;
+      return ml+" · "+o.steps+"스텝 · CFG "+o.scale+" · "+sl;
     }};
 })();

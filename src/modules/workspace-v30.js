@@ -1764,12 +1764,12 @@ function mb313MenuDot(){
  let labChanged=false;
  try{
   const raw=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');
-  if(raw&&(Boolean(raw.qualityToggle)||(['light','heavy'].includes(raw.ucPreset))||Boolean(String(raw.customUc||'').trim())))labChanged=true;
+  if(raw&&Boolean(String(raw.customUc||'').trim()))labChanged=true;
  }catch{}
  if(b&&actual&&defaults){
   const curOpts=window.rdNai?.getOpts?.()||{};
-  const studioQualChanged=Boolean(curOpts.qualityToggle)!==Boolean(defaults.qualityToggle)||Boolean(String(curOpts.customUc||'').trim());
-  b.toggleAttribute('data-non-default',['model','ucPreset','sampler','steps','scale'].some(k=>actual[k]!==defaults[k])||actual.autoSize===false||studioQualChanged||labChanged);
+  const studioQualChanged=Boolean(String(curOpts.customUc||'').trim());
+  b.toggleAttribute('data-non-default',['model','sampler','steps','scale'].some(k=>actual[k]!==defaults[k])||actual.autoSize===false||studioQualChanged||labChanged);
  }
 }
 window.rd313OpenInputSetup=({keyOnly=false}={})=>{
@@ -1920,13 +1920,13 @@ function mb313Menu(trigger, initialTab='basic'){
  sizeBlock.append(sizeHead,autoReason,ratioRow);
  basicPane.append(sizeBlock);
 
- /* === Tab 2: 퀄리티 · UC (스튜디오 / 연구소 독립 설정) === */
- const readLabQU=()=>{try{const r=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');if(r&&typeof r==='object')return {qualityToggle:Boolean(r.qualityToggle),ucPreset:['none','light','heavy'].includes(r.ucPreset)?r.ucPreset:'none',customUc:String(r.customUc||'')};}catch(_){}return {qualityToggle:false,ucPreset:'none',customUc:''};};
- const writeLabQU=patch=>{const next={...readLabQU(),...patch};try{localStorage.setItem('mb335_lab_qual_uc_v1',JSON.stringify(next));}catch(_){}return next;};
+ /* === Tab 2: 퀄리티 · UC (스튜디오 / 연구소 독립 설정 · 서버 기본 프리셋 제거/None 고정) === */
+ const readLabQU=()=>{try{const r=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');if(r&&typeof r==='object')return {qualityToggle:false,ucPreset:'none',customUc:String(r.customUc||'')};}catch(_){}return {qualityToggle:false,ucPreset:'none',customUc:''};};
+ const writeLabQU=patch=>{const next={...readLabQU(),...patch,qualityToggle:false,ucPreset:'none'};try{localStorage.setItem('mb335_lab_qual_uc_v1',JSON.stringify(next));}catch(_){}return next;};
  let qualScope=current==='lab'?'lab':'studio';
  const scopeBar=node('div','mb335-qu-scope','mb334-seg-group');
  const getScopeOpts=()=>qualScope==='lab'?readLabQU():(window.rdNai?.getOpts?.()||{});
- const setScopeOpts=patch=>{if(qualScope==='lab')writeLabQU(patch);else window.rdNai?.setQualityUcOpts?.(patch);};
+ const setScopeOpts=patch=>{if(qualScope==='lab')writeLabQU(patch);else window.rdNai?.setQualityUcOpts?.({...patch,qualityToggle:false,ucPreset:'none'});};
  const scopeBtns=[['studio','스튜디오용'],['lab','연구소 (가챠)용']].map(([k,lbl])=>{
   const b=button(lbl,()=>{qualScope=k;loadScopeToUI();});
   b.dataset.scope=k;scopeBar.append(b);return b;
@@ -1936,28 +1936,15 @@ function mb313Menu(trigger, initialTab='basic'){
  const qualCard=node('section',null,'mb334-set-card');
  const qualTitle=node('h3',null,'mb334-set-card-title','스튜디오 퀄리티 태그');
  qualCard.append(qualTitle);
- const qTagLbl=node('span',null,'mb334-sub-lbl','적용 중인 스튜디오 퀄리티 태그');
+ const qTagLbl=node('span',null,'mb334-sub-lbl','현재 프롬프트의 퀄리티 태그');
  const qTagContent=node('p','mb335-q-tags','mb334-tag-preview mb335-q-tags');
  qualCard.append(qTagLbl,qTagContent);
- const qToggleRow=node('label',null,'rd-v30-setting mb334-toggle-row','NAI 서버 기본 퀄리티 태그 추가');
- const qToggleCb=node('input','mb334-quality-toggle');qToggleCb.type='checkbox';
- qToggleCb.addEventListener('change',()=>{setScopeOpts({qualityToggle:qToggleCb.checked});syncQualUcUI();window.rdToast?.((qualScope==='lab'?'연구소 ':'스튜디오 ')+(qToggleCb.checked?'NAI 서버 퀄리티 태그를 켰어요':'NAI 서버 퀄리티 태그를 껐어요'));});
- qToggleRow.append(qToggleCb);
- qualCard.append(qToggleRow);
- const qExplain=node('p','mb334-q-preview','mb334-tag-preview');
- qualCard.append(qExplain);
  qualPane.append(qualCard);
 
  const ucCard=node('section',null,'mb334-set-card');
- ucCard.append(node('h3',null,'mb334-set-card-title','UC 프리셋 (네거티브)'));
- const ucSeg=node('div','mb334-ucpreset-seg','mb334-seg-group');
- let activeUC='none';
- const ucNote=node('p','mb334-uc-note','mb334-tag-preview');
- const ucNoteMap={none:'없음 · 기본 네거티브 태그만 전송해요',light:'Light · 가벼운 품질 보정 네거티브를 함께 적용해요',heavy:'Heavy · 강한 네거티브 적용 + 중복 태그 자동 정리'};
- const ucBtns=[['none','없음'],['light','Light'],['heavy','Heavy']].map(([k,lbl])=>{
-  const b=button(lbl,()=>{activeUC=k;setScopeOpts({ucPreset:k});syncQualUcUI();window.rdToast?.((qualScope==='lab'?'연구소 ':'스튜디오 ')+'UC 프리셋: '+lbl);});
-  b.dataset.uc=k;ucSeg.append(b);return b;
- });
+ const ucTitle=node('h3',null,'mb334-set-card-title','스튜디오 네거티브 (UC)');
+ const ucTagLbl=node('span',null,'mb334-sub-lbl','현재 프롬프트의 네거티브 (UC)');
+ const ucTagContent=node('p','mb336-uc-tags','mb334-tag-preview mb335-q-tags');
  const customUcLbl=node('span',null,'mb334-sub-lbl','추가 네거티브(UC) 태그 (선택)');
  const customUcInp=node('input');
  customUcInp.type='text';customUcInp.id='mb334-custom-uc';customUcInp.className='mb334-inp-prompt';
@@ -1965,7 +1952,7 @@ function mb313Menu(trigger, initialTab='basic'){
  const saveCustomUc=()=>setScopeOpts({customUc:customUcInp.value});
  customUcInp.addEventListener('input',saveCustomUc);
  customUcInp.addEventListener('change',saveCustomUc);
- ucCard.append(ucSeg,ucNote,customUcLbl,customUcInp);
+ ucCard.append(ucTitle,ucTagLbl,ucTagContent,customUcLbl,customUcInp);
  qualPane.append(ucCard);
  const stabBtn=$('stabilize-weights');
  if(stabBtn){
@@ -1981,23 +1968,21 @@ function mb313Menu(trigger, initialTab='basic'){
   const labScope=qualScope==='lab';
   qualTitle.textContent=labScope?'연구소 (가챠) 퀄리티 태그':'스튜디오 퀄리티 태그';
   qTagLbl.textContent=labScope?'연구소 (가챠) 기본 퀄리티 태그':'현재 프롬프트의 퀄리티 태그';
-  const pos=labScope?'':(window.rdNai?.previewCurrentPrompt?.()?.pos||'');
+  const preview=labScope?null:(window.rdNai?.previewCurrentPrompt?.()||null);
+  const pos=preview?.pos||'';
   const builtInQuality=new Set(expandArtChunks(MIXER_QUALITY_TAIL).map(chunk=>normTag(unwrapArtToken(chunk).t).toLowerCase()));
   const quality=expandArtChunks(pos).filter(chunk=>{
    const key=normTag(unwrapArtToken(chunk).t).toLowerCase();
    return Object.hasOwn(QUALITY_TAGS,key)||builtInQuality.has(key)||/^year \d{4}$/.test(key);
   });
   qTagContent.textContent=labScope?MIXER_QUALITY_TAIL:(quality.join(', ')||'현재 프롬프트에 표시할 퀄리티 태그가 없어요');
-  qExplain.textContent=qToggleCb.checked
-   ?'ON · NovelAI 서버 기본 퀄리티 태그도 추가해요'
-   :'OFF · NovelAI 서버 기본 퀄리티 태그를 추가하지 않아요';
-  for(const b of ucBtns)b.setAttribute('aria-pressed',String(b.dataset.uc===activeUC));
-  ucNote.textContent=ucNoteMap[activeUC]||'';
+  ucTitle.textContent=labScope?'연구소 (가챠) 네거티브 (UC)':'스튜디오 네거티브 (UC)';
+  ucTagLbl.textContent=labScope?'연구소 (가챠) 기본 네거티브 (UC)':'현재 프롬프트의 네거티브 (UC)';
+  const baNeg=typeof NEGATIVE_BA_PROMPT==='string'&&NEGATIVE_BA_PROMPT.trim()?NEGATIVE_BA_PROMPT:'';
+  ucTagContent.textContent=labScope?baNeg:(String(preview?.neg||'').trim()||'현재 프롬프트에 표시할 네거티브 태그가 없어요');
  };
  const loadScopeToUI=()=>{
   const o=getScopeOpts();
-  qToggleCb.checked=Boolean(o.qualityToggle);
-  activeUC=['none','light','heavy'].includes(o.ucPreset)?o.ucPreset:'none';
   customUcInp.value=String(o.customUc||'');
   syncQualUcUI();
  };
@@ -2106,7 +2091,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.4'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.6'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2741,7 +2726,7 @@ function build(){
   const charObj=typeof getCurrentChar==='function'?getCurrentChar():null;
   const charBody=String(charObj?.body||'').trim();
   const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text';
-  const baseNeg=typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT:'lowres, bad anatomy, bad hands, blurry';
+  const baseNeg=typeof NEGATIVE_BA_PROMPT==='string'?NEGATIVE_BA_PROMPT:(typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT:'lowres, bad anatomy, bad hands, blurry');
   const pos=[
    '1girl, solo, nude, completely nude, lying on back, spread legs, knees up, looking at viewer',
    '1.3::from front, three-quarter view::, 1.2::medium shot, thighs up, knees out of frame::',
@@ -2802,8 +2787,8 @@ function build(){
    const built=buildGachaPrompt(gachaSlots);
    const rawOpts=nai.compareOptions?.()||{size:'832x1216',steps:28,scale:6,sampler:'k_euler_ancestral',model:'nai-diffusion-5-full',noise:'karras',rescale:0};
    let labQU={qualityToggle:false,ucPreset:'none',customUc:''};
-   try{const r=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');if(r&&typeof r==='object')labQU={qualityToggle:Boolean(r.qualityToggle),ucPreset:['none','light','heavy'].includes(r.ucPreset)?r.ucPreset:'none',customUc:String(r.customUc||'')};}catch(_){}
-   const opts={...rawOpts,qualityToggle:labQU.qualityToggle,ucPreset:labQU.ucPreset,customUc:labQU.customUc,size:'832x1216',steps:Math.min(28,Number(rawOpts.steps)||28)};
+   try{const r=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');if(r&&typeof r==='object')labQU={qualityToggle:false,ucPreset:'none',customUc:String(r.customUc||'')};}catch(_){}
+   const opts={...rawOpts,qualityToggle:false,ucPreset:'none',customUc:labQU.customUc,size:'832x1216',steps:Math.min(28,Number(rawOpts.steps)||28)};
    const seed=gachaRandInt(1,2147483647);
    const body=nai.buildBody(built,opts,seed);
    const res=await fetch(nai._ENDPOINT,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -2842,7 +2827,7 @@ function build(){
   const mix=gachaMixText(gachaSlots);
   const autoName='가챠 · '+gachaSlots.slice(0,2).map(s=>gachaShortArtist(s.tag)).join(' + ')+(gachaSlots.length>2?' 외'+(gachaSlots.length-2):'');
   const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text';
-  const baseNeg=typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT:'lowres, bad anatomy, bad hands, blurry';
+  const baseNeg=typeof NEGATIVE_BA_PROMPT==='string'?NEGATIVE_BA_PROMPT:(typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT:'lowres, bad anatomy, bad hands, blurry');
   const row={id:'gacha_'+Date.now().toString(36),name:autoName,dotMode:false,pos:mix+', '+qTail,skin:'',neg:baseNeg};
   if(typeof writeStorageWithUndo==='function'&&typeof ART_STYLES_KEY==='string'){
    if(!writeStorageWithUndo(ART_STYLES_KEY,[...readArtStyles(),row],{viewOnly:true}))return;
