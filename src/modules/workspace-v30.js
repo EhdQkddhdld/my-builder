@@ -1846,10 +1846,12 @@ function mb313Menu(trigger, initialTab='basic'){
   const minus=button('−',()=>nudge(-stepVal));minus.className='mb315-step-btn';minus.setAttribute('aria-label',(id==='rd-nai-steps'?'스텝':'CFG')+' 감소');
   const plus=button('+',()=>nudge(stepVal));plus.className='mb315-step-btn';plus.setAttribute('aria-label',(id==='rd-nai-steps'?'스텝':'CFG')+' 증가');
   const lockBtn=field.querySelector('.rd-st-lock-btn');
+  if(lockBtn&&lockBtn.getAttribute('aria-pressed')==='true')lockBtn.click();
+  if(rng.disabled)rng.disabled=false;
+  if(num.disabled)num.disabled=false;
   const lockOrigParent=lockBtn?.parentNode,lockOrigNext=lockBtn?.nextSibling;
   const numOrigParent=num.parentNode,numOrigNext=num.nextSibling;
   row.append(minus,num,plus);
-  if(lockBtn)row.append(lockBtn);
   field.append(row);
   stepperControls.push({minus,plus,rng});
   ui.onCleanup(()=>{
@@ -1934,11 +1936,14 @@ function mb313Menu(trigger, initialTab='basic'){
  qualPane.append(scopeBar);
 
  const qualCard=node('section',null,'mb334-set-card');
- const qualTitle=node('h3',null,'mb334-set-card-title','퀄리티 태그 설정');
+ const qualTitle=node('h3',null,'mb334-set-card-title','스튜디오 퀄리티 태그');
  qualCard.append(qualTitle);
- const qToggleRow=node('label',null,'rd-v30-setting mb334-toggle-row','NAI 기본 퀄리티 태그 자동 추가');
+ const qTagLbl=node('span',null,'mb334-sub-lbl','적용 중인 스튜디오 퀄리티 태그');
+ const qTagContent=node('p','mb335-q-tags','mb334-tag-preview mb335-q-tags');
+ qualCard.append(qTagLbl,qTagContent);
+ const qToggleRow=node('label',null,'rd-v30-setting mb334-toggle-row','NAI 서버 기본 퀄리티 태그 추가');
  const qToggleCb=node('input','mb334-quality-toggle');qToggleCb.type='checkbox';
- qToggleCb.addEventListener('change',()=>{setScopeOpts({qualityToggle:qToggleCb.checked});syncQualUcUI();window.rdToast?.((qualScope==='lab'?'연구소 ':'스튜디오 ')+(qToggleCb.checked?'NAI 기본 퀄리티 태그를 켰어요':'NAI 기본 퀄리티 태그를 껐어요'));});
+ qToggleCb.addEventListener('change',()=>{setScopeOpts({qualityToggle:qToggleCb.checked});syncQualUcUI();window.rdToast?.((qualScope==='lab'?'연구소 ':'스튜디오 ')+(qToggleCb.checked?'NAI 서버 퀄리티 태그를 켰어요':'NAI 서버 퀄리티 태그를 껐어요'));});
  qToggleRow.append(qToggleCb);
  qualCard.append(qToggleRow);
  const qExplain=node('p','mb334-q-preview','mb334-tag-preview');
@@ -1964,14 +1969,30 @@ function mb313Menu(trigger, initialTab='basic'){
  customUcInp.addEventListener('change',saveCustomUc);
  ucCard.append(ucSeg,ucNote,customUcLbl,customUcInp);
  qualPane.append(ucCard);
+ const stabBtn=$('stabilize-weights');
+ if(stabBtn){
+  const stabCard=node('section',null,'mb334-set-card');
+  stabCard.append(node('div',null,'mb334-set-card-title','프롬프트 가중치'));
+  ui.take(stabBtn);
+  stabCard.append(stabBtn,node('p',null,'mb334-tag-preview','가중치 과도 누적 시 자동 균형을 맞춰요 (도트 모드 자동 보류)'));
+  qualPane.append(stabCard);
+ }
 
  const syncQualUcUI=()=>{
   for(const b of scopeBtns)b.setAttribute('aria-pressed',String(b.dataset.scope===qualScope));
-  qualTitle.textContent=qualScope==='lab'?'연구소 (가챠) 퀄리티 태그':'스튜디오 퀄리티 태그';
-  const qOn=qToggleCb.checked;
-  qExplain.textContent=qOn
-   ?'ON · 기본 퀄리티 태그에 NovelAI 서버 기본 퀄리티 태그를 함께 추가해요'
-   :(qualScope==='lab'?'OFF · 연구소 기본 퀄리티 태그만 전송해요':'OFF · 선택한 화풍의 기본 퀄리티 태그만 전송해요');
+  const labScope=qualScope==='lab';
+  qualTitle.textContent=labScope?'연구소 (가챠) 퀄리티 태그':'스튜디오 퀄리티 태그';
+  qTagLbl.textContent=labScope?'연구소 (가챠) 기본 퀄리티 태그':'현재 프롬프트의 퀄리티 태그';
+  const pos=labScope?'':(window.rdNai?.previewCurrentPrompt?.()?.pos||'');
+  const builtInQuality=new Set(expandArtChunks(MIXER_QUALITY_TAIL).map(chunk=>normTag(unwrapArtToken(chunk).t).toLowerCase()));
+  const quality=expandArtChunks(pos).filter(chunk=>{
+   const key=normTag(unwrapArtToken(chunk).t).toLowerCase();
+   return Object.hasOwn(QUALITY_TAGS,key)||builtInQuality.has(key)||/^year \d{4}$/.test(key);
+  });
+  qTagContent.textContent=labScope?MIXER_QUALITY_TAIL:(quality.join(', ')||'현재 프롬프트에 표시할 퀄리티 태그가 없어요');
+  qExplain.textContent=qToggleCb.checked
+   ?'ON · NovelAI 서버 기본 퀄리티 태그도 추가해요'
+   :'OFF · NovelAI 서버 기본 퀄리티 태그를 추가하지 않아요';
   for(const b of ucBtns)b.setAttribute('aria-pressed',String(b.dataset.uc===activeUC));
   ucNote.textContent=ucNoteMap[activeUC]||'';
  };
@@ -2087,7 +2108,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.3'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.4'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2434,10 +2455,7 @@ function build(){
   const adv=node('details',null,'r25-settings-adv');
   const advSum=node('summary',null,null,'고급 · 백업 및 패치');
   adv.append(advSum);
-  const promptSettings=node('section',null,'r25-settings-group');
-  promptSettings.append(node('h3',null,null,'프롬프트 가중치'));
-  move($('stabilize-weights'),promptSettings);
-  adv.append(promptSettings);
+
   advTargets[0].before(adv);
   for(const s of advTargets)adv.append(s);
  }
@@ -2449,7 +2467,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.3'),APP_DATE='2026-12-10';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.4'),APP_DATE='2026-12-10';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -2577,10 +2595,26 @@ function build(){
   const cb=button(lbl,()=>{if(gachaBusy)return;gachaCountMode=mode;paintGachaOpts();});
   cb.dataset.gachaCount=mode;gachaCountBtns.push(cb);gachaOpts.append(cb);
  }
+ let gachaLockAll=false;
+ const restoreGachaSlots=(slots,armed=false)=>{
+  gachaSlots=slots.map(s=>({...s}));
+  gachaLockAll=gachaSlots.length?gachaSlots.every(s=>s.locked):armed;
+  paintGachaChips();paintGachaOpts();
+ };
  const gachaPinBtn=button('★ 핀만',()=>{if(gachaBusy)return;gachaPinnedOnly=!gachaPinnedOnly;paintGachaOpts();});
  gachaPinBtn.dataset.gachaPin='true';
+ const gachaLockBtn=button('작가 고정',()=>{
+  if(gachaBusy)return;
+  const allLocked=gachaSlots.length>0?gachaSlots.every(s=>s.locked):gachaLockAll;
+  const next=!allLocked;
+  gachaLockAll=next;
+  for(const s of gachaSlots)s.locked=next;
+  paintGachaChips();paintGachaOpts();window.rdHaptic?.('tap');
+ });
+ gachaLockBtn.id='mb335-gacha-lock-all';
+ gachaLockBtn.dataset.gachaLock='true';
  const gachaPreviewBtn=button('태그만 뽑기',()=>{if(!gachaBusy){rollGachaSlots();paintGachaChips();window.rdHaptic?.('tap');}});
- gachaOpts.append(gachaPinBtn);
+ gachaOpts.append(gachaPinBtn,gachaLockBtn);
  const gachaActions=node('div',null,'mb330-gacha-actions');
  const gachaSaveStyleBtn=button('★ 저장',saveGachaStyle);
  const gachaCopyBtn=button('📋 태그 복사',copyGachaTags);
@@ -2616,7 +2650,7 @@ function build(){
    const nextRec=gachaHistory[Math.min(targetIdx,gachaHistory.length-1)];
    gachaCurrent=nextRec;
    gachaImg.src=nextRec.url;gachaImg.hidden=false;gachaEmpty.hidden=true;
-   gachaSlots=nextRec.slots.map(s=>({...s}));paintGachaChips();
+   restoreGachaSlots(nextRec.slots);
   }else{
    gachaCurrent=null;gachaImg.hidden=true;gachaImg.removeAttribute('src');gachaEmpty.hidden=false;
   }
@@ -2657,6 +2691,9 @@ function build(){
  function paintGachaOpts(){
   for(const cb of gachaCountBtns)cb.setAttribute('aria-pressed',String(cb.dataset.gachaCount===gachaCountMode));
   gachaPinBtn.setAttribute('aria-pressed',String(gachaPinnedOnly));
+  const isAllLocked=gachaSlots.length>0?gachaSlots.every(s=>s.locked):gachaLockAll;
+  gachaLockBtn.setAttribute('aria-pressed',String(isAllLocked));
+  gachaLockBtn.textContent=isAllLocked?'🔒 작가 고정':'작가 고정';
  }
  function paintGachaChips(){
   gachaChips.replaceChildren();
@@ -2667,7 +2704,7 @@ function build(){
     const s=gachaSlots[i];
     const b=button((s.locked?'🔒 ':'')+gachaShortArtist(s.tag)+' · '+s.weight.toFixed(2),()=>{
      if(gachaBusy)return;
-     s.locked=!s.locked;paintGachaChips();window.rdHaptic?.('tap');
+     s.locked=!s.locked;gachaLockAll=gachaSlots.length>0&&gachaSlots.every(x=>x.locked);paintGachaChips();paintGachaOpts();window.rdHaptic?.('tap');
     });
     b.className='mb330-gacha-chip';b.setAttribute('aria-pressed',String(!!s.locked));
     gachaChips.append(b);
@@ -2680,6 +2717,7 @@ function build(){
   gachaGoBtn.disabled=gachaBusy;
  }
  function rollGachaSlots(){
+  if(gachaLockAll&&gachaSlots.length&&gachaSlots.every(s=>s.locked))return true;
   const rawVault=typeof readArtistVault==='function'?readArtistVault():[];
   let pool=rawVault.filter(a=>a&&a.tag&&(!gachaPinnedOnly||a.pinned));
   if(pool.length<2){if(gachaPinnedOnly)window.rdToast?.('핀한 작가가 2명 미만이라 전체 도감에서 뽑았어요');pool=rawVault.filter(a=>a&&a.tag);}
@@ -2695,14 +2733,16 @@ function build(){
    const [item]=avail.splice(idx,1);
    picked.push({tag:gachaFormatArtistTag(item.tag),weight:gachaRandWeight(),locked:false});
   }
+  if(gachaLockAll)for(const p of picked)p.locked=true;
   gachaSlots=picked;
+  paintGachaOpts();
   return gachaSlots.length>0;
  }
  function buildGachaPrompt(slots){
   const mix=gachaMixText(slots);
   const charObj=typeof getCurrentChar==='function'?getCurrentChar():null;
   const charBody=String(charObj?.body||'').trim();
-  const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, absurdres, highres, masterpiece';
+  const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text';
   const baseNeg=typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT:'lowres, bad anatomy, bad hands, blurry';
   const pos=[
    '1girl, solo, nude, completely nude, lying on back, spread legs, knees up, looking at viewer',
@@ -2737,9 +2777,9 @@ function build(){
    th.addEventListener('click',()=>{
     if(gachaBusy)return;
     gachaCurrent=rec;
-    gachaSlots=rec.slots.map(s=>({...s}));
+    restoreGachaSlots(rec.slots);
     gachaImg.src=rec.url;gachaImg.hidden=false;gachaEmpty.hidden=true;
-    paintGachaChips();paintGachaHistory();
+    paintGachaHistory();
    });
    gachaHistRow.append(th);
   }
@@ -2750,7 +2790,7 @@ function build(){
   const key=nai?.compareKey?.();
   if(!key){window.rdToast?.('스튜디오 설정에서 NAI API 키를 먼저 저장해 주세요','warn');return;}
   if(!nai.claimCompare?.()){window.rdToast?.('다른 이미지 생성이 진행 중이에요','warn');return;}
-  const prevSlots=gachaSlots.map(s=>({...s}));
+  const prevSlots=gachaSlots.map(s=>({...s})),prevLockAll=gachaLockAll;
   if(doRoll||!gachaSlots.length){
    if(!rollGachaSlots()){nai.releaseCompare?.();return;}
   }
@@ -2786,7 +2826,7 @@ function build(){
    window.rdHaptic?.('success');
    paintGachaHistory();
   }catch(err){
-   gachaSlots=prevSlots;
+   restoreGachaSlots(prevSlots,prevLockAll);
    const msg=err?.name==='AbortError'?'응답 시간이 초과됐어요 (120초)':(err?.message||'화풍 가챠 생성에 실패했어요');
    window.rdToast?.(msg,'warn');
   }finally{
@@ -2803,7 +2843,7 @@ function build(){
   if(!gachaSlots.length)return;
   const mix=gachaMixText(gachaSlots);
   const autoName='가챠 · '+gachaSlots.slice(0,2).map(s=>gachaShortArtist(s.tag)).join(' + ')+(gachaSlots.length>2?' 외'+(gachaSlots.length-2):'');
-  const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, absurdres, highres, masterpiece';
+  const qTail=typeof MIXER_QUALITY_TAIL==='string'?MIXER_QUALITY_TAIL:'best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text';
   const baseNeg=typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT:'lowres, bad anatomy, bad hands, blurry';
   const row={id:'gacha_'+Date.now().toString(36),name:autoName,dotMode:false,pos:mix+', '+qTail,skin:'',neg:baseNeg};
   if(typeof writeStorageWithUndo==='function'&&typeof ART_STYLES_KEY==='string'){
@@ -3589,8 +3629,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     mb332Sheet.hidden=true;
     mb332Sheet.setAttribute('aria-label','빠른 선택 시트');
     let mb332ActiveTool='';
-    let mb332CharQuery='';
-    let mb332CharGame='all';
+     let mb332CharGame='all';
     const MB332_RECENT_CHARS_KEY='mb332_recent_chars_v1';
     const MB332_CHO=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
     function mb332Chosung(str){
@@ -3811,9 +3850,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         src.click();
         queueMicrotask(()=>{
          mb332AfterSelect();
-         const autoShot=gid==='group-pose-preset'&&isAutoAdvanceOn();
-         if(autoShot)mb332ActiveTool='shot';
-         mb332RenderQuickSheet({keepScroll:!autoShot});
+         const nextTool=isAutoAdvanceOn()?(gid==='group-style'?'char':gid==='group-pose-preset'?'shot':''):'';
+         if(nextTool)mb332ActiveTool=nextTool;
+         mb332RenderQuickSheet({keepScroll:!nextTool});
         });
        });
        const srcSvg=gid==='group-pose-preset'?src.querySelector('svg'):null;
@@ -3831,7 +3870,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       addChipGrid('group-style','화풍 항목을 불러올 수 없어요',true);
      }else if(mb332ActiveTool==='char'){
       const allChars=mb332CollectChips('group-char');
-      mb332CharQuery='';
 
       // 2) Game filter tabs (auto-hidden while typing so search results appear IMMEDIATELY on row 1!)
       const gameLabels={all:'전체',zzz:'ZZZ',hsr:'HSR',ef:'엔드필드',custom:'커스텀'};
@@ -3862,11 +3900,18 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const isOn=src.classList.contains('active');
        const p=button(lbl,()=>{
         if(batch()||busy())return;
+        const wasActive=src.classList.contains('active');
         src.click();
-        if(src.classList.contains('active'))mb332PushRecentChar(src.dataset.val||lbl);
+        const nowActive=src.classList.contains('active');
+        if(nowActive)mb332PushRecentChar(src.dataset.val||lbl);
         queueMicrotask(()=>{
          mb332AfterSelect();
-         paintCharGrid();
+         if(!wasActive&&nowActive&&isAutoAdvanceOn()){
+          mb332ActiveTool='pose';
+          mb332RenderQuickSheet({keepScroll:false});
+         }else{
+          paintCharGrid();
+         }
         });
        });
        p.className='mb332-qpill'+(isOn?' active':'');

@@ -1,7 +1,7 @@
 const DOT_POS = "3.5::pixel_art::, 2::aliasing::, 1.5::artist:mikokomiyazawa::, 0.8::artist:ahiru_tokotoko::, 0.6::artist:asutora::, 0.8::artist:nikumaru::, 0.2::artist:u_u_zan::, 0.4::artist:u35::, 0.5::artist:manarou::, 0.6::artist:healthyman::, 0.6::year_2024::, pastel_colors, 1.3::soft_colors::, 1.3::muted_tones::, -1.0::high_contrast::, flat_colors, limited_palette, -2::spot_coloring, partially_colored, dithering::, nsfw, rating:explicit, uncensored, -2::censored, mosaic::, 1.3::cinematic_lighting::, masterpiece, best quality, amazing quality, very aesthetic, highres, best_illustration, novel_illustration, solo artist, -5.3::artist_collaboration::, no text";
 const DOT_NEG = "2::shiny_skin, border, negative_space, blank_page::, text, logo, watermark, too many watermarks, reference, signature, artist name, dated, artistic error, scan artifacts, jpeg artifacts, upscaled, film grain, heavy film grain, chromatic aberration, digital dissolve, greyscale, halftone, monochrome, monochromatic, screentones, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, one-hour drawing challenge, toon (style), 1990s (style), 4koma, 2koma, mutation, deformed, distorted, disfigured, bad anatomy, unnatural hair, bad face, mob face, bad eyes, empty eyes, bad proportions, bad limbs, amputee, bad arm, bad hands, bad hand structure, extra digits, fewer digits, bad leg, extra leg, distorted composition, bad perspective, multiple views, disorganized colors, unfinished, incomplete, displeasing, very displeasing, unsatisfactory, inadequate, deficient, subpar, poor, blurry, worst quality, bad quality, fewer details, 1.3::pc-98_(style)::";
 const NEGATIVE_BASE_PROMPT = "lowres, worst quality, bad quality, very displeasing, artistic error, jpeg artifacts, scan artifacts, chromatic aberration, dithering, halftone, screentone, multiple views, negative space, blank page, logo, too many watermarks, watermark, text, signature, artist name, 2koma, 4koma, artist collaboration, unfinished, sketchy, blurry, bad anatomy, bad hands, extra digits, fewer digits, extra limbs, amputee, halo, censored, bar censor, mosaic censoring";
-const MIXER_QUALITY_TAIL = "very aesthetic, masterpiece, no text";
+const MIXER_QUALITY_TAIL = "best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text";
 const NEGATIVE_BA_PROMPT = "watermark, signature, artist name, dated, 2koma, 4koma, page number, english text, chinese text, korean text, upscaled, aliasing, digital dissolve, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, artist collaboration, one-hour drawing challenge, oekaki, toon (style), 1990s (style), unfinished, blurry, sketchy, flat color, bad anatomy, distorted, deformed, bad proportions, bad face, empty eyes, bad hands, extra hands, extra digits, fewer digits, imperfect fingers, extra limbs, amputee, halo, bar censor, mosaic censoring";
 const ART_STYLES_KEY = "nai_art_styles_v2";
 const LEGACY_INDEX_IDS = ["zzz","ba","dot","semi","pastel","gloss"];
@@ -11,7 +11,7 @@ const REMOVED_STYLE_IDS = ["zzz","hsr_official","endfield_official","dot","semi"
 const BA_STYLE_NAME_V29 = "블루아카 (아카라이브 믹스)";
 const DEFAULT_SKIN_TAGS = "detailed skin, shiny skin, soft skin, skindentation";
 const DEFAULT_ART_STYLES = [
-  {id:"ba",name:BA_STYLE_NAME_V29,dotMode:false,skin:DEFAULT_SKIN_TAGS,pos:"2::blue archive, blue archive style, official art, official style::, 1.05::artist:gomzi::, 1.1::artist:ichisaku::, 0.75::artist:some1else45::, 1.12::artist:modare::, 0.7::artist:distr::, 1.35::artist:zhibuji loom::, 1.25::artist:timbougami::, 0.75::artist:au (d elete)::, 1.35::artist:neco::, 0.9::artist:starshadowmagician::, 1.55::artist:doremi (doremi4704)::, 1.15::artist:iris yi::, -8::artist collaboration::, best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025",neg:NEGATIVE_BA_PROMPT},
+  {id:"ba",name:BA_STYLE_NAME_V29,dotMode:false,skin:DEFAULT_SKIN_TAGS,pos:"2::blue archive, blue archive style, official art, official style::, 1.05::artist:gomzi::, 1.1::artist:ichisaku::, 0.75::artist:some1else45::, 1.12::artist:modare::, 0.7::artist:distr::, 1.35::artist:zhibuji loom::, 1.25::artist:timbougami::, 0.75::artist:au (d elete)::, 1.35::artist:neco::, 0.9::artist:starshadowmagician::, 1.55::artist:doremi (doremi4704)::, 1.15::artist:iris yi::, -8::artist collaboration::, best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026",neg:NEGATIVE_BA_PROMPT},
 ];
 
 /* v3.29.0 NEW DATA */
@@ -7531,7 +7531,17 @@ function defaultArtStyleIdV29(){
 function readArtStyles(){
   const raw=localStorage.getItem(ART_STYLES_KEY);
   if(raw!==null){
-    try{const arr=JSON.parse(raw);if(Array.isArray(arr))return arr;}catch(e){}
+    try{
+      const arr=JSON.parse(raw);
+      if(Array.isArray(arr)){
+        // Upgrade only an untouched stored copy of the previous built-in at read time.
+        const builtin=DEFAULT_ART_STYLES.find(s=>s.id==="ba");
+        const priorPos=builtin.pos.replace(/, year 2026$/,"");
+        return arr.map(s=>s?.id==="ba"&&s.name===builtin.name&&s.pos===priorPos&&
+          s.neg===builtin.neg&&s.skin===builtin.skin&&s.dotMode===builtin.dotMode
+          ? {...s,pos:builtin.pos}:s);
+      }
+    }catch(e){}
   }
   return migrateArtStylesV1ToV2();
 }
