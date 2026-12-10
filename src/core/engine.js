@@ -6535,8 +6535,17 @@ function checkedLabSets(rows){
    if(!shape(pm,["version","mode","preset","seedMode","plan"])||pm.version!==PALETTE_RESEARCH_VERSION||
       !PALETTE_MODES.includes(pm.mode)||!Object.hasOwn(PALETTE_POSE_MAP,pm.preset)||!PALETTE_SEED_MODES.includes(pm.seedMode))fail();
    const expCommon=paletteSourceSnapshot(pm.preset);
+   // History holds the original prompts, not whichever quality tail is used today.
+   const palettePrefix=[PALETTE_RESEARCH_BASE,PALETTE_POSE_MAP[pm.preset].tags].join(", ")+", ";
+   const legacyTail="best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026, no text";
+   const savedPalettePos=[
+    expCommon.prompt.pos,
+    palettePrefix+"very aesthetic, masterpiece, no text",
+    palettePrefix+legacyTail,
+    palettePrefix+legacyTail+", -8::artist collaboration::"
+   ];
    if(set.common.style!==expCommon.style||set.common.stylePos!==""||
-      set.common.prompt.pos!==expCommon.prompt.pos||set.common.prompt.neg!==PALETTE_RESEARCH_UC||
+      !savedPalettePos.includes(set.common.prompt.pos)||set.common.prompt.neg!==PALETTE_RESEARCH_UC||
       set.common.prompt.chars.length!==0)fail();
    if(set.groups.length<2)fail();
   }
@@ -6600,10 +6609,12 @@ function checkedLabSets(rows){
  return rows;
 }
 function readLabSets(){
- try{return checkedLabSets(JSON.parse(localStorage.getItem(LAB_SETS_KEY)||"[]"));}catch(_){return [];}
+ try{return checkedLabSets(JSON.parse(localStorage.getItem(LAB_SETS_KEY)??"[]"));}
+ catch(e){throw new Error("저장된 연구 기록을 읽지 못했습니다. 기존 기록은 변경하지 않았습니다.",{cause:e});}
 }
 function storeLabSet(set){
- try{const rows=readLabSets().filter(row=>row.id!==set.id);rows.unshift(set);localStorage.setItem(LAB_SETS_KEY,JSON.stringify(rows));}catch(_){}
+ const rows=readLabSets().filter(row=>row.id!==set.id);rows.unshift(set);
+ localStorage.setItem(LAB_SETS_KEY,JSON.stringify(checkedLabSets(rows)));
 }
 function labNode(tag,text){
  const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;
@@ -11539,9 +11550,13 @@ function injectNextStepGuides() {
 }
 
 
+// Backup notices use the app overlay; close native settings before showing one.
+function closeSettingsForBackupNotice(){
+  document.querySelector("dialog.mb334-set-dialog[open]")?.close();
+}
 window.exportSettings=async function(){
-  let artistThumbs;try{artistThumbs=await rd210ExportThumbs();}catch(e){await rdAlert({title:"백업 오류",body:"사진 저장소를 읽지 못했습니다. "+e.message});return;}
-  let cardCovers,labSets;try{cardCovers=await cardThumbs.backup();labSets=readLabSets();}catch(e){await rdAlert({title:"백업 오류",body:e.message});return;}
+  let artistThumbs;try{artistThumbs=await rd210ExportThumbs();}catch(e){closeSettingsForBackupNotice();await rdAlert({title:"백업 오류",body:"사진 저장소를 읽지 못했습니다. "+e.message});return;}
+  let cardCovers,labSets;try{cardCovers=await cardThumbs.backup();labSets=readLabSets();}catch(e){closeSettingsForBackupNotice();await rdAlert({title:"백업 오류",body:e.message});return;}
   const data={version:"3.67.0",cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,timestamp:new Date().toISOString()};
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
@@ -11713,6 +11728,7 @@ function restoreBackup(data){
 
 window.importSettings=async function(input){
   const file=input?.files?.[0];if(!file)return;if(rd210ThumbWriting||rd210Importing||cardThumbs.writing()){window.rdToast?.("사진 저장이 끝난 뒤 복구해 주세요.","warn");input.value="";return;}rd210Importing=true;
+  closeSettingsForBackupNotice();
   try{const data=JSON.parse(await file.text());let old=null;if(Object.hasOwn(data,"dataPatch")){if(dataPatchGenerationBusy())throw new Error("생성 중에는 데이터 패치를 복구할 수 없습니다.");normalizeDataPatch(data.dataPatch);}if(Object.hasOwn(data,"mixRecipes"))rd210ValidateRecipes(data.mixRecipes);if(Object.hasOwn(data,"artistThumbs")){const rows=await rd210DecodeThumbs(data.artistThumbs);await rd210LoadThumbs();old=await rd210ThumbTx("readonly",s=>s.getAll());await rd210ReplaceThumbs(rows);}let oldCovers=null;
     try{
       if(Object.hasOwn(data,"cardCovers")){const rows=await cardThumbs.decode(data.cardCovers);oldCovers=await cardThumbs.list();await cardThumbs.replace(rows);}
