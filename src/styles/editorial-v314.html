@@ -2528,4 +2528,19 @@ body.rd-v30 #vault-list .mb33515-vault-name.pinned{
   background: rgba(139,92,246,.28); border-color: rgba(167,139,250,.75); color: #FFFFFF;
 }
 
+
+/* v3.36.1: 2-tab settings, unified style vault UC badges, dropper gallery+history */
+body.rd-v30 dialog.mb334-set-dialog .mb335-set-tabs-2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.mb336-pack-new{padding:0 12px;height:38px;border-radius:10px;border:1px solid var(--accent,#6d5dfc);background:transparent;color:var(--accent,#6d5dfc);font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer;}
+.mb336-badge.custom{background:rgba(16,185,129,.15);color:#047857;}
+.mb336-badge.uc{background:rgba(99,102,241,.14);color:#4338ca;}
+.mb336-pack-uc-lbl{font-size:11px;font-weight:700;opacity:.72;margin:8px 0 4px;}
+.mb336-drop-btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mb336-drop-zone.secondary{border-style:solid;background:var(--surface-2,rgba(127,127,127,.08));}
+.mb336-drop-hist-box{border:1px solid var(--line,rgba(127,127,127,.22));border-radius:12px;padding:10px;background:var(--surface-1,rgba(127,127,127,.04));}
+.mb336-drop-hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:240px;overflow-y:auto;}
+.mb336-drop-hist-item{display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:8px;border:1px solid var(--line,rgba(127,127,127,.2));background:transparent;cursor:pointer;text-align:center;}
+.mb336-drop-hist-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;}
+.mb336-drop-hist-item span{font-size:10px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
 </style>

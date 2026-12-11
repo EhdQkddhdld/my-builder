@@ -1,9 +1,9 @@
 {
-  "web": "3.36.0",
+  "web": "3.36.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-11",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.36.0: 2,112명 작가 도감 폐기 → 100% 실전 검증 NAI V5 화풍팩 18종, PNG 화풍 스포이드(stealth_pngcomp), V5M(Medium Effort)·스타일×UC 충돌 자동가드·V5 인페인트, 스튜디오 캐릭터 초성검색·통합 백업 v2, 기존 체위·샷 검수 기록 보존 및 백업 호환"
+  "note": "v3.36.1: 전용 UC 보유 정예 14종 화풍팩(무UC 4종 폐기) · 연구소 화풍 보관함 단일화 · PNG 스포이드 사진첩/히스토리 지원 · 스튜디오/히스토리 시드 고정 유지 · 연구소 퀄리티·UC 및 가중치 안정화 폐기 (v3.36.0 기존 검수·백업·스포이드 보호 수정 유지)"
 }
