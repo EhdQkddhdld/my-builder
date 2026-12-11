@@ -2840,7 +2840,7 @@ function build(){
    '1girl, solo, nude, completely nude, sitting, spread legs, straight-on, facing viewer, looking at viewer',
    '1.3::from front, straight-on::, 1.2::medium shot, cowboy shot, thighs up::',
    '1.25::nsfw, rating:explicit, uncensored::',
-   mix,qTail,'1.2::detailed skin, shiny skin, sweat::, -2.0::censored::'
+   mix,qTail,'-2.0::censored::'
   ].filter(Boolean).join(', ');
   const charText=[
    'girl',charBody||'long hair, medium breasts',
@@ -3094,8 +3094,8 @@ function build(){
  dropperSec.setAttribute('aria-label','PNG 화풍 스포이드');
  const dropHead=node('div',null,'mb336-drop-head');
  dropHead.append(
-  node('h3',null,null,'PNG 화풍 스포이드'),
-  node('p',null,'mb336-drop-sub','사진첩·파일 또는 앱 히스토리 이미지에서 캐릭터·포즈를 걸러내고 화풍·작가·조명 태그와 UC만 자동 추출해요.')
+  node('h3',null,null,'NAI 인스펙트 · 화풍 스포이드'),
+  node('p',null,'mb336-drop-sub','NAI 원본 PNG·WebP(tEXt · Stealth Alpha/RGB · EXIF)의 프롬프트·UC·캐릭터·생성 설정을 그대로 확인하고, 칩을 톡톡 눌러 외부 작가·화풍만 저장해요.')
  );
  const dropInput=node('input','mb336-drop-file');dropInput.type='file';dropInput.accept='image/*';dropInput.hidden=true;
  const dropBtnRow=node('div',null,'mb336-drop-btn-row');
@@ -3106,19 +3106,56 @@ function build(){
  dropBtnRow.append(dropZone,dropHistBtn);
  const dropHistBox=node('div','mb336-drop-hist-box','mb336-drop-hist-box');dropHistBox.hidden=true;
  const dropStatus=node('p','mb336-drop-status','mb336-drop-status','사진첩이나 앱 히스토리에서 이미지를 선택해 주세요.');
+
+ // NAI Inspect summary + raw details card
+ const inspectBox=node('div','mb337-inspect-box','mb337-inspect-box');inspectBox.hidden=true;
+ const inspectTop=node('div',null,'mb337-inspect-top');
+ const inspectThumb=document.createElement('img');inspectThumb.id='mb337-inspect-thumb';inspectThumb.className='mb337-inspect-thumb';inspectThumb.alt='선택한 이미지 미리보기';
+ const inspectMetaWrap=node('div',null,'mb337-inspect-meta-wrap');
+ const inspectSourceBadge=node('p','mb337-inspect-src','mb337-inspect-src','');
+ const inspectPills=node('div','mb337-inspect-pills','mb337-inspect-pills');
+ inspectMetaWrap.append(inspectSourceBadge,inspectPills);
+ inspectTop.append(inspectThumb,inspectMetaWrap);
+ const inspectParamBtn=button('⚙️ 이 이미지 생성 설정 스튜디오에 적용',()=>{
+  if(!lastInspectData?.params){window.rdToast?.('적용할 생성 설정이 없어요','warn');return;}
+  const res=window.rdNai?.applyInspectParams?.(lastInspectData.params);
+  if(res?.applied?.length)window.rdToast?.('생성 설정 적용 완료: '+res.applied.join(' · '),'ok');
+  else window.rdToast?.('적용할 수 있는 생성 설정 항목이 없어요','warn');
+ });
+ inspectParamBtn.id='mb337-apply-params';inspectParamBtn.className='mb337-param-btn';inspectParamBtn.hidden=true;
+ const inspectRawDetails=document.createElement('details');inspectRawDetails.className='mb337-raw-details';
+ const inspectRawSummary=document.createElement('summary');inspectRawSummary.textContent='📋 NAI 인스펙트 원문 보기 (메인 · UC · 캐릭터)';
+ const inspectRawBody=node('div','mb337-raw-body','mb337-raw-body');
+ inspectRawDetails.append(inspectRawSummary,inspectRawBody);
+ inspectBox.append(inspectTop,inspectParamBtn,inspectRawDetails);
+
+ // Chip selector + editable save form
  const dropForm=node('div','mb336-drop-form','mb336-drop-form');dropForm.hidden=true;
+ const chipTools=node('div',null,'mb337-chip-tools');
+ const chipCountLbl=node('span','mb337-chip-count','mb337-chip-count','');
+ const chipToolBtns=node('div',null,'mb337-chip-tool-btns');
+ const btnAutoChip=button('화풍 자동 선별',()=>{applySmartChipSelection();});
+ btnAutoChip.className='mb337-mini-btn';
+ const btnAllChip=button('전체 선택',()=>{setAllDropChips(true);});
+ btnAllChip.className='mb337-mini-btn';
+ const btnNoneChip=button('전체 해제',()=>{setAllDropChips(false);});
+ btnNoneChip.className='mb337-mini-btn';
+ chipToolBtns.append(btnAutoChip,btnAllChip,btnNoneChip);
+ chipTools.append(chipCountLbl,chipToolBtns);
+ const chipCloud=node('div','mb337-chip-cloud','mb337-chip-cloud');
+
  const dropName=node('input','mb336-drop-name','mb336-drop-input');dropName.type='text';dropName.maxLength=32;dropName.placeholder='저장할 화풍 이름 (예: 추출 화풍)';
- const dropPos=node('textarea','mb336-drop-pos','mb336-drop-ta');dropPos.rows=4;dropPos.placeholder='추출된 화풍 태그';
+ const dropPos=node('textarea','mb336-drop-pos','mb336-drop-ta');dropPos.rows=4;dropPos.placeholder='선택된 화풍·작가 태그 (직접 편집 가능)';
  const dropNeg=node('textarea','mb336-drop-neg','mb336-drop-ta');dropNeg.rows=2;dropNeg.placeholder='추출된 네거티브(UC) 태그 (비우면 기본 UC 사용)';
  const dropSaveBtn=button('내 그림체로 저장 & 스튜디오 적용',()=>{
   const posVal=dropPos.value.trim();
-  if(!posVal){window.rdToast?.('추출된 화풍 태그가 비어 있어요','warn');return;}
+  if(!posVal){window.rdToast?.('저장할 화풍 태그가 비어 있어요','warn');return;}
   const nameVal=(dropName.value.trim()||'PNG 추출 화풍').slice(0,32);
   const negVal=dropNeg.value.trim()||(typeof NEGATIVE_BASE_PROMPT!=='undefined'?NEGATIVE_BASE_PROMPT:'');
   const styles=readArtStyles();
   let nid='png_'+Date.now().toString(36);
   while(styles.some(s=>s.id===nid))nid+='_';
-  styles.push({id:nid,name:nameVal,cat:'custom',desc:'PNG 화풍 스포이드로 추출한 커스텀 화풍',dotMode:false,skin:typeof DEFAULT_SKIN_TAGS!=='undefined'?DEFAULT_SKIN_TAGS:'',pos:posVal,neg:negVal});
+  styles.push({id:nid,name:nameVal,cat:'custom',desc:'NAI 인스펙트 스포이드로 추출한 커스텀 화풍',dotMode:false,skin:'',pos:posVal,neg:negVal});
   if(typeof writeStorageWithUndo==='function'&&!writeStorageWithUndo(ART_STYLES_KEY,styles,{viewOnly:true}))return;
   if(typeof paintArtStyles==='function')paintArtStyles();
   const chip=chipByVal('#group-style .chip',nid);
@@ -3128,44 +3165,146 @@ function build(){
  });
  dropSaveBtn.className='mb336-drop-save';
  dropForm.append(
+  node('label',null,'mb336-drop-lbl','화풍 태그 칩 선택 (외부 작가 보존 · 뺄 태그만 톡 눌러 해제)'),
+  chipTools,chipCloud,
   node('label',null,'mb336-drop-lbl','화풍 이름'),dropName,
-  node('label',null,'mb336-drop-lbl','추출된 화풍·작가·조명 태그 (편집 가능)'),dropPos,
+  node('label',null,'mb336-drop-lbl','저장될 화풍·작가 태그 (직접 편집 가능)'),dropPos,
   node('label',null,'mb336-drop-lbl','추출된 UC (선택)'),dropNeg,
   dropSaveBtn
  );
- dropperSec.append(dropHead,dropInput,dropBtnRow,dropHistBox,dropStatus,dropForm);
+ dropperSec.append(dropHead,dropInput,dropBtnRow,dropHistBox,dropStatus,inspectBox,dropForm);
  lab.append(dropperSec);
 
- const DROPPER_STYLE_KEEP_RE=/^(?:year \d{4}|newest|masterpiece|best quality|amazing quality|very aesthetic|absurdres|incredibly absurdres|highres|high complexity|ultra complexity|medium complexity|ultra detailed|high detail|highly detailed|best illustration|novel illustration|official art|official style|game asset|key visual|promotional art|poster(?: \(medium\))?|anime coloring|cel rendering|cel shading|flat colors?|no lineart|clean lineart|thick outlines|white outline|dotted line|toon(?: \(style\))?|pastel(?: colors?)?|vibrant(?: colors?)?|bright color|color shadow|soft lighting|clean lighting|volumetric lighting|cinematic lighting|deep shadows|depthness|depth of field|detailed eyes|detailed face|detailed pupils|detailed hair|realistic skin(?: textures?)?|silky skin|pale skin|no text|artist collaboration|multiple views|simple illustration|simple background|3d|2\.5d|watercolor(?: \(medium\))?|oil painting|sketch|marker|retro|1990s|2000s|blue archive(?: style)?|rosy cheeks|soft blush|cheek blush lines|striped blush)$/i;
  const dropperNorm=tag=>tag.replace(/^[\[\{]+|[\]\}]+$/g,'').trim().replace(/_/g,' ').replace(/\s+/g,' ').toLowerCase();
- // Keep unprefixed artist aliases and prose only when present in the shipped style pack.
- const dropperPackTags=new Set();
- for(const style of DEFAULT_ART_STYLES){
-  for(const token of scanFlatGroups(style.pos)){
-   if(token.type!=='plain'&&token.type!=='group')continue;
-   for(const raw of (token.type==='group'?token.body:token.raw).split(',')){
-    const tag=dropperNorm(raw);
-    if(tag&&!['blush','blurry','year'].includes(tag))dropperPackTags.add(tag);
-   }
-  }
- }
+ // Smart blacklist: drop only obvious character/body/pose/clothing/NSFW/scene tags; keep ALL external artist/style/quality/lighting tags!
+ const DROPPER_SCENE_DROP_RE=/^(?:\d+\+?(?:girls?|boys?|others?)|solo|duo|trio|couple|multiple (?:girls|boys|others)|hetero|yuri|yaoi|futanari|girl|boy|woman|man|male focus|female focus|solo focus|nsfw|rating:\s*\w+|uncensored|censored|explicit|sensitive|general|questionable|sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|penetration|deep penetration|cum|cum in pussy|cum on body|cum on face|creampie|after sex|pussy|vagina|penis|erection|testicles|anus|nipples|areolae|nude|completely nude|topless|bottomless|no panties|no bra|panties aside|clothes lift|skirt lift|shirt lift|undressing|sweat|sweatdrop|steaming body|wet|saliva|drooling|tears|crying|ahegao|torogao|open mouth|closed mouth|parted lips|tongue|tongue out|smile|grin|frown|blush|full-face blush|embarrassed|angry|sad|scared|surprised|expressionless|closed eyes|half-closed eyes|looking at viewer|looking away|looking back|looking up|looking down|looking to the side|eye contact|standing|sitting|lying|on back|on stomach|on side|kneeling|all fours|squatting|leaning forward|leaning back|bent over|arched back|spread legs|legs up|crossed legs|arms up|arms behind back|hands up|hands on hips|holding|grabbing|hugging|kissing|bound|tied up|shibari|handcuffs|blindfold|gag|collar|leash|full body|upper body|lower body|cowboy shot|portrait|close-up|extreme close-up|wide shot|full shot|medium shot|from above|from below|from behind|from side|dutch angle|pov|first-person view|front view|side view|back view|profile|cropped|head out of frame|face out of frame|out of frame|(?:long|short|medium|very long|shoulder-length|braided|messy|wavy|curly|straight|spiky|floating|wet)\s+hair|(?:blonde|black|brown|white|silver|grey|gray|red|pink|blue|light blue|dark blue|green|purple|orange|yellow|multicolored|two-tone|gradient)\s+(?:hair|eyes)|(?:blue|red|green|yellow|purple|pink|brown|black|grey|gray|amber|golden|orange|aqua|heterochromia)\s+eyes|ponytail|twintails|side ponytail|twin braids|bun|hair bun|double bun|ahoge|bangs|blunt bangs|sidelocks|hime cut|bob cut|pixie cut|hair ornament|hair ribbon|hair bow|hairpin|hairclip|hairband|headband|hat|beret|cap|hood|halo|wings|angel wings|demon wings|horns|demon horns|tail|cat ears|fox ears|rabbit ears|animal ears|pointy ears|elf|glasses|sunglasses|eyepatch|choker|necklace|earrings|(?:flat|small|medium|large|huge|gigantic)\s+breasts|cleavage|navel|midriff|thighs|thick thighs|wide hips|ass|buttocks|feet|barefoot|toes|school uniform|serafuku|sailor collar|blazer|shirt|white shirt|t-shirt|blouse|sweater|cardigan|hoodie|jacket|coat|dress|wedding dress|sundress|skirt|miniskirt|pleated skirt|shorts|jeans|pants|leggings|pantyhose|stockings|thighhighs|kneehighs|socks|shoes|boots|loafers|sneakers|high heels|swimsuit|bikini|one-piece swimsuit|lingerie|bra|panties|underwear|leotard|bodysuit|maid|maid headdress|apron|kimono|yukata|qipao|china dress|bunny girl|playboy bunny|nurse|police|armor|gloves|fingerless gloves|indoors|outdoors|bedroom|bed|on bed|bed sheet|pillow|classroom|desk|school|hallway|bathroom|shower|bathtub|onsen|beach|ocean|sea|sky|clouds|night|night sky|sunset|sunrise|city|street|park|forest|trees|window|curtains|chair|couch|sofa|floor|wall|mirror|table|cafe|kitchen|office|hospital|church|dungeon|simple background|white background|black background|grey background|gradient background|transparent background|detailed background|scenery|source#.*|target#.*|mutual#.*|detailed skin|shiny skin|soft skin|skindentation)$/i;
 
- function filterExtractedStyleTags(rawPrompt){
-  const out=[];
+ const DROPPER_CLOTH_DETAIL_RE=/^(?:(?:black|white|red|blue|green|yellow|pink|purple|brown|orange|grey|gray|short|long|sleeveless|floral|striped|tight|open|torn|frilled|pleated) )+(?:dress|shirt|skirt|pants|shorts|coat|jacket|uniform|bikini|swimsuit|stockings|gloves|shoes)$/i;
+ function parseDropperChips(rawPrompt){
+  const items=[];
   for(const token of scanFlatGroups(String(rawPrompt||''))){
    if(token.type!=='plain'&&token.type!=='group')continue;
-   const body=token.type==='group'?token.body:token.raw;
-   const tags=body.split(',').map(tag=>tag.trim()).filter(Boolean);
-   const kept=tags.filter(tag=>{
-    const norm=dropperNorm(tag);
-    return /^(?:artist|style):\s*\S/i.test(norm)||DROPPER_STYLE_KEEP_RE.test(norm)||dropperPackTags.has(norm);
-   });
-   if(!kept.length)continue;
-   if(token.type==='plain')out.push(...kept);
-   else if(kept.length===tags.length)out.push(token.raw);
-   else out.push(token.weight+'::'+kept.join(', ')+(/,\s*$/.test(body)?', ':'')+'::');
+   const tags=(token.type==='group'?token.body:token.raw).split(',').map(t=>t.trim()).filter(Boolean);
+   const group=token.type==='group'?{raw:token.raw.trim(),weight:token.weight,total:tags.length,comma:/,\s*$/.test(token.body)}:null;
+   for(const text of tags){
+    const norm=dropperNorm(text);
+    const keep=/^(?:artist|style):\s*\S/i.test(norm)||(!DROPPER_SCENE_DROP_RE.test(norm)&&!DROPPER_CLOTH_DETAIL_RE.test(norm));
+    items.push({text,group,keepDefault:keep,checked:keep});
+   }
+  }
+  return items;
+ }
+ function serializeDropperChips(selected){
+  const out=[];
+  for(let i=0;i<selected.length;){
+   const it=selected[i++];
+   if(!it.group){out.push(it.text);continue;}
+   const tags=[it.text],g=it.group;
+   while(i<selected.length&&selected[i].group===g)tags.push(selected[i++].text);
+   out.push(tags.length===g.total?g.raw:g.weight+'::'+tags.join(', ')+(g.comma?', ':'')+'::');
   }
   return out.join(', ');
+ }
+
+ let dropChipsState=[],lastInspectData=null,dropPreviewUrl='';
+ function revokeDropPreviewUrl(){if(dropPreviewUrl){try{URL.revokeObjectURL(dropPreviewUrl);}catch(_){}dropPreviewUrl='';}}
+ function syncDropPosFromChips(){
+  const selected=dropChipsState.filter(it=>it.checked);
+  dropPos.value=serializeDropperChips(selected);
+  chipCountLbl.textContent='선택 '+selected.length+' / '+dropChipsState.length+'개';
+ }
+ function paintDropChips(){
+  chipCloud.replaceChildren();
+  for(let i=0;i<dropChipsState.length;i++){
+   const it=dropChipsState[i];
+   const b=document.createElement('button');b.type='button';
+   b.className='mb337-chip'+(it.checked?' on':'');
+   b.setAttribute('aria-pressed',String(it.checked));
+   b.textContent=it.group?it.group.weight+'::'+it.text+'::':it.text;
+   b.addEventListener('click',()=>{
+    it.checked=!it.checked;
+    b.classList.toggle('on',it.checked);
+    b.setAttribute('aria-pressed',String(it.checked));
+    syncDropPosFromChips();
+   });
+   chipCloud.append(b);
+  }
+  syncDropPosFromChips();
+ }
+ function applySmartChipSelection(){
+  for(const it of dropChipsState)it.checked=it.keepDefault;
+  paintDropChips();
+ }
+ function setAllDropChips(val){
+  for(const it of dropChipsState)it.checked=Boolean(val);
+  paintDropChips();
+ }
+
+ function copyInspectText(text,label){
+  const t=String(text||'').trim();
+  if(!t){window.rdToast?.(label+' 내용이 비어 있어요','warn');return;}
+  if(window.AndroidBridge&&typeof window.AndroidBridge.copyText==='function'){
+   try{window.AndroidBridge.copyText(t);window.rdToast?.(label+' 복사 완료','ok');return;}catch(_){}
+  }
+  if(navigator.clipboard?.writeText){
+   navigator.clipboard.writeText(t).then(()=>window.rdToast?.(label+' 복사 완료','ok')).catch(()=>window.rdToast?.('복사에 실패했어요','warn'));
+  }
+ }
+ function mapSourceToModelId(src){
+  const s=String(src||'').toLowerCase();
+  if(!s)return '';
+  if(s.includes('v5')||s.includes('diffusion 5')){
+   return s.includes('curated')?'nai-diffusion-5-curated':'nai-diffusion-5-full';
+  }
+  if(s.includes('4.5')||s.includes('4-5')){
+   return s.includes('curated')?'nai-diffusion-4-5-curated':'nai-diffusion-4-5-full';
+  }
+  return '';
+ }
+ function paintInspectView(info,previewBlobOrFile){
+  lastInspectData=info;
+  revokeDropPreviewUrl();
+  if(previewBlobOrFile){
+   dropPreviewUrl=URL.createObjectURL(previewBlobOrFile);
+   inspectThumb.src=dropPreviewUrl;inspectThumb.hidden=false;
+  }else{inspectThumb.hidden=true;inspectThumb.removeAttribute('src');}
+  const srcLine=[info.sourceKind,info.source||info.software].filter(Boolean).join(' · ');
+  inspectSourceBadge.textContent=srcLine||'NAI 메타데이터';
+  inspectPills.replaceChildren();
+  const p=info.params||{};
+  const pillItems=[];
+  if(p.width&&p.height)pillItems.push(p.width+'×'+p.height);
+  if(p.steps)pillItems.push('Steps '+p.steps);
+  if(p.scale!==undefined&&p.scale!==null&&p.scale!=='')pillItems.push('CFG '+p.scale);
+  if(p.sampler)pillItems.push(String(p.sampler));
+  if(p.rescale!==undefined&&p.rescale!==null&&p.rescale!=='')pillItems.push('Rescale '+p.rescale);
+  if(p.noise)pillItems.push('Noise '+p.noise);
+  if(p.seed!==undefined&&p.seed!==null&&p.seed!=='')pillItems.push('Seed '+p.seed);
+  if(info.chars?.length)pillItems.push('캐릭터 '+info.chars.length+'명');
+  for(const text of pillItems)inspectPills.append(node('span',null,'mb337-pill',text));
+  const hasApplicable=Boolean(p.sampler||p.steps||p.scale!==undefined||p.rescale!==undefined||p.noise||p.model);
+  inspectParamBtn.hidden=!hasApplicable;
+
+  inspectRawBody.replaceChildren();
+  const addRawBlock=(title,text)=>{
+   if(!String(text||'').trim())return;
+   const row=node('div',null,'mb337-raw-block');
+   const head=node('div',null,'mb337-raw-head');
+   const cpBtn=button('복사',()=>copyInspectText(text,title));
+   cpBtn.className='mb337-mini-btn';
+   head.append(node('span',null,'mb337-raw-title',title),cpBtn);
+   const pre=node('pre',null,'mb337-raw-pre',String(text).trim());
+   row.append(head,pre);
+   inspectRawBody.append(row);
+  };
+  addRawBlock('메인 프롬프트 원문',info.prompt);
+  addRawBlock('네거티브 (UC) 원문',info.uc);
+  (info.chars||[]).forEach((c,idx)=>{
+   addRawBlock('Character '+(idx+1)+(c.center?' ('+c.center+')':''),c.prompt);
+   if(c.uc)addRawBlock('Character '+(idx+1)+' UC',c.uc);
+  });
+  inspectRawDetails.open=false;
+  inspectBox.hidden=false;
  }
 
  async function extractPngTextChunks(buf){
@@ -3211,6 +3350,26 @@ function build(){
   return Object.keys(out).length?out:null;
  }
 
+ function extractWebpMeta(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf);
+  if(u8.length<12||u8[0]!==0x52||u8[1]!==0x49||u8[2]!==0x46||u8[3]!==0x46||u8[8]!==0x57||u8[9]!==0x45||u8[10]!==0x42||u8[11]!==0x50)return null;
+  const td=new TextDecoder('latin1'),u8dec=new TextDecoder('utf-8',{fatal:false});
+  let off=12;const found=[];
+  while(off+8<=u8.length){
+   const type=td.decode(u8.subarray(off,off+4));
+   const len=dv.getUint32(off+4,true);
+   if((type==='EXIF'||type==='XMP ')&&off+8+len<=u8.length){
+    found.push(u8dec.decode(u8.subarray(off+8,off+8+len)));
+   }
+   off+=8+len+(len%2);
+  }
+  const blob=found.join('\n');
+  if(!blob)return null;
+  const m=blob.match(/\{[\s\S]*"(?:prompt|v4_prompt|steps|sampler)"[\s\S]*\}/);
+  if(m){try{JSON.parse(m[0]);return {Comment:m[0]};}catch(_){}}
+  return null;
+ }
+
  async function extractStealthPngMeta(file,buf){
   const u8=new Uint8Array(buf||await file.slice(0,16).arrayBuffer());
   const isPng=u8.length>=8&&u8[0]===0x89&&u8[1]===0x50&&u8[2]===0x4E&&u8[3]===0x47;
@@ -3223,113 +3382,182 @@ function build(){
    const c=document.createElement('canvas');c.width=w;c.height=h;
    const ctx=c.getContext('2d',{willReadFrequently:true});
    ctx.drawImage(bmp,0,0);
-   // Column-strip early-exit: read only the minimum columns needed for 15-byte sig + 4-byte length
-   const readStripBits=(stripData,stripW,startBit,numBits)=>{
+   const gunzipOrText=async(bytes,compressed)=>{
+    if(compressed){
+     if(typeof DecompressionStream!=='function')throw new Error('이 브라우저는 gzip 해제를 지원하지 않아요.');
+     const ds=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+     return await new Response(ds).text();
+    }
+    return new TextDecoder('utf-8',{fatal:false}).decode(bytes);
+   };
+   // 1) Alpha LSB (stealth_pngcomp / stealth_pnginfo)
+   const readAlphaBits=(stripData,stripW,startBit,numBits)=>{
     const bytes=new Uint8Array(Math.ceil(numBits/8));
     let bi=0;
     for(let k=0;k<numBits;k++){
-     const bitIdx=startBit+k;
-     const x=Math.floor(bitIdx/h),y=bitIdx%h;
+     const bitIdx=startBit+k,x=Math.floor(bitIdx/h),y=bitIdx%h;
      if(x>=stripW)break;
-     const a=stripData[(y*stripW+x)*4+3]&1;
-     bytes[bi>>3]=(bytes[bi>>3]<<1)|a;
+     bytes[bi>>3]=(bytes[bi>>3]<<1)|(stripData[(y*stripW+x)*4+3]&1);
      bi++;
     }
     return bytes;
    };
    const headCols=Math.min(w,Math.max(1,Math.ceil(152/h)));
    const headData=ctx.getImageData(0,0,headCols,h).data;
-   const sigBytes=readStripBits(headData,headCols,0,15*8);
-   const sig=new TextDecoder('ascii').decode(sigBytes);
-   if(sig!=='stealth_pngcomp'&&sig!=='stealth_pnginfo')return null;
-   const lenBytes=readStripBits(headData,headCols,15*8,32);
-   const payloadBits=((lenBytes[0]<<24)|(lenBytes[1]<<16)|(lenBytes[2]<<8)|lenBytes[3])>>>0;
-   if(!payloadBits||payloadBits>w*h||payloadBits>8*1024*1024)return null;
-   const needCols=Math.min(w,Math.max(headCols,Math.ceil((152+payloadBits)/h)));
-   const fullStrip=needCols<=headCols?headData:ctx.getImageData(0,0,needCols,h).data;
-   const payload=readStripBits(fullStrip,needCols,15*8+32,payloadBits);
-   if(sig==='stealth_pngcomp'){
-    if(typeof DecompressionStream!=='function')throw new Error('이 브라우저는 gzip 해제를 지원하지 않아요.');
-    const ds=new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return await new Response(ds).text();
+   const sigA=new TextDecoder('ascii').decode(readAlphaBits(headData,headCols,0,15*8));
+   if(sigA==='stealth_pngcomp'||sigA==='stealth_pnginfo'){
+    const lenB=readAlphaBits(headData,headCols,15*8,32);
+    const pBits=((lenB[0]<<24)|(lenB[1]<<16)|(lenB[2]<<8)|lenB[3])>>>0;
+    if(pBits&&pBits<=w*h&&pBits<=8*1024*1024){
+     const needCols=Math.min(w,Math.max(headCols,Math.ceil((152+pBits)/h)));
+     const strip=needCols<=headCols?headData:ctx.getImageData(0,0,needCols,h).data;
+     const payload=readAlphaBits(strip,needCols,152,pBits);
+     return {text:await gunzipOrText(payload,sigA==='stealth_pngcomp'),mode:'Stealth Alpha (NAI)'};
+    }
    }
-   return new TextDecoder('utf-8',{fatal:false}).decode(payload);
+   // 2) RGB LSB (stealth_rgbcomp / stealth_rgbinfo)
+   const readRgbBits=(stripData,stripW,startBit,numBits)=>{
+    const bytes=new Uint8Array(Math.ceil(numBits/8));
+    let bi=0;
+    for(let k=0;k<numBits;k++){
+     const bitIdx=startBit+k,pixIdx=Math.floor(bitIdx/3),ch=bitIdx%3;
+     const x=Math.floor(pixIdx/h),y=pixIdx%h;
+     if(x>=stripW)break;
+     bytes[bi>>3]=(bytes[bi>>3]<<1)|(stripData[(y*stripW+x)*4+ch]&1);
+     bi++;
+    }
+    return bytes;
+   };
+   const sigR=new TextDecoder('ascii').decode(readRgbBits(headData,headCols,0,15*8));
+   if(sigR==='stealth_rgbcomp'||sigR==='stealth_rgbinfo'){
+    const lenB=readRgbBits(headData,headCols,15*8,32);
+    const pBits=((lenB[0]<<24)|(lenB[1]<<16)|(lenB[2]<<8)|lenB[3])>>>0;
+    if(pBits&&pBits<=w*h*3&&pBits<=8*1024*1024){
+     const needCols=Math.min(w,Math.max(headCols,Math.ceil((Math.ceil((152+pBits)/3))/h)));
+     const strip=needCols<=headCols?headData:ctx.getImageData(0,0,needCols,h).data;
+     const payload=readRgbBits(strip,needCols,152,pBits);
+     return {text:await gunzipOrText(payload,sigR==='stealth_rgbcomp'),mode:'Stealth RGB (NAI)'};
+    }
+   }
+   return null;
   }finally{bmp.close();}
+ }
+
+ function buildInspectFromComment(inner,outer,sourceKind){
+  const j=inner||{};
+  const v4p=j.v4_prompt?.caption;
+  const v4n=j.v4_negative_prompt?.caption;
+  const prompt=String(v4p?.base_caption||j.prompt||outer?.Description||'').trim();
+  const uc=String(v4n?.base_caption||j.uc||'').trim();
+  const chars=[];
+  if(Array.isArray(v4p?.char_captions)){
+   v4p.char_captions.forEach((cc,idx)=>{
+    const cPrompt=String(cc?.char_caption||'').trim();
+    const cUc=String(v4n?.char_captions?.[idx]?.char_caption||'').trim();
+    const pt=cc?.centers?.[0];
+    const center=(pt&&Number.isFinite(pt.x)&&Number.isFinite(pt.y))?(pt.x.toFixed(2)+','+pt.y.toFixed(2)):'';
+    if(cPrompt||cUc)chars.push({prompt:cPrompt,uc:cUc,center});
+   });
+  }
+  const source=String(outer?.Source||j.source||'').trim();
+  const software=String(outer?.Software||'').trim();
+  const params={
+   width:j.width||null,
+   height:j.height||null,
+   steps:j.steps??null,
+   scale:j.scale??null,
+   sampler:j.sampler||'',
+   rescale:j.cfg_rescale??null,
+   noise:j.noise_schedule||'',
+   seed:j.seed??'',
+   model:mapSourceToModelId(source)||''
+  };
+  return {sourceKind,title:String(outer?.Title||'').trim(),software,source,prompt,uc,chars,params};
  }
 
  let dropSelection=0,dropHistoryLoad=0;
  const dropIdle='사진첩이나 앱 히스토리에서 이미지를 선택해 주세요.';
  function startDropSelection(message){
-  dropForm.hidden=true;dropStatus.textContent=message;
+  dropForm.hidden=true;inspectBox.hidden=true;dropStatus.textContent=message;
+  revokeDropPreviewUrl();
   return ++dropSelection;
  }
  async function handleDropperFile(file,selection){
   if(!file)return;
-  if(selection===undefined)selection=startDropSelection('PNG 메타데이터 분석 중…');
+  if(selection===undefined)selection=startDropSelection('NAI 메타데이터 분석 중…');
   if(selection!==dropSelection)return;
-  dropStatus.textContent='PNG 메타데이터 분석 중…';
+  dropStatus.textContent='NAI 메타데이터 분석 중…';
   try{
    const buf=await file.arrayBuffer();
-   let rawPrompt='',rawUc='',sourceKind='';
+   let info=null;
    if(selection!==dropSelection)return;
-   const chunks=await extractPngTextChunks(buf);
+   const chunks=await extractPngTextChunks(buf)||extractWebpMeta(buf);
    if(selection!==dropSelection)return;
    if(chunks){
     if(chunks.Comment){
      try{
       const j=JSON.parse(chunks.Comment);
-      rawPrompt=j.prompt||j.v4_prompt?.caption?.base_caption||chunks.Description||'';
-      rawUc=j.uc||j.v4_negative_prompt?.caption?.base_caption||'';
-      sourceKind='PNG tEXt (NAI Comment)';
-     }catch(_){rawPrompt=chunks.Description||chunks.Comment;sourceKind='PNG tEXt';}
-    }else if(chunks.Description){rawPrompt=chunks.Description;sourceKind='PNG Description';}
-    else if(chunks.parameters){
+      info=buildInspectFromComment(j,chunks,chunks.Software||chunks.Source?'PNG tEXt (NAI)':'메타데이터 (Comment)');
+     }catch(_){
+      info={sourceKind:'PNG tEXt',title:chunks.Title||'',software:chunks.Software||'',source:chunks.Source||'',prompt:String(chunks.Description||chunks.Comment||'').trim(),uc:'',chars:[],params:{}};
+     }
+    }else if(chunks.Description){
+     info={sourceKind:'PNG Description',title:chunks.Title||'',software:chunks.Software||'',source:chunks.Source||'',prompt:String(chunks.Description).trim(),uc:'',chars:[],params:{}};
+    }else if(chunks.parameters){
      const parts=String(chunks.parameters).split('Negative prompt:');
-     rawPrompt=(parts[0]||'').trim();
-     if(parts[1])rawUc=parts[1].split(/\nSteps:/i)[0].trim();
-     sourceKind='PNG parameters';
+     const rawP=(parts[0]||'').trim();
+     let rawU='',steps=null,scale=null,sampler='',seed='';
+     if(parts[1]){
+      const rest=parts[1].split(/\nSteps:/i);
+      rawU=(rest[0]||'').trim();
+      if(rest[1]){
+       const meta='Steps:'+rest[1];
+       const ms=meta.match(/Steps:\s*(\d+)/i);if(ms)steps=+ms[1];
+       const mc=meta.match(/CFG scale:\s*([\d.]+)/i);if(mc)scale=+mc[1];
+       const msa=meta.match(/Sampler:\s*([^,\n]+)/i);if(msa)sampler=msa[1].trim();
+       const mse=meta.match(/Seed:\s*(\d+)/i);if(mse)seed=mse[1];
+      }
+     }
+     info={sourceKind:'PNG parameters (A1111)',title:'',software:'',source:'',prompt:rawP,uc:rawU,chars:[],params:{steps,scale,sampler,seed}};
     }
    }
-   if(!rawPrompt){
+   if(!info||!info.prompt){
     const stealth=await extractStealthPngMeta(file,buf);
     if(selection!==dropSelection)return;
-    if(stealth){
+    if(stealth?.text){
      try{
-      const outer=JSON.parse(stealth);
+      const outer=JSON.parse(stealth.text);
       const inner=typeof outer.Comment==='string'?JSON.parse(outer.Comment):outer;
-      rawPrompt=inner.prompt||inner.v4_prompt?.caption?.base_caption||outer.Description||'';
-      rawUc=inner.uc||inner.v4_negative_prompt?.caption?.base_caption||'';
-      sourceKind='Stealth Alpha PNG (NAI)';
-     }catch(_){rawPrompt=stealth;sourceKind='Stealth Alpha PNG';}
+      info=buildInspectFromComment(inner,outer,stealth.mode);
+     }catch(_){
+      info={sourceKind:stealth.mode,title:'',software:'',source:'',prompt:String(stealth.text).trim(),uc:'',chars:[],params:{}};
+     }
     }
    }
-   if(!rawPrompt){
-    dropStatus.textContent='이 이미지에서 NAI 메타데이터(tEXt / Stealth Alpha)를 찾지 못했어요. JPEG·재저장 이미지는 메타가 지워지므로 원본 PNG나 [📂 앱 히스토리에서 선택]을 이용해 주세요.';
+   if(!info||!info.prompt){
+    dropStatus.textContent='이 이미지에서 NAI 메타데이터(tEXt / Stealth Alpha·RGB / WebP)를 찾지 못했어요. JPEG·재저장 이미지는 메타가 지워지므로 원본 PNG나 [📂 앱 히스토리에서 선택]을 이용해 주세요.';
     return;
    }
-   const styleTags=filterExtractedStyleTags(rawPrompt);
-   if(!styleTags){
-    dropStatus.textContent='메타데이터는 찾았지만 추출할 수 있는 화풍 태그가 없어요.';
-    return;
-   }
-   const baseName=String(file.name||'추출 화풍').replace(/\.png$/i,'').slice(0,24);
+   paintInspectView(info,file);
+   dropChipsState=parseDropperChips(info.prompt);
+   paintDropChips();
+   const baseName=String(file.name||'추출 화풍').replace(/\.(?:png|webp|jpg|jpeg)$/i,'').slice(0,24);
    dropName.value=baseName+' 화풍';
-   dropPos.value=styleTags;
-   dropNeg.value=String(rawUc||'').trim();
-   dropStatus.textContent='추출 성공 ('+sourceKind+') · 화풍 태그만 선별했어요. 필요하면 수정 후 저장해 주세요.';
+   dropNeg.value=String(info.uc||'').trim();
+   dropStatus.textContent='인스펙트 완료 ('+info.sourceKind+') · '+(dropChipsState.some(it=>it.checked)?'작가·화풍을 유지하고 장면 태그는 자동 해제했어요.':'자동 선택할 화풍 태그가 없어요. 필요한 칩만 직접 선택해 주세요.');
    dropForm.hidden=false;
   }catch(e){
-   if(selection===dropSelection)dropStatus.textContent='PNG 분석 실패: '+(e?.message||'알 수 없는 오류');
+   if(selection===dropSelection)dropStatus.textContent='이미지 분석 실패: '+(e?.message||'알 수 없는 오류');
   }
  }
  let dropHistUrls=[];
  function clearDropHistUrls(){for(const u of dropHistUrls){try{URL.revokeObjectURL(u);}catch(_){}}dropHistUrls=[];}
  function closeDropHistory(){++dropHistoryLoad;dropHistBox.hidden=true;clearDropHistUrls();}
  cancelDropperWork=()=>{
-  ++dropSelection;closeDropHistory();
-  if(dropForm.hidden)dropStatus.textContent=dropIdle;
+  ++dropSelection;closeDropHistory();revokeDropPreviewUrl();
+  if(dropForm.hidden&&inspectBox.hidden)dropStatus.textContent=dropIdle;
  };
- window.addEventListener('pagehide',cancelDropperWork);
+ window.addEventListener('pagehide',()=>{clearDropHistUrls();revokeDropPreviewUrl();});
  async function toggleDropperHistory(){
   if(!dropHistBox.hidden){closeDropHistory();return;}
   const load=++dropHistoryLoad;
@@ -3353,31 +3581,34 @@ function build(){
     b.append(img,cap);
     b.addEventListener('click',async()=>{
      closeDropHistory();
-     const selection=startDropSelection('히스토리 원본을 불러오는 중…');
+     const selection=startDropSelection('히스토리 인스펙트 불러오는 중…');
      const m=rec.meta||{};
      const artId=m.builderState?.artId;
      const matchedStyle=artId?readArtStyles().find(s=>s.id===artId):null;
-     if(matchedStyle&&String(matchedStyle.pos||'').trim()){
-      dropName.value=(matchedStyle.name||'히스토리 화풍').slice(0,24)+' 복제';
-      dropPos.value=String(matchedStyle.pos).trim();
-      dropNeg.value=String(m.uc||m.negative||matchedStyle.neg||'').trim();
-      dropStatus.textContent='앱 히스토리에서 원본 화풍('+matchedStyle.name+')을 불러왔어요. 필요하면 수정 후 저장해 주세요.';
-      dropForm.hidden=false;
-      return;
-     }
      const metaPos=String(m.prompt||'').trim();
-     const metaUc=String(m.uc||m.negative||'').trim();
-     if(metaPos){
-      const extracted=filterExtractedStyleTags(metaPos).trim();
-      if(!extracted){
-       dropForm.hidden=true;
-       dropStatus.textContent='이 히스토리 이미지에서 화풍·작가 태그를 찾지 못했어요. 화풍 태그가 포함된 이미지를 선택해 주세요.';
-       return;
+     const metaUc=String(m.uc||m.negative||matchedStyle?.neg||'').trim();
+     const chars=Array.isArray(m.chars)?m.chars.map(c=>({prompt:String(c.prompt||'').trim(),uc:String(c.uc||'').trim(),center:c.cell?(c.cell.x?.toFixed?.(2)+','+c.cell.y?.toFixed?.(2)):''})).filter(c=>c.prompt||c.uc):[];
+     const info={
+      sourceKind:'앱 히스토리',
+      title:'',software:'My Builder',source:m.model||'',
+      prompt:metaPos||(matchedStyle?String(matchedStyle.pos||'').trim():''),
+      uc:metaUc,chars,
+      params:{width:m.width,height:m.height,steps:m.steps,scale:m.scale,sampler:m.sampler,rescale:m.rescale,noise:m.noise,seed:m.seed,model:m.model||''}
+     };
+     if(info.prompt){
+      paintInspectView(info,rec.thumb||rec.blob||null);
+      if(matchedStyle&&String(matchedStyle.pos||'').trim()){
+       dropChipsState=parseDropperChips(String(matchedStyle.pos).trim());
+       setAllDropChips(true);
+       dropName.value=(matchedStyle.name||'히스토리 화풍').slice(0,24)+' 복제';
+       dropStatus.textContent='앱 히스토리 인스펙트 완료 · 사용했던 화풍('+matchedStyle.name+')을 불러왔어요.';
+      }else{
+       dropChipsState=parseDropperChips(info.prompt);
+       paintDropChips();
+       dropName.value='히스토리 추출 화풍';
+       dropStatus.textContent='앱 히스토리 인스펙트 완료 · 칩을 눌러 화풍 태그를 다듬어 저장해 주세요.';
       }
-      dropName.value='히스토리 추출 화풍';
-      dropPos.value=extracted;
       dropNeg.value=metaUc;
-      dropStatus.textContent='앱 히스토리에서 추출 성공 · 화풍 태그만 선별했어요. 필요하면 수정 후 저장해 주세요.';
       dropForm.hidden=false;
       return;
      }
@@ -3580,7 +3811,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
    if(key==='fx'){
     const motionDefault=getActiveSingle('group-scene-phase')==='aftersex'?'0':'2';
     const sliderChanged=($('rng-tone')?.value||'2')!=='2'||($('rng-tier')?.value||'5')!=='5'||
-     ($('rng-sweat')?.value||'3')!=='3'||($('rng-motion')?.value||motionDefault)!==motionDefault||($('rng-fluid')?.value||'2')!=='2';
+     ($('rng-sweat')?.value||'0')!=='0'||($('rng-motion')?.value||motionDefault)!==motionDefault||($('rng-fluid')?.value||'2')!=='2';
     return Boolean(sliderChanged||activeVals('group-fluids').length);
    }
    return false;

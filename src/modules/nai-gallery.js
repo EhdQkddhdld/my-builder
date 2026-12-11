@@ -2676,6 +2676,43 @@
       paintSizes();refreshSettings();if(cur?.meta)paintStageMeta(cur.meta,poseShotABLabel(cur.meta));if(typeof paintTokenGauge==="function")paintTokenGauge();if(typeof paintWeightWarn==="function")paintWeightWarn();window.rdFlowSyncStudioBadges?.();window.rdFlowSyncRefine?.(cur);
       return next;
     },
+    applyInspectParams:(patch)=>{
+      if(!patch||typeof patch!=="object")return {applied:[],opts:getOpts()};
+      const o=getOpts(),next=Object.assign({},o),applied=[];
+      const numberValue=(v)=>(typeof v==="number"||(typeof v==="string"&&v.trim()!==""))?Number(v):NaN;
+      const steps=numberValue(patch.steps),scale=numberValue(patch.scale),rescale=numberValue(patch.rescale);
+      const validModels=new Set(MODELS.map(x=>x[0]));
+      const validSamplers=new Set(SAMPLERS.map(x=>x[0]));
+      const validNoises=new Set(["karras","exponential","polyexponential","native"]);
+      if(typeof patch.model==="string"&&validModels.has(patch.model)&&next.model!==patch.model){
+        next.model=patch.model;applied.push("모델 "+(MODELS.find(x=>x[0]===patch.model)||[0,patch.model])[1]);
+      }
+      if(typeof patch.sampler==="string"&&validSamplers.has(patch.sampler)){
+        next.sampler=patch.sampler;applied.push("샘플러 "+(SAMPLERS.find(x=>x[0]===patch.sampler)||[0,patch.sampler])[1]);
+      }
+      if(Number.isFinite(steps)&&steps>=1&&steps<=50){
+        next.steps=Math.round(steps);applied.push("Steps "+next.steps);
+      }
+      if(Number.isFinite(scale)&&scale>=0&&scale<=10){
+        next.scale=Math.round(scale*10)/10;applied.push("CFG "+next.scale);
+      }
+      if(Number.isFinite(rescale)&&rescale>=0&&rescale<=1){
+        next.rescale=Math.round(rescale*100)/100;applied.push("Rescale "+next.rescale);
+      }
+      if(typeof patch.noise==="string"&&validNoises.has(patch.noise.toLowerCase())){
+        next.noise=patch.noise.toLowerCase();applied.push("노이즈 "+next.noise);
+      }
+      if(!applied.length)return {applied,opts:o};
+      saveOpts(next);
+      const setV=(id,v)=>{const el=$(id);if(el)el.value=String(v);};
+      setV("rd-nai-model",next.model);setV("rd-nai-sampler",next.sampler);
+      setV("rd-nai-steps",next.steps);setV("rd-nai-steps-r",next.steps);
+      setV("rd-nai-scale",next.scale);setV("rd-nai-scale-r",next.scale);
+      setV("rd-nai-noise",next.noise);
+      setV("rd-nai-rescale",next.rescale);setV("rd-nai-rescale-r",next.rescale);
+      refreshSettings();window.rdFlowSyncStudioBadges?.();
+      return {applied,opts:next};
+    },
     getStudioSummaryLine:()=>{
       const o=getOpts();
       const ml=(MODELS.find(x=>x[0]===o.model)||[0,o.model])[1];
