@@ -1,9 +1,9 @@
 {
-  "web": "3.36.1",
+  "web": "3.36.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-11",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.36.1: 전용 UC 보유 정예 14종 화풍팩(무UC 4종 폐기) · 연구소 화풍 보관함 단일화 · PNG 스포이드 사진첩/히스토리 지원 · 스튜디오/히스토리 시드 고정 유지 · 연구소 퀄리티·UC 및 가중치 안정화 폐기 (v3.36.0 기존 검수·백업·스포이드 보호 수정 유지)"
+  "note": "v3.36.2: 강도 2단계(중립·강렬) 및 땀 순수 태그화 · V5M 모델 ID/UC 계약 보정 · Android 저장/복사 브리지 연동 · PNG 스포이드 14종 전수 추출 및 JPEG OOM 방지 · 설정 모달 누락 UI 복구 · 다크모드 배지 명도 대비 및 13px/44px 하한 복원"
 }

@@ -2348,7 +2348,7 @@ body.rd-v30 #rd-v27-appbar #mb313-menu{margin-left:auto!important}
 
 body.rd-v30 dialog.mb334-set-dialog .rd-st-lock-btn{display:none!important}
 
-body.rd-v30 dialog.mb334-set-dialog #stabilize-weights{width:100%!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border-radius:12px!important;font-size:13.5px!important;font-weight:700!important}
+body.rd-v30 dialog.mb334-set-dialog #stabilize-weights:not([hidden]){width:100%!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border-radius:12px!important;font-size:13.5px!important;font-weight:700!important}
 body.rd-v30 .mb332-qpill{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body.rd-v30 .mb337-chip-sub{margin:0 0 8px;font-size:13px;color:#9aa3be}
 body.rd-v30 .mb337-chip-sec{margin-bottom:10px}
@@ -2542,5 +2542,38 @@ body.rd-v30 dialog.mb334-set-dialog .mb335-set-tabs-2{display:grid;grid-template
 .mb336-drop-hist-item{display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:8px;border:1px solid var(--line,rgba(127,127,127,.2));background:transparent;cursor:pointer;text-align:center;}
 .mb336-drop-hist-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;}
 .mb336-drop-hist-item span{font-size:10px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* === v3.36.2: WCAG AA dark badge contrast, 13px/44px floor, 2-tab Lab grid, Obsidian Indigo unification === */
+body.rd-v30 #rd-v30-lab .r25-lab-tools{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+body.rd-v30 dialog.mb334-set-dialog .mb335-set-tabs-2 button{min-height:44px!important;font-size:13.5px!important;}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card-title,
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card:has(#mb334-auto-advance) .mb334-set-card-title{font-size:13px!important;}
+body.rd-v30 dialog.mb334-set-dialog .mb334-sub-lbl,
+body.rd-v30 dialog.mb334-set-dialog .mb334-inp-lbl{font-size:13px!important;}
+body.rd-v30 dialog.mb334-set-dialog .mb334-toggle-row,
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card select,
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-card input[type="number"],
+body.rd-v30 dialog.mb334-set-dialog .mb334-inp-prompt{min-height:44px!important;}
+body.rd-v30 #mb315-hist-bar #rd-flow-seedlock{min-height:44px!important;font-size:13px!important;}
+body.rd-v30 #rd-nai-hist .mb313-all-history{font-size:13px!important;}
+.mb336-badge{font-size:13px!important;padding:3px 8px;}
+.mb336-badge.uc{background:rgba(110,123,242,.18)!important;color:#A5B4FC!important;border:1px solid rgba(110,123,242,.38)!important;}
+.mb336-badge.custom{background:rgba(16,185,129,.16)!important;color:#6EE7B7!important;border:1px solid rgba(52,211,153,.35)!important;}
+.mb336-pack-cat{min-height:44px!important;font-size:13px!important;}
+.mb336-pack-cat.active{background:rgba(110,123,242,.24)!important;border-color:rgba(123,136,255,.72)!important;color:#F7F4EE!important;}
+.mb336-pack-card.active{border-color:rgba(123,136,255,.72)!important;background:rgba(110,123,242,.12)!important;}
+.mb336-pack-search:focus,.mb336-qsearch:focus{border-color:rgba(110,123,242,.78)!important;}
+.mb336-pack-new{min-height:44px!important;height:auto!important;border-color:#6E7BF2!important;color:#A5B4FC!important;font-size:13px!important;}
+.mb336-pack-det summary{min-height:44px!important;font-size:13px!important;}
+.mb336-pack-code,.mb336-pack-uc-lbl{font-size:13px!important;}
+.mb336-pack-apply{background:#5A67E0!important;border-color:rgba(123,136,255,.78)!important;}
+.mb336-drop-zone{border-color:rgba(110,123,242,.58)!important;background:rgba(110,123,242,.09)!important;}
+.mb336-drop-zone.over{background:rgba(110,123,242,.22)!important;border-color:#A5B4FC!important;}
+.mb336-drop-zone.secondary{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important;}
+.mb336-drop-save{background:#5A67E0!important;border-color:rgba(123,136,255,.78)!important;}
+.mb336-drop-hist-box{border-color:rgba(255,255,255,.14)!important;background:rgba(255,255,255,.04)!important;}
+.mb336-drop-hist-item{border-color:rgba(255,255,255,.14)!important;min-height:44px;}
+.mb336-drop-hist-item span{font-size:13px!important;color:rgba(247,244,238,.84);}
+.mb336-effort-btn[aria-pressed="true"]{background:rgba(110,123,242,.26)!important;border-color:rgba(123,136,255,.78)!important;color:#FFFFFF!important;}
 
 </style>
