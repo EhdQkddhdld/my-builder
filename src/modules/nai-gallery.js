@@ -12,7 +12,7 @@
   const SIZES=[["832x1216","세로 832×1216"],["1216x832","가로 1216×832"],["1024x1024","정사각 1024×1024"],["1024x1536","세로 대형 1024×1536 (Anlas)"],["1536x1024","가로 대형 1536×1024 (Anlas)"]];
   const SAMPLERS=[["k_euler_ancestral","Euler Ancestral"],["k_euler","Euler"],["k_dpmpp_2s_ancestral","DPM++ 2S Ancestral"],["k_dpmpp_2m_sde","DPM++ 2M SDE"],["k_dpmpp_2m","DPM++ 2M"],["k_dpmpp_sde","DPM++ SDE"]];
   const UC_PRESETS=[["none","없음"],["light","Light"],["heavy","Heavy"]];
-  const DEF={model:"nai-diffusion-5-full",ucPreset:"none",qualityToggle:false,qualityPreset:"default",customQuality:"",customUc:"",size:"832x1216",autoSize:true,steps:28,stepsLock:false,scale:7,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
+  const DEF={model:"nai-diffusion-5-full",effort:"high",v5mUcToNeg:true,inpaintV5:true,ucPreset:"none",qualityToggle:false,qualityPreset:"default",customQuality:"",customUc:"",size:"832x1216",autoSize:true,steps:24,stepsLock:false,scale:5.5,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
   const HEAVY_UC_OVERLAP=new Set(["lowres","worst quality","bad quality","very displeasing","artistic error","jpeg artifacts","scan artifacts","chromatic aberration","dithering","halftone","screentone","multiple views","negative space","blank page","logo","too many watermarks","blurry"]);
   function resolveUcPresetNum(model,preset){
     const key=preset==="heavy"||preset==="light"||preset==="none"?preset:"none";
@@ -39,7 +39,7 @@
     return Object.assign({},DEF,o);}
   function saveOpts(o){try{localStorage.setItem(OPT_LS,JSON.stringify(o));}catch(e){}}
   function ensureAutoSizeDefault(){try{if(localStorage.getItem(AUTOSIZE_DEF_LS)==="1")return;const o=getOpts();if(!o.autoSize){o.autoSize=true;saveOpts(o);}localStorage.setItem(AUTOSIZE_DEF_LS,"1");}catch(e){}}
-  function ensureScale7Default(){try{if(localStorage.getItem(SCALE7_DEF_LS)==="1")return;const o=getOpts();if(Number(o.scale)===5&&!o.scaleLock){o.scale=7;saveOpts(o);}localStorage.setItem(SCALE7_DEF_LS,"1");}catch(e){}}
+  function ensureScale7Default(){/* v3.36.0: V5 권장 CFG(5.0~5.5) 보존을 위해 강제 7 승격 중단 */}
   function recommendSizeForScene(override=null){
     const count=override&&override.count!==undefined?override.count:(typeof getActiveSingle==="function"?getActiveSingle("group-count"):"");
     const phase=override&&override.phase!==undefined?override.phase:(typeof getActiveSingle==="function"?getActiveSingle("group-scene-phase"):"");
@@ -227,18 +227,45 @@
     const nc=p.chars.map(c=>({char_caption:c.uc,centers:[useCoords?c.cell:{x:0.5,y:0.5}]}));
     const ucPresetNum=resolveUcPresetNum(o.model,"none");
     // v3.35.6: NAI server quality/UC presets removed; always send None + qualityToggle:false.
-    const effectivePos=p.pos;
-    const baseNeg=p.neg;
+    const isV5Model=/^nai-diffusion-5/i.test(String(o.model||""));
+    const isV5Medium=isV5Model&&o.effort==="medium";
     const extraUc=String(o.customUc||"").trim();
-    const effectiveNeg=extraUc?(baseNeg?(baseNeg+", "+extraUc):extraUc):baseNeg;
+    let effectivePos=p.pos;
+    let baseNeg=p.neg;
+    // v3.36.0: Style x UC Auto-Conflict Guard (runtime only; never mutates NEGATIVE_* constants)
+    const activeStyle=typeof getSelectedArtStyle==="function"?getSelectedArtStyle():null;
+    if(activeStyle&&Array.isArray(activeStyle.ucStrip)&&activeStyle.ucStrip.length&&baseNeg){
+      const stripSet=new Set(activeStyle.ucStrip.map(t=>String(t||"").trim().toLowerCase().replace(/_/g," ")));
+      if(typeof filterPromptTags==="function"){
+        baseNeg=filterPromptTags(baseNeg,tag=>!stripSet.has(String(tag||"").trim().toLowerCase().replace(/_/g," ")));
+      }else{
+        baseNeg=String(baseNeg).split(",").map(s=>s.trim()).filter(s=>s&&!stripSet.has(s.toLowerCase().replace(/_/g," "))).join(", ");
+      }
+    }
+    let effectiveNeg=extraUc?(baseNeg?(baseNeg+", "+extraUc):extraUc):baseNeg;
+    if(isV5Medium){
+      // V5 Medium Effort: 14 steps, k_euler_ancestral, no custom UC / CFG rescale; optionally convert custom UC into -3::tag::
+      if(o.v5mUcToNeg!==false&&extraUc){
+        const negTokens=extraUc.split(",").map(s=>s.trim()).filter(Boolean).slice(0,8);
+        if(negTokens.length){
+          const negBlock="-3::"+negTokens.join(", ")+"::";
+          effectivePos=effectivePos?(effectivePos+", "+negBlock):negBlock;
+        }
+      }
+      effectiveNeg="";
+    }
+    const runSteps=isV5Medium?14:+o.steps;
+    const runSampler=isV5Medium?"k_euler_ancestral":o.sampler;
+    const runRescale=isV5Medium?0:+(o.rescale||0);
     const body={input:effectivePos,model:o.model,action:"generate",parameters:{
-      params_version:4,width:w,height:h,scale:+o.scale,sampler:o.sampler,steps:+o.steps,seed,n_samples:1,
+      params_version:4,width:w,height:h,scale:+o.scale,sampler:runSampler,steps:runSteps,seed,n_samples:1,
       ucPreset:ucPresetNum,qualityToggle:false,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
-      add_original_image:false,cfg_rescale:+(o.rescale||0),noise_schedule:o.noise||"karras",legacy_v3_extend:false,uncond_scale:1,
+      add_original_image:false,cfg_rescale:runRescale,noise_schedule:o.noise||"karras",legacy_v3_extend:false,uncond_scale:1,
       negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:[],reference_information_extracted_multiple:[],
       reference_strength_multiple:[],extra_noise_seed:seed,
       v4_prompt:{use_coords:useCoords,use_order:p.chars.length>0,caption:{base_caption:effectivePos,char_captions:cc}},
       v4_negative_prompt:{use_coords:p.studio?useCoords:false,use_order:false,caption:{base_caption:effectiveNeg,char_captions:nc}}}};
+    if(isV5Medium)body.parameters.effort="medium";
     if(p.chars.length)body.parameters.characterPrompts=p.chars.map((c,i)=>({prompt:c.text,uc:c.uc,center:cc[i].centers[0],enabled:true}));
     return body;
   }
@@ -524,7 +551,7 @@
             '<p class="rd-nai-note">발급: NovelAI 웹 → 설정 → Account → Get Persistent API Token</p></details>'+
           '<div class="rd-st-sec"><div class="rd-st-sz-head"><div class="rd-st-lab">이미지 크기</div><span id="rd-nai-cost" class="rd-nai-cost"></span></div><input type="hidden" id="rd-nai-size" value="'+esc(o.size)+'"><div id="rd-nai-sizes" class="rd-sz-list" role="radiogroup" aria-label="이미지 크기"></div></div>'+
           '<div class="rd-st-sec rd-st-grid">'+
-            '<label class="rd-nai-f rd-st-wide"><span>모델</span><select id="rd-nai-model">'+opt(MODELS,o.model)+'</select></label>'+
+            '<label class="rd-nai-f rd-st-wide"><span>모델</span><select id="rd-nai-model">'+opt(MODELS,o.model)+'</select></label>'+'<div id="mb336-effort-row" class="rd-nai-f rd-st-wide mb336-effort-row"><span>V5 생성 모드</span><div class="mb336-effort-seg" role="group" aria-label="V5 Effort 모드"><button type="button" id="rd-nai-effort-high" class="mb336-effort-btn" data-effort="high" aria-pressed="'+(o.effort!=='medium'?'true':'false')+'">High (고화질)</button><button type="button" id="rd-nai-effort-medium" class="mb336-effort-btn" data-effort="medium" aria-pressed="'+(o.effort==='medium'?'true':'false')+'">V5M (14스텝·빠름)</button></div><p id="mb336-effort-note" class="rd-nai-note" hidden>V5M 모드: 14스텝·Euler A 고정, 커스텀 UC는 -3::강조::로 자동 변환돼요.</p></div>'+
             '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>스텝 <b id="rd-nai-steps-v">'+esc(o.steps)+'</b></span><button type="button" id="rd-nai-stepslock" class="rd-st-lock-btn" aria-pressed="'+(o.stepsLock?"true":"false")+'" aria-label="스텝 잠금" title="스텝 고정/해제">'+(o.stepsLock?"🔒":"🔓")+'</button></div><input id="rd-nai-steps-r" type="range" min="1" max="50" step="1" value="'+esc(o.steps)+'" aria-label="스텝 슬라이더"'+(o.stepsLock?" disabled":"")+'><input id="rd-nai-steps" aria-label="스텝" type="number" min="1" max="50" step="1" value="'+esc(o.steps)+'"'+(o.stepsLock?" disabled":"")+'></div>'+
             '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>가이던스(CFG) <b id="rd-nai-scale-v">'+esc(o.scale)+'</b></span><button type="button" id="rd-nai-scalelock" class="rd-st-lock-btn" aria-pressed="'+(o.scaleLock?"true":"false")+'" aria-label="가이던스 잠금" title="가이던스(CFG) 고정/해제">'+(o.scaleLock?"🔒":"🔓")+'</button></div><input id="rd-nai-scale-r" type="range" min="0" max="10" step="0.1" value="'+esc(o.scale)+'" aria-label="CFG 슬라이더"'+(o.scaleLock?" disabled":"")+'><input id="rd-nai-scale" aria-label="가이던스(CFG)" type="number" min="0" max="10" step="0.1" value="'+esc(o.scale)+'"'+(o.scaleLock?" disabled":"")+'></div>'+
             '<div class="rd-nai-f rd-st-wide"><span>시드</span><div class="rd-st-seed"><input id="rd-nai-seed" type="text" inputmode="numeric" min="0" max="4294967295" step="1" placeholder="매번 랜덤" value="'+esc(o.seed)+'" aria-label="시드">'+
@@ -535,7 +562,7 @@
           '<details class="rd-st-sec rd-st-adv"><summary><span>고급 설정</span><span class="rd-st-sum">샘플러 · 노이즈 · CFG 리스케일</span></summary><div class="rd-st-grid">'+
             '<label class="rd-nai-f rd-st-wide"><span>샘플러</span><select id="rd-nai-sampler">'+opt(SAMPLERS,o.sampler)+'</select></label>'+
             '<label class="rd-nai-f rd-st-wide"><span>노이즈 스케줄</span><select id="rd-nai-noise">'+opt(NOISE,o.noise)+'</select></label>'+
-            '<label class="rd-nai-f rd-st-wide"><span>CFG 리스케일 <b id="rd-nai-rescale-v">'+esc(o.rescale)+'</b></span><input id="rd-nai-rescale" type="range" min="0" max="1" step="0.02" value="'+esc(o.rescale)+'"></label>'+
+            '<label class="rd-nai-f rd-st-wide"><span>CFG 리스케일 <b id="rd-nai-rescale-v">'+esc(o.rescale)+'</b></span><input id="rd-nai-rescale" type="range" min="0" max="1" step="0.02" value="'+esc(o.rescale)+'"></label>'+'<label class="rd-nai-f rd-st-wide"><span>인페인트 엔진</span><select id="rd-nai-inpaint-v5"><option value="v5"'+(o.inpaintV5!==false?' selected':'')+'>V5 네이티브 인페인트 (권장)</option><option value="v45"'+(o.inpaintV5===false?' selected':'')+'>V4.5 인페인트 (호환 폴백)</option></select></label>'+
           '</div></details>'+
         '</section>'+
       '</div>'+
@@ -610,7 +637,19 @@
       const r=$("rd-nai-"+k+"-r"),num=$("rd-nai-"+k);
       if(r)r.disabled=on;if(num)num.disabled=on;
     }
-    ["steps","scale","rescale"].forEach(n=>{const v=$("rd-nai-"+n+"-v"),i=$("rd-nai-"+n);if(v&&i)v.textContent=i.value;});
+    const isV5=/^nai-diffusion-5/i.test(String(o.model||""));
+    const isV5M=isV5&&o.effort==="medium";
+    const effRow=$("mb336-effort-row"),effH=$("rd-nai-effort-high"),effM=$("rd-nai-effort-medium"),effNote=$("mb336-effort-note");
+    if(effRow)effRow.hidden=!isV5;
+    if(effH)effH.setAttribute("aria-pressed",String(!isV5M));
+    if(effM)effM.setAttribute("aria-pressed",String(isV5M));
+    if(effNote)effNote.hidden=!isV5M;
+    if(isV5M){
+      for(const id of ["rd-nai-steps-r","rd-nai-steps","rd-nai-sampler","rd-nai-rescale"]){const el=$(id);if(el)el.disabled=true;}
+    }else{
+      for(const id of ["rd-nai-sampler","rd-nai-rescale"]){const el=$(id);if(el)el.disabled=false;}
+    }
+    ["steps","scale","rescale"].forEach(n=>{const v=$("rd-nai-"+n+"-v"),i=$("rd-nai-"+n);if(v&&i)v.textContent=n==="steps"&&isV5M?"14 (V5M)":i.value;});
     const pb=$("rd-nai-param-badges"),pg=$("param-guide");
     if(pb&&pg){
       pb.replaceChildren(...[...pg.querySelectorAll(".step-badge")].map(s=>{const sp=document.createElement("span");sp.className="step-badge";sp.textContent=s.textContent;return sp;}));
@@ -628,7 +667,11 @@
     const scaleLock=scLockEl?scLockEl.getAttribute("aria-pressed")==="true":Boolean(o.scaleLock);
     const autoSize=autoEl?autoEl.getAttribute("aria-pressed")==="true":Boolean(o.autoSize);
     const ucPreset="none";
-    const n={model:g("rd-nai-model")||o.model,ucPreset,qualityToggle:false,qualityPreset:o.qualityPreset||DEF.qualityPreset,customQuality:String(o.customQuality||""),customUc:String(o.customUc||""),size:g("rd-nai-size")||o.size,autoSize,
+    const effM=$("rd-nai-effort-medium");
+    const effort=effM?(effM.getAttribute("aria-pressed")==="true"?"medium":"high"):(o.effort||"high");
+    const inpSel=$("rd-nai-inpaint-v5");
+    const inpaintV5=inpSel?inpSel.value!=="v45":(o.inpaintV5!==false);
+    const n={model:g("rd-nai-model")||o.model,effort,v5mUcToNeg:o.v5mUcToNeg!==false,inpaintV5,ucPreset,qualityToggle:false,qualityPreset:o.qualityPreset||DEF.qualityPreset,customQuality:String(o.customQuality||""),customUc:String(o.customUc||""),size:g("rd-nai-size")||o.size,autoSize,
       steps:stepsLock?o.steps:Math.max(1,Math.min(50,parseInt(g("rd-nai-steps"),10)||DEF.steps)),stepsLock,
       scale:scaleLock?o.scale:Math.max(0,Math.min(10,parseFloat(g("rd-nai-scale"))||0)),scaleLock,
       sampler:g("rd-nai-sampler")||o.sampler,seed:(g("rd-nai-seed")??o.seed??"").trim(),
@@ -1514,9 +1557,18 @@
     if(/^rd-nai-(steps|scale|rescale|seed)(-r)?$/.test(t.id))refreshSettings();
   });
   document.addEventListener("change",ev=>{
-    const t=ev.target;if(t&&t.id&&/^rd-nai-(model|ucpreset|size|steps|scale|sampler|seed|noise|rescale)(-r)?$/.test(t.id)){
+    const t=ev.target;if(t&&t.id&&/^rd-nai-(model|ucpreset|size|steps|scale|sampler|seed|noise|rescale|inpaint-v5)(-r)?$/.test(t.id)){
       saveOpts(readForm());refreshSettings();
       if(t.id==="rd-nai-model"){if(typeof paintTokenGauge==="function")paintTokenGauge();if(typeof paintWeightWarn==="function")paintWeightWarn();}}
+  });
+  document.addEventListener("click",ev=>{
+    const eb=ev.target instanceof Element?ev.target.closest(".mb336-effort-btn"):null;
+    if(!eb)return;
+    const isMed=eb.dataset.effort==="medium";
+    const h=$("rd-nai-effort-high"),m=$("rd-nai-effort-medium");
+    if(h)h.setAttribute("aria-pressed",String(!isMed));
+    if(m)m.setAttribute("aria-pressed",String(isMed));
+    saveOpts(readForm());refreshSettings();window.rdFlowSyncStudioBadges?.();
   });
   window.addEventListener("storage",ev=>{if(ev.key===KEY_LS){clearKeyTestStatus();refreshSettings();}});
 
@@ -2213,7 +2265,7 @@
     }
     saveOpts(Object.assign({},readForm(),{seedLock:lockSeed}));refreshSettings();window.rdFlowSyncStudioBadges?.();
     viewClose();galClose();
-    if(restoredBuilder)window.rdV30Route?.("builder");
+    if(restoredBuilder)window.rdV30Route?.("studio");
     toast(lockSeed?"장면과 시드("+m.seed+")까지 고정해서 불러왔어요":restoredBuilder?"장면과 설정만 불러왔어요 (새 시드)":"생성 설정만 불러왔어요","ok");
   }
   document.addEventListener("click",async ev=>{
@@ -2456,10 +2508,11 @@
     const normH=Math.max(64,Math.round((Number(height)||1216)/64)*64);
     const seed=Math.floor(Math.random()*4294967295);
     const body=buildBody(p,{...o,size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:""},seed);
+    const useV5Inpaint=o.inpaintV5!==false;
     const INPAINT_MODEL_MAP={
-      "nai-diffusion-5-full":"nai-diffusion-4-5-full-inpainting",
+      "nai-diffusion-5-full":useV5Inpaint?"nai-diffusion-5-full-inpainting":"nai-diffusion-4-5-full-inpainting",
       "nai-diffusion-4-5-full":"nai-diffusion-4-5-full-inpainting",
-      "nai-diffusion-5-curated":"nai-diffusion-4-5-curated-inpainting",
+      "nai-diffusion-5-curated":useV5Inpaint?"nai-diffusion-5-curated-inpainting":"nai-diffusion-4-5-curated-inpainting",
       "nai-diffusion-4-5-curated":"nai-diffusion-4-5-curated-inpainting"
     };
     const inpaintModel=/-inpainting$/i.test(o.model)?o.model:(INPAINT_MODEL_MAP[o.model]||"nai-diffusion-4-5-full-inpainting");

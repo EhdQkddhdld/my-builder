@@ -1385,8 +1385,7 @@ function addPoseReport(report){
  const time=Date.now();
  let seq=0,id;
  do{id=time+'-'+seq++;}while(filtered.some(r=>r.id===id));
- localStorage.setItem(POSE_REPORTS_KEY,JSON.stringify([{...report,id,time},...filtered]));
- return true;
+ try{localStorage.setItem(POSE_REPORTS_KEY,JSON.stringify([{...report,id,time},...filtered]));return true;}catch(_){window.rdToast?.("저장 공간이 부족해요","warn");return false;}
 }
 function removePoseReportFor(poseId,shotLbl){
  try{const rows=readPoseReports();const next=rows.filter(r=>!(r.pose===poseId&&r.shot===shotLbl));if(next.length!==rows.length)localStorage.setItem(POSE_REPORTS_KEY,JSON.stringify(next));}catch(_){}
@@ -1538,8 +1537,7 @@ function writeAuditEntry(entry){
    note:String(entry.note||''),
    time:Date.now()
   };
-  localStorage.setItem(AUDIT_BOARD_KEY,JSON.stringify(board));
-  return true;
+  try{localStorage.setItem(AUDIT_BOARD_KEY,JSON.stringify(board));return true;}catch(_){window.rdToast?.("저장 공간이 부족해요","warn");return false;}
  }catch(_){return false;}
 }
 function clearAuditBoard(){
@@ -2093,7 +2091,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.7'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.36.0'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2452,7 +2450,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.35.4'),APP_DATE='2026-12-10';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.36.0'),APP_DATE='2026-12-11';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -3040,19 +3038,283 @@ function build(){
  }
  window.addEventListener('pagehide',()=>{for(const rec of gachaHistory)if(rec?.url)URL.revokeObjectURL(rec.url);});
  paintGachaOpts();paintGachaChips();
+ /* v3.36.0: Verified NAI V5 Style Pack (18) + PNG Style Dropper (tEXt + 15-byte early-exit stealth_pngcomp) */
+ const stylePackSec=ep(node('section','mb336-pack','mb336-pack'));
+ stylePackSec.setAttribute('aria-label','검증 화풍팩');
+ let packCat='all',packQuery='';
+ const packSearchWrap=node('div',null,'mb336-pack-search-row');
+ const packSearch=node('input','mb336-pack-search','mb336-pack-search');
+ packSearch.type='search';packSearch.placeholder='화풍 이름·작가·특징 검색…';packSearch.setAttribute('aria-label','화풍팩 검색');
+ const packCount=node('span','mb336-pack-count','mb336-pack-count');
+ packSearchWrap.append(packSearch,packCount);
+ const packCatsRow=node('div',null,'mb336-pack-cats');
+ const packCatBtns=[];
+ const packCatsList=typeof STYLE_PACK_CATS!=='undefined'?STYLE_PACK_CATS:[['all','전체']];
+ for(const [ck,cl] of packCatsList){
+  const cb=button(cl,()=>{packCat=ck;paintStylePack();});
+  cb.className='mb336-pack-cat'+(ck==='all'?' active':'');
+  cb.dataset.cat=ck;cb.setAttribute('aria-pressed',String(ck==='all'));
+  packCatBtns.push(cb);packCatsRow.append(cb);
+ }
+ const packGrid=node('div','mb336-pack-grid','mb336-pack-grid');
+ stylePackSec.append(packSearchWrap,packCatsRow,packGrid);
+ packSearch.addEventListener('input',()=>{packQuery=packSearch.value.trim().toLowerCase();paintStylePack();});
+ lab.append(stylePackSec);
+
+ function paintStylePack(){
+  for(const cb of packCatBtns){const on=cb.dataset.cat===packCat;cb.classList.toggle('active',on);cb.setAttribute('aria-pressed',String(on));}
+  const allStyles=typeof DEFAULT_ART_STYLES!=='undefined'?DEFAULT_ART_STYLES:readArtStyles();
+  const activeId=typeof selectedArtId!=='undefined'?selectedArtId:'';
+  const filtered=allStyles.filter(st=>{
+   if(packCat!=='all'&&(st.cat||'anime')!==packCat)return false;
+   if(packQuery){
+    const hay=(String(st.name||'')+' '+String(st.desc||'')+' '+String(st.pos||'')).toLowerCase();
+    if(!hay.includes(packQuery))return false;
+   }
+   return true;
+  });
+  packCount.textContent=filtered.length+' / '+allStyles.length+'종';
+  packGrid.replaceChildren();
+  if(!filtered.length){
+   packGrid.append(node('p',null,'mb336-pack-empty','조건에 맞는 검증 화풍이 없어요.'));
+   return;
+  }
+  const frag=document.createDocumentFragment();
+  for(const st of filtered){
+   const card=node('article',null,'mb336-pack-card'+(activeId===st.id?' active':''));
+   const head=node('div',null,'mb336-pack-head');
+   const title=node('h3',null,'mb336-pack-title',st.name);
+   const badges=node('div',null,'mb336-pack-badges');
+   badges.append(node('span',null,'mb336-badge v5','V5 검증'));
+   if(st.semi)badges.append(node('span',null,'mb336-badge semi','2.5D 피부'));
+   if(Array.isArray(st.ucStrip)&&st.ucStrip.length)badges.append(node('span',null,'mb336-badge guard','UC 자동보호'));
+   head.append(title,badges);
+   const desc=node('p',null,'mb336-pack-desc',st.desc||'실전 검증된 NAI V5 화풍 레시피');
+   const det=node('details',null,'mb336-pack-det');
+   det.append(node('summary',null,null,'태그 레시피 보기'),node('pre',null,'mb336-pack-code',st.pos||''));
+   const acts=node('div',null,'mb336-pack-acts');
+   const applyBtn=button(activeId===st.id?'적용 중':'스튜디오 적용',()=>{
+    const styles=readArtStyles();
+    if(!styles.some(s=>s.id===st.id)){
+     styles.push({...st});
+     if(typeof writeStorageWithUndo==='function')writeStorageWithUndo(ART_STYLES_KEY,styles,{viewOnly:true});
+     if(typeof paintArtStyles==='function')paintArtStyles();
+    }
+    const chip=chipByVal('#group-style .chip',st.id);
+    if(chip&&!chip.classList.contains('active'))chip.click();
+    window.rdOpenDesignTab?.('image');
+    window.rdToast?.(st.name+' 화풍을 스튜디오에 적용했어요','ok');
+   });
+   applyBtn.className='mb336-pack-apply'+(activeId===st.id?' on':'');
+   const cloneBtn=button('복제·커스텀',()=>{
+    const styles=readArtStyles();
+    let nid='custom_'+Date.now().toString(36);
+    while(styles.some(s=>s.id===nid))nid+='_';
+    const copy={...st,id:nid,name:(st.name+' (복사)').slice(0,32)};
+    styles.push(copy);
+    if(typeof writeStorageWithUndo==='function')writeStorageWithUndo(ART_STYLES_KEY,styles,{viewOnly:true});
+    if(typeof paintArtStyles==='function')paintArtStyles();
+    window.rdToast?.('커스텀 화풍으로 복제했어요 · 나의 그림체에서 편집할 수 있어요','ok');
+   });
+   cloneBtn.className='mb336-pack-clone';
+   acts.append(cloneBtn,applyBtn);
+   card.append(head,desc,det,acts);
+   frag.append(card);
+  }
+  packGrid.append(frag);
+ }
+
+ const dropperSec=ep(node('section','mb336-dropper','mb336-dropper'));
+ dropperSec.setAttribute('aria-label','PNG 화풍 스포이드');
+ const dropHead=node('div',null,'mb336-drop-head');
+ dropHead.append(
+  node('h3',null,null,'PNG 화풍 스포이드'),
+  node('p',null,'mb336-drop-sub','NAI 생성 PNG(tEXt / Stealth Alpha)에서 캐릭터·포즈를 걸러내고 화풍·작가·조명 태그만 자동 추출해요.')
+ );
+ const dropInput=node('input','mb336-drop-file');dropInput.type='file';dropInput.accept='image/png,.png';dropInput.hidden=true;
+ const dropZone=button('📷 PNG 이미지 선택 (또는 끌어다 놓기)',()=>dropInput.click());
+ dropZone.id='mb336-drop-zone';dropZone.className='mb336-drop-zone';
+ const dropStatus=node('p','mb336-drop-status','mb336-drop-status','아직 선택한 PNG가 없어요.');
+ const dropForm=node('div','mb336-drop-form','mb336-drop-form');dropForm.hidden=true;
+ const dropName=node('input','mb336-drop-name','mb336-drop-input');dropName.type='text';dropName.maxLength=32;dropName.placeholder='저장할 화풍 이름 (예: 추출 화풍)';
+ const dropPos=node('textarea','mb336-drop-pos','mb336-drop-ta');dropPos.rows=4;dropPos.placeholder='추출된 화풍 태그';
+ const dropNeg=node('textarea','mb336-drop-neg','mb336-drop-ta');dropNeg.rows=2;dropNeg.placeholder='추출된 네거티브(UC) 태그 (비우면 기본 UC 사용)';
+ const dropSaveBtn=button('내 그림체로 저장 & 스튜디오 적용',()=>{
+  const posVal=dropPos.value.trim();
+  if(!posVal){window.rdToast?.('추출된 화풍 태그가 비어 있어요','warn');return;}
+  const nameVal=(dropName.value.trim()||'PNG 추출 화풍').slice(0,32);
+  const negVal=dropNeg.value.trim()||(typeof NEGATIVE_BASE_PROMPT!=='undefined'?NEGATIVE_BASE_PROMPT:'');
+  const styles=readArtStyles();
+  let nid='png_'+Date.now().toString(36);
+  while(styles.some(s=>s.id===nid))nid+='_';
+  styles.push({id:nid,name:nameVal,cat:'custom',desc:'PNG 화풍 스포이드로 추출한 커스텀 화풍',dotMode:false,skin:typeof DEFAULT_SKIN_TAGS!=='undefined'?DEFAULT_SKIN_TAGS:'',pos:posVal,neg:negVal});
+  if(typeof writeStorageWithUndo==='function'&&!writeStorageWithUndo(ART_STYLES_KEY,styles,{viewOnly:true}))return;
+  if(typeof paintArtStyles==='function')paintArtStyles();
+  const chip=chipByVal('#group-style .chip',nid);
+  if(chip&&!chip.classList.contains('active'))chip.click();
+  window.rdOpenDesignTab?.('image');
+  window.rdToast?.(nameVal+' 화풍을 저장하고 스튜디오에 적용했어요','ok');
+ });
+ dropSaveBtn.className='mb336-drop-save';
+ dropForm.append(
+  node('label',null,'mb336-drop-lbl','화풍 이름'),dropName,
+  node('label',null,'mb336-drop-lbl','추출된 화풍·작가·조명 태그 (편집 가능)'),dropPos,
+  node('label',null,'mb336-drop-lbl','추출된 UC (선택)'),dropNeg,
+  dropSaveBtn
+ );
+ dropperSec.append(dropHead,dropInput,dropZone,dropStatus,dropForm);
+ lab.append(dropperSec);
+
+ const DROPPER_STYLE_KEEP_RE=/^(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)::)?\s*(?:artist:|year \d{4}|newest|masterpiece|best quality|amazing quality|very aesthetic|absurdres|incredibly absurdres|highres|high complexity|ultra complexity|medium complexity|best illustration|novel illustration|official art|official style|game asset|key visual|promotional art|poster|anime coloring|cel rendering|cel shading|flat color|no lineart|clean lineart|thick outlines|white outline|dotted line|toon|pastel|vibrant|soft lighting|clean lighting|volumetric lighting|cinematic lighting|deep shadows|depthness|depth of field|color shadow|detailed eyes|detailed face|detailed pupils|realistic skin|silky skin|pale skin|no text|artist collaboration|multiple views|simple illustration|simple background|3d|2\.5d|watercolor|oil painting|sketch|marker|retro|1990s|2000s|blue archive)/i;
+ const DROPPER_NOISE_RE=/(?:1girl|2girls|1boy|2boys|solo|nsfw|nude|sex|vaginal|penis|pussy|breasts|nipples|cum|spread legs|lying|sitting|standing|kneeling|cowgirl|doggystyle|missionary|hair|eyes|skirt|shirt|dress|bikini|panties|bra|uniform|stockings|thighhighs|gloves|boots|shoes|looking at viewer|blush|open mouth|closed eyes|smile|tears|sweat)/i;
+
+ function filterExtractedStyleTags(rawPrompt){
+  const parts=String(rawPrompt||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const kept=[];
+  for(const p of parts){
+   const clean=p.replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,'').replace(/::$/,'').trim();
+   if(!clean)continue;
+   if(DROPPER_STYLE_KEEP_RE.test(p)||/^artist:/i.test(clean)||/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/.test(p)&&!DROPPER_NOISE_RE.test(clean)){
+    kept.push(p);
+   }
+  }
+  return kept.length?kept.join(', '):parts.slice(0,25).join(', ');
+ }
+
+ async function extractPngTextChunks(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf);
+  if(u8.length<8||u8[0]!==0x89||u8[1]!==0x50||u8[2]!==0x4E||u8[3]!==0x47)return null;
+  let off=8;const out={};const td=new TextDecoder('latin1');
+  while(off+12<=u8.length){
+   const len=dv.getUint32(off,false);
+   const type=td.decode(u8.subarray(off+4,off+8));
+   if(type==='tEXt'&&off+8+len<=u8.length){
+    const chunk=u8.subarray(off+8,off+8+len);
+    const nul=chunk.indexOf(0);
+    if(nul>0){
+     const k=td.decode(chunk.subarray(0,nul));
+     const v=new TextDecoder('utf-8',{fatal:false}).decode(chunk.subarray(nul+1));
+     out[k]=v;
+    }
+   }
+   off+=12+len;
+   if(type==='IEND')break;
+  }
+  return Object.keys(out).length?out:null;
+ }
+
+ async function extractStealthPngMeta(file){
+  const bmp=await createImageBitmap(file);
+  try{
+   const w=bmp.width,h=bmp.height;
+   const c=document.createElement('canvas');c.width=w;c.height=h;
+   const ctx=c.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(bmp,0,0);
+   const data=ctx.getImageData(0,0,w,h).data;
+   // 15-byte early-exit check for stealth_pngcomp / stealth_pnginfo (column-major alpha LSB)
+   const readBits=(startBit,numBits)=>{
+    const bytes=new Uint8Array(Math.ceil(numBits/8));
+    let bi=0;
+    for(let k=0;k<numBits;k++){
+     const bitIdx=startBit+k;
+     const x=Math.floor(bitIdx/h),y=bitIdx%h;
+     if(x>=w)break;
+     const a=data[(y*w+x)*4+3]&1;
+     bytes[bi>>3]=(bytes[bi>>3]<<1)|a;
+     bi++;
+    }
+    return bytes;
+   };
+   const sigBytes=readBits(0,15*8);
+   const sig=new TextDecoder('ascii').decode(sigBytes);
+   if(sig!=='stealth_pngcomp'&&sig!=='stealth_pnginfo')return null;
+   const lenBytes=readBits(15*8,32);
+   const payloadBits=((lenBytes[0]<<24)|(lenBytes[1]<<16)|(lenBytes[2]<<8)|lenBytes[3])>>>0;
+   if(!payloadBits||payloadBits>w*h||payloadBits>8*1024*1024)return null;
+   const payload=readBits(15*8+32,payloadBits);
+   if(sig==='stealth_pngcomp'){
+    if(typeof DecompressionStream!=='function')throw new Error('이 브라우저는 gzip 해제를 지원하지 않아요.');
+    const ds=new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(ds).text();
+   }
+   return new TextDecoder('utf-8',{fatal:false}).decode(payload);
+  }finally{bmp.close();}
+ }
+
+ async function handleDropperFile(file){
+  if(!file)return;
+  dropStatus.textContent='PNG 메타데이터 분석 중…';
+  dropForm.hidden=true;
+  try{
+   const buf=await file.arrayBuffer();
+   let rawPrompt='',rawUc='',sourceKind='';
+   const chunks=await extractPngTextChunks(buf);
+   if(chunks){
+    if(chunks.Comment){
+     try{
+      const j=JSON.parse(chunks.Comment);
+      rawPrompt=j.prompt||j.v4_prompt?.caption?.base_caption||chunks.Description||'';
+      rawUc=j.uc||j.v4_negative_prompt?.caption?.base_caption||'';
+      sourceKind='PNG tEXt (NAI Comment)';
+     }catch(_){rawPrompt=chunks.Description||chunks.Comment;sourceKind='PNG tEXt';}
+    }else if(chunks.Description){rawPrompt=chunks.Description;sourceKind='PNG Description';}
+    else if(chunks.parameters){rawPrompt=chunks.parameters.split('Negative prompt:')[0]||'';sourceKind='PNG parameters';}
+   }
+   if(!rawPrompt){
+    const stealth=await extractStealthPngMeta(file);
+    if(stealth){
+     try{
+      const outer=JSON.parse(stealth);
+      const inner=typeof outer.Comment==='string'?JSON.parse(outer.Comment):outer;
+      rawPrompt=inner.prompt||inner.v4_prompt?.caption?.base_caption||outer.Description||'';
+      rawUc=inner.uc||inner.v4_negative_prompt?.caption?.base_caption||'';
+      sourceKind='Stealth Alpha PNG (NAI)';
+     }catch(_){rawPrompt=stealth;sourceKind='Stealth Alpha PNG';}
+    }
+   }
+   if(!rawPrompt){
+    dropStatus.textContent='이 PNG에서 NAI 메타데이터(tEXt 또는 Stealth Alpha)를 찾지 못했어요. 원본 PNG 파일인지 확인해 주세요.';
+    return;
+   }
+   const baseName=String(file.name||'추출 화풍').replace(/\.png$/i,'').slice(0,24);
+   dropName.value=baseName+' 화풍';
+   dropPos.value=filterExtractedStyleTags(rawPrompt);
+   dropNeg.value=String(rawUc||'').trim();
+   dropStatus.textContent='추출 성공 ('+sourceKind+') · 화풍 태그만 선별했어요. 필요하면 수정 후 저장해 주세요.';
+   dropForm.hidden=false;
+  }catch(e){
+   dropStatus.textContent='PNG 분석 실패: '+(e?.message||'알 수 없는 오류');
+  }finally{dropInput.value='';}
+ }
+ dropInput.addEventListener('change',()=>handleDropperFile(dropInput.files?.[0]));
+ dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('over');});
+ dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('over'));
+ dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('over');handleDropperFile(e.dataTransfer?.files?.[0]);});
+
+ let collFilterCustom=false;
  function labTab(key){
-  if(key==='gacha')refreshGachaCharSelect();
-  if(key==='vault'||key==='mixer'||key==='compare')window.rdEnsureArtistLabHydrated?.();
-  for(const [name,element] of [['gacha',gacha],['vault',vault],['mixer',mixer],['compare',compare],['collection',collection]])if(element){element.hidden=name!==key;if(name===key&&element.tagName==='DETAILS')element.open=true}
+  if(key==='gacha'||key==='vault')key='pack';
+  if(key==='mixer'||key==='compare')window.rdEnsureArtistLabHydrated?.();
+  for(const [name,element] of [['pack',stylePackSec],['dropper',dropperSec],['gacha',gacha],['vault',vault],['mixer',mixer],['compare',compare],['collection',collection]])if(element){element.hidden=name!==key;if(name===key&&element.tagName==='DETAILS')element.open=true}
   if(key==='compare'){window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));window.rdRefreshLabSets?.().catch(e=>window.rdToast?.(e.message,'warn'))}else window.rdReleaseResearchViews?.();
   for(const b of labTools.children)b.setAttribute('aria-pressed',String(b.dataset.tab===key));
-  if(key==='collection'){
+  if(key==='pack'){paintStylePack();cardThumbs.release();}
+  else if(key==='collection'){
    collection.replaceChildren();
    const watchStyleSheetClose=()=>{
     const obs=new MutationObserver(()=>{if(!B.classList.contains('rd-sh-open')){obs.disconnect();if(current==='lab')labTab('collection');}});
     obs.observe(B,{attributes:true,attributeFilter:['class']});
    };
-   for(const style of readArtStyles()){
+   const filterBar=node('div',null,'mb336-coll-bar');
+   const allBtn=button('전체 화풍',()=>{collFilterCustom=false;labTab('collection');});
+   allBtn.className='mb336-pack-cat'+(!collFilterCustom?' active':'');
+   const cusBtn=button('내 커스텀만',()=>{collFilterCustom=true;labTab('collection');});
+   cusBtn.className='mb336-pack-cat'+(collFilterCustom?' active':'');
+   filterBar.append(allBtn,cusBtn);
+   collection.append(filterBar);
+   const builtinSet=new Set(typeof BUILTIN_STYLE_IDS!=='undefined'?BUILTIN_STYLE_IDS:['ba']);
+   const rows=readArtStyles().filter(s=>!collFilterCustom||!builtinSet.has(s.id));
+   for(const style of rows){
     const apply=button('스튜디오에 적용',()=>{
      const chip=chipByVal('#group-style .chip',style.id);
      if(chip&&!chip.classList.contains('active'))chip.click();
@@ -3068,6 +3330,7 @@ function build(){
     actWrap.append(editBtn,apply);
     const row=node('article',null,'r25-style');row.dataset.coverKey='style/'+style.id;row.append(node('b',null,null,style.name),actWrap);collection.append(row);
    }
+   if(!rows.length)collection.append(node('p',null,'mb336-pack-empty','아직 직접 추가한 커스텀 그림체가 없어요.'));
    const edit=button('＋ 새 그림체 추가',()=>{
     if(window.rdUx?.newArt){watchStyleSheetClose();window.rdUx.newArt();}
    });
@@ -3075,11 +3338,11 @@ function build(){
    cardThumbs.paint(collection).catch(e=>window.rdToast?.(e.message,'warn'));
   }else cardThumbs.release();
  }
- window.rdOpenPaletteResearch=()=>{if(current!=='lab')go('lab');labTab('compare');};
- for(const [key,title] of [['gacha','🎲 화풍 가챠'],['vault','작가 도감'],['collection','나의 그림체']]){
+ window.rdOpenPaletteResearch=()=>{if(current!=='lab')go('lab');labTab('pack');};
+ for(const [key,title] of [['pack','🎨 검증 화풍팩'],['dropper','🧪 PNG 스포이드'],['collection','나의 그림체']]){
   const b=button(title,()=>labTab(key));b.dataset.tab=key;labTools.append(b);
  }
- labTab('gacha');
+ labTab('pack');
  const appbar=$('rd-v27-appbar'),tabs=ep(node('nav','r25-tabs','r25-tabs'));
  tabs.setAttribute('aria-label','스튜디오');
  const switchTab=(requested)=>{if(batch())return;
@@ -3706,7 +3969,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       if(pr?.pos){
        const bud=computeWeightBudget(pr.pos);
        hints.push('메인 ~'+bud.estTokens+'토큰 · 가중치 '+bud.boostedBlocks+'개(초과 +'+bud.excessWeight+')');
-       const lim=typeof getModelTokenLimit==='function'?getModelTokenLimit().limit:512;
+       const lim=typeof getModelTokenLimit==='function'?getModelTokenLimit().limit:1024;
        if(bud.estTokens>=Math.round(lim*0.85))hints.push('주의: 메인 토큰 과다(체위 태그 희석 가능)');
       }
       if(pr?.chars?.length)hints.push('캐릭터 슬롯 '+pr.chars.length+'개');
@@ -4128,9 +4391,16 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        tb.dataset.game=gm;tb.setAttribute('aria-pressed',String(mb332CharGame===gm));
        tabBtns.push(tb);tabsRow.append(tb);
       }
+      const searchWrap=node('div',null,'mb336-qsearch-wrap');
+      const searchInput=node('input','mb336-qsearch','mb336-qsearch');
+      searchInput.type='search';
+      searchInput.placeholder='캐릭터 이름 · 초성 검색 (예: ㅁㅇㅂ, 미야비)…';
+      searchInput.setAttribute('aria-label','캐릭터 검색');
+      searchWrap.append(searchInput);
+      let charQuery='';
       const recentWrap=node('div',null,'mb332-qrecent');
       const gridWrap=node('div',null,'mb332-qgrid');
-      body.append(tabsRow,recentWrap,gridWrap);
+      body.append(searchWrap,tabsRow,recentWrap,gridWrap);
 
       const makeCharPill=(src)=>{
        const ko=src.querySelector('.ko')?.textContent?.trim();
@@ -4167,24 +4437,37 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        return p;
       };
       const paintCharGrid=()=>{
-       tabsRow.hidden=false;
+       const q=charQuery.trim().toLowerCase();
+       const searching=q.length>0;
+       tabsRow.hidden=searching;
        recentWrap.replaceChildren();
-       const recVals=mb332ReadRecentChars();
-       const recChips=recVals.map(v=>allChars.find(c=>(c.dataset.val||c.querySelector('.ko')?.textContent?.trim())===v)).filter(Boolean);
-       if(recChips.length){
-        recentWrap.hidden=false;
-        recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
-        for(const rc of recChips)recentWrap.append(makeCharPill(rc));
+       if(!searching){
+        const recVals=mb332ReadRecentChars();
+        const recChips=recVals.map(v=>allChars.find(c=>(c.dataset.val||c.querySelector('.ko')?.textContent?.trim())===v)).filter(Boolean);
+        if(recChips.length){
+         recentWrap.hidden=false;
+         recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
+         for(const rc of recChips)recentWrap.append(makeCharPill(rc));
+        }else{recentWrap.hidden=true;}
        }else{recentWrap.hidden=true;}
-       const matched=allChars.filter(c=>mb332CharGame==='all'||(c.closest('.char-folder')?.dataset.game||'')===mb332CharGame);
+       const matched=allChars.filter(c=>{
+        if(searching){
+         const ko=(c.querySelector('.ko')?.textContent||c.textContent||'').trim();
+         const val=(c.dataset.val||'').toLowerCase();
+         const ch=typeof mb332Chosung==='function'?mb332Chosung(ko):'';
+         return ko.toLowerCase().includes(q)||val.includes(q)||ch.includes(q);
+        }
+        return mb332CharGame==='all'||(c.closest('.char-folder')?.dataset.game||'')===mb332CharGame;
+       });
        gridWrap.replaceChildren();
        if(!matched.length){
-        gridWrap.append(node('p',null,'mb332-qempty','표시할 캐릭터가 없어요'));
+        gridWrap.append(node('p',null,'mb332-qempty',searching?'검색 결과가 없어요':'표시할 캐릭터가 없어요'));
         return;
        }
        matched.sort((a,b)=>(b.classList.contains('active')?1:0)-(a.classList.contains('active')?1:0));
        for(const src of matched)gridWrap.append(makeCharPill(src));
       };
+      searchInput.addEventListener('input',()=>{charQuery=searchInput.value;paintCharGrid();});
       paintCharGrid();
      }else if(mb332ActiveTool==='pose'){
       addChipGrid('group-pose-preset','먼저 인원/장면을 선택해 주세요',true);

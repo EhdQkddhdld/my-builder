@@ -130,15 +130,7 @@ function editVault(card){
   const no=card.dataset.no;
   const info=mk("p","rd-sh-note",(no?"#"+no+" · ":"")+(card.querySelector(".rd-catname")?.textContent||"")+" · "+tag);
   const im=mk("img","rd-sh-artist hidden",null,{alt:tag+" 등록 사진",decoding:"async"});rd210PaintThumb(im,tag);const top=[im,info,rd210PhotoControls(tag)];
-  if(/^\d+$/.test(no||"")&&ARCA_ARTISTS_V29.some(([id,name])=>id===Number(no)&&normArtistKey(name)===normArtistKey(tag.replace(/^artist:/,"")))){
-    const sample=document.createElement("details"),label=document.createElement("summary");
-    label.textContent="내장 작가 샘플 보기";sample.append(label);
-    sample.addEventListener("toggle",()=>{if(!sample.open||sample.querySelector("img"))return;
-      const image=document.createElement("img");image.loading="lazy";image.alt=tag+" · 내장 샘플";
-      image.style.maxWidth="100%";image.src="artists/l/"+String(no).padStart(3,"0")+".webp";
-      image.addEventListener("error",()=>{image.remove();label.textContent="이 파일에서 샘플을 찾지 못했어요"});sample.append(image);
-    });top.push(sample);
-  }
+  /* v3.36.0: 구버전 artists/l/ 샘플 로더 제거 */
   open(tag||"작가",{top,acts:[
     pin&&btn(pinned?"★ 즐겨찾기 해제":"☆ 즐겨찾기","mini",()=>{pin.click();close();}),
     del&&btn("🗑 삭제","mini rd-danger",async ()=>{if(!await rdConfirm({title:"삭제 확인",body:"'"+tag+"' 작가를 저장소에서 삭제할까요?",confirmText:"삭제",danger:true}))return;del.dataset.rdOk="1";del.click();close();})
