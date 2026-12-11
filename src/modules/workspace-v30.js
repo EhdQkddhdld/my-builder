@@ -3119,7 +3119,7 @@ function build(){
  const inspectParamBtn=button('⚙️ 이 이미지 생성 설정 스튜디오에 적용',()=>{
   if(!lastInspectData?.params){window.rdToast?.('적용할 생성 설정이 없어요','warn');return;}
   const res=window.rdNai?.applyInspectParams?.(lastInspectData.params);
-  if(res?.applied?.length)window.rdToast?.('생성 설정 적용 완료: '+res.applied.join(' · '),'ok');
+  if(res?.applied?.length)window.rdToast?.('생성 설정 적용 완료: '+res.applied.join(' · ')+(res.skipped?.length?' (유지: '+res.skipped.join(', ')+')':''),'ok');else if(res?.skipped?.length)window.rdToast?.('잠긴 설정('+res.skipped.join(', ')+')은 유지했어요','warn');
   else window.rdToast?.('적용할 수 있는 생성 설정 항목이 없어요','warn');
  });
  inspectParamBtn.id='mb337-apply-params';inspectParamBtn.className='mb337-param-btn';inspectParamBtn.hidden=true;
@@ -3182,28 +3182,78 @@ function build(){
  const DROPPER_CLOTH_DETAIL_RE=/^(?:(?:black|white|red|blue|green|yellow|pink|purple|brown|orange|grey|gray|short|long|sleeveless|floral|striped|tight|open|torn|frilled|pleated) )+(?:dress|shirt|skirt|pants|shorts|coat|jacket|uniform|bikini|swimsuit|stockings|gloves|shoes)$/i;
  function parseDropperChips(rawPrompt){
   const items=[];
-  for(const token of scanFlatGroups(String(rawPrompt||''))){
-   if(token.type!=='plain'&&token.type!=='group')continue;
-   const tags=(token.type==='group'?token.body:token.raw).split(',').map(t=>t.trim()).filter(Boolean);
-   const group=token.type==='group'?{raw:token.raw.trim(),weight:token.weight,total:tags.length,comma:/,\s*$/.test(token.body)}:null;
-   for(const text of tags){
-    const norm=dropperNorm(text);
-    const keep=/^(?:artist|style):\s*\S/i.test(norm)||(!DROPPER_SCENE_DROP_RE.test(norm)&&!DROPPER_CLOTH_DETAIL_RE.test(norm));
-    items.push({text,group,keepDefault:keep,checked:keep});
+  const pushTag=(text,group)=>{
+   const cleaned=String(text||'').replace(/\s+/g,' ').trim();
+   if(!cleaned)return;
+   const norm=dropperNorm(cleaned.replace(/^-?\d+(?:\.\d+)?::|::$/g,''));
+   const keep=/^(?:artist|style):\s*\S/i.test(norm)||(!DROPPER_SCENE_DROP_RE.test(norm)&&!DROPPER_CLOTH_DETAIL_RE.test(norm));
+   items.push({text:cleaned,group,keepDefault:keep,checked:keep});
+  };
+  const src=String(rawPrompt||'').replace(/\r?\n+/g,', ');
+  const addTags=(raw,group)=>raw.split(',').forEach(tag=>pushTag(tag,group));
+  const addMalformed=(raw)=>{
+   // Recover nested groups here without altering the core prompt scanner.
+   const marks=/([+-]?(?:\d+(?:\.\d+)?|\.\d+))?::/g,stack=[];
+   let cursor=0,mark;
+   const first=items.length;
+   while((mark=marks.exec(raw))){
+    const before=raw.slice(cursor,mark.index),i=items.length;
+    const opener=mark[1]!==undefined&&(!before.trim()||before.trimEnd().endsWith(','))&&
+     (!stack.length||!/^\s*(?:,|$)/.test(raw.slice(marks.lastIndex)));
+    addTags(opener||mark[1]===undefined?before:before+mark[1],stack.at(-1)||null);
+    if(opener){
+     if(stack.length>=32){items.length=first;addTags(raw.replace(marks,' '),null);return;}
+     stack.push({start:mark.index,weight:mark[1],first:items.length,parent:stack.at(-1)||null});
+    }else if(stack.length){
+     const g=stack.pop();
+     g.raw=raw.slice(g.start,marks.lastIndex);
+     g.total=items.length-g.first;
+     g.comma=/,\s*$/.test(before);
+    }
+    cursor=marks.lastIndex;
    }
+   addTags(raw.slice(cursor),stack.at(-1)||null);
+   // A truly unclosed group must never put stray syntax into the saved style.
+   for(let i=first;i<items.length;i++){
+    const g=items[i].group;
+    if(g&&!g.raw)items[i].group=null;
+   }
+   // Completed children of an unfinished parent can still retain their own weights.
+   for(let i=first;i<items.length;i++){
+    for(let g=items[i].group;g;g=g.parent){
+     while(g.parent&&!g.parent.raw)g.parent=g.parent.parent;
+    }
+   }
+  };
+  for(const token of scanFlatGroups(src)){
+   if(token.type==='plain'){addTags(token.raw,null);}
+   else if(token.type==='group'){
+    const tags=token.body.split(',').map(t=>t.trim()).filter(Boolean);
+    const group={raw:token.raw.trim(),weight:token.weight,total:tags.length,comma:/,\s*$/.test(token.body)};
+    for(const text of tags)pushTag(text,group);
+   }else if(token.type==='malformed'&&token.raw)addMalformed(token.raw);
   }
   return items;
  }
  function serializeDropperChips(selected){
-  const out=[];
-  for(let i=0;i<selected.length;){
-   const it=selected[i++];
-   if(!it.group){out.push(it.text);continue;}
-   const tags=[it.text],g=it.group;
-   while(i<selected.length&&selected[i].group===g)tags.push(selected[i++].text);
-   out.push(tags.length===g.total?g.raw:g.weight+'::'+tags.join(', ')+(g.comma?', ':'')+'::');
-  }
-  return out.join(', ');
+  const parents=selected.map(it=>{
+   const chain=[];
+   for(let g=it.group;g;g=g.parent)chain.unshift(g);
+   return chain;
+  });
+  const render=(from,to,depth)=>{
+   const out=[];
+   for(let i=from;i<to;){
+    const g=parents[i][depth];
+    if(!g){out.push(selected[i++].text);continue;}
+    let end=i+1;
+    while(end<to&&parents[end][depth]===g)end++;
+    out.push(end-i===g.total?g.raw:g.weight+'::'+render(i,end,depth+1)+(g.comma?', ':'')+'::');
+    i=end;
+   }
+   return out.join(', ');
+  };
+  return render(0,selected.length,0);
  }
 
  let dropChipsState=[],lastInspectData=null,dropPreviewUrl='';
@@ -3244,16 +3294,26 @@ function build(){
   const t=String(text||'').trim();
   if(!t){window.rdToast?.(label+' 내용이 비어 있어요','warn');return;}
   if(window.AndroidBridge&&typeof window.AndroidBridge.copyText==='function'){
-   try{window.AndroidBridge.copyText(t);window.rdToast?.(label+' 복사 완료','ok');return;}catch(_){}
+   try{const ok=window.AndroidBridge.copyText(t);if(ok!==false){window.rdToast?.(label+' 복사 완료','ok');return;}}catch(_){}
   }
+  const fallbackCopy=()=>{
+   try{
+    const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;pointer-events:none';
+    document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();
+    window.rdToast?.(ok?(label+' 복사 완료'):'복사에 실패했어요',ok?'ok':'warn');
+   }catch(_){window.rdToast?.('복사에 실패했어요','warn');}
+  };
   if(navigator.clipboard?.writeText){
-   navigator.clipboard.writeText(t).then(()=>window.rdToast?.(label+' 복사 완료','ok')).catch(()=>window.rdToast?.('복사에 실패했어요','warn'));
-  }
+   navigator.clipboard.writeText(t).then(()=>window.rdToast?.(label+' 복사 완료','ok')).catch(fallbackCopy);
+  }else fallbackCopy();
  }
  function mapSourceToModelId(src){
   const s=String(src||'').toLowerCase();
   if(!s)return '';
-  if(s.includes('v5')||s.includes('diffusion 5')){
+  if(s.includes('v5m')||((s.includes('v5')||s.includes('diffusion 5')||s.includes('diffusion-5'))&&s.includes('medium'))){
+   return 'nai-diffusion-5-full-medium';
+  }
+  if(s.includes('v5')||s.includes('diffusion 5')||s.includes('diffusion-5')){
    return s.includes('curated')?'nai-diffusion-5-curated':'nai-diffusion-5-full';
   }
   if(s.includes('4.5')||s.includes('4-5')){
@@ -3350,24 +3410,82 @@ function build(){
   return Object.keys(out).length?out:null;
  }
 
+ function extractBalancedJson(text){
+  if(!text)return '';
+  const keyRe=/"(?:prompt|v4_prompt|steps|sampler)"/g;
+  let km,budget=Math.min(4*1024*1024,Math.max(4096,text.length*8));
+  while((km=keyRe.exec(text))!==null){
+   let start=text.lastIndexOf('{',km.index);
+   while(start>=0){
+    let depth=0,inStr=false,esc=false,end=-1;
+    for(let i=start;i<text.length;i++){
+     if(--budget<0)return '';
+     const ch=text[i];
+     if(inStr){
+      if(esc)esc=false;
+      else if(ch==='\\')esc=true;
+      else if(ch==='"')inStr=false;
+     }else{
+      if(ch==='"')inStr=true;
+      else if(ch==='{')depth++;
+      else if(ch==='}'){depth--;if(depth===0){end=i;break;}}
+     }
+    }
+    if(end>km.index){
+     const cand=text.slice(start,end+1);
+     try{const parsed=JSON.parse(cand);if(parsed&&typeof parsed==='object')return cand;}catch(_){}
+    }
+    if(start===0)break;
+    start=text.lastIndexOf('{',start-1);
+   }
+  }
+  return '';
+ }
  function extractWebpMeta(buf){
   const u8=new Uint8Array(buf),dv=new DataView(buf);
   if(u8.length<12||u8[0]!==0x52||u8[1]!==0x49||u8[2]!==0x46||u8[3]!==0x46||u8[8]!==0x57||u8[9]!==0x45||u8[10]!==0x42||u8[11]!==0x50)return null;
   const td=new TextDecoder('latin1'),u8dec=new TextDecoder('utf-8',{fatal:false});
-  let off=12;const found=[];
+  const unescXml=s=>s.replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  const decodeUtf16Candidates=(bytes)=>{
+   const res=[];
+   const marker=[0x55,0x4E,0x49,0x43,0x4F,0x44,0x45,0x00];
+   for(let i=0;i+marker.length+4<=bytes.length;i++){
+    let ok=true;for(let j=0;j<marker.length;j++){if(bytes[i+j]!==marker[j]){ok=false;break;}}
+    if(!ok)continue;
+    const sub=bytes.subarray(i+marker.length);
+    for(const enc of ['utf-16be','utf-16le']){
+     try{res.push(new TextDecoder(enc,{fatal:false}).decode(sub));}catch(_){}
+    }
+    break;
+   }
+   return res;
+  };
+  let off=12,comment='',source='',software='';
   while(off+8<=u8.length){
    const type=td.decode(u8.subarray(off,off+4));
    const len=dv.getUint32(off+4,true);
    if((type==='EXIF'||type==='XMP ')&&off+8+len<=u8.length){
-    found.push(u8dec.decode(u8.subarray(off+8,off+8+len)));
+    const rawBytes=u8.subarray(off+8,off+8+len);
+    const rawText=u8dec.decode(rawBytes);
+    const candidates=[rawText];
+    if(type==='XMP ')candidates.push(unescXml(rawText));
+    if(type==='EXIF')candidates.push(...decodeUtf16Candidates(rawBytes));
+    for(const cText of candidates){
+     if(!source){const sm=cText.match(/NovelAI Diffusion [A-Za-z0-9. -]+/i);if(sm)source=sm[0].trim();}
+     if(!software&&/NovelAI/i.test(cText))software='NovelAI';
+     if(!comment){
+      const js=extractBalancedJson(cText);
+      if(js)comment=js;
+     }
+    }
    }
    off+=8+len+(len%2);
   }
-  const blob=found.join('\n');
-  if(!blob)return null;
-  const m=blob.match(/\{[\s\S]*"(?:prompt|v4_prompt|steps|sampler)"[\s\S]*\}/);
-  if(m){try{JSON.parse(m[0]);return {Comment:m[0]};}catch(_){}}
-  return null;
+  if(!comment)return null;
+  const out={Comment:comment};
+  if(source)out.Source=source;
+  if(software)out.Software=software;
+  return out;
  }
 
  async function extractStealthPngMeta(file,buf){
@@ -3375,13 +3493,21 @@ function build(){
   const isPng=u8.length>=8&&u8[0]===0x89&&u8[1]===0x50&&u8[2]===0x4E&&u8[3]===0x47;
   const isWebp=u8.length>=12&&u8[0]===0x52&&u8[1]===0x49&&u8[2]===0x46&&u8[3]===0x46&&u8[8]===0x57&&u8[9]===0x45&&u8[10]===0x42&&u8[11]===0x50;
   if(!isPng&&!isWebp)return null;
-  const bmp=await createImageBitmap(file);
+  let bmp;
+  try{bmp=await createImageBitmap(file,{colorSpaceConversion:'none',premultiplyAlpha:'none',imageOrientation:'none'});}
+  catch(_){bmp=await createImageBitmap(file);}
   try{
    const w=bmp.width,h=bmp.height;
    if(!w||!h)return null;
-   const c=document.createElement('canvas');c.width=w;c.height=h;
-   const ctx=c.getContext('2d',{willReadFrequently:true});
-   ctx.drawImage(bmp,0,0);
+   const MAX_STRIP_PIXELS=16*1024*1024;
+   const readStrip=(cols)=>{
+    if(cols*h>MAX_STRIP_PIXELS)return null;
+    const c=document.createElement('canvas');c.width=cols;c.height=h;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    if(!ctx)return null;
+    ctx.drawImage(bmp,0,0,cols,h,0,0,cols,h);
+    return ctx.getImageData(0,0,cols,h).data;
+   };
    const gunzipOrText=async(bytes,compressed)=>{
     if(compressed){
      if(typeof DecompressionStream!=='function')throw new Error('이 브라우저는 gzip 해제를 지원하지 않아요.');
@@ -3403,14 +3529,16 @@ function build(){
     return bytes;
    };
    const headCols=Math.min(w,Math.max(1,Math.ceil(152/h)));
-   const headData=ctx.getImageData(0,0,headCols,h).data;
+   const headData=readStrip(headCols);
+   if(!headData)return null;
    const sigA=new TextDecoder('ascii').decode(readAlphaBits(headData,headCols,0,15*8));
    if(sigA==='stealth_pngcomp'||sigA==='stealth_pnginfo'){
     const lenB=readAlphaBits(headData,headCols,15*8,32);
     const pBits=((lenB[0]<<24)|(lenB[1]<<16)|(lenB[2]<<8)|lenB[3])>>>0;
-    if(pBits&&pBits<=w*h&&pBits<=8*1024*1024){
+    if(pBits&&152+pBits<=w*h&&pBits<=8*1024*1024){
      const needCols=Math.min(w,Math.max(headCols,Math.ceil((152+pBits)/h)));
-     const strip=needCols<=headCols?headData:ctx.getImageData(0,0,needCols,h).data;
+     const strip=needCols<=headCols?headData:readStrip(needCols);
+     if(!strip)return null;
      const payload=readAlphaBits(strip,needCols,152,pBits);
      return {text:await gunzipOrText(payload,sigA==='stealth_pngcomp'),mode:'Stealth Alpha (NAI)'};
     }
@@ -3432,9 +3560,10 @@ function build(){
    if(sigR==='stealth_rgbcomp'||sigR==='stealth_rgbinfo'){
     const lenB=readRgbBits(headData,headCols,15*8,32);
     const pBits=((lenB[0]<<24)|(lenB[1]<<16)|(lenB[2]<<8)|lenB[3])>>>0;
-    if(pBits&&pBits<=w*h*3&&pBits<=8*1024*1024){
+    if(pBits&&152+pBits<=w*h*3&&pBits<=8*1024*1024){
      const needCols=Math.min(w,Math.max(headCols,Math.ceil((Math.ceil((152+pBits)/3))/h)));
-     const strip=needCols<=headCols?headData:ctx.getImageData(0,0,needCols,h).data;
+     const strip=needCols<=headCols?headData:readStrip(needCols);
+     if(!strip)return null;
      const payload=readRgbBits(strip,needCols,152,pBits);
      return {text:await gunzipOrText(payload,sigR==='stealth_rgbcomp'),mode:'Stealth RGB (NAI)'};
     }
@@ -3454,7 +3583,7 @@ function build(){
    v4p.char_captions.forEach((cc,idx)=>{
     const cPrompt=String(cc?.char_caption||'').trim();
     const cUc=String(v4n?.char_captions?.[idx]?.char_caption||'').trim();
-    const pt=cc?.centers?.[0];
+    const pt=j.v4_prompt?.use_coords===true?cc?.centers?.[0]:null;
     const center=(pt&&Number.isFinite(pt.x)&&Number.isFinite(pt.y))?(pt.x.toFixed(2)+','+pt.y.toFixed(2)):'';
     if(cPrompt||cUc)chars.push({prompt:cPrompt,uc:cUc,center});
    });
@@ -3521,7 +3650,7 @@ function build(){
      info={sourceKind:'PNG parameters (A1111)',title:'',software:'',source:'',prompt:rawP,uc:rawU,chars:[],params:{steps,scale,sampler,seed}};
     }
    }
-   if(!info||!info.prompt){
+   if(!info||(!info.prompt&&!(info.chars&&info.chars.length))){
     const stealth=await extractStealthPngMeta(file,buf);
     if(selection!==dropSelection)return;
     if(stealth?.text){
@@ -3534,7 +3663,7 @@ function build(){
      }
     }
    }
-   if(!info||!info.prompt){
+   if(!info||(!info.prompt&&!(info.chars&&info.chars.length))){
     dropStatus.textContent='이 이미지에서 NAI 메타데이터(tEXt / Stealth Alpha·RGB / WebP)를 찾지 못했어요. JPEG·재저장 이미지는 메타가 지워지므로 원본 PNG나 [📂 앱 히스토리에서 선택]을 이용해 주세요.';
     return;
    }
@@ -3554,7 +3683,8 @@ function build(){
  function clearDropHistUrls(){for(const u of dropHistUrls){try{URL.revokeObjectURL(u);}catch(_){}}dropHistUrls=[];}
  function closeDropHistory(){++dropHistoryLoad;dropHistBox.hidden=true;clearDropHistUrls();}
  cancelDropperWork=()=>{
-  ++dropSelection;closeDropHistory();revokeDropPreviewUrl();
+  ++dropSelection;closeDropHistory();
+  if(inspectBox.hidden)revokeDropPreviewUrl();
   if(dropForm.hidden&&inspectBox.hidden)dropStatus.textContent=dropIdle;
  };
  window.addEventListener('pagehide',()=>{clearDropHistUrls();revokeDropPreviewUrl();});

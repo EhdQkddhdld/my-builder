@@ -2252,7 +2252,7 @@ const SWEAT_WEIGHT_MAP = [
   {weight:0,label:"꺼짐 (0 · 땀 없음)",body:""},
   {weight:1.0,label:"약함 (1.0x · 은은한 땀)",body:"sweat"},
   {weight:1.3,label:"보통 (1.3x · 촉촉한 땀방울)",body:"sweat"},
-  {weight:1.6,label:"강함 (1.6x · 땀범벅+열기 기본)",body:"sweat, steaming body"},
+  {weight:1.6,label:"강함 (1.6x · 땀범벅+열기)",body:"sweat, steaming body"},
   {weight:1.85,label:"극한 (1.85x · 한증막 폭주)",body:"sweat, steaming body, wet"}
 ];
 
@@ -10929,7 +10929,7 @@ const CLOTH_QUICK_PRESETS=[
 ];
 const TRAY_SLIDERS=[
   ["tone","분위기","2"],["tier","수위","5"],["fluid","체액량","2"],
-  ["sweat","땀","3"],["motion","모션","2"]
+  ["sweat","땀","0"],["motion","모션","2"]
 ];
 const femaleFocusCrop=true;
 
@@ -12864,7 +12864,7 @@ function buildStorySequence(base,introMode=document.getElementById("seq-intro-mo
   const storyFluids=(base.fluids||[]).filter(tag=>!NON_PENIS_FEMALE_FLUID_POSES.has(basePose.id)||!SEQ_PARTNER_FLUIDS.has(tag));
   const exprMode=base.exprMode||"pleasure";
   const tier=Number(base.tier??5),fluid=Number(base.fluidIdx??2);
-  const sweat=Number(base.sweatIdx??3),motion=Number(base.motionIdx??2),tone=Number(base.toneIdx??2);
+  const sweat=Number(base.sweatIdx??0),motion=Number(base.motionIdx??2),tone=Number(base.toneIdx??2);
   const expr=Number(base.exprIdx||0);
   const clamp=(value,min,max)=>String(Math.min(max,Math.max(min,value)));
   const make=(label,pose,shot,overrides,extra=[])=>newSequenceCut(label,

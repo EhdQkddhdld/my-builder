@@ -1,9 +1,9 @@
 {
-  "web": "3.37.0",
+  "web": "3.37.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.37.0: NAI 인스펙트(원문·UC·캐릭터·생성 설정 표시 및 원클릭 적용 + Stealth Alpha/RGB·WebP 메타 지원) · 칩 선택형 화풍 스포이드(외부 작가 보존) · 땀 기본값 꺼짐(0) · PNG 스포이드 및 기본 화풍 숨은 피부 광택 제거 및 기존 저장 화풍 자동 청소"
+  "note": "v3.37.1: 딥리서치 P1/P2 일괄 수정 — 칩 스포이드 줄바꿈·중첩 가중치 보존, WebP EXIF/XMP 균형 JSON·UTF-16 파서, Stealth 부분 스트립·비변환 디코딩, V5M/native/ddim_v3/잠금 존중 생성 설정 동기화, V5 Curated 인페인트 V4.5 폴백, V5M 히스토리 메타 정규화, 땀 트레이 기본값 0 동기화, 설정 모달 44px 복원"
 }
