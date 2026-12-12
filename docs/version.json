@@ -1,9 +1,9 @@
 {
-  "web": "3.37.1",
+  "web": "3.37.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.37.1: 딥리서치 P1/P2 일괄 수정 — 칩 스포이드 줄바꿈·중첩 가중치 보존, WebP EXIF/XMP 균형 JSON·UTF-16 파서, Stealth 부분 스트립·비변환 디코딩, V5M/native/ddim_v3/잠금 존중 생성 설정 동기화, V5 Curated 인페인트 V4.5 폴백, V5M 히스토리 메타 정규화, 땀 트레이 기본값 0 동기화, 설정 모달 44px 복원"
+  "note": "v3.37.2: image.novelai.net 구독 이전 및 실시간 V5 Opus 배터리·Anlas 상단 칩(20% 이하 V5M 절약 제안) · 인페인트 벡터 스트로크 Undo(-99.9% 메모리) · 화풍 보관함 3:4 비주얼 룩북 및 스튜디오 원탭 표지 지정 · A/B 커튼 비교 및 꾹 이전컷 비교 부활"
 }

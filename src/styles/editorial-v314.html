@@ -1854,7 +1854,7 @@ body.rd-v30 #mb315-batch-row{display:flex!important;width:100%!important;gap:8px
 body.rd-v30 #mb315-batch-row #mb315-batch-go{flex:1 1 auto!important;width:100%!important;min-height:48px!important;height:48px!important;border-radius:14px!important;font-size:15px!important;font-weight:700!important}
 
 /* History bar & '전체 보기' at front */
-#mb315-ab-btn{display:none!important}
+#mb315-ab-btn,#mb3372-hold-cmp{min-height:44px!important;padding:0 11px!important;border-radius:10px!important;border:1px solid rgba(123,136,255,.42)!important;background:rgba(110,123,242,.14)!important;color:#E0E7FF!important;font-size:13px!important;font-weight:700!important;white-space:nowrap!important;cursor:pointer!important}#mb315-ab-btn[aria-pressed="true"],#mb3372-hold-cmp[aria-pressed="true"]{background:rgba(110,123,242,.34)!important;border-color:#7B88FF!important;color:#FFF!important}#mb315-ab-btn:disabled,#mb3372-hold-cmp:disabled{opacity:.42!important;cursor:not-allowed!important}
 #rd-nai-hist{display:flex;align-items:stretch;gap:8px}
 #rd-nai-hist .mb313-all-history{flex:0 0 auto;min-width:62px;padding:0 10px;border-radius:10px;background:#181b28!important;border:1px solid rgba(123,136,255,.32)!important;color:#c7ceff!important;font-size:12px!important;font-weight:700!important}
 
@@ -2602,5 +2602,17 @@ body.rd-v30 #rd-nai-hist .mb313-all-history{font-size:13px!important;}
 .mb337-chip-cloud{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:12px;background:#0E101A;border:1px solid rgba(255,255,255,.12);max-height:240px;overflow-y:auto;}
 .mb337-chip{min-height:44px;padding:6px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.04);color:rgba(247,244,238,.68);font-size:13px;font-weight:600;cursor:pointer;text-align:left;word-break:break-word;max-width:100%;}
 .mb337-chip.on{border-color:rgba(110,123,242,.72);background:rgba(110,123,242,.22);color:#F7F4EE;}
+
+/* v3.37.2: Studio V5 Battery/Anlas Bar, Hold-to-Compare Badge, 3:4 Visual Lookbook */
+.mb3372-sub-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;width:100%;}
+.mb3372-sub-chip{min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#131521;color:#E0E7FF;font-size:13px;font-weight:700;cursor:pointer;text-align:left;max-width:100%;}
+.mb3372-sub-chip[data-low="true"]{border-color:rgba(251,191,36,.65);color:#FDE68A;background:rgba(251,191,36,.12);}
+.mb3372-sub-v5m{min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid rgba(110,123,242,.72);background:rgba(110,123,242,.24);color:#FFF;font-size:13px;font-weight:700;cursor:pointer;}
+.mb3372-hold-badge{position:absolute;top:12px;left:12px;z-index:8;padding:6px 12px;border-radius:999px;background:rgba(8,9,12,.86);border:1px solid rgba(123,136,255,.7);color:#E0E7FF;font-size:13px;font-weight:700;pointer-events:none;}
+.mb3372-look-row{display:flex;gap:12px;align-items:flex-start;}
+.mb3372-look-thumb{position:relative;flex:0 0 66px;width:66px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:linear-gradient(155deg,#181B2C,#0E101A);display:flex;align-items:center;justify-content:center;}
+.mb3372-look-thumb .r25-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;}
+.mb3372-look-ph{font-size:15px;font-weight:800;color:rgba(165,180,252,.55);letter-spacing:-.02em;user-select:none;}
+.mb3372-look-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;}
 
 </style>

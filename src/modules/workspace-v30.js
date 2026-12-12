@@ -1252,7 +1252,7 @@ function setSpace(next,restoreView=false){
  if(current==='builder'&&next==='studio'){savedDesignScroll=$('rd-main')?.scrollTop||0;if(detail?.unified&&detail.key)lastCoreTab=detail.key;}
  if(current==='studio'&&next==='builder'){savedStudioScroll=document.querySelector('.rd-st-body')?.scrollTop||0;}
  window.rdCloseCanvasQuickSheet?.();window.rdFlowCloseRefineDrawer?.();if(detail)closeDetail(false,false);if(current==='lab'&&next!=='lab')window.rdReleaseResearchViews?.();if(previewExit){previewExit.cancel();previewExit=null;}storePos();if(current==='gallery'||current==='studio')window.rdNai.leaveGalleryView(current);if(B.classList.contains('rd-gv-open'))$('rd-gal-viewer').querySelector('[data-gv-close]').click();window.rdV27ClosePip?.();window.rdV27Menu?.(false);window.rdSheet?.close();B.classList.remove('rd-cb-open');
- current=next;B.dataset.rdWorkspace=next;if(next==='studio')B.dataset.studioTab='image';else delete B.dataset.studioTab;window.rdDesignTabs?.();const bar=$('rd-v27-summary');if(bar)bar.textContent=next==='home'?'NAI 빌더':next==='lab'?'연구소':next==='studio'?'스튜디오':labels[next];
+ current=next;B.dataset.rdWorkspace=next;if(next==='studio'){B.dataset.studioTab='image';window.rdV3372RefreshSub?.(false);}else delete B.dataset.studioTab;window.rdDesignTabs?.();const bar=$('rd-v27-summary');if(bar)bar.textContent=next==='home'?'NAI 빌더':next==='lab'?'연구소':next==='studio'?'스튜디오':labels[next];
  const builder=next==='builder';hide($('rd-main'),!builder);hide($('rd-right'),!builder);hide($('step-nav'),!builder);hide($('rd-v30-pane'),builder);
  const pane=$('rd-v30-pane');pane.dataset.space=next;hide($('rd-v30-home'),next!=='home');hide($('rd-v30-lab'),next!=='lab');hide($('rd-nai-modal'),next!=='studio');hide($('rd-gal'),next!=='gallery');
  B.classList.remove('rd-nai-open','rd-gal-open');
@@ -2161,7 +2161,9 @@ function installStudioTools(){
    canvasBox.append(stageWrap);
    const imgObj=new Image();
    let natW=832,natH=1216,brushSize=36,eraseMode=false,strengthVal=0.7,imgReady=false;
-   const undoStack=[];
+   const vectorStrokes=[];
+   const MAX_VECTOR_STROKES=60;
+   let baselineMask=null;
    const bgCtx=bgCvs.getContext('2d'),mCtx=maskCvs.getContext('2d');
    let goBtn=null;
    imgObj.onload=()=>{
@@ -2178,33 +2180,62 @@ function installStudioTools(){
     ui.d.close();
    };
    imgObj.src=srcUrl;
-   let drawing=false,lastPt=null;
+   let drawing=false,lastPt=null,curStroke=null;
    const getPt=ev=>{
     const r=maskCvs.getBoundingClientRect();
-    return {x:(ev.clientX-r.left)*(natW/Math.max(1,r.width)),y:(ev.clientY-r.top)*(natH/Math.max(1,r.height))};
+    return {x:Math.round((ev.clientX-r.left)*(natW/Math.max(1,r.width))*10)/10,y:Math.round((ev.clientY-r.top)*(natH/Math.max(1,r.height))*10)/10};
    };
-   const paintAt=(p1,p2)=>{
-    mCtx.save();
-    mCtx.lineCap='round';mCtx.lineJoin='round';
-    mCtx.lineWidth=brushSize*(Math.max(natW,natH)/512);
-    if(eraseMode){mCtx.globalCompositeOperation='destination-out';mCtx.strokeStyle='rgba(0,0,0,1)';}
-    else{mCtx.globalCompositeOperation='source-over';mCtx.strokeStyle='rgba(123,136,255,0.75)';}
-    mCtx.beginPath();mCtx.moveTo(p1.x,p1.y);mCtx.lineTo(p2.x,p2.y);mCtx.stroke();
-    mCtx.restore();
+   const drawSegment=(p1,p2,width,erase,ctx=mCtx)=>{
+    ctx.save();
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.lineWidth=width;
+    ctx.globalCompositeOperation=erase?'destination-out':'source-over';
+    ctx.strokeStyle=erase?'rgba(0,0,0,1)':'rgba(123,136,255,0.75)';
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+    ctx.restore();
+   };
+   const replayStroke=(ctx,st)=>{
+    if(st.type==='clear'){ctx.clearRect(0,0,natW,natH);return;}
+    let prev={x:st.pts[0][0],y:st.pts[0][1]};
+    drawSegment(prev,prev,st.width,st.erase,ctx);
+    for(let i=1;i<st.pts.length;i++){
+     const pt={x:st.pts[i][0],y:st.pts[i][1]};
+     drawSegment(prev,pt,st.width,st.erase,ctx);prev=pt;
+    }
+   };
+   const recordMaskEdit=(edit)=>{
+    if(vectorStrokes.length>=MAX_VECTOR_STROKES){
+     // Keep edits older than the Undo window in one bitmap, not 60 snapshots.
+     if(!baselineMask){
+      baselineMask=document.createElement('canvas');
+      baselineMask.width=natW;baselineMask.height=natH;
+     }
+     replayStroke(baselineMask.getContext('2d'),vectorStrokes.shift());
+    }
+    vectorStrokes.push(edit);
+   };
+   const replayMask=()=>{
+    mCtx.clearRect(0,0,natW,natH);
+    if(baselineMask)mCtx.drawImage(baselineMask,0,0);
+    for(const st of vectorStrokes)replayStroke(mCtx,st);
    };
    maskCvs.addEventListener('pointerdown',ev=>{
     if(!imgReady||(ev.button&&ev.button!==0))return;
     ev.preventDefault();
     try{maskCvs.setPointerCapture(ev.pointerId);}catch(_){}
-    if(undoStack.length>=15)undoStack.shift();
-    undoStack.push(mCtx.getImageData(0,0,natW,natH));
-    drawing=true;lastPt=getPt(ev);paintAt(lastPt,lastPt);
+    const pt=getPt(ev),w=Math.round(brushSize*(Math.max(natW,natH)/512)*10)/10;
+    curStroke={type:'stroke',erase:eraseMode,width:w,pts:[[pt.x,pt.y]]};
+    recordMaskEdit(curStroke);
+    drawing=true;lastPt=pt;drawSegment(pt,pt,w,eraseMode);
    });
    maskCvs.addEventListener('pointermove',ev=>{
-    if(!drawing)return;ev.preventDefault();
-    const pt=getPt(ev);paintAt(lastPt,pt);lastPt=pt;
+    if(!drawing||!curStroke)return;ev.preventDefault();
+    const pt=getPt(ev);
+    curStroke.pts.push([pt.x,pt.y]);
+    drawSegment(lastPt,pt,curStroke.width,curStroke.erase);
+    lastPt=pt;
    });
-   const endDraw=()=>{drawing=false;lastPt=null;};
+   const endDraw=()=>{drawing=false;lastPt=null;curStroke=null;};
    maskCvs.addEventListener('pointerup',endDraw);maskCvs.addEventListener('pointercancel',endDraw);
 
    const toolRow=node('div',null,'mb334-inp-tools');
@@ -2213,8 +2244,8 @@ function installStudioTools(){
     b.dataset.sz=String(sz);return b;
    });
    const eraseBtn=button('지우개',()=>{eraseMode=!eraseMode;syncTools();});
-   const undoBtn=button('되돌리기',()=>{if(undoStack.length){mCtx.putImageData(undoStack.pop(),0,0);}});
-   const clearBtn=button('지우기',()=>{if(!imgReady)return;if(undoStack.length>=15)undoStack.shift();undoStack.push(mCtx.getImageData(0,0,natW,natH));mCtx.clearRect(0,0,natW,natH);});
+   const undoBtn=button('되돌리기',()=>{if(vectorStrokes.length){vectorStrokes.pop();replayMask();}});
+   const clearBtn=button('지우기',()=>{if(!imgReady||(!baselineMask&&!vectorStrokes.length))return;recordMaskEdit({type:'clear'});mCtx.clearRect(0,0,natW,natH);});
    toolRow.append(...sizeBtns,eraseBtn,undoBtn,clearBtn);
 
    const strRow=node('div',null,'mb334-inp-strength');
@@ -2273,13 +2304,34 @@ function installStudioTools(){
    inpBtn.disabled=!$('rd-nai-img');
    inpBtn.setAttribute('aria-label','인페인트');inpBtn.title='인페인트 (영역 수정)';
   }
+  let coverBtn=$('mb3372-cover-btn');
+  if(!coverBtn){
+   coverBtn=button('',async()=>{
+    const blob=window.rdNai?.getCurBlob?.();
+    if(!blob){window.rdToast?.('먼저 이미지를 생성하거나 기록에서 선택해 주세요','warn');return;}
+    const artId=typeof selectedArtId==='string'&&selectedArtId?selectedArtId:readArtStyles()?.[0]?.id;
+    if(!artId||typeof cardThumbs?.write!=='function'){window.rdToast?.('현재 화풍 정보를 찾지 못했어요','warn');return;}
+    coverBtn.disabled=true;
+    try{
+     await cardThumbs.write('style/'+artId,blob);
+     const stName=readArtStyles().find(s=>s.id===artId)?.name||'현재 화풍';
+     window.rdToast?.(stName+' 화풍 3:4 표지로 지정했어요','ok');
+    }catch(e){window.rdToast?.('표지 저장 실패: '+(e?.message||''),'warn');}
+    finally{coverBtn.disabled=!window.rdNai?.getCurBlob?.();}
+   });
+   coverBtn.id='mb3372-cover-btn';
+   coverBtn.className='rd-st-ic rd-st-res-act mb314-glass-btn';
+   coverBtn.disabled=!$('rd-nai-img');
+   coverBtn.setAttribute('aria-label','현재 화풍 표지로 지정');coverBtn.title='현재 화풍 3:4 표지로 지정';
+  }
   const paths={
    'rd-nai-dl':'M12 4v10m0 0 4-4m-4 4-4-4M5 18h14',
    'rd-nai-pin':'M12 21s7-4.4 7-10a7 7 0 1 0-14 0c0 5.6 7 10 7 10zM12 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
-   'mb334-inpaint-btn':'M18.37 2.63a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4 7.37-7.37zM9 14c-1.5 0-3 1-3 3 0 1.2-1 2-2 2 1.5 1.5 4 2 6 1 1.5-.75 2-2.2 2-3.5'
+   'mb334-inpaint-btn':'M18.37 2.63a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4 7.37-7.37zM9 14c-1.5 0-3 1-3 3 0 1.2-1 2-2 2 1.5 1.5 4 2 6 1 1.5-.75 2-2.2 2-3.5',
+   'mb3372-cover-btn':'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 10 3-3 2 2 4-4 3 3'
   };
-  for(const id of ['rd-nai-dl','rd-nai-pin','mb334-inpaint-btn']){
-   const b=id==='mb334-inpaint-btn'?inpBtn:$(id);if(!b)continue;
+  for(const id of ['rd-nai-dl','rd-nai-pin','mb334-inpaint-btn','mb3372-cover-btn']){
+   const b=id==='mb334-inpaint-btn'?inpBtn:id==='mb3372-cover-btn'?coverBtn:$(id);if(!b)continue;
    b.hidden=false;b.classList.add('mb314-glass-btn');
    if(!b.querySelector('svg')){
     b.textContent='';
@@ -2292,6 +2344,21 @@ function installStudioTools(){
    glass.append(b);
   }
   media.append(glass);
+  if(!$('mb3372-sub-bar')){
+   const subBar=ep(node('div','mb3372-sub-bar','mb3372-sub-bar'));
+   subBar.hidden=true;
+   const subChip=button('',()=>{window.rdV3372RefreshSub?.(true);});
+   subChip.id='mb3372-sub-chip';subChip.className='mb3372-sub-chip';
+   subChip.setAttribute('aria-label','NovelAI 구독 및 V5 배터리 잔량 새로고침');
+   const subV5mBtn=button('⚡ V5M 절약 전환',()=>{
+    const res=window.rdNai?.applyInspectParams?.({model:'nai-diffusion-5-full-medium'});
+    if(res?.applied?.length)window.rdToast?.('V5M 절약 모드(14스텝·배터리 42% 절감)로 전환했어요','ok');
+    subV5mBtn.hidden=true;
+   });
+   subV5mBtn.id='mb3372-sub-v5m';subV5mBtn.className='mb3372-sub-v5m';subV5mBtn.hidden=true;
+   subBar.append(subChip,subV5mBtn);
+   media.prepend(subBar);
+  }
  }
 }
 function build(){
@@ -2412,6 +2479,73 @@ function build(){
   let keyTestGeneration=0;
   keyStatus.addEventListener('rd:key-test-reset',()=>{++keyTestGeneration;});
   const currentKey=()=>{try{return (localStorage.getItem('rd_nai_key_v1')||'').trim();}catch(_){return '';}};
+  const parseSubJson=(j)=>{
+   const tierTxt=j?.tier>=3?'Opus':j?.tier===2?'Scroll':j?.tier===1?'Tablet':'무료';
+   const ts=j?.trainingStepsLeft;
+   const fixed=typeof ts==='object'&&ts?Number(ts.fixedTrainingStepsLeft||0):Number(ts||0);
+   const purchased=typeof ts==='object'&&ts?Number(ts.purchasedTrainingSteps||0):0;
+   const totalAnlas=Math.max(0,Math.round(fixed+purchased));
+   const pctRaw=j?.usage?.percent;
+   const batteryPct=Number.isFinite(Number(pctRaw))?Math.max(0,Math.min(100,Math.round(Number(pctRaw)))):null;
+   return {tierTxt,fixed,purchased,totalAnlas,batteryPct,isNegative:Boolean(j?.usage?.isNegative),nextSec:Number(j?.usage?.timeUntilNextPercent||0)};
+  };
+  const fetchNaiSub=async(key,signal)=>{
+   const init={method:'GET',headers:{Authorization:'Bearer '+key},credentials:'omit',referrerPolicy:'no-referrer',signal};
+   try{
+    const res=await fetch('https://image.novelai.net/user/subscription',init);
+    if(res.ok||res.status===401||res.status===403||res.status===429)return res;
+   }catch(e){if(e?.name==='AbortError')throw e;}
+   return await fetch('https://api.novelai.net/user/subscription',init);
+  };
+  let lastSubFetchAt=0,subFetchKey="",subController=null;
+  const paintSubBar=(info)=>{
+   const bar=$('mb3372-sub-bar'),chip=$('mb3372-sub-chip'),v5mBtn=$('mb3372-sub-v5m');
+   if(!bar||!chip)return;
+   if(!info){bar.hidden=true;chip.textContent="";chip.removeAttribute("title");delete chip.dataset.low;if(v5mBtn)v5mBtn.hidden=true;return;}
+   const parts=[info.tierTxt];
+   if(info.batteryPct!==null)parts.push('배터리 '+info.batteryPct+'%');
+   parts.push(info.totalAnlas.toLocaleString()+' Anlas');
+   chip.textContent='🔋 '+parts.join(' · ');
+   chip.title='구독 '+info.fixed.toLocaleString()+' + 구매 '+info.purchased.toLocaleString()+' Anlas (탭하여 새로고침)';
+   chip.dataset.low=String(info.batteryPct!==null&&info.batteryPct<=20);
+   if(v5mBtn){
+    const opts=window.rdNai?.getOpts?.()||{};
+    const showSuggest=info.batteryPct!==null&&info.batteryPct<=20&&opts.model==='nai-diffusion-5-full'&&opts.effort!=='medium';
+    v5mBtn.hidden=!showSuggest;
+   }
+   bar.hidden=false;
+  };
+  const resetSubBar=()=>{
+   subController?.abort();subController=null;
+   subFetchKey="";lastSubFetchAt=0;
+   paintSubBar(null);
+  };
+  keyStatus.addEventListener('rd:key-test-reset',resetSubBar);
+  window.addEventListener('storage',e=>{if(e.key===null||e.key==='rd_nai_key_v1')resetSubBar();});
+  window.rdV3372RefreshSub=async(force=false)=>{
+   const key=currentKey();
+   if(!key){resetSubBar();return null;}
+   if(subFetchKey!==key){resetSubBar();subFetchKey=key;}
+   const now=Date.now();
+   if(!force&&(subController||now-lastSubFetchAt<60000))return null;
+   subController?.abort();
+   const ac=new AbortController();subController=ac;
+   const isCurrent=()=>subController===ac&&!ac.signal.aborted&&currentKey()===key;
+   const tm=setTimeout(()=>ac.abort(),8000);
+   try{
+    const res=await fetchNaiSub(key,ac.signal);
+    if(!isCurrent())return null;
+    if(!res.ok){if(res.status===401||res.status===403)paintSubBar(null);return null;}
+    const payload=await res.json();
+    if(!isCurrent())return null;
+    const info=parseSubJson(payload);
+    lastSubFetchAt=Date.now();
+    paintSubBar(info);
+    if(force)window.rdToast?.('구독 상태 갱신: '+info.tierTxt+(info.batteryPct!==null?' · 배터리 '+info.batteryPct+'%':'')+' · '+info.totalAnlas.toLocaleString()+' Anlas','ok');
+    return info;
+   }catch(_){return null;}
+   finally{clearTimeout(tm);if(subController===ac)subController=null;}
+  };
   const test=button('연결 테스트',async()=>{
    const key=currentKey(),generation=++keyTestGeneration;
    const isCurrent=()=>generation===keyTestGeneration&&currentKey()===key;
@@ -2422,14 +2556,19 @@ function build(){
    test.disabled=true;test.textContent='연결 확인 중…';
    const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),10000);
    try{
-    const res=await fetch('https://api.novelai.net/user/subscription',{method:'GET',headers:{Authorization:'Bearer '+key},credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal});
+    const res=await fetchNaiSub(key,ac.signal);
     if(!isCurrent())return;
     if(res.ok){
-     let tierTxt='정상';
-     try{const j=await res.json();tierTxt=j.tier>=3?'Opus':j.tier===2?'Scroll':j.tier===1?'Tablet':'무료';}catch(_){}
+     let summary='정상';
+     try{
+      const info=parseSubJson(await res.json());
+      lastSubFetchAt=Date.now();
+      paintSubBar(info);
+      summary=info.tierTxt+(info.batteryPct!==null?' · 배터리 '+info.batteryPct+'%':'')+' · '+info.totalAnlas.toLocaleString()+' Anlas';
+     }catch(_){}
      if(!isCurrent())return;
-     keyStatus.textContent='상태: 정상 연결됨 ('+tierTxt+')';keyStatus.dataset.state='ok';keyStatus.hidden=false;
-     window.rdToast?.('API 연결 정상 ('+tierTxt+')','ok');
+     keyStatus.textContent='상태: 정상 연결됨 ('+summary+')';keyStatus.dataset.state='ok';keyStatus.hidden=false;
+     window.rdToast?.('API 연결 정상 ('+summary+')','ok');
     }else if(res.status===401||res.status===403){
      keyStatus.textContent='상태: 키 만료 또는 권한 오류 ('+res.status+')';keyStatus.dataset.state='err';keyStatus.hidden=false;
      window.rdToast?.('API 키가 만료됐거나 올바르지 않아요','warn');
@@ -3042,6 +3181,11 @@ function build(){
    const isCustom=!builtinSet.has(st.id);
    const hasDedicatedUc=Boolean(st.neg&&String(st.neg).trim()&&String(st.neg).trim()!==baseNegRef);
    const card=node('article',null,'mb336-pack-card'+(activeId===st.id?' active':''));
+   const topRow=node('div',null,'mb3372-look-row');
+   const coverSlot=node('div',null,'mb3372-look-thumb');
+   coverSlot.dataset.coverKey='style/'+st.id;
+   coverSlot.append(node('span',null,'mb3372-look-ph',String(st.name||'V5').slice(0,2)));
+   const infoCol=node('div',null,'mb3372-look-info');
    const head=node('div',null,'mb336-pack-head');
    const title=node('h3',null,'mb336-pack-title',st.name);
    const badges=node('div',null,'mb336-pack-badges');
@@ -3051,6 +3195,8 @@ function build(){
    if(Array.isArray(st.ucStrip)&&st.ucStrip.length)badges.append(node('span',null,'mb336-badge guard','UC 자동보호'));
    head.append(title,badges);
    const desc=node('p',null,'mb336-pack-desc',st.desc||(isCustom?'직접 추가하거나 스포이드로 추출한 커스텀 화풍':'실전 검증된 NAI V5 화풍 레시피'));
+   infoCol.append(head,desc);
+   topRow.append(coverSlot,infoCol);
    const det=node('details',null,'mb336-pack-det');
    const detSum=node('summary',null,null,'태그 · UC 레시피 보기');
    const posLbl=node('div',null,'mb336-pack-uc-lbl','화풍 태그 (Positive)');
@@ -3084,10 +3230,11 @@ function build(){
    });
    applyBtn.className='mb336-pack-apply'+(activeId===st.id?' on':'');
    acts.append(editBtn,cloneBtn,applyBtn);
-   card.append(head,desc,det,acts);
+   card.append(topRow,det,acts);
    frag.append(card);
   }
   packGrid.append(frag);
+  if(typeof cardThumbs?.paint==='function')cardThumbs.paint(packGrid).catch(()=>{});
  }
 
  const dropperSec=ep(node('section','mb336-dropper','mb336-dropper'));
@@ -3769,8 +3916,8 @@ function build(){
   for(const [name,element] of [['pack',stylePackSec],['dropper',dropperSec],['gacha',gacha],['vault',vault],['mixer',mixer],['compare',compare],['collection',collection]])if(element){element.hidden=name!==key;if(name===key&&element.tagName==='DETAILS')element.open=true}
   if(key==='compare'){window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));window.rdRefreshLabSets?.().catch(e=>window.rdToast?.(e.message,'warn'))}else window.rdReleaseResearchViews?.();
   for(const b of labTools.children)b.setAttribute('aria-pressed',String(b.dataset.tab===key));
-  if(key==='pack'){paintStylePack();cardThumbs.release();}
-  else cardThumbs.release();
+  if(key==='pack'){paintStylePack();}
+  else if(typeof cardThumbs?.release==='function'){cardThumbs.release();}
  }
  window.rdOpenPaletteResearch=()=>{if(current!=='lab')go('lab');labTab('pack');};
  for(const [key,title] of [['pack','🎨 화풍 보관함'],['dropper','🧪 PNG 스포이드']]){
