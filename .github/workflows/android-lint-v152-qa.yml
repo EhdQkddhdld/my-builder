@@ -1,0 +1,31 @@
+name: Android 1.5.2 release lint
+on:
+  push:
+    branches: ['qa/android-lint-v1.5.2-r1']
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify candidate Android tree
+        env:
+          EXPECTED_ANDROID: 82602572109af92e236a0d3d57eaf8fe00a57907
+        run: test "$(git rev-parse HEAD:android)" = "$EXPECTED_ANDROID"
+      - name: Release lint and assembly
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon lintRelease assembleRelease
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          report = ET.parse(pathlib.Path('app/build/reports/lint-results-release.xml'))
+          issues = report.findall('./issue')
+          errors = [i for i in issues if i.get('severity','').lower() in ('error','fatal')]
+          print('Lint issues:',len(issues),'errors:',len(errors))
+          assert not errors
+          PY
