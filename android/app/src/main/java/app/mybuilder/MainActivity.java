@@ -25,6 +25,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -37,6 +38,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
@@ -48,7 +50,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
@@ -70,6 +74,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
+    private Object backInvokedCallback;
     private File offlineHtml;
     private long lastHapticAt;
     private String lastHapticKind = "";
@@ -90,15 +95,22 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         offlineHtml = new File(getFilesDir(), "offline/index.html");
 
-        getWindow().setStatusBarColor(Color.parseColor("#101113"));
-        getWindow().setNavigationBarColor(Color.parseColor("#101113"));
+        if (Build.VERSION.SDK_INT < 35) {
+            applyLegacySystemBarColors();
+        }
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#101113"));
         setContentView(root);
 
-        // 안드로이드 15+ 는 화면 끝까지 그리기가 강제됨 → 상태바/내비바/키보드만큼 안쪽 여백
+        // 안드로이드 15+ 는 화면 끝까지 그리기가 강제됨 → 상태바/내비바/키보드만큼 안쪽 여백 및 밝은 아이콘 유지
         if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController ic = getWindow().getInsetsController();
+            if (ic != null) {
+                ic.setSystemBarsAppearance(0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -110,13 +122,29 @@ public class MainActivity extends Activity {
         initWebView();
 
         if (Build.VERSION.SDK_INT >= 33) {
+            OnBackInvokedCallback cb = this::handleBack;
+            backInvokedCallback = cb;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
         }
 
         root.requestApplyInsets();
         if (state != null) web.restoreState(state);
         if (web.getUrl() == null) web.loadUrl(APP_URL);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyLegacySystemBarColors() {
+        getWindow().setStatusBarColor(Color.parseColor("#101113"));
+        getWindow().setNavigationBarColor(Color.parseColor("#101113"));
+    }
+
+    private void cancelPendingFileCb() {
+        ValueCallback<Uri[]> cb = fileCb;
+        fileCb = null;
+        if (cb != null) {
+            try { cb.onReceiveValue(null); } catch (Throwable ignored) { }
+        }
     }
 
     private void initWebView() {
@@ -206,7 +234,19 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         resumed = false;
         pendingHtml = null;
-        if (web != null) { web.destroy(); }
+        cancelPendingFileCb();
+        if (Build.VERSION.SDK_INT >= 33 && backInvokedCallback != null) {
+            try {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                        (OnBackInvokedCallback) backInvokedCallback);
+            } catch (Throwable ignored) { }
+            backInvokedCallback = null;
+        }
+        if (web != null) {
+            if (root != null) root.removeView(web);
+            try { web.destroy(); } catch (Throwable ignored) { }
+            web = null;
+        }
         super.onDestroy();
     }
 
@@ -360,6 +400,7 @@ public class MainActivity extends Activity {
             backPending = false;
             ++backGeneration;
             lastExitBackAt = 0;
+            cancelPendingFileCb();
             if (root != null) root.removeView(view);
             try { view.destroy(); } catch (Throwable ignored) {}
             web = null;
@@ -441,24 +482,50 @@ public class MainActivity extends Activity {
     }
 
     // ---------- 파일 선택(백업 불러오기) ----------
+    private static Uri[] filterContentUris(Uri[] raw) {
+        if (raw == null || raw.length == 0) return null;
+        List<Uri> safe = new ArrayList<>(raw.length);
+        for (Uri u : raw) {
+            if (u != null && "content".equalsIgnoreCase(u.getScheme())) {
+                safe.add(u);
+            }
+        }
+        return safe.isEmpty() ? null : safe.toArray(new Uri[0]);
+    }
+
     private class Chrome extends WebChromeClient {
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-            if (fileCb != null) fileCb.onReceiveValue(null);
+            cancelPendingFileCb();
             fileCb = cb;
             try {
                 Intent intent = p.createIntent();
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
                 String[] types = p.getAcceptTypes();
                 if (types != null) {
-                    for (String t : types) {
-                        if (t != null && (t.contains("json") || t.contains(".json"))) {
-                            intent.setType("*/*");
+                    boolean wantAll = false;
+                    List<String> validMimes = new ArrayList<>();
+                    for (String raw : types) {
+                        if (raw == null) continue;
+                        String t = raw.trim();
+                        if (t.isEmpty()) continue;
+                        if (t.contains("json") || t.contains(".json")) {
+                            wantAll = true;
                             break;
                         }
+                        if (t.contains("/")) validMimes.add(t);
+                    }
+                    if (wantAll) {
+                        intent.setType("*/*");
+                    } else if (validMimes.size() > 1) {
+                        intent.setType("*/*");
+                        intent.putExtra(Intent.EXTRA_MIME_TYPES, validMimes.toArray(new String[0]));
                     }
                 }
                 startActivityForResult(intent, REQ_FILE);
-            } catch (ActivityNotFoundException e) {
+            } catch (Throwable e) {
                 fileCb = null;
                 return false;
             }
@@ -476,8 +543,9 @@ public class MainActivity extends Activity {
                 result = new Uri[cnt];
                 for (int i = 0; i < cnt; i++) result[i] = data.getClipData().getItemAt(i).getUri();
             }
-            fileCb.onReceiveValue(result);
+            ValueCallback<Uri[]> cb = fileCb;
             fileCb = null;
+            cb.onReceiveValue(filterContentUris(result));
             return;
         }
         super.onActivityResult(req, res, data);
