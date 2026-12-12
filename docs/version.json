@@ -1,9 +1,9 @@
 {
-  "web": "3.38.5",
+  "web": "3.38.6",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.38.5 / APK v1.5.2 최적화: Android 콜드스타트 오프라인 우선 로드(version.json 차등 갱신) · IME 키보드 웹 동기화 · 스크롤 GPU backdrop-filter 경량화 · 설정 스테퍼/연구소 2열/344px 브랜드 헤더 그리드 정렬 및 CTA :active 복구 · 스트리밍 O(N) 프레이밍·서버 오류 메시지 보존 · 전역 input 디바운스"
+  "note": "v3.38.6 실기 테스트 11건 일괄 개선: 스튜디오 상단 타이틀 18px 통일 · 히스토리 바 A/B 비교 제거 · Opus 배터리 시안 A 미니 게이지 바 적용 · 다듬기 화풍 간섭 요소(고대비 조명 5종·보케·시네마틱) 제거 · 다듬기 8칸 및 보조 칩 인라인 모노크롬 SVG 적용 · 스튜디오 기본 상태 세로 스크롤 제거(다듬기 열 때만 스크롤) · 인페인트 마스크 경계 페더링 및 color_correct:false · 기존 이미지 존재 시 실시간 스트리밍 프리뷰 우선순위 수정 · 실시간 스트리밍 토글 52×32 정렬 · 생성 이미지 더블탭 전체화면 · 히스토리 선택 시 장면+생성 설정 자동 입력"
 }

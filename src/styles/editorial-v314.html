@@ -1967,7 +1967,7 @@ body.rd-v30 #rd-v30-lab .r25-lab-tools{grid-template-columns:repeat(2,minmax(0,1
 /* === v3.35.0 Complete UI Polish, Unified 3-Tab Settings, Top-Bar Integration, Lab/Gallery Diet === */
 /* #1 & #2: Studio title left-aligned identically to Lab/Gallery + top-bar integrated badges (#3) */
 body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #r25-tabs{display:none!important}
-body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #rd-v27-summary{display:block!important;flex:0 0 auto!important;margin-right:4px!important;font-size:15px!important;font-weight:800!important;color:#f4f6ff!important;white-space:nowrap!important}
+body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #rd-v27-summary{display:block!important;flex:0 0 auto!important;margin-right:4px!important;font-size:18px!important;font-weight:750!important;line-height:1.3!important;color:#f4f6ff!important;white-space:nowrap!important}
 body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #rd-v30-reset{display:none!important}
 body.rd-v30:not([data-rd-workspace=studio]) #rd-v27-appbar #mb315-stage-badges{display:none!important}
 body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges{
@@ -2638,7 +2638,8 @@ body.rd-v30 #rd-nai-modal .mb313-media:has(>.mb315-ab-pill):has(>#mb3372-sub-bar
 .mb3372-look-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;}
 
 /* v3.38.0 / v3.38.1: Streaming Preview, V5 Precise/Outfit Reference, 2D Continuous Coordinate Pad */
-.mb338-stream-wrap{position:absolute;inset:0;z-index:6;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:rgba(8,9,14,.92);}
+body.rd-v30 #rd-nai-stage.load>.mb338-stream-wrap,#rd-nai-stage.load>.mb338-stream-wrap,.mb338-stream-wrap{position:absolute!important;inset:0!important;z-index:6!important;width:100%!important;height:100%!important;display:flex!important;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:rgba(8,9,14,.94);}
+#rd-nai-stage.load.has-stream>:not(.mb338-stream-wrap){opacity:0!important;pointer-events:none!important;}
 .mb338-stream-prev{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;filter:contrast(1.02);}
 .mb338-stream-pill{position:absolute;top:10px;left:10px;z-index:7;padding:5px 10px;border-radius:999px;background:rgba(8,9,14,.88);border:1px solid rgba(110,123,242,.7);color:#E0E7FF;font-size:13px;font-weight:700;pointer-events:none;}
 details.mb338-sec{display:block!important;min-width:0;max-width:100%;box-sizing:border-box;}
@@ -2666,7 +2667,59 @@ body.rd-v30 .d3-picker button.mb338-coord-pin,body.rd-v30 .mb334-set-card button
 body.rd-v30 .d3-picker button.mb338-coord-pin.custom,body.rd-v30 .mb334-set-card button.mb338-coord-pin.custom,body.rd-v27 button.mb338-coord-pin.custom,.mb338-coord-pin.custom{border-color:#C7D2FE!important;background:#4F46E5!important;color:#FFFFFF!important;}
 .mb338-coord-pin:active{cursor:grabbing;}
 body.rd-v30 .d3-picker .mb338-chk-row,body.rd-v30 .mb334-set-card .mb338-chk-row,.mb338-chk-row{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;min-height:44px;cursor:pointer;}
-body.rd-v30 .d3-picker .mb338-chk-row input[type="checkbox"],body.rd-v30 .mb334-set-card .mb338-chk-row input[type="checkbox"],body.rd-v27 .mb338-chk-row input[type="checkbox"],.mb338-chk-row input[type="checkbox"]{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;flex:0 0 auto!important;margin:0!important;accent-color:#6E7BF2!important;}
+body.rd-v30 .d3-picker .mb338-chk-row input[type="checkbox"],body.rd-v30 .mb334-set-card .mb338-chk-row input[type="checkbox"],body.rd-v27 .mb338-chk-row input[type="checkbox"],.mb338-chk-row input[type="checkbox"]{width:52px!important;height:32px!important;min-width:52px!important;min-height:32px!important;flex:0 0 auto!important;margin:0!important;accent-color:#6E7BF2!important;}
 .mb338-chk-row span{font-size:13px!important;color:#E2E8F0;line-height:1.35;}
 body.rd-v30 .d3-picker details.mb338-sec:not([open])>:not(summary),body.rd-v30 .mb334-set-card details.mb338-sec:not([open])>:not(summary),details.mb338-sec:not([open])>:not(summary){display:none!important;}
+
+/* v3.38.6: Real-device Polish (Opus Concept A Gauge, Refine Style-Safe Filter, Inline SVG Chips, Idle Studio Fit-to-Viewport) */
+body.rd-v30 .mb3372-sub-bar{flex-wrap:nowrap;align-items:center;gap:6px;}
+body.rd-v30 .mb3372-sub-chip{flex:1 1 auto;width:100%;display:flex!important;align-items:center;gap:8px;min-height:44px;padding:7px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#131521;color:#E0E7FF;font-size:13px!important;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;min-width:0;}
+body.rd-v30 .mb3372-sub-chip[data-low="true"]{border-color:rgba(251,191,36,.68);background:rgba(251,191,36,.1);color:#FDE68A;}
+.mb3386-sub-tier{padding:2px 8px;border-radius:999px;background:rgba(110,123,242,.22);border:1px solid rgba(110,123,242,.5);color:#E0E7FF;font-size:12px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
+body.rd-v30 .mb3372-sub-chip[data-low="true"] .mb3386-sub-tier{background:rgba(251,191,36,.2);border-color:rgba(251,191,36,.55);color:#FDE68A;}
+.mb3386-sub-gauge{flex:1 1 56px;min-width:40px;height:7px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;display:block;}
+.mb3386-sub-gauge>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#10B981,#6EE7B7);transition:width .2s ease;}
+.mb3386-sub-gauge>i[data-tone="mid"]{background:linear-gradient(90deg,#6366F1,#A5B4FC);}
+.mb3386-sub-gauge>i[data-tone="low"]{background:linear-gradient(90deg,#F59E0B,#FDE68A);}
+.mb3386-sub-pct{font-size:13px;font-weight:800;color:#F4F6FF;white-space:nowrap;flex:0 0 auto;}
+body.rd-v30 .mb3372-sub-chip[data-low="true"] .mb3386-sub-pct{color:#FDE68A;}
+.mb3386-sub-anlas{margin-left:auto;font-size:12px;font-weight:700;color:#B4BCD8;white-space:nowrap;flex:0 0 auto;}
+
+/* #4: Hide art-style-distorting high-contrast lights & bokeh inside Refine drawer */
+body.rd-v30 #rd-nai-modal .flow-refine-drawer #group-light .chip:is([data-val="rim lighting"],[data-val="backlighting, rim light"],[data-val="neon lights, colorful lighting"],[data-val="spotlight, dramatic shadows"],[data-val="candlelight, warm glow"]),
+body.rd-v30 .flow-refine-drawer #group-light .chip:is([data-val="rim lighting"],[data-val="backlighting, rim light"],[data-val="neon lights, colorful lighting"],[data-val="spotlight, dramatic shadows"],[data-val="candlelight, warm glow"]),
+body.rd-v30 #rd-nai-modal .flow-refine-drawer #group-lens .chip[data-val*="depth of field"],
+body.rd-v30 .flow-refine-drawer #group-lens .chip[data-val*="depth of field"]{display:none!important;}
+
+/* #5: Inline monochrome SVG alignment on Refine 8-cat chips & Studio utility chips */
+.flow-refine-cat .mb315-cat-top{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:0;}
+.flow-refine-cat .mb315-cat-top svg{flex:0 0 auto;opacity:.9;}
+.flow-refine-cat[aria-pressed="true"] .mb315-cat-top svg{color:#A5B4FC;opacity:1;}
+#mb3372-hold-cmp,#mb315-refine-reset,.flow-refine-actions button,.mb315-hist-acts button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;}
+#mb3372-hold-cmp svg,#mb315-refine-reset svg,.mb315-hist-acts button svg{flex:0 0 auto;}
+
+/* #6: Studio idle (Refine collapsed & quick sheet closed) fits 100% in viewport with 0 vertical scroll; scroll unlocks when Refine opens */
+@media (max-width:839px){
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body{
+    overflow-y:hidden!important;display:flex!important;flex-direction:column!important;
+  }
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-view{
+    flex:1 1 0!important;min-height:0!important;height:100%!important;max-height:100%!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;padding-bottom:6px!important;
+  }
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .mb313-media{
+    flex:1 1 0!important;min-height:0!important;grid-template-rows:minmax(110px,1fr) auto auto!important;
+  }
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .mb313-media:has(>#mb3372-sub-bar:not([hidden])){
+    grid-template-rows:auto minmax(110px,1fr) auto auto!important;
+  }
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal #rd-nai-stage{
+    height:100%!important;min-height:110px!important;max-height:100%!important;
+  }
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #mb332-dock-wrap{
+    margin-top:0!important;flex:0 0 auto!important;
+  }
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:has(.flow-refine-options:not(.mb332-refine-collapsed)) #rd-nai-modal .rd-st-body{
+    overflow-y:auto!important;
+  }
+}
 </style>
