@@ -1866,7 +1866,26 @@ function mb313Menu(trigger, initialTab='basic'){
   v5Cb.addEventListener('change',()=>{const curOn=origV5.getAttribute('aria-pressed')==='true';if(curOn!==v5Cb.checked)origV5.click();});
   v5Row.append(v5Cb);studioOptCard.append(v5Row);
  }
+ const origStreamRow=$('rd-nai-stream')?.closest('.rd-nai-f');
+ if(origStreamRow){
+  const sp=origStreamRow.parentNode,sn=origStreamRow.nextSibling;
+  studioOptCard.append(origStreamRow);
+  ui.onCleanup(()=>{if(sp)sp.insertBefore(origStreamRow,sn?.parentNode===sp?sn:null);});
+ }
  basicPane.append(studioOptCard);
+ const v338Card=node('section',null,'mb334-set-card mb338-set-card');
+ v338Card.append(node('h3',null,'mb334-set-card-title','V5 정밀 레퍼런스 · 2D 좌표'));
+ for(const id of ['mb338-ref-sec','mb338-coord-sec']){
+  const el=$(id);
+  if(el){
+   const op=el.parentNode,on=el.nextSibling;
+   v338Card.append(el);
+   ui.onCleanup(()=>{if(op)op.insertBefore(el,on?.parentNode===op?on:null);});
+  }
+ }
+ v338Card.addEventListener('click',()=>queueMicrotask(syncStudioSize));
+ v338Card.addEventListener('change',()=>queueMicrotask(syncStudioSize));
+ basicPane.append(v338Card);
 
  const sizeBlock=node('div',null,'mb314-studio-size-block');
  const sizeHead=node('div',null,'mb314-studio-size-head');
@@ -1896,8 +1915,9 @@ function mb313Menu(trigger, initialTab='basic'){
   const origReason=$('rd-nai-autoreason')?.textContent?.trim();
   autoReason.textContent=auto?(origReason||'구도에 맞춰 세로·가로 비율을 자동으로 골라요'):'수동 비율 선택 중 · 아래에서 직접 바꿀 수 있어요';
   const free=opts?window.rdNai?.isFree?.(opts):true;
+  const refCnt=window.rdNai?.getPreciseRefs?.()?.length||0;
   costPill.className='mb315-cost-pill '+(free?'free':'paid');
-  costPill.textContent=free?'Opus 무료 조건 범위':'Anlas 소모 범위';
+  costPill.textContent=refCnt?('Anlas 소모 (+'+(refCnt*5)+' · 레퍼런스 '+refCnt+'장)'):(free?'Opus 무료 조건 범위':'Anlas 소모 범위');
   for(const sc of stepperControls){sc.minus.disabled=sc.rng.disabled;sc.plus.disabled=sc.rng.disabled;}
   for(const b of ratioBtns){
    const orig=[...document.querySelectorAll('#rd-nai-sizes button,.rd-nai-sizes button')].find(x=>x.textContent.includes(b.dataset.ratioLbl)||x.textContent.includes(b.dataset.ratioDim));
@@ -3057,7 +3077,7 @@ function build(){
    const rawOpts=nai.compareOptions?.()||{size:'832x1216',steps:28,scale:7,sampler:'k_euler_ancestral',model:'nai-diffusion-5-full',noise:'karras',rescale:0};
    let labQU={qualityToggle:false,ucPreset:'none',customUc:''};
    try{const r=JSON.parse(localStorage.getItem('mb335_lab_qual_uc_v1')||'null');if(r&&typeof r==='object')labQU={qualityToggle:false,ucPreset:'none',customUc:String(r.customUc||'')};}catch(_){}
-   const opts={...rawOpts,qualityToggle:false,ucPreset:'none',customUc:labQU.customUc,size:'832x1216',steps:Math.min(28,Number(rawOpts.steps)||28)};
+   const opts={...rawOpts,qualityToggle:false,ucPreset:'none',customUc:labQU.customUc,size:'832x1216',steps:Math.min(28,Number(rawOpts.steps)||28),_noRefs:true,_noCustomCoords:true};
    const seed=gachaRandInt(1,2147483647);
    const body=nai.buildBody(built,opts,seed);
    const res=await fetch(nai._ENDPOINT,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});

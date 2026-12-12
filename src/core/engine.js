@@ -7119,7 +7119,7 @@ function rd210BuildCompare(host,recipes,aux){
    n=batches.length;
    common=paletteSourceSnapshot(wlState.preset);
    frozenRestored=wlRestored?structuredClone(wlRestored):null;
-   o=frozenRestored?{...frozenRestored.options,seedLock:true,seed:String(frozenRestored.seed)}:nai.compareOptions();
+   o=Object.assign({},frozenRestored?{...frozenRestored.options,seedLock:true,seed:String(frozenRestored.seed)}:nai.compareOptions(),{_noRefs:true,_noCustomCoords:true});
    paletteMeta={
     version:PALETTE_RESEARCH_VERSION,
     mode:wlState.mode,
@@ -7136,7 +7136,7 @@ function rd210BuildCompare(host,recipes,aux){
   }else{
    n=Number(count.value);
    try{common=restored?.common||sourceSnapshot()}catch(e){report(e);return}
-   o=restored?{...common.options,seedLock:true,seed:String(restored.seed)}:nai.compareOptions();
+   o=Object.assign({},restored?{...common.options,seedLock:true,seed:String(restored.seed)}:nai.compareOptions(),{_noRefs:true,_noCustomCoords:true});
    try{batches=Array.from({length:n},(_,i)=>labSlots(rowsAt(i)))}catch(e){report(e);return}
   }
   const p=common.prompt,key=nai.compareKey();

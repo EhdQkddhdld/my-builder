@@ -1,9 +1,9 @@
 {
-  "web": "3.38.0",
+  "web": "3.38.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.38.0: 실시간 스트리밍 프리뷰(/ai/generate-image-stream) · V5 정밀/의상 레퍼런스(최대 3장·V5M 자동 High 전환) · 캐릭터 2D 연속 자유 좌표 패드 · v3.37.3 잔여 QC 4건 수정"
+  "note": "v3.38.1: 스튜디오 설정 다이얼로그에 V5 레퍼런스·2D 좌표·스트리밍 마운트 · 닫힌 details 겹침 및 d3-picker CSS 충돌 수정 · 미리보기/가챠/연구소 레퍼런스 전파 차단 · V5 강도 5.0 확장 · 좌표/SSE/AB 엣지케이스 보강"
 }

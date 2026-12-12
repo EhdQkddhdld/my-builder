@@ -138,7 +138,8 @@
   function studioCellLabel(c){
     if(!c)return "";const v=[0.1,0.3,0.5,0.7,0.9];
     const x=v.findIndex(n=>Math.abs(n-c.x)<1e-6),y=v.findIndex(n=>Math.abs(n-c.y)<1e-6);
-    return x<0||y<0?"":"ABCDE"[x]+(y+1);
+    if(x>=0&&y>=0)return "ABCDE"[x]+(y+1);
+    return (Number.isFinite(c.x)&&Number.isFinite(c.y))?(c.x.toFixed(2)+","+c.y.toFixed(2)):"";
   }
   function studioCellValue(v){
     return /^[A-E][1-5]$/.test(v)?{x:(2*"ABCDE".indexOf(v[0])+1)/10,y:(2*(Number(v[1])-1)+1)/10}:null;
@@ -150,7 +151,7 @@
     const host=$("rd-v27-prompts");
     if(host)host.hidden=mode!=="manual";
     for(const b of document.querySelectorAll("#r25-source button"))b.setAttribute("aria-pressed",String(b.dataset.source===mode));
-    poseShotAB.refresh();
+    poseShotAB.refresh();if(typeof paintCoordPad==="function")paintCoordPad();
   }
   function buildSourceSwitch(){
     if($("r25-source"))return;
@@ -347,29 +348,31 @@
           if(img){
             if(evType==="final")finalBytes=img;
             else{
-              if(typeof onPreview==="function")onPreview(img,Number(obj.step_ix));
+              if(typeof onPreview==="function")onPreview(img,obj.step_ix!=null&&Number.isFinite(Number(obj.step_ix))?Number(obj.step_ix):NaN);
             }
           }
         }
       }
     };
-    const consumeSSE=(chunk)=>{
-      sseText+=td.decode(chunk,{stream:true});
+    const parseSSEBlock=(blk)=>{
+      const dataLines=blk.split(/\r?\n/).filter(l=>l.startsWith("data:")).map(l=>l.slice(5).trim());
+      if(!dataLines.length)return;
+      try{
+        const obj=JSON.parse(dataLines.join(""));
+        const img=toImageBytes(obj.image);
+        const evType=String(obj.event_type||"").toLowerCase();
+        if(img){
+          if(evType==="final")finalBytes=img;
+          else{if(typeof onPreview==="function")onPreview(img,obj.step_ix!=null&&Number.isFinite(Number(obj.step_ix))?Number(obj.step_ix):NaN);}
+        }
+      }catch(_){}
+    };
+    const consumeSSE=(chunk,flush=false)=>{
+      if(chunk&&chunk.length)sseText+=td.decode(chunk,{stream:!flush});
+      else if(flush)sseText+=td.decode();
       const parts=sseText.split(/\r?\n\r?\n/);
-      sseText=parts.pop()||"";
-      for(const blk of parts){
-        const dataLines=blk.split(/\r?\n/).filter(l=>l.startsWith("data:")).map(l=>l.slice(5).trim());
-        if(!dataLines.length)continue;
-        try{
-          const obj=JSON.parse(dataLines.join(""));
-          const img=toImageBytes(obj.image);
-          const evType=String(obj.event_type||"").toLowerCase();
-          if(img){
-            if(evType==="final")finalBytes=img;
-            else{if(typeof onPreview==="function")onPreview(img,Number(obj.step_ix));}
-          }
-        }catch(_){}
-      }
+      sseText=flush?"":(parts.pop()||"");
+      for(const blk of parts){if(blk.trim())parseSSEBlock(blk);}
     };
     try{
       while(true){
@@ -377,7 +380,7 @@
         if(done)break;
         if(!value||!value.length)continue;
         if(mode==="raw"){chunks.push(value);total+=value.length;continue;}
-        if(mode==="sse"){consumeSSE(value);continue;}
+        if(mode==="sse"){consumeSSE(value,false);continue;}
         buf=appendBuf(buf,value);
         if(mode==="auto"&&buf.length>=4){
           const b0=buf[0],b1=buf[1],b2=buf[2],b3=buf[3];
@@ -385,7 +388,8 @@
           const isZip=b0===0x50&&b1===0x4B&&b2===0x03&&b3===0x04;
           const headTxt=td.decode(buf.subarray(0,Math.min(16,buf.length)));
           if(isPng||isZip){mode="raw";chunks.push(buf);total=buf.length;buf=new Uint8Array(0);continue;}
-          if(/^(event:|data:)/i.test(headTxt)){mode="sse";const tmp=buf;buf=new Uint8Array(0);consumeSSE(tmp);continue;}
+          if(/^(event:|data:)/i.test(headTxt)){mode="sse";const tmp=buf;buf=new Uint8Array(0);consumeSSE(tmp,false);continue;}
+          if(buf.length<6&&/^(e|ev|eve|even|event|d|da|dat|data)$/i.test(headTxt))continue;
           mode="msgpack";
         }
         if(mode==="msgpack")consumeMsgpack();
@@ -395,6 +399,7 @@
       const all=new Uint8Array(total);let p=0;for(const c of chunks){all.set(c,p);p+=c.length;}
       return unzipFirstImage(all.buffer);
     }
+    if(mode==="sse")consumeSSE(null,true);
     if(mode==="msgpack"&&buf.length>=4)consumeMsgpack();
     if(finalBytes)return {name:"image.png",data:finalBytes};
     throw new Error("스트리밍 응답에서 최종 이미지를 받지 못했어요.");
@@ -426,7 +431,7 @@
   function addPreciseRefItem(item){
     if(preciseRefs.length>=3){toast("레퍼런스는 최대 3장까지 추가할 수 있어요","warn");return false;}
     const validType=REF_TYPES.some(t=>t[0]===item.type)?item.type:"character";
-    const ref={id:"ref_"+(preciseRefSeq++),b64:String(item.b64||""),thumbUrl:String(item.thumbUrl||""),type:validType,strength:Math.max(0.1,Math.min(1,Number(item.strength)||0.7)),fidelity:Math.max(0,Math.min(1,Number(item.fidelity??1))),label:String(item.label||"레퍼런스")};
+    const rawStr=Number(item.strength);const ref={id:"ref_"+(preciseRefSeq++),b64:String(item.b64||""),thumbUrl:String(item.thumbUrl||""),type:validType,strength:Math.max(0.1,Math.min(5,Number.isFinite(rawStr)?rawStr:1.0)),fidelity:Math.max(0,Math.min(1,Number(item.fidelity??1))),label:String(item.label||"레퍼런스")};
     if(!ref.b64)return false;
     preciseRefs.push(ref);
     paintPreciseRefs();refreshSettings();
@@ -471,7 +476,9 @@
       });
       top.append(sel,del);
       const strRow=studioNode("div",undefined,"mb338-ref-str");
-      for(const [sv,sl] of [[0.4,"약 0.4"],[0.7,"중 0.7"],[1.0,"강 1.0"]]){
+      const isV5Model=/^nai-diffusion-5/i.test(String(o.model||""));
+      const strPresets=isV5Model?[[0.5,"약 0.5"],[1.0,"기본 1.0"],[2.0,"강 2.0"]]:[[0.4,"약 0.4"],[0.7,"중 0.7"],[1.0,"강 1.0"]];
+      for(const [sv,sl] of strPresets){
         const b=studioNode("button",sl,"mb338-str-btn");b.type="button";
         b.setAttribute("aria-pressed",String(Math.abs(ref.strength-sv)<0.05));
         b.addEventListener("click",()=>{ref.strength=sv;paintPreciseRefs();});
@@ -483,7 +490,7 @@
     }
   }
 
-  function clampCoord(v){return Math.round(Math.max(0.05,Math.min(0.95,Number(v)||0.5))*100)/100;}
+  function clampCoord(v){const n=Number(v);return Math.round(Math.max(0.05,Math.min(0.95,Number.isFinite(n)?n:0.5))*100)/100;}
   function setCustomCoord(idx,x,y){
     const i=Math.max(0,Math.floor(Number(idx)||0));
     customCoords.set(i,{x:clampCoord(x),y:clampCoord(y)});
@@ -494,15 +501,18 @@
     paintCoordPad();
   }
   function getActiveCharLabels(){
-    const p=studioMode==="manual"?readStudioPrompt():readPrompt(true,true);
+    let p=null;
+    try{p=studioMode==="manual"?readStudioPrompt():readPrompt(true,true);}catch(_){p=null;}
     const chars=(p&&Array.isArray(p.chars))?p.chars:[];
     return chars.map((c,i)=>({idx:i,cell:c.cell,label:"C"+(i+1)}));
   }
   function paintCoordPad(){
     const pad=$("mb338-coord-pad"),sum=$("mb338-coord-sum"),readout=$("mb338-coord-readout"),resetBtn=$("mb338-coord-reset");
     const chars=getActiveCharLabels();
-    if(sum)sum.textContent=customCoords.size?("커스텀 "+customCoords.size+"명"):"AI 자동";
-    if(resetBtn)resetBtn.disabled=customCoords.size===0;
+    for(const k of [...customCoords.keys()]){if(k<0||k>=chars.length)customCoords.delete(k);}
+    const activeCnt=chars.length?customCoords.size:0;
+    if(sum)sum.textContent=activeCnt?("커스텀 "+activeCnt+"명"):"AI 자동";
+    if(resetBtn)resetBtn.disabled=activeCnt===0;
     if(!pad)return;
     pad.querySelectorAll(".mb338-coord-pin,.mb338-coord-empty").forEach(n=>n.remove());
     if(!chars.length){
@@ -558,7 +568,7 @@
 
   function buildBody(p,o,seed){
     const [w,h]=o.size.split("x").map(Number);
-    const hasCustomCoords=!o._noCustomCoords&&customCoords.size>0&&p.chars.length>0;
+    const hasCustomCoords=!o._noCustomCoords&&p.chars.length>0&&[...customCoords.keys()].some(i=>i>=0&&i<p.chars.length);
     const resolvedCells=p.chars.map((c,i)=>{
       const ov=!o._noCustomCoords?customCoords.get(i):null;
       return ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?{x:0.5,y:0.5}:null));
@@ -606,20 +616,22 @@
       add_original_image:false,cfg_rescale:runRescale,noise_schedule:o.noise||"karras",legacy_v3_extend:false,uncond_scale:1,
       negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:[],reference_information_extracted_multiple:[],
       reference_strength_multiple:[],extra_noise_seed:seed,
+      use_coords:useCoords,
       v4_prompt:{use_coords:useCoords,use_order:p.chars.length>0,caption:{base_caption:effectivePos,char_captions:cc}},
-      v4_negative_prompt:{use_coords:p.studio?useCoords:false,use_order:false,caption:{base_caption:effectiveNeg,char_captions:nc}}}};
+      v4_negative_prompt:{use_coords:useCoords,use_order:false,caption:{base_caption:effectiveNeg,char_captions:nc},legacy_uc:false}}};
     if(p.chars.length)body.parameters.characterPrompts=p.chars.map((c,i)=>({prompt:c.text,uc:isV5Medium?"":c.uc,center:cc[i].centers[0],enabled:true}));
     if(useRefs){
       const isV5Any=/^nai-diffusion-5/i.test(String(runModel||""));
+      const maxStr=isV5Any?5:1;
       body.parameters.director_reference_images=preciseRefs.map(r=>r.b64);
       body.parameters.director_reference_descriptions=preciseRefs.map(r=>({caption:{base_caption:(r.type==="costume"&&!isV5Any)?"character":r.type,char_captions:[]},legacy_uc:false}));
       body.parameters.director_reference_information_extracted=preciseRefs.map(()=>1);
-      body.parameters.director_reference_strength_values=preciseRefs.map(r=>Math.max(0.1,Math.min(1,Number(r.strength)||0.7)));
+      body.parameters.director_reference_strength_values=preciseRefs.map(r=>{const v=Number(r.strength);return Math.max(0.1,Math.min(maxStr,Number.isFinite(v)?v:(isV5Any?1.0:0.7)));});
       body.parameters.director_reference_secondary_strength_values=preciseRefs.map(r=>Math.max(0,Math.min(1,1-(Number(r.fidelity??1)))));
     }
     return body;
   }
-  const isFree=o=>{if(preciseRefs.length>0)return false;const [w,h]=o.size.split("x").map(Number);const effSteps=(/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium")?14:+o.steps;return w*h<=FREE_PIXELS&&effSteps<=FREE_STEPS;};
+  const isFree=o=>{if(!o?._noRefs&&preciseRefs.length>0)return false;const [w,h]=o.size.split("x").map(Number);const effSteps=(/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium")?14:+o.steps;return w*h<=FREE_PIXELS&&effSteps<=FREE_STEPS;};
 
   /* ---------- 초소형 ZIP 리더 (stored / deflate) ---------- */
   async function inflateRaw(u8){
@@ -979,14 +991,16 @@
       const f=refFile.files&&refFile.files[0];refFile.value="";if(!f)return;
       try{
         const enc=await encodeRefImageTo1MP(f);
-        if(addPreciseRefItem({b64:enc.b64,thumbUrl:enc.thumbUrl,type:"character",strength:0.7,label:f.name||"레퍼런스"}))toast("레퍼런스 이미지를 추가했어요","ok");
+        if(addPreciseRefItem({b64:enc.b64,thumbUrl:enc.thumbUrl,type:"character",strength:1.0,label:f.name||"레퍼런스"}))toast("레퍼런스 이미지를 추가했어요","ok");
+        else if(enc.thumbUrl&&enc.thumbUrl.startsWith("blob:")){try{URL.revokeObjectURL(enc.thumbUrl);}catch(_){}}
       }catch(e){toast(e.message||"레퍼런스 이미지를 불러오지 못했어요","warn");}
     });
     if(refCurBtn)refCurBtn.addEventListener("click",async ()=>{
       if(!curBlob){toast("먼저 이미지를 생성하거나 불러와 주세요","warn");return;}
       try{
         const enc=await encodeRefImageTo1MP(curBlob);
-        if(addPreciseRefItem({b64:enc.b64,thumbUrl:enc.thumbUrl,type:"character",strength:0.7,label:"현재 그림"}))toast("현재 그림을 레퍼런스로 추가했어요","ok");
+        if(addPreciseRefItem({b64:enc.b64,thumbUrl:enc.thumbUrl,type:"character",strength:1.0,label:"현재 그림"}))toast("현재 그림을 레퍼런스로 추가했어요","ok");
+        else if(enc.thumbUrl&&enc.thumbUrl.startsWith("blob:")){try{URL.revokeObjectURL(enc.thumbUrl);}catch(_){}}
       }catch(e){toast(e.message||"현재 그림을 레퍼런스로 변환하지 못했어요","warn");}
     });
     if(coordReset)coordReset.addEventListener("click",()=>{clearCustomCoords();toast("캐릭터 좌표를 AI 자동으로 초기화했어요","ok");});
@@ -1020,7 +1034,7 @@
       if(r)r.disabled=on;if(num)num.disabled=on;
     }
     const isV5Full=/^nai-diffusion-5-full/i.test(String(o.model||""));
-    const isV5M=isV5Full&&o.effort==="medium";
+    const isV5M=isV5Full&&o.effort==="medium"&&preciseRefs.length===0;
     const effRow=$("mb336-effort-row"),effH=$("rd-nai-effort-high"),effM=$("rd-nai-effort-medium"),effNote=$("mb336-effort-note");
     if(effRow)effRow.hidden=!isV5Full;
     if(effH)effH.setAttribute("aria-pressed",String(!isV5M));
@@ -1232,8 +1246,8 @@
     if(abUrls.A){URL.revokeObjectURL(abUrls.A);abUrls.A=null;}
     if(abUrls.B){URL.revokeObjectURL(abUrls.B);abUrls.B=null;}
   }
-  function exitABCompare(silent=false){
-    if(!abMode)return;
+  function exitABCompare(silent=false,force=false){
+    if(!abMode&&!force)return;
     abMode=false;abView="tap";abSplit=50;abIds=[null,null];abActive="A";abRecs={A:null,B:null};
     revokeABUrls();
     const stage=$("rd-nai-stage");
@@ -1357,7 +1371,7 @@
       if(!cur||cur.id!==histItems[aIdx].id)await showFromGallery(histItems[aIdx].id,false,{scrollStage:false});
       const okA=await loadABSlot("A",histItems[aIdx].id);
       const okB=await loadABSlot("B",histItems[bIdx].id);
-      if(!okA||!okB){exitABCompare(false);toast("비교할 이미지를 불러오지 못했어요","warn");return;}
+      if(!okA||!okB){exitABCompare(false,true);toast("비교할 이미지를 불러오지 못했어요","warn");return;}
       abMode=true;abActive="A";
       paintABStage();
       paintHist();
@@ -1747,7 +1761,7 @@
       let p;try{p=pair?pair.a:!isRefine&&studioMode==="manual"?readStudioPrompt():{...readPrompt(true),studio:true};}catch(e){toast(e.message,"warn");return;}
       if(!p?.pos?.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
       const o=readForm();
-      if(isRefine&&!isFree(o)){toast("다듬기 다시 뽑기는 Opus 무료 조건(1024×1024 이하·28스텝 이하)에서만 실행할 수 있어요.","warn");return;}
+      if(isRefine&&!isFree(o)){toast(preciseRefs.length?"정밀 레퍼런스(+5 Anlas)가 켜져 있어 무료 다듬기를 실행할 수 없어요. 레퍼런스를 비운 뒤 시도해 주세요.":"다듬기 다시 뽑기는 Opus 무료 조건(1024×1024 이하·28스텝 이하)에서만 실행할 수 있어요.","warn");return;}
       const lockedState=getLockedSeedState();
       const effectiveLock=Boolean(lockedState.locked);
       let seed;
@@ -1860,7 +1874,7 @@
         const requestSeed=requestSeeds[index];
         const stepOpts=prompt._stepOpts||o;
         const stepState=prompt._stepState||builderState;
-        if(preciseRefs.length>0&&/^nai-diffusion-5-full/i.test(String(stepOpts.model||""))&&stepOpts.effort==="medium"){
+        if(index===0&&preciseRefs.length>0&&/^nai-diffusion-5-full/i.test(String(stepOpts.model||""))&&stepOpts.effort==="medium"){
           toast("정밀 레퍼런스 적용을 위해 V5 High 모드로 전환해 생성해요","ok");
         }
         const body=buildBody(prompt,stepOpts,requestSeed);
@@ -2996,7 +3010,7 @@
     const p=readPrompt();
     if(!p||!p.pos.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
     const base=getOpts();
-    const o=Object.assign({},base,{size:PREV_SIZE,steps:base.stepsLock?base.steps:PREV_STEPS,seedLock:false,seed:""});
+    const o=Object.assign({},base,{size:PREV_SIZE,steps:base.stepsLock?base.steps:PREV_STEPS,seedLock:false,seed:"",_noRefs:true,_noCustomCoords:true});
     const seed=Math.floor(Math.random()*4294967295);
     const body=buildBody(p,o,seed);
     const frozen=freezeGenerationMeta(body,captureState(),"preview");
@@ -3146,7 +3160,7 @@
     }
   }
 
-  window.rdNai={leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{stopHoldCompare();if(typeof exitABCompare==="function")exitABCompare(true);newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+  window.rdNai={leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{stopHoldCompare();if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true,seed:"",seedLock:false});
@@ -3167,6 +3181,7 @@
       const em=$("rd-nai-effort-medium");if(em)em.setAttribute("aria-pressed","false");
       const iv=$("rd-nai-inpaint-v5");if(iv)iv.value="v5";
       const st=$("rd-nai-stream");if(st)st.checked=true;
+      clearPreciseRefs();clearCustomCoords();
       paintSizes();refreshSettings();if(cur?.meta)paintStageMeta(cur.meta,poseShotABLabel(cur.meta));if(typeof paintTokenGauge==="function")paintTokenGauge();if(typeof paintWeightWarn==="function")paintWeightWarn();window.rdFlowSyncStudioBadges?.();window.rdFlowSyncRefine?.(cur);window.rdV3372SyncSubSuggest?.();
       return next;
     },
