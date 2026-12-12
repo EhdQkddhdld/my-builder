@@ -434,13 +434,13 @@
     const rawStr=Number(item.strength);const ref={id:"ref_"+(preciseRefSeq++),b64:String(item.b64||""),thumbUrl:String(item.thumbUrl||""),type:validType,strength:Math.max(0.1,Math.min(5,Number.isFinite(rawStr)?rawStr:1.0)),fidelity:Math.max(0,Math.min(1,Number(item.fidelity??1))),label:String(item.label||"레퍼런스")};
     if(!ref.b64)return false;
     preciseRefs.push(ref);
-    paintPreciseRefs();refreshSettings();
+    paintPreciseRefs();refreshSettings();window.dispatchEvent(new CustomEvent("rd-nai-ref-change"));
     return true;
   }
   function clearPreciseRefs(){
     for(const r of preciseRefs){if(r.thumbUrl&&r.thumbUrl.startsWith("blob:")){try{URL.revokeObjectURL(r.thumbUrl);}catch(_){}}}
     preciseRefs=[];
-    paintPreciseRefs();refreshSettings();
+    paintPreciseRefs();refreshSettings();window.dispatchEvent(new CustomEvent("rd-nai-ref-change"));
   }
   function paintPreciseRefs(){
     const list=$("mb338-ref-list"),sum=$("mb338-ref-sum"),curBtn=$("mb338-ref-cur-btn"),fileBtn=$("mb338-ref-file-btn"),note=$("mb338-ref-note");
@@ -472,12 +472,12 @@
       del.addEventListener("click",()=>{
         if(ref.thumbUrl&&ref.thumbUrl.startsWith("blob:")){try{URL.revokeObjectURL(ref.thumbUrl);}catch(_){}}
         preciseRefs=preciseRefs.filter(x=>x.id!==ref.id);
-        paintPreciseRefs();refreshSettings();
+        paintPreciseRefs();refreshSettings();window.dispatchEvent(new CustomEvent("rd-nai-ref-change"));
       });
       top.append(sel,del);
       const strRow=studioNode("div",undefined,"mb338-ref-str");
       const isV5Model=/^nai-diffusion-5/i.test(String(o.model||""));
-      const strPresets=isV5Model?[[0.5,"약 0.5"],[1.0,"기본 1.0"],[2.0,"강 2.0"]]:[[0.4,"약 0.4"],[0.7,"중 0.7"],[1.0,"강 1.0"]];
+      const strPresets=isV5Model?[[0.5,"약 0.5"],[1.0,"중 1.0"],[2.0,"강 2.0"]]:[[0.4,"약 0.4"],[0.7,"중 0.7"],[1.0,"강 1.0"]];
       for(const [sv,sl] of strPresets){
         const b=studioNode("button",sl,"mb338-str-btn");b.type="button";
         b.setAttribute("aria-pressed",String(Math.abs(ref.strength-sv)<0.05));
@@ -1034,11 +1034,12 @@
       if(r)r.disabled=on;if(num)num.disabled=on;
     }
     const isV5Full=/^nai-diffusion-5-full/i.test(String(o.model||""));
-    const isV5M=isV5Full&&o.effort==="medium"&&preciseRefs.length===0;
+    const userV5M=isV5Full&&o.effort==="medium";
+    const isV5M=userV5M&&preciseRefs.length===0;
     const effRow=$("mb336-effort-row"),effH=$("rd-nai-effort-high"),effM=$("rd-nai-effort-medium"),effNote=$("mb336-effort-note");
     if(effRow)effRow.hidden=!isV5Full;
-    if(effH)effH.setAttribute("aria-pressed",String(!isV5M));
-    if(effM)effM.setAttribute("aria-pressed",String(isV5M));
+    if(effH)effH.setAttribute("aria-pressed",String(!userV5M));
+    if(effM)effM.setAttribute("aria-pressed",String(userV5M));
     if(effNote)effNote.hidden=!isV5M;
     if(isV5M){
       for(const id of ["rd-nai-steps-r","rd-nai-steps","rd-nai-sampler","rd-nai-rescale"]){const el=$(id);if(el)el.disabled=true;}
@@ -2045,7 +2046,7 @@
       const ab=$("rd-nai-autosize");if(ab)ab.setAttribute("aria-pressed","false");
       paintSizes();const nextOpts=Object.assign({},readForm(),{autoSize:false});
       saveOpts(nextOpts);refreshSettings();window.rdFlowSyncStudioBadges?.();
-      if(!isFree(nextOpts)&&!window.__rdAnlasWarned){
+      if(!isFree(Object.assign({},nextOpts,{_noRefs:true}))&&!window.__rdAnlasWarned){
         window.__rdAnlasWarned=true;
         toast("대형 해상도예요 — Opus 무료 범위를 넘어 Anlas가 소모돼요","warn");
       }

@@ -126,7 +126,7 @@ async function runBatch(){
       if(getActiveSingle("group-pose-preset")!==id){fail++;done++;continue;}
       const p=rdNai.readPrompt();
       if(!p?.pos?.trim()){fail++;done++;continue;}
-      const o={model:"nai-diffusion-5-full",size:SIZE,steps:STEPS,scale:5,sampler:"k_euler_ancestral",noise:"karras",rescale:0,seed:String(SEED),seedLock:true};
+      const o={model:"nai-diffusion-5-full",size:SIZE,steps:STEPS,scale:5,sampler:"k_euler_ancestral",noise:"karras",rescale:0,seed:String(SEED),seedLock:true,_noRefs:true,_noCustomCoords:true};
       const body=rdNai.buildBody(p,o,SEED);
       if(fetchedCount>0){await waitCooldown(1500,signal);if(signal.aborted)break;}
       fetchedCount++;

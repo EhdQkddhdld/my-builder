@@ -1908,7 +1908,7 @@ body.rd-v30 dialog.mb334-set-dialog .mb313-close{width:38px!important;height:38p
 .mb334-set-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#12141e;border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
 .mb334-set-tabs button{min-height:38px;border-radius:9px;border:1px solid transparent;background:transparent;color:#9aa2be;font-size:13px;font-weight:700;cursor:pointer}
 .mb334-set-tabs button[aria-selected="true"]{background:rgba(104,117,245,.22);border-color:rgba(123,136,255,.5);color:#fff}
-.mb334-set-card{background:#12141e;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.mb334-set-card{background:#12141e;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;min-width:0;max-width:100%;box-sizing:border-box}
 .mb334-set-card-title{margin:0;font-size:12px;font-weight:700;color:#8e96b2;letter-spacing:.01em}
 .mb334-sub-lbl{font-size:12.5px;font-weight:600;color:#c5cbe0}
 .mb334-seg-group{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
@@ -2003,8 +2003,8 @@ body.rd-v30 .flow-refine-cat{min-height:44px!important;width:100%!important;padd
 
 /* #9, #10, #11, #19: Unified 3-Tab Settings Modal + High-Readability Polish */
 body.rd-v30 dialog.mb334-set-dialog .mb313-picker-body{padding-bottom:24px!important}
-.mb334-set-pane{display:flex;flex-direction:column;gap:10px}
-.mb334-set-pane[hidden]{display:none!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-pane,.mb334-set-pane{display:flex!important;flex-direction:column;gap:10px;min-width:0;max-width:100%;overflow-x:hidden!important}
+body.rd-v30 dialog.mb334-set-dialog .mb334-set-pane[hidden],.mb334-set-pane[hidden]{display:none!important}
 .mb335-set-tabs-3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:4px!important;border-radius:12px!important;background:#141724!important;border:1px solid rgba(255,255,255,.12)!important;margin-bottom:14px!important}
 .mb335-set-tabs-3 button{min-height:40px!important;font-size:12.5px!important;font-weight:700!important;color:#aab2cf!important;white-space:nowrap!important}
 .mb335-set-tabs-3 button[aria-selected="true"]{background:rgba(104,117,245,.28)!important;border-color:#7b88ff!important;color:#fff!important}
@@ -2642,7 +2642,7 @@ body.rd-v30 .d3-picker .mb338-ref-card,body.rd-v30 .mb334-set-card .mb338-ref-ca
 .mb338-ref-thumb{flex:0 0 56px;width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,.16);background:#0A0B12;}
 body.rd-v30 .d3-picker .mb338-ref-body,body.rd-v30 .mb334-set-card .mb338-ref-body,.mb338-ref-body{flex:1 1 auto;min-width:0;display:flex!important;flex-direction:column;gap:6px;overflow:visible!important;}
 body.rd-v30 .d3-picker .mb338-ref-top,body.rd-v30 .mb334-set-card .mb338-ref-top,.mb338-ref-top{display:flex!important;flex-direction:row!important;gap:6px;align-items:center;min-width:0;overflow:visible!important;}
-body.rd-v30 .d3-picker .mb338-ref-type,body.rd-v30 .mb334-set-card .mb338-ref-type,.mb338-ref-type{flex:1 1 auto;min-width:0;min-height:44px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#181B2C!important;color:#F8FAFC!important;font-size:13px!important;}
+body.rd-v30 .d3-picker .mb338-ref-type,body.rd-v30 .mb334-set-card .mb338-ref-type,.mb338-ref-type{flex:1 1 0;width:0;min-width:0;max-width:100%;min-height:44px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#181B2C!important;color:#F8FAFC!important;font-size:13px!important;overflow:hidden;text-overflow:ellipsis;}
 body.rd-v30 .d3-picker button.mb338-ref-del,body.rd-v30 .mb334-set-card button.mb338-ref-del,body.rd-v27 button.mb338-ref-del,.mb338-ref-del{flex:0 0 auto!important;width:auto!important;min-height:44px!important;min-width:48px!important;padding:0 10px!important;border-radius:10px!important;border:1px solid rgba(248,113,113,.5)!important;background:rgba(248,113,113,.16)!important;color:#FECACA!important;font-size:13px!important;font-weight:700!important;cursor:pointer;white-space:nowrap;}
 body.rd-v30 .d3-picker .mb338-ref-str,body.rd-v30 .mb334-set-card .mb338-ref-str,.mb338-ref-str{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;min-width:0;overflow:visible!important;}
 body.rd-v30 .d3-picker button.mb338-str-btn,body.rd-v30 .mb334-set-card button.mb338-str-btn,body.rd-v27 button.mb338-str-btn,.mb338-str-btn{min-height:44px!important;padding:0 4px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.18)!important;background:#171A2A!important;color:#CBD5E1!important;font-size:13px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;cursor:pointer;}

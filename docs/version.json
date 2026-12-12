@@ -1,9 +1,9 @@
 {
-  "web": "3.38.1",
+  "web": "3.38.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.38.1: 스튜디오 설정 다이얼로그에 V5 레퍼런스·2D 좌표·스트리밍 마운트 · 닫힌 details 겹침 및 d3-picker CSS 충돌 수정 · 미리보기/가챠/연구소 레퍼런스 전파 차단 · V5 강도 5.0 확장 · 좌표/SSE/AB 엣지케이스 보강"
+  "note": "v3.38.2: 체위 썸네일 일괄 생성 레퍼런스/좌표 격리 · 스튜디오 설정 다이얼로그 가로 넘침 완전 해소 · 비동기 레퍼런스 추가 즉시 비용 배지 동기화 · V5M 선택 보존 및 344px 강도 버튼 정밀 보정"
 }

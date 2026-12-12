@@ -1883,8 +1883,11 @@ function mb313Menu(trigger, initialTab='basic'){
    ui.onCleanup(()=>{if(op)op.insertBefore(el,on?.parentNode===op?on:null);});
   }
  }
- v338Card.addEventListener('click',()=>queueMicrotask(syncStudioSize));
- v338Card.addEventListener('change',()=>queueMicrotask(syncStudioSize));
+ const onRefChange=()=>queueMicrotask(syncStudioSize);
+ window.addEventListener('rd-nai-ref-change',onRefChange);
+ ui.onCleanup(()=>window.removeEventListener('rd-nai-ref-change',onRefChange));
+ v338Card.addEventListener('click',onRefChange);
+ v338Card.addEventListener('change',onRefChange);
  basicPane.append(v338Card);
 
  const sizeBlock=node('div',null,'mb314-studio-size-block');
