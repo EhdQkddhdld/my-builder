@@ -1258,6 +1258,7 @@ function setSpace(next,restoreView=false){
  B.classList.remove('rd-nai-open','rd-gal-open');
  $('rd-v30-nav').querySelectorAll('button').forEach(b=>{if(b.dataset.space===(next==='studio'?'builder':next))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  if(next!=='lab')cardThumbs.release();
+ if(next==='lab')window.rdV3373PaintLabCovers?.();
  if(next==='lab'&&$('rd210-compare')?.open&&!$('rd210-compare').hidden)window.rdShowResearchViews?.().catch(e=>window.rdToast?.(e.message,'warn'));
  if(next==='lab'&&!labVisited){labVisited=true;$('artist-vault-fold').open=true}
  hide($('rd-v27-appbar'),next==='home');hide($('rd-v30-nav'),next==='home');hide($('rd-v30-back'),next==='home');hide($('rd-v27-undo'),!builder);hide($('rd-v30-reset'),!builder&&next!=='studio');syncPreviewPanel();
@@ -2180,7 +2181,7 @@ function installStudioTools(){
     ui.d.close();
    };
    imgObj.src=srcUrl;
-   let drawing=false,lastPt=null,curStroke=null;
+   let drawing=false,activePointerId=null,lastPt=null,curStroke=null;
    const getPt=ev=>{
     const r=maskCvs.getBoundingClientRect();
     return {x:Math.round((ev.clientX-r.left)*(natW/Math.max(1,r.width))*10)/10,y:Math.round((ev.clientY-r.top)*(natH/Math.max(1,r.height))*10)/10};
@@ -2220,23 +2221,32 @@ function installStudioTools(){
     for(const st of vectorStrokes)replayStroke(mCtx,st);
    };
    maskCvs.addEventListener('pointerdown',ev=>{
-    if(!imgReady||(ev.button&&ev.button!==0))return;
+    if(!imgReady||drawing||(ev.button&&ev.button!==0))return;
     ev.preventDefault();
+    activePointerId=ev.pointerId;
     try{maskCvs.setPointerCapture(ev.pointerId);}catch(_){}
     const pt=getPt(ev),w=Math.round(brushSize*(Math.max(natW,natH)/512)*10)/10;
     curStroke={type:'stroke',erase:eraseMode,width:w,pts:[[pt.x,pt.y]]};
-    recordMaskEdit(curStroke);
     drawing=true;lastPt=pt;drawSegment(pt,pt,w,eraseMode);
    });
    maskCvs.addEventListener('pointermove',ev=>{
-    if(!drawing||!curStroke)return;ev.preventDefault();
+    if(!drawing||!curStroke||ev.pointerId!==activePointerId)return;ev.preventDefault();
     const pt=getPt(ev);
     curStroke.pts.push([pt.x,pt.y]);
     drawSegment(lastPt,pt,curStroke.width,curStroke.erase);
     lastPt=pt;
    });
-   const endDraw=()=>{drawing=false;lastPt=null;curStroke=null;};
-   maskCvs.addEventListener('pointerup',endDraw);maskCvs.addEventListener('pointercancel',endDraw);
+   const endDraw=(ev)=>{
+    if(ev&&ev.pointerId!==undefined&&activePointerId!==null&&ev.pointerId!==activePointerId)return;
+    if(curStroke)recordMaskEdit(curStroke);
+    drawing=false;activePointerId=null;lastPt=null;curStroke=null;
+   };
+   const cancelDraw=(ev)=>{
+    if(!drawing||(ev&&ev.pointerId!==undefined&&activePointerId!==null&&ev.pointerId!==activePointerId))return;
+    drawing=false;activePointerId=null;lastPt=null;curStroke=null;
+    replayMask();
+   };
+   maskCvs.addEventListener('pointerup',endDraw);maskCvs.addEventListener('pointercancel',cancelDraw);maskCvs.addEventListener('lostpointercapture',endDraw);
 
    const toolRow=node('div',null,'mb334-inp-tools');
    const sizeBtns=[['소',20],['중',36],['대',60]].map(([lbl,sz])=>{
@@ -2244,8 +2254,8 @@ function installStudioTools(){
     b.dataset.sz=String(sz);return b;
    });
    const eraseBtn=button('지우개',()=>{eraseMode=!eraseMode;syncTools();});
-   const undoBtn=button('되돌리기',()=>{if(vectorStrokes.length){vectorStrokes.pop();replayMask();}});
-   const clearBtn=button('지우기',()=>{if(!imgReady||(!baselineMask&&!vectorStrokes.length))return;recordMaskEdit({type:'clear'});mCtx.clearRect(0,0,natW,natH);});
+   const undoBtn=button('되돌리기',()=>{if(drawing){cancelDraw();return;}if(vectorStrokes.length){vectorStrokes.pop();replayMask();}});
+   const clearBtn=button('지우기',()=>{cancelDraw();if(!imgReady||(!baselineMask&&!vectorStrokes.length))return;recordMaskEdit({type:'clear'});mCtx.clearRect(0,0,natW,natH);});
    toolRow.append(...sizeBtns,eraseBtn,undoBtn,clearBtn);
 
    const strRow=node('div',null,'mb334-inp-strength');
@@ -2309,15 +2319,17 @@ function installStudioTools(){
    coverBtn=button('',async()=>{
     const blob=window.rdNai?.getCurBlob?.();
     if(!blob){window.rdToast?.('먼저 이미지를 생성하거나 기록에서 선택해 주세요','warn');return;}
-    const artId=typeof selectedArtId==='string'&&selectedArtId?selectedArtId:readArtStyles()?.[0]?.id;
-    if(!artId||typeof cardThumbs?.write!=='function'){window.rdToast?.('현재 화풍 정보를 찾지 못했어요','warn');return;}
+    const allStyles=typeof readArtStyles==='function'?readArtStyles():[];
+    const curRecArtId=window.rdNai?.getCurRec?.()?.meta?.builderState?.artId||'';
+    const matchedStyle=allStyles.find(s=>s.id===curRecArtId)||allStyles.find(s=>s.id===selectedArtId)||null;
+    if(!matchedStyle||typeof cardThumbs?.write!=='function'){window.rdToast?.('먼저 화풍을 선택해 주세요','warn');return;}
     coverBtn.disabled=true;
     try{
-     await cardThumbs.write('style/'+artId,blob);
-     const stName=readArtStyles().find(s=>s.id===artId)?.name||'현재 화풍';
-     window.rdToast?.(stName+' 화풍 3:4 표지로 지정했어요','ok');
+     await cardThumbs.write('style/'+matchedStyle.id,blob);
+     if(current!=='lab')cardThumbs.release();
+     window.rdToast?.(matchedStyle.name+' 3:4 표지로 지정했어요','ok');
     }catch(e){window.rdToast?.('표지 저장 실패: '+(e?.message||''),'warn');}
-    finally{coverBtn.disabled=!window.rdNai?.getCurBlob?.();}
+    finally{coverBtn.disabled=!window.rdNai?.getCurBlob?.()||Boolean(window.rdNai?.isBusy?.());}
    });
    coverBtn.id='mb3372-cover-btn';
    coverBtn.className='rd-st-ic rd-st-res-act mb314-glass-btn';
@@ -2461,7 +2473,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.36.0'),APP_DATE='2026-12-11';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.37.3'),APP_DATE='2026-12-12';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -2486,19 +2498,20 @@ function build(){
    const purchased=typeof ts==='object'&&ts?Number(ts.purchasedTrainingSteps||0):0;
    const totalAnlas=Math.max(0,Math.round(fixed+purchased));
    const pctRaw=j?.usage?.percent;
-   const batteryPct=Number.isFinite(Number(pctRaw))?Math.max(0,Math.min(100,Math.round(Number(pctRaw)))):null;
-   return {tierTxt,fixed,purchased,totalAnlas,batteryPct,isNegative:Boolean(j?.usage?.isNegative),nextSec:Number(j?.usage?.timeUntilNextPercent||0)};
+   const hasBasePct=pctRaw!==null&&pctRaw!==undefined&&pctRaw!==''&&Number.isFinite(Number(pctRaw));
+   const basePct=hasBasePct?Math.max(0,Math.round(Number(pctRaw))):null;
+   const purchRaw=j?.usage?.purchasedPercent;
+   const purchasedPct=(purchRaw!==null&&purchRaw!==undefined&&purchRaw!==''&&Number.isFinite(Number(purchRaw)))?Math.max(0,Math.round(Number(purchRaw))):0;
+   const batteryPct=basePct!==null?(basePct+purchasedPct):null;
+   return {tierTxt,fixed,purchased,totalAnlas,basePct,purchasedPct,batteryPct,isNegative:Boolean(j?.usage?.isNegative),nextSec:Number(j?.usage?.timeUntilNextPercent||0)};
   };
   const fetchNaiSub=async(key,signal)=>{
    const init={method:'GET',headers:{Authorization:'Bearer '+key},credentials:'omit',referrerPolicy:'no-referrer',signal};
-   try{
-    const res=await fetch('https://image.novelai.net/user/subscription',init);
-    if(res.ok||res.status===401||res.status===403||res.status===429)return res;
-   }catch(e){if(e?.name==='AbortError')throw e;}
-   return await fetch('https://api.novelai.net/user/subscription',init);
+   return await fetch('https://image.novelai.net/user/subscription',init);
   };
-  let lastSubFetchAt=0,subFetchKey="",subController=null;
+  let lastSubFetchAt=0,subFetchKey="",subController=null,lastSubInfo=null;
   const paintSubBar=(info)=>{
+   lastSubInfo=info||null;
    const bar=$('mb3372-sub-bar'),chip=$('mb3372-sub-chip'),v5mBtn=$('mb3372-sub-v5m');
    if(!bar||!chip)return;
    if(!info){bar.hidden=true;chip.textContent="";chip.removeAttribute("title");delete chip.dataset.low;if(v5mBtn)v5mBtn.hidden=true;return;}
@@ -2506,7 +2519,8 @@ function build(){
    if(info.batteryPct!==null)parts.push('배터리 '+info.batteryPct+'%');
    parts.push(info.totalAnlas.toLocaleString()+' Anlas');
    chip.textContent='🔋 '+parts.join(' · ');
-   chip.title='구독 '+info.fixed.toLocaleString()+' + 구매 '+info.purchased.toLocaleString()+' Anlas (탭하여 새로고침)';
+   const boostNote=info.purchasedPct>0?(' · 배터리 기본 '+info.basePct+'% + 추가 '+info.purchasedPct+'%'):'';
+   chip.title='구독 '+info.fixed.toLocaleString()+' + 구매 '+info.purchased.toLocaleString()+' Anlas'+boostNote+' (탭하여 새로고침)';
    chip.dataset.low=String(info.batteryPct!==null&&info.batteryPct<=20);
    if(v5mBtn){
     const opts=window.rdNai?.getOpts?.()||{};
@@ -2515,6 +2529,7 @@ function build(){
    }
    bar.hidden=false;
   };
+  window.rdV3372SyncSubSuggest=()=>{if(lastSubInfo)paintSubBar(lastSubInfo);};
   const resetSubBar=()=>{
    subController?.abort();subController=null;
    subFetchKey="";lastSubFetchAt=0;
@@ -2522,12 +2537,12 @@ function build(){
   };
   keyStatus.addEventListener('rd:key-test-reset',resetSubBar);
   window.addEventListener('storage',e=>{if(e.key===null||e.key==='rd_nai_key_v1')resetSubBar();});
-  window.rdV3372RefreshSub=async(force=false)=>{
+  window.rdV3372RefreshSub=async(force=false,opts={})=>{
    const key=currentKey();
    if(!key){resetSubBar();return null;}
    if(subFetchKey!==key){resetSubBar();subFetchKey=key;}
-   const now=Date.now();
-   if(!force&&(subController||now-lastSubFetchAt<60000))return null;
+   const now=Date.now(),cooldown=opts?.afterGen?5000:60000;
+   if(!force&&(subController||now-lastSubFetchAt<cooldown))return null;
    subController?.abort();
    const ac=new AbortController();subController=ac;
    const isCurrent=()=>subController===ac&&!ac.signal.aborted&&currentKey()===key;
@@ -2535,7 +2550,11 @@ function build(){
    try{
     const res=await fetchNaiSub(key,ac.signal);
     if(!isCurrent())return null;
-    if(!res.ok){if(res.status===401||res.status===403)paintSubBar(null);return null;}
+    if(!res.ok){
+     if(res.status===401||res.status===403)paintSubBar(null);
+     if(force)window.rdToast?.('구독 상태 갱신 실패 ('+res.status+')','warn');
+     return null;
+    }
     const payload=await res.json();
     if(!isCurrent())return null;
     const info=parseSubJson(payload);
@@ -2543,7 +2562,7 @@ function build(){
     paintSubBar(info);
     if(force)window.rdToast?.('구독 상태 갱신: '+info.tierTxt+(info.batteryPct!==null?' · 배터리 '+info.batteryPct+'%':'')+' · '+info.totalAnlas.toLocaleString()+' Anlas','ok');
     return info;
-   }catch(_){return null;}
+   }catch(_){if(force)window.rdToast?.('구독 상태를 불러오지 못했어요. 네트워크를 확인해 주세요','warn');return null;}
    finally{clearTimeout(tm);if(subController===ac)subController=null;}
   };
   const test=button('연결 테스트',async()=>{
@@ -2562,7 +2581,7 @@ function build(){
      let summary='정상';
      try{
       const info=parseSubJson(await res.json());
-      lastSubFetchAt=Date.now();
+      subFetchKey=key;lastSubFetchAt=Date.now();
       paintSubBar(info);
       summary=info.tierTxt+(info.batteryPct!==null?' · 배터리 '+info.batteryPct+'%':'')+' · '+info.totalAnlas.toLocaleString()+' Anlas';
      }catch(_){}
@@ -3173,6 +3192,7 @@ function build(){
   packCount.textContent=filtered.length+' / '+allStyles.length+'종';
   packGrid.replaceChildren();
   if(!filtered.length){
+   cardThumbs.release();
    packGrid.append(node('p',null,'mb336-pack-empty',packCat==='custom'?'아직 직접 추가한 커스텀 그림체가 없어요. 상단 [＋ 새 그림체]나 [🧪 PNG 스포이드]로 만들어 보세요.':'조건에 맞는 화풍이 없어요.'));
    return;
   }
@@ -3236,6 +3256,7 @@ function build(){
   packGrid.append(frag);
   if(typeof cardThumbs?.paint==='function')cardThumbs.paint(packGrid).catch(()=>{});
  }
+ window.rdV3373PaintLabCovers=()=>{if(packGrid.isConnected&&!packGrid.closest('[hidden]')&&typeof cardThumbs?.paint==='function')cardThumbs.paint(packGrid).catch(()=>{});};
 
  const dropperSec=ep(node('section','mb336-dropper','mb336-dropper'));
  dropperSec.setAttribute('aria-label','PNG 화풍 스포이드');
@@ -5510,7 +5531,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
 
  makeIndex();installSelectionSummary();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ensureDefaultCount1v1();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
-function back(){if(batch())return true;const mbDlg=document.querySelector("dialog.mb313-picker[open]");if(mbDlg){mbDlg.close();return true}const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer')?.querySelector('[data-gv-close]')?.click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(window.rdCloseCanvasQuickSheet?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(window.rdCloseCanvasRefine?.())return true;if(window.rdAuditCloseFixPanel?.())return true;if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}if(detail.key==='shot'){jumpDetail('pose');return true}finishDetail();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&B.dataset.rdStep==='step-4'){openDetail(lastCoreTab,false);return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){setSpace('home');return true}if(current==='gallery'){window.rdV30BackFromGallery?.();return true}if(current!=='home'){setSpace('home');return true}return false}
+function back(){window.rdNai?.stopHoldCompare?.();if(batch())return true;const mbDlg=document.querySelector("dialog.mb313-picker[open]");if(mbDlg){mbDlg.close();return true}const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer')?.querySelector('[data-gv-close]')?.click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(window.rdCloseCanvasQuickSheet?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(window.rdCloseCanvasRefine?.())return true;if(window.rdAuditCloseFixPanel?.())return true;if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}if(detail.key==='shot'){jumpDetail('pose');return true}finishDetail();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&B.dataset.rdStep==='step-4'){openDetail(lastCoreTab,false);return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){setSpace('home');return true}if(current==='gallery'){window.rdV30BackFromGallery?.();return true}if(current!=='home'){setSpace('home');return true}return false}
 function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;document.querySelectorAll('dialog.mb313-picker[open]').forEach(d=>d.close());window.rdCloseCanvasQuickSheet?.();window.rdFlowCloseRefineDrawer?.();window.rdCloseCanvasRefine?.();window.rdAuditCloseFixPanel?.();if(detail)closeDetail(false,false);if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current,studioTab=B.dataset.studioTab;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;delete B.dataset.studioTab;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);if(prior==='studio'&&studioTab)window.rdOpenDesignTab?.(studioTab);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
 /* HF-015: Presentation-only icons. Keep the original control, label text and handlers. */
 function installIcons() {

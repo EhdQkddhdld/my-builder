@@ -1,9 +1,9 @@
 {
-  "web": "3.37.2",
+  "web": "3.37.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
   "apk": "1.4.1",
   "apk_version_code": 6,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.37.2: image.novelai.net 구독 이전 및 실시간 V5 Opus 배터리·Anlas 상단 칩(20% 이하 V5M 절약 제안) · 인페인트 벡터 스트로크 Undo(-99.9% 메모리) · 화풍 보관함 3:4 비주얼 룩북 및 스튜디오 원탭 표지 지정 · A/B 커튼 비교 및 꾹 이전컷 비교 부활"
+  "note": "v3.37.3: 스튜디오 구독 바·글라스 버튼 겹침 및 [hidden] 수정 · V5 Opus Extra Usage 합산·null 가드 · V5M ucPreset 스펙 정합 · 연구소 재진입 3:4 표지 복원 · 인페인트 도구 바·멀티터치 보정 · 꾹 이전컷 안전 해제"
 }
