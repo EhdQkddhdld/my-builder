@@ -11636,7 +11636,7 @@ window.exportSettings=async function(){
   const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1"];
   const appExtras={};
   for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
-  const data={version:(document.querySelector("meta[name=rd-version]")?.content||"3.37.3"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
+  const data={version:(document.querySelector("meta[name=rd-version]")?.content||"3.38.4"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const fname=`NAI_Builder_Backup_${new Date().toISOString().slice(0,10)}.json`;

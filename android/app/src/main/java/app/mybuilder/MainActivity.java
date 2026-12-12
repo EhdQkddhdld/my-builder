@@ -16,6 +16,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -83,6 +85,9 @@ public class MainActivity extends Activity {
     private long lastHapticAt;
     private String lastHapticKind = "";
     private static final long EXIT_WINDOW_MS = 2000L;
+    private static final long BACK_TIMEOUT_MS = 1500L;
+    private static final int MAX_HTML_BYTES = 16 * 1024 * 1024;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private long lastExitBackAt;
     private boolean backPending;
     private long backGeneration;
@@ -108,19 +113,23 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.parseColor("#101113"));
         setContentView(root);
 
-        // 안드로이드 15+ 는 화면 끝까지 그리기가 강제됨 → 상태바/내비바/키보드만큼 안쪽 여백 및 밝은 아이콘 유지
+        // 안드로이드 11~15+ Edge-to-Edge 일관화 + Zeroing 패턴(고스트 패딩 방지)
         if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController ic = getWindow().getInsetsController();
             if (ic != null) {
                 ic.setSystemBarsAppearance(0,
                         WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                                 | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
             }
+            final int insetMask = WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime();
             root.setOnApplyWindowInsetsListener((v, insets) -> {
-                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                android.graphics.Insets i = insets.getInsets(insetMask);
                 v.setPadding(i.left, i.top, i.right, i.bottom);
-                return WindowInsets.CONSUMED;
+                return new WindowInsets.Builder(insets)
+                        .setInsets(insetMask, android.graphics.Insets.NONE)
+                        .build();
             });
         }
 
@@ -185,6 +194,12 @@ public class MainActivity extends Activity {
         backPending = true;
         final long generation = ++backGeneration;
         final WebView backView = web;
+        mainHandler.postDelayed(() -> {
+            if (generation == backGeneration && backPending) {
+                backPending = false;
+                ++backGeneration; // Ignore a callback arriving after this Back request expired.
+            }
+        }, BACK_TIMEOUT_MS);
         backView.evaluateJavascript(
                 "(function(){try{return !!(window.rdHandleBack&&window.rdHandleBack());}catch(e){return false;}})()",
                 v -> {
@@ -438,7 +453,10 @@ public class MainActivity extends Activity {
                 ByteArrayOutputStream bo = new ByteArrayOutputStream(1 << 20);
                 byte[] buf = new byte[65536];
                 int n;
-                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                while ((n = in.read(buf)) > 0) {
+                    if (bo.size() + n > MAX_HTML_BYTES) return null;
+                    bo.write(buf, 0, n);
+                }
                 byte[] b = bo.toByteArray();
                 String head = new String(b, 0, Math.min(b.length, 4096), StandardCharsets.UTF_8).toLowerCase();
                 if (b.length < 2000 || !head.contains("<html")) return null;

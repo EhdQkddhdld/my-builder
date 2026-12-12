@@ -2492,7 +2492,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.37.3'),APP_DATE='2026-12-12';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.38.4'),APP_DATE='2026-12-12';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));

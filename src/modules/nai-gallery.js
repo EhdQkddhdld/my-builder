@@ -240,7 +240,8 @@
   }
   function showStreamPreview(imgBytes,stepIx){
     const st=$("rd-nai-stage");if(!st||!imgBytes||!imgBytes.length)return;
-    const nextUrl=URL.createObjectURL(new Blob([imgBytes],{type:"image/png"}));
+    const isJpeg=imgBytes.length>=2&&imgBytes[0]===0xFF&&imgBytes[1]===0xD8;
+    const nextUrl=URL.createObjectURL(new Blob([imgBytes],{type:isJpeg?"image/jpeg":"image/png"}));
     if(streamPrevUrl){try{URL.revokeObjectURL(streamPrevUrl);}catch(_){}}
     streamPrevUrl=nextUrl;
     let wrap=st.querySelector(".mb338-stream-wrap");
@@ -328,44 +329,50 @@
     }
     const reader=res.body.getReader();
     let mode=ct.includes("text/event-stream")?"sse":"auto";
-    let chunks=[],total=0,buf=new Uint8Array(0);
-    let finalBytes=null,sseText="";
+    let chunks=[],total=0,buf=new Uint8Array(0),pending=[],pendingLen=0;
+    let finalBytes=null,streamErr="",sseText="";
     const td=new TextDecoder();
-    const appendBuf=(a,b)=>{const c=new Uint8Array(a.length+b.length);c.set(a,0);c.set(b,a.length);return c;};
+    const flushPending=()=>{
+      if(!pendingLen)return;
+      const c=new Uint8Array(buf.length+pendingLen);
+      c.set(buf,0);let off=buf.length;
+      for(const p of pending){c.set(p,off);off+=p.length;}
+      buf=c;pending=[];pendingLen=0;
+    };
+    const handleStreamObj=(obj)=>{
+      if(!obj||typeof obj!=="object")return;
+      const evType=String(obj.event_type||"").toLowerCase();
+      if(evType==="error"||obj.error){
+        const msg=String(obj.message||obj.error||"스트리밍 생성 중 서버 오류가 발생했어요.");
+        streamErr=msg;
+        return;
+      }
+      const img=toImageBytes(obj.image);
+      if(img){
+        if(evType==="final")finalBytes=img;
+        else if(typeof onPreview==="function")onPreview(img,obj.step_ix!=null&&Number.isFinite(Number(obj.step_ix))?Number(obj.step_ix):NaN);
+      }
+    };
     const consumeMsgpack=()=>{
-      while(buf.length>=4){
-        const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+      flushPending();
+      let off=0;
+      while(buf.length-off>=4){
+        const dv=new DataView(buf.buffer,buf.byteOffset+off,buf.length-off);
         const len=dv.getUint32(0,false);
         if(len===0||len>64*1024*1024)break;
-        if(buf.length<4+len)break;
-        const frame=buf.subarray(4,4+len);
-        buf=buf.slice(4+len);
+        if(buf.length-off<4+len)break;
+        const frame=buf.subarray(off+4,off+4+len);
+        off+=4+len;
         let obj=null;
         try{obj=decodeMsgpack(frame);}catch(_){}
-        if(obj&&typeof obj==="object"){
-          const img=toImageBytes(obj.image);
-          const evType=String(obj.event_type||"").toLowerCase();
-          if(img){
-            if(evType==="final")finalBytes=img;
-            else{
-              if(typeof onPreview==="function")onPreview(img,obj.step_ix!=null&&Number.isFinite(Number(obj.step_ix))?Number(obj.step_ix):NaN);
-            }
-          }
-        }
+        handleStreamObj(obj);
       }
+      if(off>0)buf=off>=buf.length?new Uint8Array(0):buf.slice(off);
     };
     const parseSSEBlock=(blk)=>{
       const dataLines=blk.split(/\r?\n/).filter(l=>l.startsWith("data:")).map(l=>l.slice(5).trim());
       if(!dataLines.length)return;
-      try{
-        const obj=JSON.parse(dataLines.join(""));
-        const img=toImageBytes(obj.image);
-        const evType=String(obj.event_type||"").toLowerCase();
-        if(img){
-          if(evType==="final")finalBytes=img;
-          else{if(typeof onPreview==="function")onPreview(img,obj.step_ix!=null&&Number.isFinite(Number(obj.step_ix))?Number(obj.step_ix):NaN);}
-        }
-      }catch(_){}
+      try{handleStreamObj(JSON.parse(dataLines.join("")));}catch(_){}
     };
     const consumeSSE=(chunk,flush=false)=>{
       if(chunk&&chunk.length)sseText+=td.decode(chunk,{stream:!flush});
@@ -381,8 +388,9 @@
         if(!value||!value.length)continue;
         if(mode==="raw"){chunks.push(value);total+=value.length;continue;}
         if(mode==="sse"){consumeSSE(value,false);continue;}
-        buf=appendBuf(buf,value);
-        if(mode==="auto"&&buf.length>=4){
+        pending.push(value);pendingLen+=value.length;
+        if(mode==="auto"&&(buf.length+pendingLen)>=4){
+          flushPending();
           const b0=buf[0],b1=buf[1],b2=buf[2],b3=buf[3];
           const isPng=b0===0x89&&b1===0x50&&b2===0x4E&&b3===0x47;
           const isZip=b0===0x50&&b1===0x4B&&b2===0x03&&b3===0x04;
@@ -392,7 +400,7 @@
           if(buf.length<6&&/^(e|ev|eve|even|event|d|da|dat|data)$/i.test(headTxt))continue;
           mode="msgpack";
         }
-        if(mode==="msgpack")consumeMsgpack();
+        if(mode==="msgpack"&&(buf.length+pendingLen)>=4)consumeMsgpack();
       }
     }finally{try{reader.releaseLock();}catch(_){}}
     if(mode==="raw"){
@@ -400,8 +408,9 @@
       return unzipFirstImage(all.buffer);
     }
     if(mode==="sse")consumeSSE(null,true);
-    if(mode==="msgpack"&&buf.length>=4)consumeMsgpack();
+    if(mode==="msgpack"&&(buf.length+pendingLen)>=4)consumeMsgpack();
     if(finalBytes)return {name:"image.png",data:finalBytes};
+    if(streamErr)throw new Error(streamErr);
     throw new Error("스트리밍 응답에서 최종 이미지를 받지 못했어요.");
   }
 
@@ -492,7 +501,23 @@
   }
 
   function clampCoord(v){const n=Number(v);return Math.round(Math.max(0.05,Math.min(0.95,Number.isFinite(n)?n:0.5))*100)/100;}
-  function defaultCharCenter(idx){return {x:Math.round(Math.min(0.85,0.25+idx*0.25)*100)/100,y:0.5};}
+  function defaultCharCenter(idx,total){
+    const n=Math.max(1,Math.floor(Number(total)||1));
+    const i=Math.max(0,Math.floor(Number(idx)||0));
+    if(n<=1)return {x:0.5,y:0.5};
+    if(n===2)return {x:i===0?0.3:0.7,y:0.5};
+    if(n===3)return {x:[0.2,0.5,0.8][i]??0.5,y:0.5};
+    const topN=Math.ceil(n/2),botN=n-topN;
+    const isTop=i<topN;
+    const rowN=isTop?topN:botN,col=isTop?i:(i-topN);
+    const x=rowN<=1?0.5:Math.round((0.2+(0.6*col)/(rowN-1))*100)/100;
+    return {x,y:isTop?0.35:0.65};
+  }
+  function snapV45Grid(pt){
+    if(!pt)return pt;
+    const snap=v=>Math.round((Math.min(4,Math.max(0,Math.floor(Number(v)*5)))*0.2+0.1)*100)/100;
+    return {x:snap(pt.x),y:snap(pt.y)};
+  }
   function setCustomCoord(idx,x,y){
     const i=Math.max(0,Math.floor(Number(idx)||0));
     customCoords.set(i,{x:clampCoord(x),y:clampCoord(y)});
@@ -513,7 +538,8 @@
     const chars=getActiveCharLabels();
     for(const k of [...customCoords.keys()]){if(k<0||k>=chars.length)customCoords.delete(k);}
     const activeCnt=chars.length?customCoords.size:0;
-    if(sum)sum.textContent=activeCnt?("커스텀 "+activeCnt+"명"):"AI 자동";
+    const hasBuilderGrid=chars.length>0&&chars.every(c=>Boolean(c.cell));
+    if(sum)sum.textContent=activeCnt?("커스텀 "+activeCnt+"명"):(hasBuilderGrid?("빌더 배치 "+chars.length+"명"):"AI 자동");
     if(resetBtn)resetBtn.disabled=activeCnt===0;
     if(!pad)return;
     pad.querySelectorAll(".mb338-coord-pin,.mb338-coord-empty").forEach(n=>n.remove());
@@ -525,7 +551,7 @@
     const parts=[];
     for(const ch of chars){
       const ov=customCoords.get(ch.idx);
-      const pt=ov||ch.cell||defaultCharCenter(ch.idx);
+      const pt=ov||ch.cell||defaultCharCenter(ch.idx,chars.length);
       parts.push(ch.label+":("+pt.x.toFixed(2)+", "+pt.y.toFixed(2)+")"+(ov?"*":""));
       const pin=studioNode("button",ch.label,"mb338-coord-pin"+(ov?" custom":""));
       pin.type="button";pin.dataset.idx=String(ch.idx);
@@ -570,10 +596,12 @@
 
   function buildBody(p,o,seed){
     const [w,h]=o.size.split("x").map(Number);
+    const isV5AnyModel=/^nai-diffusion-5/i.test(String(o.model||""));
     const hasCustomCoords=!o._noCustomCoords&&p.chars.length>0&&[...customCoords.keys()].some(i=>i>=0&&i<p.chars.length);
     const resolvedCells=p.chars.map((c,i)=>{
       const ov=!o._noCustomCoords?customCoords.get(i):null;
-      return ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?defaultCharCenter(i):null));
+      const rawPt=ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?defaultCharCenter(i,p.chars.length):null));
+      return (rawPt&&!isV5AnyModel)?snapV45Grid(rawPt):rawPt;
     });
     const useCoords=p.chars.length>0&&(hasCustomCoords||resolvedCells.every(Boolean));
     const useRefs=!o._noRefs&&preciseRefs.length>0;
@@ -609,27 +637,29 @@
       effectiveNeg="";
     }
     const runSteps=isV5Medium?14:+o.steps;
-    const runSampler=isV5Medium?"k_euler_ancestral":o.sampler;
-    const runRescale=isV5Medium?0:+(o.rescale||0);
     const runModel=isV5Medium?"nai-diffusion-5-full-medium":o.model;
+    const isV5Run=/^nai-diffusion-5/i.test(String(runModel||""));
+    const runSampler=isV5Medium?"k_euler_ancestral":(isV5Run&&o.sampler==="ddim_v3"?"k_euler_ancestral":o.sampler);
+    const runNoise=isV5Run?"karras":(o.noise||"karras");
+    const runRescale=isV5Medium?0:+(o.rescale||0);
     const body={input:effectivePos,model:runModel,action:"generate",parameters:{
       params_version:4,width:w,height:h,scale:+o.scale,sampler:runSampler,steps:runSteps,seed,n_samples:1,
-      ucPreset:ucPresetNum,qualityToggle:false,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
-      add_original_image:false,cfg_rescale:runRescale,noise_schedule:o.noise||"karras",legacy_v3_extend:false,uncond_scale:1,
+      ucPreset:ucPresetNum,qualityToggle:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
+      add_original_image:false,cfg_rescale:runRescale,noise_schedule:runNoise,legacy_v3_extend:false,uncond_scale:1,
       negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:[],reference_information_extracted_multiple:[],
       reference_strength_multiple:[],extra_noise_seed:seed,
       use_coords:useCoords,
       v4_prompt:{use_coords:useCoords,use_order:p.chars.length>0,caption:{base_caption:effectivePos,char_captions:cc}},
       v4_negative_prompt:{use_coords:useCoords,use_order:false,caption:{base_caption:effectiveNeg,char_captions:nc},legacy_uc:false}}};
+    if(!isV5Run){body.parameters.sm=false;body.parameters.sm_dyn=false;}
     if(p.chars.length)body.parameters.characterPrompts=p.chars.map((c,i)=>({prompt:c.text,uc:isV5Medium?"":c.uc,center:cc[i].centers[0],enabled:true}));
     if(useRefs){
-      const isV5Any=/^nai-diffusion-5/i.test(String(runModel||""));
-      const maxStr=isV5Any?5:1;
+      const maxStr=isV5Run?5:1;
       body.parameters.director_reference_images=preciseRefs.map(r=>r.b64);
-      body.parameters.director_reference_descriptions=preciseRefs.map(r=>({caption:{base_caption:(r.type==="costume"&&!isV5Any)?"character":r.type,char_captions:[]},legacy_uc:false}));
+      body.parameters.director_reference_descriptions=preciseRefs.map(r=>({caption:{base_caption:(r.type==="costume"&&!isV5Run)?"character":r.type,char_captions:[]},legacy_uc:false}));
       body.parameters.director_reference_information_extracted=preciseRefs.map(()=>1);
-      body.parameters.director_reference_strength_values=preciseRefs.map(r=>{const v=Number(r.strength);return Math.max(0.1,Math.min(maxStr,Number.isFinite(v)?v:(isV5Any?1.0:0.7)));});
-      body.parameters.director_reference_secondary_strength_values=preciseRefs.map(r=>Math.max(0,Math.min(1,1-(Number(r.fidelity??1)))));
+      body.parameters.director_reference_strength_values=preciseRefs.map(r=>{const v=Number(r.strength);return Math.max(0.1,Math.min(maxStr,Number.isFinite(v)?v:(isV5Run?1.0:0.7)));});
+      if(!isV5Run)body.parameters.director_reference_secondary_strength_values=preciseRefs.map(r=>Math.max(0,Math.min(1,1-(Number(r.fidelity??1)))));
     }
     return body;
   }
@@ -2862,24 +2892,32 @@
       if(!picked.length)return;
       const zBtn=$("rd-gal-selzip");if(zBtn){zBtn.disabled=true;zBtn.textContent="ZIP 준비 중…";}
       try{
-        const entries=[],used=new Map();
-        for(const rec of picked){
-          const blob=await galFull(rec.id)||rec.thumb;if(!blob)continue;
-          const u8=new Uint8Array(await blob.arrayBuffer());
-          let name=downloadFilename(rec);
-          const cnt=used.get(name)||0;used.set(name,cnt+1);
-          if(cnt>0)name=name.replace(/\.png$/i,"_"+(cnt+1)+".png");
-          entries.push({name,data:u8});
-        }
-        if(!entries.length){toast("압축할 이미지를 불러오지 못했어요","warn");return;}
-        if(window.AndroidBridge&&typeof window.AndroidBridge.saveBase64==="function"&&typeof window.rdSaveBlobFile==="function"){
-          let savedCnt=0;
-          for(const e of entries){
-            const ok=await window.rdSaveBlobFile(new Blob([e.data],{type:"image/png"}),e.name,"image/png");
+        const used=new Map();
+        const isAndroidSave=Boolean(window.AndroidBridge&&typeof window.AndroidBridge.saveBase64==="function"&&typeof window.rdSaveBlobFile==="function");
+        if(isAndroidSave){
+          let savedCnt=0,loadedCnt=0;
+          for(const rec of picked){
+            const blob=await galFull(rec.id)||rec.thumb;if(!blob)continue;
+            loadedCnt++;
+            let name=downloadFilename(rec);
+            const cnt=used.get(name)||0;used.set(name,cnt+1);
+            if(cnt>0)name=name.replace(/\.png$/i,"_"+(cnt+1)+".png");
+            const ok=await window.rdSaveBlobFile(blob,name,"image/png");
             if(ok)savedCnt++;
           }
+          if(!loadedCnt){toast("저장할 이미지를 불러오지 못했어요","warn");return;}
           toast(savedCnt>0?(savedCnt+"장 갤러리에 저장했어요"):"이미지 저장에 실패했어요",savedCnt>0?"ok":"warn");
         }else{
+          const entries=[];
+          for(const rec of picked){
+            const blob=await galFull(rec.id)||rec.thumb;if(!blob)continue;
+            const u8=new Uint8Array(await blob.arrayBuffer());
+            let name=downloadFilename(rec);
+            const cnt=used.get(name)||0;used.set(name,cnt+1);
+            if(cnt>0)name=name.replace(/\.png$/i,"_"+(cnt+1)+".png");
+            entries.push({name,data:u8});
+          }
+          if(!entries.length){toast("압축할 이미지를 불러오지 못했어요","warn");return;}
           const zipBlob=buildZipBlob(entries);
           const url=URL.createObjectURL(zipBlob);
           const a=document.createElement("a");a.href=url;
@@ -3071,17 +3109,17 @@
     const useV5Inpaint=o.inpaintV5!==false;
     const isV5MediumInpaint=useV5Inpaint&&/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium";
     const prevNeg=cur?.meta?.body?.parameters?.negative_prompt||"";
-    const fallbackNeg=(!prevNeg&&!isV5MediumInpaint)?(readPrompt(false,false).neg||""):prevNeg;
+    const fallbackPrompt=readPrompt(false,false)||{pos:"",neg:"",chars:[],studio:false};
+    const fallbackNeg=(!prevNeg&&!isV5MediumInpaint)?(fallbackPrompt.neg||""):prevNeg;
     const basePrompt=cur?.meta?.body?.input
       ? {pos:cur.meta.body.input,neg:fallbackNeg,chars:(cur.meta.body.parameters?.characterPrompts||[]).map(c=>({text:c.prompt,uc:c.uc,cell:prevUseCoords?c.center:null})),studio:false}
-      : readPrompt(false,false);
+      : fallbackPrompt;
     const extra=String(extraPrompt||"").trim();
-    const pos=extra?(basePrompt.pos?(basePrompt.pos+", "+extra):extra):basePrompt.pos;
+    const pos=extra?(basePrompt.pos?(basePrompt.pos+", "+extra):extra):(basePrompt.pos||"");
     const p={...basePrompt,pos};
     const normW=Math.max(64,Math.round((Number(width)||832)/64)*64);
     const normH=Math.max(64,Math.round((Number(height)||1216)/64)*64);
     const seed=Math.floor(Math.random()*4294967295);
-    const body=buildBody(p,{...o,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true},seed);
     const INPAINT_MODEL_MAP={
       "nai-diffusion-5-full":useV5Inpaint?(isV5MediumInpaint?"nai-diffusion-5-full-medium-inpainting":"nai-diffusion-5-full-inpainting"):"nai-diffusion-4-5-full-inpainting",
       "nai-diffusion-4-5-full":"nai-diffusion-4-5-full-inpainting",
@@ -3089,6 +3127,7 @@
       "nai-diffusion-4-5-curated":"nai-diffusion-4-5-curated-inpainting"
     };
     const inpaintModel=/-inpainting$/i.test(o.model)?o.model:(INPAINT_MODEL_MAP[o.model]||"nai-diffusion-4-5-full-inpainting");
+    const body=buildBody(p,{...o,model:inpaintModel,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true},seed);
     const stVal=Math.max(0.05,Math.min(1,Number(strength)||0.7));
     body.model=inpaintModel;
     body.action="infill";

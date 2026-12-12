@@ -1,9 +1,9 @@
 {
-  "web": "3.38.3",
+  "web": "3.38.4",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
-  "apk": "1.5.0",
-  "apk_version_code": 7,
+  "apk": "1.5.1",
+  "apk_version_code": 8,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.38.3: V5M 설정 다이얼로그 스텝 잠금 보존 · V4.5 인페인트 폴백 V5M 오적용 차단 · 344px 레퍼런스 카드 2행 반응형 전환 · 2D 좌표 패드/전송 좌표 통일 · 연구소 비교 V5M 메타데이터·스냅샷 정합성 보강"
+  "note": "v3.38.4 / APK v1.5.1: runInpaint 널 가드 · V5 secondary_strength 제거 및 샘플러/노이즈/V4.5 5x5 격자 정규화 · 2D 좌표 4~6인 2행 분산·빌더 배치 배지 · 스트리밍 error/JPEG 처리 · Android 일괄 저장 1장씩 스트리밍 · CSS :is() CTA 명시도/44px 보정 · Android 15 WindowInsets Zeroing·뒤로가기 타임아웃·OOM 상한"
 }
