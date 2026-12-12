@@ -2055,7 +2055,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.36.0'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'3.38.5'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2492,7 +2492,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.38.4'),APP_DATE='2026-12-12';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'3.38.5'),APP_DATE='2026-12-12';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -3979,13 +3979,16 @@ function build(){
  window.rdOpenUnifiedSettings=anchor=>mb313Menu(anchor||$('mb313-menu')||$('rd-v27-menu'));
 const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb313-menu';studioMenu.setAttribute('aria-label','스튜디오 설정');studioMenu.setAttribute('aria-haspopup','dialog');
  appbar.insertBefore(homeLink,$('rd-v27-menu'));appbar.insertBefore(tabs,$('rd-v27-menu'));appbar.insertBefore(studioMenu,$('rd-v27-menu'));
- document.addEventListener('change',mb313MenuDot);document.addEventListener('input',e=>{if(e.isComposing||e.target?.id==='mb314-hotfix-note'||e.target?.id==='mb326-audit-note')return;mb313MenuDot();});mb313MenuDot();
+ let menuDotTimer=0;
+ const scheduleMenuDot=()=>{clearTimeout(menuDotTimer);menuDotTimer=setTimeout(mb313MenuDot,120);};
+ document.addEventListener('change',mb313MenuDot);document.addEventListener('input',e=>{if(e.isComposing||e.target?.id==='mb314-hotfix-note'||e.target?.id==='mb326-audit-note')return;scheduleMenuDot();});mb313MenuDot();
  const keyboardLayout=()=>{
   const ae=document.activeElement;
   const editing=Boolean(ae?.matches('input:not([type=range]):not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]'));
-  const shrunk=!!window.visualViewport&&innerHeight-window.visualViewport.height>120;
+  const shrunk=(!!window.visualViewport&&innerHeight-window.visualViewport.height>120)||Boolean(window.__rdAndroidIme);
   B.classList.toggle('mb313-keyboard',editing&&shrunk);
  };
+ window.__rdSyncKeyboard=keyboardLayout;
  window.visualViewport?.addEventListener('resize',keyboardLayout);
  document.addEventListener('focusin',keyboardLayout);document.addEventListener('focusout',()=>requestAnimationFrame(keyboardLayout));
  let foldResizeTimer=0;

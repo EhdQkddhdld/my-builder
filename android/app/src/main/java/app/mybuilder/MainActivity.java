@@ -95,6 +95,7 @@ public class MainActivity extends Activity {
     private boolean pageReady;
     private boolean interacted;
     private boolean checkingUpdate;
+    private boolean lastImeVisible;
     private volatile String stagedVersion;
     private volatile byte[] pendingHtml;
     private static final Pattern HTML_VERSION = Pattern.compile("<meta\\s+name=\"rd-version\"\\s+content=\"([0-9]+\\.[0-9]+\\.[0-9]+)\"", Pattern.CASE_INSENSITIVE);
@@ -127,6 +128,16 @@ public class MainActivity extends Activity {
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets i = insets.getInsets(insetMask);
                 v.setPadding(i.left, i.top, i.right, i.bottom);
+                boolean imeVis = insets.isVisible(WindowInsets.Type.ime());
+                if (imeVis != lastImeVisible) {
+                    lastImeVisible = imeVis;
+                    final WebView wv = web;
+                    if (wv != null) {
+                        wv.evaluateJavascript(
+                                "window.__rdAndroidIme=" + imeVis + ";window.__rdSyncKeyboard&&window.__rdSyncKeyboard();",
+                                null);
+                    }
+                }
                 return new WindowInsets.Builder(insets)
                         .setInsets(insetMask, android.graphics.Insets.NONE)
                         .build();
@@ -259,6 +270,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         resumed = false;
         pendingHtml = null;
+        mainHandler.removeCallbacksAndMessages(null);
         cancelPendingFileCb();
         if (Build.VERSION.SDK_INT >= 33 && backInvokedCallback != null) {
             try {
@@ -401,9 +413,15 @@ public class MainActivity extends Activity {
             if (!req.isForMainFrame() || !"GET".equals(req.getMethod()) || !isAppDoc(req.getUrl())) return null;
             byte[] body = pendingHtml;
             pendingHtml = null;
-            if (body == null) body = fetchFresh();
-            if (body != null) saveOffline(body);
-            else body = readOffline();
+            if (body != null) {
+                saveOffline(body);
+            } else {
+                body = readOffline();
+                if (body == null) {
+                    body = fetchFresh();
+                    if (body != null) saveOffline(body);
+                }
+            }
             if (body == null) body = offlinePage().getBytes(StandardCharsets.UTF_8);
             Map<String, String> h = new HashMap<>();
             h.put("Cache-Control", "no-store");
@@ -453,7 +471,7 @@ public class MainActivity extends Activity {
                 ByteArrayOutputStream bo = new ByteArrayOutputStream(1 << 20);
                 byte[] buf = new byte[65536];
                 int n;
-                while ((n = in.read(buf)) > 0) {
+                while ((n = in.read(buf)) != -1) {
                     if (bo.size() + n > MAX_HTML_BYTES) return null;
                     bo.write(buf, 0, n);
                 }
@@ -490,7 +508,7 @@ public class MainActivity extends Activity {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] buf = new byte[65536];
             int n;
-            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            while ((n = in.read(buf)) != -1) bo.write(buf, 0, n);
             return bo.toByteArray();
         } catch (Exception e) {
             return null;

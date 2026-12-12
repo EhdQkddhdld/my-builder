@@ -353,7 +353,26 @@
         else if(typeof onPreview==="function")onPreview(img,obj.step_ix!=null&&Number.isFinite(Number(obj.step_ix))?Number(obj.step_ix):NaN);
       }
     };
+    const peekFrameLen=()=>{
+      const avail=buf.length+pendingLen;
+      if(avail<4)return -1;
+      let b0,b1,b2,b3;
+      if(buf.length>=4){b0=buf[0];b1=buf[1];b2=buf[2];b3=buf[3];}
+      else{
+        const h=new Uint8Array(4);let k=0;
+        for(let i=0;i<buf.length&&k<4;i++)h[k++]=buf[i];
+        for(let c=0;c<pending.length&&k<4;c++){
+          const arr=pending[c];
+          for(let i=0;i<arr.length&&k<4;i++)h[k++]=arr[i];
+        }
+        b0=h[0];b1=h[1];b2=h[2];b3=h[3];
+      }
+      return (((b0<<24)|(b1<<16)|(b2<<8)|b3)>>>0);
+    };
     const consumeMsgpack=()=>{
+      const need=peekFrameLen();
+      if(need<=0||need>64*1024*1024)return;
+      if((buf.length+pendingLen)<4+need)return;
       flushPending();
       let off=0;
       while(buf.length-off>=4){
@@ -410,7 +429,7 @@
     if(mode==="sse")consumeSSE(null,true);
     if(mode==="msgpack"&&(buf.length+pendingLen)>=4)consumeMsgpack();
     if(finalBytes)return {name:"image.png",data:finalBytes};
-    if(streamErr)throw new Error(streamErr);
+    if(streamErr){const se=new Error(streamErr);se._isStreamErr=true;throw se;}
     throw new Error("스트리밍 응답에서 최종 이미지를 받지 못했어요.");
   }
 
@@ -1937,6 +1956,7 @@
               }catch(e){
                 if(cancelled)throw new Error("__cancel");
                 if(e?.name==="AbortError")throw new Error("응답이 너무 늦어요 (120초 초과). 자동 재요청하지 않았어요.");
+                if(e?._isStreamErr&&e.message)throw new Error(e.message);
                 throw new Error("스트리밍 최종 이미지를 받지 못했어요. 중간 결과를 저장하거나 자동 재요청하지 않았어요.");
               }
             }else if(![404,405,501].includes(sRes.status)){

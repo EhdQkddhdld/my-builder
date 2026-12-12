@@ -1,9 +1,9 @@
 {
-  "web": "3.38.4",
+  "web": "3.38.5",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
-  "apk": "1.5.1",
-  "apk_version_code": 8,
+  "apk": "1.5.2",
+  "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.38.4 / APK v1.5.1: runInpaint 널 가드 · V5 secondary_strength 제거 및 샘플러/노이즈/V4.5 5x5 격자 정규화 · 2D 좌표 4~6인 2행 분산·빌더 배치 배지 · 스트리밍 error/JPEG 처리 · Android 일괄 저장 1장씩 스트리밍 · CSS :is() CTA 명시도/44px 보정 · Android 15 WindowInsets Zeroing·뒤로가기 타임아웃·OOM 상한"
+  "note": "v3.38.5 / APK v1.5.2 최적화: Android 콜드스타트 오프라인 우선 로드(version.json 차등 갱신) · IME 키보드 웹 동기화 · 스크롤 GPU backdrop-filter 경량화 · 설정 스테퍼/연구소 2열/344px 브랜드 헤더 그리드 정렬 및 CTA :active 복구 · 스트리밍 O(N) 프레이밍·서버 오류 메시지 보존 · 전역 input 디바운스"
 }
