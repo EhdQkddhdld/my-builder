@@ -2626,4 +2626,32 @@ body.rd-v30 #rd-nai-modal .mb313-media:has(>.mb315-ab-pill):has(>#mb3372-sub-bar
 .mb3372-look-ph{font-size:15px;font-weight:800;color:rgba(199,210,254,.84);letter-spacing:-.02em;user-select:none;}
 .mb3372-look-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;}
 
+/* v3.38.0: Streaming Preview, V5 Precise/Outfit Reference, 2D Continuous Coordinate Pad */
+.mb338-stream-wrap{position:relative;width:100%;max-height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;}
+.mb338-stream-prev{display:block;max-width:100%;max-height:56vh;object-fit:contain;border-radius:12px;filter:contrast(1.02);}
+.mb338-stream-pill{position:absolute;top:10px;left:10px;z-index:4;padding:5px 10px;border-radius:999px;background:rgba(8,9,14,.84);border:1px solid rgba(110,123,242,.65);color:#E0E7FF;font-size:13px;font-weight:700;pointer-events:none;}
+.mb338-sec{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;}
+.mb338-sec>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:13px;font-weight:700;color:#E0E7FF;}
+.mb338-ref-acts{display:flex;flex-wrap:wrap;gap:8px;min-width:0;}
+.mb338-act-btn{min-height:44px!important;padding:0 12px!important;font-size:13px!important;white-space:nowrap;}
+.mb338-ref-list{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.mb338-ref-card{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#121422;min-width:0;max-width:100%;box-sizing:border-box;}
+.mb338-ref-thumb{flex:0 0 56px;width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,.16);background:#0A0B12;}
+.mb338-ref-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.mb338-ref-top{display:flex;gap:6px;align-items:center;min-width:0;}
+.mb338-ref-type{flex:1 1 auto;min-width:0;min-height:44px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#181B2C;color:#F8FAFC;font-size:13px;}
+.mb338-ref-del{flex:0 0 auto;min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.14);color:#FECACA;font-size:13px;font-weight:700;cursor:pointer;}
+.mb338-ref-str{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;}
+.mb338-str-btn{min-height:44px;padding:0 6px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#171A2A;color:#CBD5E1;font-size:13px;font-weight:700;cursor:pointer;}
+.mb338-str-btn[aria-pressed="true"]{border-color:rgba(123,136,255,.85);background:rgba(110,123,242,.28);color:#FFFFFF;}
+.mb338-coord-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.mb338-coord-pad{position:relative;width:100%;max-width:100%;aspect-ratio:4/3;border-radius:12px;border:1px solid rgba(255,255,255,.18);background-color:#0F111D;background-image:linear-gradient(to right,rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.08) 1px,transparent 1px);background-size:20% 20%;touch-action:none;user-select:none;overflow:hidden;box-sizing:border-box;}
+.mb338-coord-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#94A3B8;font-size:13px;line-height:1.4;}
+.mb338-coord-pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:999px;border:2px solid #93C5FD;background:rgba(15,23,42,.92);color:#E0E7FF;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.45);}
+.mb338-coord-pin.custom{border-color:#A5B4FC;background:#4F46E5;color:#FFFFFF;}
+.mb338-coord-pin:active{cursor:grabbing;}
+.mb338-chk-row{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;min-height:44px;cursor:pointer;}
+.mb338-chk-row input[type="checkbox"]{width:20px;height:20px;flex:0 0 auto;accent-color:#6E7BF2;}
+.mb338-chk-row span{font-size:13px;color:#E2E8F0;line-height:1.35;}
+
 </style>
