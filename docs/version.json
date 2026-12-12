@@ -2,8 +2,8 @@
   "web": "3.38.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-12",
-  "apk": "1.4.1",
-  "apk_version_code": 6,
+  "apk": "1.5.0",
+  "apk_version_code": 7,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
   "note": "v3.38.3: V5M 설정 다이얼로그 스텝 잠금 보존 · V4.5 인페인트 폴백 V5M 오적용 차단 · 344px 레퍼런스 카드 2행 반응형 전환 · 2D 좌표 패드/전송 좌표 통일 · 연구소 비교 V5M 메타데이터·스냅샷 정합성 보강"
 }
