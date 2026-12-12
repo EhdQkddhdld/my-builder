@@ -1837,10 +1837,6 @@ function mb313Menu(trigger, initialTab='basic'){
   };
   const minus=button('−',()=>nudge(-stepVal));minus.className='mb315-step-btn';minus.setAttribute('aria-label',(id==='rd-nai-steps'?'스텝':'CFG')+' 감소');
   const plus=button('+',()=>nudge(stepVal));plus.className='mb315-step-btn';plus.setAttribute('aria-label',(id==='rd-nai-steps'?'스텝':'CFG')+' 증가');
-  const lockBtn=field.querySelector('.rd-st-lock-btn');
-  if(lockBtn&&lockBtn.getAttribute('aria-pressed')==='true')lockBtn.click();
-  if(rng.disabled)rng.disabled=false;
-  if(num.disabled)num.disabled=false;
   const numOrigParent=num.parentNode,numOrigNext=num.nextSibling;
   row.append(minus,num,plus);
   field.append(row);

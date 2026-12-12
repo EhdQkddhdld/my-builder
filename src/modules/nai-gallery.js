@@ -478,9 +478,10 @@
       const strRow=studioNode("div",undefined,"mb338-ref-str");
       const isV5Model=/^nai-diffusion-5/i.test(String(o.model||""));
       const strPresets=isV5Model?[[0.5,"약 0.5"],[1.0,"중 1.0"],[2.0,"강 2.0"]]:[[0.4,"약 0.4"],[0.7,"중 0.7"],[1.0,"강 1.0"]];
+      const effStr=isV5Model?ref.strength:Math.min(1,ref.strength);
       for(const [sv,sl] of strPresets){
         const b=studioNode("button",sl,"mb338-str-btn");b.type="button";
-        b.setAttribute("aria-pressed",String(Math.abs(ref.strength-sv)<0.05));
+        b.setAttribute("aria-pressed",String(Math.abs(effStr-sv)<0.05));
         b.addEventListener("click",()=>{ref.strength=sv;paintPreciseRefs();});
         strRow.append(b);
       }
@@ -491,6 +492,7 @@
   }
 
   function clampCoord(v){const n=Number(v);return Math.round(Math.max(0.05,Math.min(0.95,Number.isFinite(n)?n:0.5))*100)/100;}
+  function defaultCharCenter(idx){return {x:Math.round(Math.min(0.85,0.25+idx*0.25)*100)/100,y:0.5};}
   function setCustomCoord(idx,x,y){
     const i=Math.max(0,Math.floor(Number(idx)||0));
     customCoords.set(i,{x:clampCoord(x),y:clampCoord(y)});
@@ -523,7 +525,7 @@
     const parts=[];
     for(const ch of chars){
       const ov=customCoords.get(ch.idx);
-      const pt=ov||ch.cell||{x:Math.min(0.85,0.25+ch.idx*0.25),y:0.5};
+      const pt=ov||ch.cell||defaultCharCenter(ch.idx);
       parts.push(ch.label+":("+pt.x.toFixed(2)+", "+pt.y.toFixed(2)+")"+(ov?"*":""));
       const pin=studioNode("button",ch.label,"mb338-coord-pin"+(ov?" custom":""));
       pin.type="button";pin.dataset.idx=String(ch.idx);
@@ -571,7 +573,7 @@
     const hasCustomCoords=!o._noCustomCoords&&p.chars.length>0&&[...customCoords.keys()].some(i=>i>=0&&i<p.chars.length);
     const resolvedCells=p.chars.map((c,i)=>{
       const ov=!o._noCustomCoords?customCoords.get(i):null;
-      return ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?{x:0.5,y:0.5}:null));
+      return ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?defaultCharCenter(i):null));
     });
     const useCoords=p.chars.length>0&&(hasCustomCoords||resolvedCells.every(Boolean));
     const useRefs=!o._noRefs&&preciseRefs.length>0;
@@ -2046,7 +2048,8 @@
       const ab=$("rd-nai-autosize");if(ab)ab.setAttribute("aria-pressed","false");
       paintSizes();const nextOpts=Object.assign({},readForm(),{autoSize:false});
       saveOpts(nextOpts);refreshSettings();window.rdFlowSyncStudioBadges?.();
-      if(!isFree(Object.assign({},nextOpts,{_noRefs:true}))&&!window.__rdAnlasWarned){
+      const [sw,sh]=String(nextOpts.size||"").split("x").map(Number);
+      if(sw*sh>1048576&&!window.__rdAnlasWarned){
         window.__rdAnlasWarned=true;
         toast("대형 해상도예요 — Opus 무료 범위를 넘어 Anlas가 소모돼요","warn");
       }
@@ -3065,7 +3068,8 @@
     if(!imageBase64||!maskBase64){toast("인페인트할 영역을 먼저 칠해 주세요.","warn");return false;}
     const o=readForm();
     const prevUseCoords=Boolean(cur?.meta?.body?.parameters?.v4_prompt?.use_coords);
-    const isV5MediumInpaint=/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium";
+    const useV5Inpaint=o.inpaintV5!==false;
+    const isV5MediumInpaint=useV5Inpaint&&/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium";
     const prevNeg=cur?.meta?.body?.parameters?.negative_prompt||"";
     const fallbackNeg=(!prevNeg&&!isV5MediumInpaint)?(readPrompt(false,false).neg||""):prevNeg;
     const basePrompt=cur?.meta?.body?.input
@@ -3077,8 +3081,7 @@
     const normW=Math.max(64,Math.round((Number(width)||832)/64)*64);
     const normH=Math.max(64,Math.round((Number(height)||1216)/64)*64);
     const seed=Math.floor(Math.random()*4294967295);
-    const body=buildBody(p,{...o,size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true},seed);
-    const useV5Inpaint=o.inpaintV5!==false;
+    const body=buildBody(p,{...o,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true},seed);
     const INPAINT_MODEL_MAP={
       "nai-diffusion-5-full":useV5Inpaint?(isV5MediumInpaint?"nai-diffusion-5-full-medium-inpainting":"nai-diffusion-5-full-inpainting"):"nai-diffusion-4-5-full-inpainting",
       "nai-diffusion-4-5-full":"nai-diffusion-4-5-full-inpainting",

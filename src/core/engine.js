@@ -6513,7 +6513,8 @@ function checkedLabSets(rows){
   }
   if(withOptions){
    const o=source.options;
-   if(!shape(o,["model","size","steps","scale","sampler","seed","seedLock","noise","rescale"])||
+   if(!shape(o,["model","effort","size","steps","scale","sampler","seed","seedLock","noise","rescale"])||
+      (o.effort!==undefined&&!["high","medium"].includes(o.effort))||
       !["model","size","sampler","noise"].every(k=>typeof o[k]==="string")||
       !["steps","scale","rescale"].every(k=>Number.isFinite(o[k]))||
       !["string","number"].includes(typeof o.seed)||typeof o.seedLock!=="boolean")fail();
@@ -7152,7 +7153,7 @@ function rd210BuildCompare(host,recipes,aux){
     ?(frozenRestored?.seeds?.length===n?frozenRestored.seeds.slice():paletteDistinctSeeds(n))
     :Array.from({length:n},()=>baseSeed);
    const seed=groupSeeds[0];
-   const options=Object.fromEntries(["model","size","steps","scale","sampler","seed","seedLock","noise","rescale"].map(k=>[k,o[k]]));
+   const options=Object.fromEntries(["model","effort","size","steps","scale","sampler","seed","seedLock","noise","rescale"].map(k=>[k,o[k]]));
    let sources,bodies;
    if(isPalette){
     sources=batches.map(()=>structuredClone(common));
@@ -7187,7 +7188,7 @@ function rd210BuildCompare(host,recipes,aux){
      blob=new Blob([img.data],{type:/\.webp$/i.test(img.name)?"image/webp":/\.jpe?g$/i.test(img.name)?"image/jpeg":"image/png"});
     }finally{clearTimeout(timeout)}
     renderResult(set,g,blob);
-    const meta={...nai.sentPromptMeta(body),body,builderState:isPalette?null:(sources[i].state||common.state),source:"lab_compare",compareSetId:set.id,compareSlot:g.slot,slots:g.slots,seed:gSeed,model:o.model,width:body.parameters.width,height:body.parameters.height,steps:o.steps,scale:o.scale,sampler:o.sampler,noise:o.noise,rescale:o.rescale};
+    const meta={...nai.sentPromptMeta(body),body,builderState:isPalette?null:(sources[i].state||common.state),source:"lab_compare",compareSetId:set.id,compareSlot:g.slot,slots:g.slots,seed:gSeed,model:body.model,width:body.parameters.width,height:body.parameters.height,steps:body.parameters.steps,scale:body.parameters.scale,sampler:body.parameters.sampler,noise:body.parameters.noise_schedule??o.noise,rescale:body.parameters.cfg_rescale??o.rescale};
     if(isPalette){meta.researchKind="weight_lab";meta.researchPreset=paletteMeta.preset;meta.researchMode=paletteMeta.mode;meta.seedMode=paletteMeta.seedMode;}
     const rec=await nai.galAdd(blob,meta);
     g.id=rec.id;const cached=sessionResults.get(set.id+"/"+g.slot);if(cached)cached.blob=null;g.status=rec.temporary?"세션에만 보관":"성공";storeLabSet(set);g=null;
@@ -11822,7 +11823,7 @@ window.importSettings=async function(input){
     const sumParts=[];
     if(Array.isArray(data.artStyles))sumParts.push("화풍 "+data.artStyles.length+"종");
     if(Array.isArray(data.presets))sumParts.push("장면 프리셋 "+data.presets.filter(Boolean).length+"개");
-    if(data.charCustom&&typeof data.charCustom==="object")sumParts.push("커스텀 캐릭터 "+Object.keys(data.charCustom).length+"명");
+    if(data.charCustom&&typeof data.charCustom==="object"){const ccMap=(data.charCustom.overrides&&typeof data.charCustom.overrides==="object")?data.charCustom.overrides:data.charCustom;sumParts.push("커스텀 캐릭터 "+Object.keys(ccMap).length+"명");}
     if(data.appExtras&&typeof data.appExtras==="object")sumParts.push("생성·앱 설정 포함");
     const ok=await rdConfirm({title:"백업 복구 확인",body:(sumParts.length?sumParts.join(" · ")+" 항목으로 현재 설정을 덮어씁니다.":"백업 파일로 현재 설정을 덮어씁니다.")+" (API 키는 변경되지 않아요)",confirmText:"복구 진행"});
     if(!ok)return;
