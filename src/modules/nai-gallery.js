@@ -3155,7 +3155,7 @@
   let compareOwned=false;
 
   /* ---------- v3.34.0 인페인트(NAI V4.5 Inpainting) ---------- */
-  async function runInpaint({imageBase64,maskBase64,width,height,strength=0.7,extraPrompt=""}={}){
+  async function runInpaint({imageBase64,maskBase64,width,height,strength=1,extraPrompt=""}={}){
     if(busy){toast("이미 생성 중이에요","warn");return false;}
     const key=getKey();
     if(!key){toast("먼저 API 키를 입력해 주세요.","warn");window.rd313OpenInputSetup?.({keyOnly:true});return false;}
@@ -3184,16 +3184,17 @@
     };
     const inpaintModel=/-inpainting$/i.test(o.model)?o.model:(INPAINT_MODEL_MAP[o.model]||"nai-diffusion-4-5-full-inpainting");
     const body=buildBody(p,{...o,model:inpaintModel,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true},seed);
-    const stVal=Math.max(0.05,Math.min(1,Number(strength)||0.7));
+    const stVal=Math.max(0.05,Math.min(1,Number(strength)||1));
     body.model=inpaintModel;
     body.action="infill";
     body.parameters.image=imageBase64;
     body.parameters.mask=maskBase64;
-    body.parameters.strength=stVal;
+    delete body.parameters.strength;
     body.parameters.inpaintImg2ImgStrength=stVal;
     body.parameters.noise=0;
     body.parameters.add_original_image=true;
-    if(stVal<1)body.parameters.img2img={strength:stVal,color_correct:false};
+    if(stVal<1)body.parameters.img2img={strength:stVal,color_correct:true};
+    else delete body.parameters.img2img;
     setBusy(true);cancelled=false;
     $("rd-nai-dl").disabled=true;$("rd-nai-togal").disabled=true;
     if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;

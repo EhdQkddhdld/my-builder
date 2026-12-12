@@ -87,7 +87,7 @@ const detailDefs=[
  ['style',1,'기본 (화풍·인원)',['wrap-style','wrap-count'],['group-style','group-count']],
  ['char',1,'캐릭터',['wrap-char','wrap-skin'],['group-char','group-skin']],
  ['cloth',1,'복장 변경',['wrap-cloth-state','wrap-common-outfit','wrap-outfit-addon'],['group-cloth-state','group-common-outfit']],
- ['appearance',1,'외형',['wrap-body','wrap-skin-balance','helpless-fold','male-custom-fold'],['group-body','group-skin-balance','group-male-quick','group-male-build','group-male-size']],
+ ['appearance',1,'외형',['wrap-body','helpless-fold','male-custom-fold'],['group-body','group-male-quick','group-male-build','group-male-size']],
  ['pose',2,'구도·포즈',()=>[...document.querySelectorAll('#step2-panes > [data-pane=pose] > *,#step2-panes > [data-pane=cam] > *')],['group-scene-phase','group-pose-preset','group-shot','group-overlay','group-lens','group-cine-frame']],
  ['expr',2,'표정·시선',['wrap-react','helpless-fold'],['group-expr-mode','group-gaze']],
  ['action',2,'동작·접촉',['wrap-female-hand','female-hand-limit-notice','wrap-touch-all','wrap-extremity','extremity-limit-notice','wrap-bind','helpless-fold'],['group-tough','group-female-hand','group-extremity','group-bind']],
@@ -2185,7 +2185,7 @@ function installStudioTools(){
    stageWrap.append(bgCvs,maskCvs);
    canvasBox.append(stageWrap);
    const imgObj=new Image();
-   let natW=832,natH=1216,brushSize=36,eraseMode=false,strengthVal=0.7,imgReady=false;
+   let natW=832,natH=1216,brushSize=36,eraseMode=false,strengthVal=1,imgReady=false;
    const vectorStrokes=[];
    const MAX_VECTOR_STROKES=60;
    let baselineMask=null;
@@ -2284,7 +2284,7 @@ function installStudioTools(){
 
    const strRow=node('div',null,'mb334-inp-strength');
    strRow.append(node('span',null,'mb334-inp-lbl','강도'));
-   const strBtns=[['약하게',0.55],['보통',0.7],['강하게',0.85]].map(([lbl,v])=>{
+   const strBtns=[['약하게',0.55],['보통',0.7],['강하게',0.85],['완전',1]].map(([lbl,v])=>{
     const b=button(lbl,()=>{strengthVal=v;syncTools();});
     b.dataset.str=String(v);return b;
    });
@@ -2304,27 +2304,26 @@ function installStudioTools(){
 
    goBtn=button('인페인트 생성',async()=>{
     if(!imgReady)return;
-    const md=mCtx.getImageData(0,0,natW,natH).data;
-    let painted=0;
-    const rawCvs=document.createElement('canvas');rawCvs.width=natW;rawCvs.height=natH;
-    const rawCtx=rawCvs.getContext('2d');
-    const outImg=rawCtx.createImageData(natW,natH);
-    for(let i=0;i<md.length;i+=4){
-     const a=md[i+3];
-     if(a>16)painted++;
-     outImg.data[i]=255;outImg.data[i+1]=255;outImg.data[i+2]=255;outImg.data[i+3]=a>16?255:0;
+    // v3.38.7: NovelAI infill expects strict 8x8 latent-grid binary (#000/#FFF) mask without blur/anti-aliasing.
+    const gridW=Math.max(1,Math.floor(natW/8)),gridH=Math.max(1,Math.floor(natH/8));
+    const smallCvs=document.createElement('canvas');smallCvs.width=gridW;smallCvs.height=gridH;
+    const smallCtx=smallCvs.getContext('2d');
+    smallCtx.imageSmoothingEnabled=false;
+    smallCtx.drawImage(maskCvs,0,0,gridW,gridH);
+    const sd=smallCtx.getImageData(0,0,gridW,gridH);
+    let paintedCells=0;
+    for(let i=0;i<sd.data.length;i+=4){
+     const on=sd.data[i+3]>64;
+     if(on)paintedCells++;
+     const v=on?255:0;
+     sd.data[i]=v;sd.data[i+1]=v;sd.data[i+2]=v;sd.data[i+3]=255;
     }
-    if(painted<10){window.rdToast?.('수정할 영역을 브러시로 먼저 칠해 주세요','warn');return;}
-    rawCtx.putImageData(outImg,0,0);
+    if(paintedCells<1){window.rdToast?.('수정할 영역을 브러시로 먼저 칠해 주세요','warn');return;}
+    smallCtx.putImageData(sd,0,0);
     const binCvs=document.createElement('canvas');binCvs.width=natW;binCvs.height=natH;
     const binCtx=binCvs.getContext('2d');
-    binCtx.fillStyle='#000000';
-    binCtx.fillRect(0,0,natW,natH);
-    binCtx.save();
-    const featherPx=Math.max(3,Math.min(8,Math.round(Math.max(natW,natH)/220)));
-    if('filter' in binCtx)binCtx.filter='blur('+featherPx+'px)';
-    binCtx.drawImage(rawCvs,0,0);
-    binCtx.restore();
+    binCtx.imageSmoothingEnabled=false;
+    binCtx.drawImage(smallCvs,0,0,natW,natH);
     const imgB64=bgCvs.toDataURL('image/png').split(',')[1];
     const maskB64=binCvs.toDataURL('image/png').split(',')[1];
     const extra=promptInp.value.trim();
@@ -4127,11 +4126,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
    const activeVals=id=>[...document.querySelectorAll('#'+id+' .chip.active')].map(c=>c.dataset.val||'');
    if(key==='appearance'){
     const bodyOn=activeVals('group-body').some(v=>v&&v!=='medium');
-    const skinOn=activeVals('group-skin-balance').some(v=>v!=='');
     const maleOn=activeVals('group-male-quick').some(v=>v&&v!=='default_muscular')||
      activeVals('group-male-build').some(v=>v&&v!=='muscular')||activeVals('group-male-size').some(v=>v&&v!=='large');
     const h2=document.querySelector('#group-helpless > .cat-block:nth-child(3) .chip.active');
-    return Boolean(bodyOn||skinOn||maleOn||h2);
+    return Boolean(bodyOn||maleOn||h2);
    }
    if(key==='cloth'){
     return Boolean(activeVals('group-cloth-state').length||activeVals('group-common-outfit').length||activeVals('group-outfit-addon').length);
@@ -4219,7 +4217,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
 
       if(key==='appearance'){
        take($('wrap-body'));
-       take($('wrap-skin-balance'));
        const hf=$('helpless-fold');
        if(hf){
         const rc=mountHelplessBlock(2);if(rc)cleanups.push(rc);
