@@ -5124,7 +5124,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     mb332Sheet.hidden=true;
     mb332Sheet.setAttribute('aria-label','빠른 선택 시트');
     let mb332ActiveTool='';
-     let mb332CharGame='all';
+     let mb332CharGame='all',charStarsOnly=false,charAlphabetical=false,charWatcher=null;
     const MB332_RECENT_CHARS_KEY='mb332_recent_chars_v1';
     const MB332_CHO=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
     function mb332Chosung(str){
@@ -5312,6 +5312,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      mb332SyncDockLabels();
     }
     function mb332RenderQuickSheet(opts={}){
+     charWatcher?.disconnect();charWatcher=null;
      const prevBody=mb332Sheet.querySelector('.mb332-qbody');
      const keepScroll=opts.keepScroll&&prevBody?prevBody.scrollTop:0;
      if(!mb332ActiveTool||mb332ActiveTool==='refine'){mb332Sheet.hidden=true;mb332Sheet.replaceChildren();mb332SyncDockLabels();return;}
@@ -5479,13 +5480,24 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      }else if(mb332ActiveTool==='char'){
       const allChars=mb332CollectChips('group-char');
 
-      // 2) Game filter tabs (auto-hidden while typing so search results appear IMMEDIATELY on row 1!)
+      const catalog=getEffectiveCharacters();
+      const factions=new Map(CHAR_FACTION_GROUPS.flatMap(g=>g.options));
+      const searchIndex=new Map();
+      for(const c of allChars){
+       const id=c.dataset.val,ch=catalog[id],folder=c.closest('.char-folder');
+       const name=ch?.name||c.textContent.trim();
+       const faction=factions.get(c.dataset.faction)||'';
+       const skins=Object.values(ch?.skins||{}).map(v=>v?.name);
+       const terms=[name,id,mb332Chosung(name),faction,folder?.querySelector('.char-folder-title')?.dataset.baseLabel,...skins];
+       searchIndex.set(c,terms.filter(Boolean).join(' ').toLowerCase());
+      }
       const gameLabels={all:'전체',zzz:'ZZZ',hsr:'HSR',ef:'엔드필드',custom:'커스텀'};
       const foundGames=['all'];
       for(const c of allChars){
        const gm=c.closest('.char-folder')?.dataset.game||'';
        if(gm&&!foundGames.includes(gm))foundGames.push(gm);
       }
+      if(!foundGames.includes(mb332CharGame))mb332CharGame='all';
       const tabsRow=node('div',null,'mb332-qtabs');
       const tabBtns=[];
       for(const gm of foundGames){
@@ -5501,9 +5513,14 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const searchWrap=node('div',null,'mb336-qsearch-wrap');
       const searchInput=node('input','mb336-qsearch','mb336-qsearch');
       searchInput.type='search';
-      searchInput.placeholder='캐릭터 이름 · 초성 검색 (예: ㅁㅇㅂ, 미야비)…';
+      searchInput.placeholder='이름 · 초성 · 소속 · 의상';
       searchInput.setAttribute('aria-label','캐릭터 검색');
-      searchWrap.append(searchInput);
+      searchWrap.classList.add('mb344-tools');
+      const stars=button('',()=>{charStarsOnly=!charStarsOnly;paintCharGrid();});
+      stars.id='mb344-stars';stars.setAttribute('aria-label','즐겨찾기만 보기');
+      const sort=button('가나다',()=>{charAlphabetical=!charAlphabetical;paintCharGrid();});
+      sort.id='mb344-sort';sort.setAttribute('aria-label','캐릭터 이름순 정렬');
+      searchWrap.append(searchInput,stars,sort);
       let charQuery='';
       const recentWrap=node('div',null,'mb332-qrecent');
       const gridWrap=node('div',null,'mb332-qgrid');
@@ -5544,37 +5561,63 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        return p;
       };
       const paintCharGrid=()=>{
-       const q=charQuery.trim().toLowerCase();
-       const searching=q.length>0;
+       const tokens=charQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+       const searching=tokens.length>0;
+       const favorites=new Set(readFavorites().chars);
+       stars.textContent='★ '+favorites.size;
+       stars.setAttribute('aria-pressed',String(charStarsOnly));
+       sort.setAttribute('aria-pressed',String(charAlphabetical));
        tabsRow.hidden=searching;
        recentWrap.replaceChildren();
-       if(!searching){
-        const recVals=mb332ReadRecentChars();
-        const recChips=recVals.map(v=>allChars.find(c=>(c.dataset.val||c.querySelector('.ko')?.textContent?.trim())===v)).filter(Boolean);
-        if(recChips.length){
-         recentWrap.hidden=false;
-         recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
-         for(const rc of recChips)recentWrap.append(makeCharPill(rc));
-        }else{recentWrap.hidden=true;}
-       }else{recentWrap.hidden=true;}
+       const inGame=c=>mb332CharGame==='all'||c.closest('.char-folder')?.dataset.game===mb332CharGame;
+       const recent=searching||charStarsOnly?[]:mb332ReadRecentChars().map(id=>allChars.find(c=>c.dataset.val===id)).filter(c=>c&&inGame(c));
+       recentWrap.hidden=!recent.length;
+       if(recent.length){
+        recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
+        for(const rc of recent)recentWrap.append(makeCharPill(rc));
+       }
        const matched=allChars.filter(c=>{
-        if(searching){
-         const ko=(c.querySelector('.ko')?.textContent||c.textContent||'').trim();
-         const val=(c.dataset.val||'').toLowerCase();
-         const ch=typeof mb332Chosung==='function'?mb332Chosung(ko):'';
-         return ko.toLowerCase().includes(q)||val.includes(q)||ch.includes(q);
-        }
-        return mb332CharGame==='all'||(c.closest('.char-folder')?.dataset.game||'')===mb332CharGame;
+        if(charStarsOnly&&!favorites.has(c.dataset.val))return false;
+        return searching?tokens.every(tok=>searchIndex.get(c).includes(tok)):inGame(c);
        });
+       title.lastChild.textContent=' 캐릭터 · '+matched.length;
        gridWrap.replaceChildren();
        if(!matched.length){
-        gridWrap.append(node('p',null,'mb332-qempty',searching?'검색 결과가 없어요':'표시할 캐릭터가 없어요'));
+        const message=charStarsOnly&&!favorites.size?'이름 옆 별을 누르면 여기에 모여요.':searching?'검색 결과가 없어요':'이 작품에 표시할 캐릭터가 없어요';
+        const empty=node('div',null,'mb344-empty',message);
+        if(charStarsOnly)empty.append(button('즐겨찾기 필터 해제',()=>stars.click()));
+        gridWrap.append(empty);
         return;
        }
-       matched.sort((a,b)=>(b.classList.contains('active')?1:0)-(a.classList.contains('active')?1:0));
-       for(const src of matched)gridWrap.append(makeCharPill(src));
+       matched.sort((a,b)=>charAlphabetical?a.textContent.trim().localeCompare(b.textContent.trim(),'ko'):
+        Number(b.classList.contains('active'))-Number(a.classList.contains('active')));
+       for(const src of matched){
+        const id=src.dataset.val;
+        const pill=makeCharPill(src);
+        const row=node('div',null,'mb344-char');
+        const star=button(favorites.has(id)?'★':'☆',()=>{
+         if(batch()||busy())return;
+         const saved=readFavorites();
+         const on=saved.chars.includes(id);
+         saved.chars=on?saved.chars.filter(v=>v!==id):[...saved.chars,id];
+         if(!writeStorageWithUndo(FAVORITES_KEY,saved,{viewOnly:true}))return;
+         const top=body.scrollTop;
+         paintCharGrid();body.scrollTop=top;
+         const next=[...gridWrap.querySelectorAll('.mb344-star')].find(b=>b.dataset.char===id);
+         (next||stars).focus({preventScroll:true});
+        });
+        star.className='mb344-star';star.dataset.char=id;
+        star.setAttribute('aria-label',pill.textContent+' 즐겨찾기');
+        star.setAttribute('aria-pressed',String(favorites.has(id)));
+        row.append(pill,star);gridWrap.append(row);
+       }
       };
       searchInput.addEventListener('input',()=>{charQuery=searchInput.value;paintCharGrid();});
+      // Undo and character edits rebuild the source chips. Never retain detached controls.
+      charWatcher=new MutationObserver(()=>{
+       if(mb332ActiveTool==='char'&&body.isConnected)mb332RenderQuickSheet({keepScroll:true});
+      });
+      charWatcher.observe($('group-char'),{childList:true});
       paintCharGrid();
      }else if(mb332ActiveTool==='pose'){
       addChipGrid('group-pose-preset','먼저 인원/장면을 선택해 주세요',true);
