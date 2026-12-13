@@ -792,13 +792,13 @@
     return rows.filter(r=>!r.pinned&&Number.isFinite(r.ts))
       .sort((a,b)=>b.ts-a.ts||b.id-a.id).slice(GAL_PRUNE_KEEP).filter(r=>r.ts<cutoff);
   }
-  async function galDelete(ids,{unpinnedOnly=false,pruneBefore=null}={}){
+  async function galDelete(ids,{unpinnedOnly=false,pruneBefore=null,keepPinned=false}={}){
     ids=ids.map(Number);
     if(unpinnedOnly&&ids.length!==1)throw new Error("한 장씩만 확인할 수 있어요.");
     const d=await gdb();
-    const prune=Number.isFinite(pruneBefore);
+    const prune=keepPinned||Number.isFinite(pruneBefore);
     const requested=prune?new Set(ids):null;
-    const pruneIds=rows=>oldUnpinned(rows,pruneBefore).map(r=>r.id).filter(id=>requested.has(id));
+    const pruneIds=rows=>(keepPinned?rows.filter(r=>!r.pinned):oldUnpinned(rows,pruneBefore)).map(r=>r.id).filter(id=>requested.has(id));
     if(d){
       const tx=d.transaction(["meta","full"],"readwrite");
       const meta=tx.objectStore("meta"),full=tx.objectStore("full");
@@ -2657,7 +2657,8 @@
             ...[2,3,4].map(n=>btn(n+"열",{"data-gal-cols":n})))),
         el("div",{class:"mb322-gal-search"},
           el("input",{id:"rd-gal-search",type:"search",placeholder:"캐릭터 · 체위 · 시드 · 메모 검색","aria-label":"보관함 검색",autocomplete:"off"}),
-          btn("✕",{id:"rd-gal-search-clear",class:"mb322-gal-search-clr","aria-label":"검색어 지우기",hidden:""})),
+          btn("✕",{id:"rd-gal-search-clear",class:"mb322-gal-search-clr","aria-label":"검색어 지우기",hidden:""}),
+          btn("필터",{id:"mb343-filter","aria-haspopup":"dialog"})),
         el("div",{id:"rd-gal-selbar",class:"rd-gal-selbar",hidden:""},
           el("span",{id:"rd-gal-selcount"},"0개 선택"),
           action("rd-gal-selall","전체 선택"," ghost"),
@@ -2666,6 +2667,7 @@
           action("rd-gal-selcancel","취소"," ghost")),
         el("div",{id:"rd-gal-grid",class:"rd-gal-grid",role:"list"}));
       host.append(g);
+      $("mb343-filter").addEventListener("click",openGalleryFilters);
       const sInp=$("rd-gal-search"),sClr=$("rd-gal-search-clear");
       if(sInp){
         const runGalSearch=()=>{
@@ -2756,13 +2758,79 @@
     const hay=resolveGalSearchText(r);
     return q.split(/\s+/).filter(Boolean).every(tok=>hay.includes(tok));
   }
-  function filteredGallery(rows){
+  // Session-only gallery view. Never change gallery records or history order.
+  let galleryFilters={};
+  function galleryFields(r){
+    const m=r.meta||{},s=m.builderState||{};
+    return {model:m.model,style:s.artId||s.style,char:s.char||m.charName,pose:s.pose||m.poseLabel,shot:s.shot||m.shotId||m.shotLabel};
+  }
+  function galleryMatches(r,f,start){
+    const m=r.meta||{},fields=galleryFields(r);
+    if(start!==null&&!(r.ts>=start))return false;
+    if(f.memo&&!String(r.note||"").trim())return false;
+    if(f.origin==="child"&&!Number.isSafeInteger(m.lineage?.parentId))return false;
+    if(f.origin==="root"&&m.lineage?.kind!=="root")return false;
+    if(f.origin==="paint"&&!m.isInpaint)return false;
+    if(f.origin==="locked"&&!m.seedLocked&&!m.refineSeedLock)return false;
+    if(f.ratio){
+      const w=Number(m.width),h=Number(m.height);
+      if(!(w>0&&h>0)||f.ratio!==(w>h?"wide":w<h?"tall":"square"))return false;
+    }
+    return Object.keys(fields).every(k=>!f[k]||fields[k]===f[k]);
+  }
+  function applyGalleryFilters(rows,f){
+    const day=new Date();
+    day.setHours(0,0,0,0);
+    const start=f.days?day.setDate(day.getDate()+1-Number(f.days)):null;
+    const out=rows.filter(r=>galleryMatches(r,f,start));
+    return f.order==="old"?out.reverse():out;
+  }
+  function limitedGallery(){
+    return !!galQuery.trim()||Object.keys(galleryFilters).some(k=>k!=="order");
+  }
+  function changeGalleryFilters(f,clearQuery=false,repaint=true){
+    clearTimeout(galSearchTimer);
+    galleryFilters=f;
+    if(clearQuery){
+      galQuery="";$("rd-gal-search").value="";$("rd-gal-search-clear").hidden=true;
+    }
+    const trigger=$("mb343-filter"),n=Object.keys(f).length;
+    trigger.textContent=n?"필터 "+n:"필터";
+    trigger.classList.toggle("mb343-on",!!n);
+    $("rd-gal-grid").scrollTop=0;
+    if(repaint)galPaint();
+  }
+  async function openGalleryFilters(){
+    const rows=await galList();
+    if($("rd-gal").hidden||document.body.classList.contains("rd-gv-open"))return;
+    const styles=new Map(readArtStyles().map(s=>[s.id,s.name]));
+    const options={model:new Map(),style:new Map(),char:new Map(),pose:new Map(),shot:new Map()};
+    for(const r of rows){
+      const m=r.meta||{},s=m.builderState||{},fields=galleryFields(r);
+      let pose=m.poseLabel;
+      if(!pose&&s.pose){
+        try{pose=findPoseById(s.pose,s.count,s.phase)?.label;}catch(_){}
+      }
+      const names={model:MODELS.find(x=>x[0]===m.model)?.[1],style:styles.get(fields.style),char:m.charName,pose,shot:m.shotLabel};
+      for(const [k,v] of Object.entries(fields)){
+        if(typeof v==="string"&&v&&!options[k].has(v))options[k].set(v,String(names[k]||v));
+      }
+    }
+    for(const [k,map] of Object.entries(options)){
+      if(galleryFilters[k]&&!map.has(galleryFilters[k]))map.set(galleryFilters[k],"기록 없음");
+    }
+    const scope=filteredGallery(rows,{});
+    window.rdGalleryFilterDialog($("mb343-filter"),options,galleryFilters,
+      draft=>applyGalleryFilters(scope,draft).length,changeGalleryFilters);
+  }
+  function filteredGallery(rows,f=galleryFilters){
     let out=rows;
     if(libMode==="gal")out=out.filter(r=>r.pinned);
     else if(libMode==="lab")out=out.filter(r=>r.meta?.source==="lab_compare");
     else if(libMode==="builder")out=out.filter(r=>["builder","manual","preview"].includes(r.meta?.source));
     const q=String(galQuery||"").trim().toLowerCase();
-    return q?out.filter(r=>matchGalleryQuery(r,q)):out;
+    if(q)out=out.filter(r=>matchGalleryQuery(r,q));
+    return Object.keys(f).length?applyGalleryFilters(out,f):out;
   }
   async function galRefreshCount(){
     const all=await galList();const pinned=all.filter(r=>r.pinned);
@@ -2774,7 +2842,7 @@
     const t=$("rd-gal-tab");if(t)t.dataset.count=pinned.length?String(pinned.length):"";
     const info=$("rd-gal-info");if(info)info.textContent=shown.length?shown.length+"장 · "+fmtBytes(bytes):"비어 있음";
     const head=$("rd-gal-heading");if(head)head.textContent="보관함";
-    const clr=$("rd-gal-clear");if(clr)clr.textContent=libMode==="gal"?"핀 모두 해제":libMode==="hist"?"기록 비우기":"이 분류 비우기";
+    const clr=$("rd-gal-clear");if(clr)clr.textContent=limitedGallery()?(libMode==="gal"?"결과 핀 해제":"결과 비우기"):libMode==="gal"?"핀 모두 해제":libMode==="hist"?"기록 비우기":"이 분류 비우기";
     for(const b of document.querySelectorAll("[data-lib-mode]"))b.setAttribute("aria-pressed",String(b.dataset.libMode===libMode));
     window.rdV30RefreshHome?.();return all;
   }
@@ -2782,6 +2850,7 @@
     closeModal(true);
     if(["gal","hist","lab","builder"].includes(mode))libMode=mode;
     buildGallery();const restoreTop=$("rd-gal-grid").scrollTop;const g=$("rd-gal");if(window.rdV30Route){window.rdV30Route("gallery");}else{g.hidden=false;window.rdV28GalleryMotion?.(true);document.body.classList.add("rd-gal-open");window.rdV27Menu?.(false);window.rdV27ClosePip?.();window.rdV27SyncNav?.();}
+    if(focusId!=null&&limitedGallery())changeGalleryFilters({},true,false);
     await galPaint();
     if(!window.rdV30Route)window.rdV28RestoreGallery?.(restoreTop);
     if(focusId!=null&&(window.rdV30Current?.()==="gallery"||document.body.classList.contains("rd-gal-open"))){const i=galItems.findIndex(r=>r.id===focusId);if(i>=0)viewOpen(i);}
@@ -2819,7 +2888,7 @@
     });
     grid.replaceChildren(...nodes);
     pruneThumbUrls();
-    if(!galItems.length){const hasQ=Boolean(String(galQuery||"").trim());const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=hasQ?"검색 결과가 없어요. 다른 키워드나 시드로 찾아보세요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 스튜디오에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",hasQ?"검색어 지우기":libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal mb335-gal-cta");go.type="button";go.addEventListener("click",()=>{if(hasQ){const c=$("rd-gal-search-clear");if(c)c.click();else{galQuery="";const si=$("rd-gal-search");if(si)si.value="";galPaint();}}else if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
+    if(!galItems.length){const hasQ=limitedGallery();const p=document.createElement("p");p.className="rd-gal-empty";p.textContent=hasQ?"조건에 맞는 컷이 없어요.":libMode==="gal"?"핀 찍은 그림이 없어요. 기록에서 📌을 누르면 여기에 모여요.":"아직 생성한 그림이 없어요. 스튜디오에서 만든 그림이 여기에 자동으로 쌓여요.";grid.append(p);const go=studioNode("button",hasQ?"검색·필터 초기화":libMode==="gal"?"전체 기록 보기":"스튜디오 열기","m3-btn m3-btn-tonal mb335-gal-cta");go.type="button";go.addEventListener("click",()=>{if(hasQ)changeGalleryFilters({},true);else if(libMode==="gal")$("rd-lib-hist").click();else{galClose();openModal();}});p.append(document.createElement("br"),go);}
     grid.scrollTop=oldTop;
     $("rd-gal-clear").disabled=!galItems.length;$("rd-gal-selmode").disabled=!galItems.length;const pr=$("rd-gal-prune");if(pr)pr.disabled=!all.some(r=>!r.pinned);
   }
@@ -2875,6 +2944,7 @@
         if(!saved)return;
         curItem.note=saved.note;
         await galPaint();
+        if(!$("rd-gal-viewer").hidden&&galItems[galIdx]?.id!==curItem.id)viewClose();
         toast(saved.note?"메모를 저장했어요":"메모를 지웠어요","ok");
       };
       saveBtn.addEventListener("click",commitNote);
@@ -3271,12 +3341,14 @@
       return;
     }
     if(t.closest("#rd-gal-prune")){
+      const displayed=new Set(galItems.map(r=>r.id));
       const allRows=await galList();
       const cutoff=Date.now()-GAL_PRUNE_AGE_MS;
-      const targets=oldUnpinned(allRows,cutoff);
+      const visible=new Set(filteredGallery(allRows).map(r=>r.id));
+      const targets=oldUnpinned(allRows,cutoff).filter(r=>displayed.has(r.id)&&visible.has(r.id));
       if(!targets.length){toast("정리할 오래된 미핀 기록이 없어요 (최근 10장·핀 보관)");return;}
       const bytes=targets.reduce((s,r)=>s+(r.bytes||(r.thumb?.size||0)),0);
-      if(!await rdConfirm({title:"미핀 기록 정리",body:"핀하지 않은 오래된 기록 "+targets.length+"장("+fmtBytes(bytes)+")을 정리할까요? 핀한 그림과 최근 기록은 유지돼요.",confirmText:"정리",danger:true}))return;
+      if(!await rdConfirm({title:"미핀 기록 정리",body:"현재 목록에서 핀하지 않은 오래된 기록 "+targets.length+"장("+fmtBytes(bytes)+")을 정리할까요? 핀한 그림과 최근 기록은 유지돼요.",confirmText:"정리",danger:true}))return;
       let deleted;
       try{deleted=await galDelete(targets.map(r=>r.id),{pruneBefore:cutoff});}catch(error){toast(error.message,"warn");return;}
       await galPaint();
@@ -3335,10 +3407,16 @@
       selMode(false);await galPaint();toast(n+"장 삭제했어요","ok");return;
     }
     if(t.closest("#rd-gal-clear")){
-      if(libMode==="gal"){const pins=galItems.filter(r=>r.pinned);if(!pins.length)return;if(!await rdConfirm({title:"해제 확인",body:"갤러리 핀 "+pins.length+"개를 모두 해제할까요? 그림은 기록에 남아요.",confirmText:"해제",danger:true}))return;for(const r of pins){if(!await galSetPinned(r.id,false)){await galPaint();toast("일부 핀을 해제하지 못했어요.","warn");return;}}if(cur)cur.pinned=false;syncPinBtn();await galPaint();toast("갤러리 핀을 해제했어요","ok");return;}
-      const drop=galItems.filter(r=>!r.pinned);if(!drop.length){toast("핀이 아닌 기록이 없어요","warn");return;}
-      if(!await rdConfirm({title:"삭제 확인",body:"핀하지 않은 기록 "+drop.length+"장을 삭제할까요? 되돌릴 수 없어요. 핀한 그림은 남아요.",confirmText:"삭제",danger:true}))return;
-      try{await galDelete(drop.map(r=>r.id));}catch(error){toast(error.message,"warn");return;}await galPaint();toast("기록을 비웠어요","ok");return;
+      const mode=libMode;
+      const displayed=new Set(galItems.filter(r=>mode==="gal"?r.pinned:!r.pinned).map(r=>r.id));
+      const visible=filteredGallery(await galList()).filter(r=>displayed.has(r.id));
+      if(mode!==libMode)return;
+      if(libMode==="gal"){const pins=visible.filter(r=>r.pinned);if(!pins.length)return;if(!await rdConfirm({title:"해제 확인",body:"갤러리 핀 "+pins.length+"개를 모두 해제할까요? 그림은 기록에 남아요.",confirmText:"해제",danger:true}))return;for(const r of pins){if(!await galSetPinned(r.id,false)){await galPaint();toast("일부 핀을 해제하지 못했어요.","warn");return;}}if(cur&&pins.some(r=>r.id===cur.id))cur.pinned=false;syncPinBtn();await galPaint();toast("갤러리 핀을 해제했어요","ok");return;}
+      const drop=visible.filter(r=>!r.pinned);if(!drop.length){toast("핀이 아닌 기록이 없어요","warn");return;}
+      if(!await rdConfirm({title:"삭제 확인",body:"현재 목록에서 핀하지 않은 기록 "+drop.length+"장을 삭제할까요? 되돌릴 수 없어요. 핀한 그림은 남아요.",confirmText:"삭제",danger:true}))return;
+      let removed;
+      try{removed=await galDelete(drop.map(r=>r.id),{keepPinned:true});}catch(error){toast(error.message,"warn");return;}
+      await galPaint();toast(removed.length+"장을 삭제했어요","ok");return;
     }
     if(t.closest("#rd-gv-prev")){viewOpen(galIdx-1);return;}
     if(t.closest("#rd-gv-next")){viewOpen(galIdx+1);return;}
