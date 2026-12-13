@@ -2928,4 +2928,21 @@ body.rd-v30 .mb344-char .mb344-star{font-size:19px!important;border-radius:4px 1
 body.rd-v30 .mb344-tools button[aria-pressed=true]{background:#313958!important;border-color:#8795ff!important;color:#edf0ff!important}
 body.rd-v30 .mb344-char .mb344-star[aria-pressed=true],body.rd-v30 #mb344-stars[aria-pressed=true]{color:#ffda83!important;background:#393123!important;border-color:#b9974c!important}
 .mb344-empty{grid-column:1/-1;display:grid;text-align:center;gap:8px;color:#cccfe0;font-size:14px}
+#mb334-inpaint-dlg .mb334-inp-wrap{gap:6px}
+#mb334-inpaint-dlg .mb334-inp-canvas-box{touch-action:none;user-select:none;overflow:clip}
+#mb334-inpaint-dlg :is(.mb334-inp-canvas-box,.mb334-inp-stage,.mb334-inp-bg){max-height:clamp(178px,calc(95dvh - 402px),55dvh)}
+#mb334-inpaint-dlg .mb334-inp-stage{transform-origin:center}
+.mb345-preview{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.mb345-preview[hidden]{display:none!important}
+#mb334-inpaint-dlg .mb345-hint{display:block;font-size:13px;line-height:1.5;color:#b5bfed;font-weight:500}
+body.rd-v30 #mb334-inpaint-dlg :is(.mb345-view,.mb345-edit,.mb334-inp-tools){display:grid!important;gap:5px;grid-template-columns:44px minmax(52px,1fr) 44px 1fr 1.55fr}
+body.rd-v30 #mb334-inpaint-dlg .mb345-edit{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.rd-v30 #mb334-inpaint-dlg .mb334-inp-tools{grid-template-columns:repeat(4,1fr) 1.4fr}
+body.rd-v30 #mb334-inpaint-dlg :is(.mb345-view,.mb345-edit,.mb334-inp-tools,.mb334-inp-strength) button{
+ min-width:44px;min-height:44px!important;padding:0 3px!important;font-size:13px!important;font-weight:650;white-space:nowrap;
+ border:1px solid #383d53!important;border-radius:10px;background:#1b1e2a!important;color:#eef0ff!important
+}
+body.rd-v30 #mb334-inpaint-dlg .mb334-inp-wrap button[aria-pressed=true]{background:#354071!important;border-color:#8797ff!important}
+body.rd-v30 #mb334-inpaint-dlg .mb334-inp-wrap button:disabled{opacity:.46}
+body.rd-v30 #mb334-inpaint-dlg .mb345-view button:is(:first-child,:nth-child(3)){font-size:20px!important}
 </style>

@@ -2344,7 +2344,13 @@ function installStudioTools(){
     ctx.lineWidth=width;
     ctx.globalCompositeOperation=erase?'destination-out':'source-over';
     ctx.strokeStyle=erase?'rgba(0,0,0,1)':'rgba(123,136,255,0.75)';
-    ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+    ctx.beginPath();
+    if(p1.x===p2.x&&p1.y===p2.y){
+     ctx.arc(p1.x,p1.y,width/2,0,Math.PI*2);
+     ctx.fillStyle=ctx.strokeStyle;ctx.fill();
+    }else{
+     ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+    }
     ctx.restore();
    };
    const replayStroke=(ctx,st)=>{
@@ -2357,6 +2363,7 @@ function installStudioTools(){
     }
    };
    const recordMaskEdit=(edit)=>{
+    redoStack.length=0;
     if(vectorStrokes.length>=MAX_VECTOR_STROKES){
      // Keep edits older than the Undo window in one bitmap, not 60 snapshots.
      if(!baselineMask){
@@ -2372,44 +2379,113 @@ function installStudioTools(){
     if(baselineMask)mCtx.drawImage(baselineMask,0,0);
     for(const st of vectorStrokes)replayStroke(mCtx,st);
    };
-   maskCvs.addEventListener('pointerdown',ev=>{
-    if(!imgReady||drawing||(ev.button&&ev.button!==0))return;
+   // Transform the display only. getPt maps the transformed bounds back to image pixels.
+   const pointers=new Map(),redoStack=[];
+   let zoom=1,dx=0,dy=0,panMode=false,gesture=null,previewing=false;
+   const preview=document.createElement('canvas');
+   preview.className='mb345-preview';preview.hidden=true;
+   stageWrap.append(preview);
+   const viewRow=node('div',null,'mb345-view');
+   const minus=button('−',()=>setView(zoom/1.5,dx/1.5,dy/1.5));
+   const fit=button('100%',()=>setView(1,0,0));
+   const plus=button('+',()=>setView(Math.min(6,zoom*1.5),dx*Math.min(1.5,6/zoom),dy*Math.min(1.5,6/zoom)));
+   minus.setAttribute('aria-label','축소');plus.setAttribute('aria-label','확대');fit.setAttribute('aria-label','화면에 맞추기');
+   const pan=button('이동',()=>{panMode=!panMode;syncTools();});
+   const inspect=button('전송 영역',()=>{
+    if(!imgReady||pointers.size)return;
+    if(!previewing){
+     const {smallCvs,paintedCells}=buildMask();
+     preview.width=smallCvs.width;preview.height=smallCvs.height;
+     preview.getContext('2d').drawImage(smallCvs,0,0);
+     const pct=100*paintedCells/(preview.width*preview.height);
+     hint.textContent='흰색이 수정 영역 · '+(pct>0&&pct<0.1?'0.1% 미만':pct.toFixed(1)+'%');
+    }
+    previewing=!previewing;
+    preview.hidden=!previewing;
+    syncTools();
+   });
+   const hint=node('span',null,'mb345-hint');hint.setAttribute('role','status');
+   ui.d.querySelector('.mb313-picker-head h2').append(hint);viewRow.append(minus,fit,plus,pan,inspect);
+   function setView(z,x,y){
+    zoom=Math.min(6,Math.max(1,z));
+    const limit=(value,span)=>Math.max(-span,Math.min(span,value));
+    dx=limit(x,Math.max(0,(stageWrap.offsetWidth*zoom-canvasBox.clientWidth)/2));
+    dy=limit(y,Math.max(0,(stageWrap.offsetHeight*zoom-canvasBox.clientHeight)/2));
+    stageWrap.style.transform='translate('+dx+'px,'+dy+'px) scale('+zoom+')';
+    fit.textContent=Math.round(100*zoom)+'%';
+    minus.disabled=zoom<=1;plus.disabled=zoom>=6;
+   }
+   const resize=new ResizeObserver(()=>setView(zoom,dx,dy));
+   resize.observe(stageWrap);resize.observe(canvasBox);
+   ui.onCleanup(()=>resize.disconnect());
+   const measure=()=>{
+    const [a,b=a]=pointers.values(),r=canvasBox.getBoundingClientRect();
+    return {x:(a.x+b.x-r.left-r.right)/2,y:(a.y+b.y-r.top-r.bottom)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+   };
+   canvasBox.addEventListener('pointerdown',ev=>{
+    if(!imgReady||ev.button!==0||pointers.size>=2)return;
     ev.preventDefault();
+    pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    try{canvasBox.setPointerCapture(ev.pointerId);}catch(_){}
+    if(pointers.size===2||panMode||previewing||ev.target!==maskCvs){
+     cancelDraw();
+     gesture=measure();return;
+    }
     activePointerId=ev.pointerId;
-    try{maskCvs.setPointerCapture(ev.pointerId);}catch(_){}
-    const pt=getPt(ev),w=Math.round(brushSize*(Math.max(natW,natH)/512)*10)/10;
+    const pt=getPt(ev),w=Math.max(12,Math.round(brushSize*(Math.max(natW,natH)/512)*10)/10);
     curStroke={type:'stroke',erase:eraseMode,width:w,pts:[[pt.x,pt.y]]};
     drawing=true;lastPt=pt;drawSegment(pt,pt,w,eraseMode);
    });
-   maskCvs.addEventListener('pointermove',ev=>{
-    if(!drawing||!curStroke||ev.pointerId!==activePointerId)return;ev.preventDefault();
+   canvasBox.addEventListener('pointermove',ev=>{
+    if(!pointers.has(ev.pointerId))return;
+    ev.preventDefault();
+    pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(gesture){
+     const now=measure(),z=Math.min(6,Math.max(1,zoom*now.d/gesture.d));
+     setView(z,now.x+(dx-gesture.x)*z/zoom,now.y+(dy-gesture.y)*z/zoom);
+     gesture=now;return;
+    }
+    if(!curStroke||ev.pointerId!==activePointerId)return;
     const pt=getPt(ev);
     curStroke.pts.push([pt.x,pt.y]);
     drawSegment(lastPt,pt,curStroke.width,curStroke.erase);
     lastPt=pt;
    });
-   const endDraw=(ev)=>{
-    if(ev&&ev.pointerId!==undefined&&activePointerId!==null&&ev.pointerId!==activePointerId)return;
-    if(curStroke)recordMaskEdit(curStroke);
-    drawing=false;activePointerId=null;lastPt=null;curStroke=null;
-   };
-   const cancelDraw=(ev)=>{
-    if(!drawing||(ev&&ev.pointerId!==undefined&&activePointerId!==null&&ev.pointerId!==activePointerId))return;
+   function cancelDraw(){
+    if(!drawing)return;
     drawing=false;activePointerId=null;lastPt=null;curStroke=null;
     replayMask();
+   }
+   const finishPointer=ev=>{
+    if(!pointers.delete(ev.pointerId))return;
+    if(gesture){gesture=pointers.size?measure():null;return;}
+    if(ev.type!=='pointerup')cancelDraw();
+    if(curStroke)recordMaskEdit(curStroke);
+    drawing=false;activePointerId=null;lastPt=null;curStroke=null;
+    syncTools();
    };
-   maskCvs.addEventListener('pointerup',endDraw);maskCvs.addEventListener('pointercancel',cancelDraw);maskCvs.addEventListener('lostpointercapture',endDraw);
-
+   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvasBox.addEventListener(event,finishPointer);
    const toolRow=node('div',null,'mb334-inp-tools');
-   const sizeBtns=[['소',20],['중',36],['대',60]].map(([lbl,sz])=>{
-    const b=button(lbl,()=>{brushSize=sz;eraseMode=false;syncTools();});
+   const sizeBtns=[['세밀',7],['소',20],['중',36],['대',60]].map(([lbl,sz])=>{
+    const b=button(lbl,()=>{brushSize=sz;eraseMode=false;panMode=false;syncTools();});
     b.dataset.sz=String(sz);return b;
    });
-   const eraseBtn=button('지우개',()=>{eraseMode=!eraseMode;syncTools();});
-   const undoBtn=button('되돌리기',()=>{if(drawing){cancelDraw();return;}if(vectorStrokes.length){vectorStrokes.pop();replayMask();}});
-   const clearBtn=button('지우기',()=>{cancelDraw();if(!imgReady||(!baselineMask&&!vectorStrokes.length))return;recordMaskEdit({type:'clear'});mCtx.clearRect(0,0,natW,natH);});
-   toolRow.append(...sizeBtns,eraseBtn,undoBtn,clearBtn);
-
+   const eraseBtn=button('지우개',()=>{eraseMode=panMode||!eraseMode;panMode=false;syncTools();});
+   toolRow.append(...sizeBtns,eraseBtn);
+   const editRow=node('div',null,'mb345-edit');
+   const undoBtn=button('되돌리기',()=>{
+    if(pointers.size||!vectorStrokes.length)return;
+    redoStack.push(vectorStrokes.pop());replayMask();syncTools();
+   });
+   const redoBtn=button('다시 실행',()=>{
+    if(pointers.size||!redoStack.length)return;
+    const edit=redoStack.pop();vectorStrokes.push(edit);replayStroke(mCtx,edit);syncTools();
+   });
+   const clearBtn=button('전체 지우기',()=>{
+    if(pointers.size||!imgReady)return;
+    recordMaskEdit({type:'clear'});mCtx.clearRect(0,0,natW,natH);syncTools();
+   });
+   editRow.append(undoBtn,redoBtn,clearBtn);
    const strRow=node('div',null,'mb334-inp-strength');
    strRow.append(node('span',null,'mb334-inp-lbl','강도'));
    const strBtns=[['약하게',0.55],['보통',0.7],['강하게',0.85],['완전',1]].map(([lbl,v])=>{
@@ -2424,14 +2500,24 @@ function installStudioTools(){
    promptInp.setAttribute('aria-label','인페인트 추가 프롬프트');
 
    const syncTools=()=>{
-    for(const b of sizeBtns)b.setAttribute('aria-pressed',String(!eraseMode&&Number(b.dataset.sz)===brushSize));
-    eraseBtn.setAttribute('aria-pressed',String(eraseMode));
+    const moving=panMode||previewing;
+    if(!previewing)hint.textContent=panMode?'드래그로 이동':'두 손가락으로 확대·이동';
+    inspect.textContent=previewing?'편집 복귀':'전송 영역';
+    inspect.setAttribute('aria-pressed',String(previewing));
+    pan.setAttribute('aria-pressed',String(moving));
+    pan.disabled=previewing;
+    maskCvs.style.cursor=moving?'grab':'crosshair';
+    for(const b of [...sizeBtns,eraseBtn])b.disabled=previewing;
+    undoBtn.disabled=previewing||!vectorStrokes.length;
+    redoBtn.disabled=previewing||!redoStack.length;
+    clearBtn.disabled=previewing||(!vectorStrokes.length&&!baselineMask)||vectorStrokes.at(-1)?.type==='clear';
+    for(const b of sizeBtns)b.setAttribute('aria-pressed',String(!moving&&!eraseMode&&Number(b.dataset.sz)===brushSize));
+    eraseBtn.setAttribute('aria-pressed',String(!moving&&eraseMode));
     for(const b of strBtns)b.setAttribute('aria-pressed',String(Number(b.dataset.str)===strengthVal));
    };
    syncTools();
 
-   goBtn=button('인페인트 생성',async()=>{
-    if(!imgReady)return;
+   function buildMask(){
     // v3.38.7: NovelAI infill expects strict 8x8 latent-grid binary (#000/#FFF) mask without blur/anti-aliasing.
     const gridW=Math.max(1,Math.floor(natW/8)),gridH=Math.max(1,Math.floor(natH/8));
     const smallCvs=document.createElement('canvas');smallCvs.width=gridW;smallCvs.height=gridH;
@@ -2446,8 +2532,14 @@ function installStudioTools(){
      const v=on?255:0;
      sd.data[i]=v;sd.data[i+1]=v;sd.data[i+2]=v;sd.data[i+3]=255;
     }
-    if(paintedCells<1){window.rdToast?.('수정할 영역을 브러시로 먼저 칠해 주세요','warn');return;}
     smallCtx.putImageData(sd,0,0);
+    return {smallCvs,paintedCells};
+   }
+   goBtn=button('인페인트 생성',async()=>{
+    if(!imgReady||pointers.size||busy())return;
+    if(window.rdNai?.getCurUrl?.()!==srcUrl){window.rdToast?.('원본이 바뀌었어요. 편집기를 다시 열어 주세요.','warn');return;}
+    const {smallCvs,paintedCells}=buildMask();
+    if(paintedCells<1){window.rdToast?.('수정할 영역을 브러시로 먼저 칠해 주세요','warn');return;}
     const binCvs=document.createElement('canvas');binCvs.width=natW;binCvs.height=natH;
     const binCtx=binCvs.getContext('2d');
     binCtx.imageSmoothingEnabled=false;
@@ -2461,7 +2553,7 @@ function installStudioTools(){
    goBtn.className='rd-st-go mb334-inp-go';
    goBtn.disabled=!imgReady;
 
-   wrap.append(canvasBox,toolRow,strRow,promptInp,goBtn);
+   wrap.append(canvasBox,viewRow,toolRow,editRow,strRow,promptInp,goBtn);
    ui.content.append(wrap);
    ui.show();
   };
