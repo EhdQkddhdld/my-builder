@@ -3181,7 +3181,7 @@ function build(){
  /* v3.36.1: Unified Style Vault (14 Verified NAI V5 Dedicated-UC + Custom Styles) + PNG Style Dropper */
  const stylePackSec=ep(node('section','mb336-pack','mb336-pack'));
  stylePackSec.setAttribute('aria-label','화풍 보관함');
- let packCat='all',packQuery='';
+ let packQuery='';
  const watchStyleSheetClose=()=>{
   const obs=new MutationObserver(()=>{if(!B.classList.contains('rd-sh-open')){obs.disconnect();if(current==='lab')paintStylePack();}});
   obs.observe(B,{attributes:true,attributeFilter:['class']});
@@ -3195,32 +3195,18 @@ function build(){
  packNewBtn.className='mb336-pack-new';
  const packCount=node('span','mb336-pack-count','mb336-pack-count');
  packSearchWrap.append(packSearch,packNewBtn,packCount);
- const packCatsRow=node('div',null,'mb336-pack-cats');
- const packCatBtns=[];
- const baseCats=typeof STYLE_PACK_CATS!=='undefined'?STYLE_PACK_CATS:[['all','전체']];
- const packCatsList=[baseCats[0],['custom','내 커스텀'],...baseCats.slice(1)];
- for(const [ck,cl] of packCatsList){
-  const cb=button(cl,()=>{packCat=ck;paintStylePack();});
-  cb.className='mb336-pack-cat'+(ck==='all'?' active':'');
-  cb.dataset.cat=ck;cb.setAttribute('aria-pressed',String(ck==='all'));
-  packCatBtns.push(cb);packCatsRow.append(cb);
- }
  const packGrid=node('div','mb336-pack-grid','mb336-pack-grid');
- stylePackSec.append(packSearchWrap,packCatsRow,packGrid);
+ stylePackSec.append(packSearchWrap,packGrid);
  packSearch.addEventListener('input',()=>{packQuery=packSearch.value.trim().toLowerCase();paintStylePack();});
  lab.append(stylePackSec);
 
  function paintStylePack(){
-  for(const cb of packCatBtns){const on=cb.dataset.cat===packCat;cb.classList.toggle('active',on);cb.setAttribute('aria-pressed',String(on));}
   const builtinSet=new Set(typeof BUILTIN_STYLE_IDS!=='undefined'?BUILTIN_STYLE_IDS:['ba']);
   const defMap=new Map((typeof DEFAULT_ART_STYLES!=='undefined'?DEFAULT_ART_STYLES:[]).map(s=>[s.id,s]));
   const allStyles=readArtStyles().map(s=>defMap.has(s.id)?{...defMap.get(s.id),...s}:s);
   const activeId=typeof selectedArtId!=='undefined'?selectedArtId:'';
   const baseNegRef=typeof NEGATIVE_BASE_PROMPT==='string'?NEGATIVE_BASE_PROMPT.trim():'';
   const filtered=allStyles.filter(st=>{
-   const isCustom=!builtinSet.has(st.id);
-   if(packCat==='custom'&&!isCustom)return false;
-   if(packCat!=='all'&&packCat!=='custom'&&(st.cat||(isCustom?'custom':'anime'))!==packCat)return false;
    if(packQuery){
     const hay=(String(st.name||'')+' '+String(st.desc||'')+' '+String(st.pos||'')+' '+String(st.neg||'')).toLowerCase();
     if(!hay.includes(packQuery))return false;
@@ -3231,7 +3217,7 @@ function build(){
   packGrid.replaceChildren();
   if(!filtered.length){
    cardThumbs.release();
-   packGrid.append(node('p',null,'mb336-pack-empty',packCat==='custom'?'아직 직접 추가한 커스텀 그림체가 없어요. 상단 [＋ 새 그림체]나 [🧪 PNG 스포이드]로 만들어 보세요.':'조건에 맞는 화풍이 없어요.'));
+   packGrid.append(node('p',null,'mb336-pack-empty','조건에 맞는 화풍이 없어요.'));
    return;
   }
   const frag=document.createDocumentFragment();
@@ -3969,7 +3955,7 @@ function build(){
 
  function labTab(key){
   if(key==='gacha'||key==='vault')key='pack';
-  if(key==='collection'){packCat='custom';key='pack';}
+  if(key==='collection'){key='pack';}
   if(key!=='dropper')cancelDropperWork();
   if(key==='mixer'||key==='compare')window.rdEnsureArtistLabHydrated?.();
   for(const [name,element] of [['pack',stylePackSec],['dropper',dropperSec],['gacha',gacha],['vault',vault],['mixer',mixer],['compare',compare],['collection',collection]])if(element){element.hidden=name!==key;if(name===key&&element.tagName==='DETAILS')element.open=true}
@@ -4858,10 +4844,16 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       c.dataset.archived!=='true'&&c.dataset.add!=='1'
      );
     }
+    let refineReturnTop=0;
+    function scrollRefine(body,top){
+     body.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
     function mb332CloseRefine(){
      if(refinements.classList.contains('mb332-refine-collapsed'))return false;
      window.rdFlowCloseRefineDrawer?.();
      refinements.classList.add('mb332-refine-collapsed');
+     const body=refinements.closest('.rd-st-body');
+     if(body)scrollRefine(body,refineReturnTop);
      mb332SyncDockLabels();
      return true;
     }
@@ -5203,7 +5195,15 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       if(t.id==='refine'){
        const willOpen=refinements.classList.contains('mb332-refine-collapsed');
        if(willOpen){
+        const body=refinements.closest('.rd-st-body');
+        refineReturnTop=body?.scrollTop||0;
         refinements.classList.remove('mb332-refine-collapsed');
+        requestAnimationFrame(()=>{
+         if(!body||!refinements.offsetHeight)return;
+         const viewport=body.getBoundingClientRect(),panel=refinements.getBoundingClientRect();
+         if(panel.bottom>viewport.bottom||panel.top<viewport.top)
+          scrollRefine(body,body.scrollTop+panel.top-viewport.top);
+        });
         mb332ActiveTool='';mb332RenderQuickSheet();
        }else{
         mb332CloseRefine();

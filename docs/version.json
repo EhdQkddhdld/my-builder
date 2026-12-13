@@ -1,9 +1,9 @@
 {
-  "web": "3.38.8",
+  "web": "3.38.9",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "커버 화면에서 스튜디오 도구를 닫으면 이미지 칸이 생성 버튼 위의 남는 공간까지 확장됩니다."
+  "note": "화풍 보관함의 분류 탭을 정리했습니다. 다듬기를 열면 옵션으로 이동하고 닫으면 원래 위치로 돌아갑니다. 이전 컷은 누르는 동안 전환 효과 없이 표시됩니다."
 }
