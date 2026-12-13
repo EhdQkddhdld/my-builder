@@ -1619,12 +1619,7 @@
       holdIco.append(hr,hp);holdBtn.append(holdIco,document.createTextNode("꾹 이전컷"));
       holdBtn.setAttribute("aria-label","길게 눌러 이전 컷과 비교");holdBtn.title="길게 누르고 있으면 이전 컷을 보여줘요";
       let holding=false,preview=null;
-      const resolvePrevCut=()=>{
-        if(!cur)return null;
-        const idx=histItems.findIndex(x=>x.id===cur.id);
-        if(idx>=0)return idx+1<histItems.length?histItems[idx+1]:null;
-        return histItems.find(x=>x.id!==cur.id)||null;
-      };
+      const resolvePrevCut=cutSettings.previous;
       const stopHold=()=>{
         holding=false;
         holdBtn.setAttribute("aria-pressed","false");
@@ -1709,11 +1704,94 @@
     const delBtn=$("mb315-hist-del");
     if(delBtn)delBtn.disabled=busy||(!histItems.length&&(!cur||!cur.saved))||abMode||histDeletePending;
   }
+  // Session-only protection for history navigation and gallery reuse. A lock
+  // keeps the live selection at restore time, not the value when first checked.
+  const cutSettings=(()=>{
+    const groups=[
+      ["style","화풍",["artId","style","dotToggleMode"]],
+      ["char","캐릭터",["char","body","maleBuild","maleSize","maleQuick"]],
+      ["cloth","의상",["skin","commonOutfit","cloth","outfitAddons"]],
+      ["pose","포즈",["count","phase","pose","insertState"]],
+      ["shot","샷",["shot","cameraPitch","closeupScope","shotVariation","femaleFocusCrop"]],
+      ["expr","표정",["exprMode","exprIdx","gaze","helpless"]],
+      ["action","동작",["femaleHand","tough","touchAssignments","bind","extremity"]],
+      ["camera","카메라",["overlay","lens","cineFrame"]],
+      ["light","조명",["light"]],
+      ["place","장소",["place","bgEnrich"]],
+      ["fx","효과",["tier","toneIdx","sweatIdx","motionIdx","fluidIdx","fluids"]],
+      ["tags","직접 입력",["customTags","t5Anchor"]]
+    ];
+    const locked=new Set();
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    function protectedGroup(id){
+      return locked.has(id)||(id==="pose"&&locked.has("shot"))||(id==="char"&&locked.has("cloth"));
+    }
+    function previous(){
+      if(!cur)return null;
+      const idx=histItems.findIndex(x=>x.id===cur.id);
+      return histItems[idx+1]||null;
+    }
+    function pair(){
+      const a=previous(),b=cur;
+      const describe=r=>{
+        if(!r)return null;
+        const idx=histItems.findIndex(x=>x.id===r.id);
+        return {meta:r.meta||{},thumb:r.thumb||(r===cur?curBlob:null),number:idx<0?null:histItems.length-idx};
+      };
+      return {a:describe(a),b:describe(b)};
+    }
+    function restore(source,only){
+      const current=captureState();
+      const next=structuredClone(only?current:source);
+      const checked=[];
+      for(const [id,label,fields] of groups){
+        const protect=protectedGroup(id);
+        const selected=only?.has(id)&&!protect;
+        for(const key of fields){
+          if(protect)next[key]=current[key];
+          else if(selected&&Object.hasOwn(source,key))next[key]=source[key];
+          if(protect||only)checked.push([key,label]);
+        }
+      }
+      if(only||locked.size)next.chaosLocks=current.chaosLocks;
+      if(next.artId&&!readArtStyles().some(x=>x.id===next.artId)){
+        if(only)return "삭제된 화풍은 가져올 수 없어요.";
+        next.artId=defaultArtStyleIdV29();
+        toast("삭제된 화풍을 기본 화풍으로 대체해 복원했어요","warn");
+      }
+      if(same(current,next))return "";
+      if(!only&&!locked.size){pushUndo();applyState(next);return "";}
+      const snap=captureUndoSnapshot();
+      if(!snap)return "다른 작업이 끝나면 다시 시도하세요.";
+      const edits=exportManualEdits(),copied=exportCopiedKeys();
+      applyState(next);
+      const actual=captureState();
+      const conflict=checked.find(([key])=>!same(actual[key],next[key]));
+      if(conflict){
+        applyState(current,{manualEdits:edits,copiedKeys:copied});
+        return conflict[1]+" 조건이 맞지 않아 기존 장면을 유지했어요.";
+      }
+      if(!same(current,actual))pushUndoSnapshot(snap);
+      return "";
+    }
+    function copyFromPrevious(ids,expected){
+      const source=previous()?.meta?.builderState;
+      if(busy||abMode||histDeletePending||!source||source!==expected||!validateSavedState(source))return "기록이 바뀌었어요. 비교 화면을 다시 열어 주세요.";
+      if(!ids.length||ids.some(protectedGroup))return "잠기지 않은 항목을 선택하세요.";
+      const error=restore(source,new Set(ids));
+      if(!error){
+        window.rdFlowSyncStudioBadges?.();window.rdFlowSyncRefine?.(cur);
+        window.rdSyncCanvasDock?.();
+      }
+      return error;
+    }
+    return {groups,locked,protectedGroup,previous,pair,restore,copyFromPrevious,sections:galleryPromptSections,
+      available:()=>!busy&&!abMode&&!histDeletePending};
+  })();
   function applyHistoryBuilderState(meta){
     if(!meta||!meta.builderState||!validateSavedState(meta.builderState))return false;
-    const next=structuredClone(meta.builderState);
-    if(next.artId&&!readArtStyles().some(x=>x.id===next.artId)){next.artId=defaultArtStyleIdV29();toast("삭제된 화풍을 기본 화풍으로 대체해 복원했어요","warn");}
-    if(JSON.stringify(captureState())!==JSON.stringify(next)){pushUndo();applyState(next);}
+    const error=cutSettings.restore(meta.builderState);
+    if(error){toast(error,"warn");return null;}
     return true;
   }
   async function paintHist(){
@@ -1788,6 +1866,7 @@
       if(opts.scrollStage)alignStageToView();
       if(!restore)return;
       const restoredBuilder=applyHistoryBuilderState(r.meta);
+      if(restoredBuilder===null)return;
       const restoredGen=applyHistoryGenSettings(r.meta);
       if(!opts.quiet){
         if(restoredBuilder&&restoredGen)toast("이 컷의 장면과 생성 설정을 불러왔어요","ok");
@@ -3122,6 +3201,7 @@
     const size=Number.isInteger(m.width)&&m.width>0&&Number.isInteger(m.height)&&m.height>0?m.width+"x"+m.height:null;
     buildModal();
     const restoredBuilder=applyHistoryBuilderState(m);
+    if(restoredBuilder===null)return;
     const curOpts=readForm();
     const rawM=String(m.model||"").trim();
     const baseM=rawM.replace(/-inpainting$/i,"");
@@ -3507,7 +3587,7 @@
     }
   }
 
-  window.rdNai={phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+  window.rdNai={cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true,seed:"",seedLock:false});

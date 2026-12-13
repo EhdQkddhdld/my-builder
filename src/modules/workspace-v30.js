@@ -4079,6 +4079,185 @@ function build(){
  window.rdOpenUnifiedSettings=anchor=>mb313Menu(anchor||$('mb313-menu')||$('rd-v27-menu'));
 const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb313-menu';studioMenu.setAttribute('aria-label','스튜디오 설정');studioMenu.setAttribute('aria-haspopup','dialog');
  appbar.insertBefore(homeLink,$('rd-v27-menu'));appbar.insertBefore(tabs,$('rd-v27-menu'));appbar.insertBefore(studioMenu,$('rd-v27-menu'));
+ const cutButton=ep(button('비교·잠금',openCutSettings));
+ cutButton.id='mb341-open';cutButton.setAttribute('aria-haspopup','dialog');
+ appbar.insertBefore(cutButton,studioMenu);
+
+ // Retain flat NAI weighting groups and escaped separators as single units.
+ function cutTokens(text){
+  const tokens=[];
+  for(const part of scanFlatGroups(text)){
+   if(part.type!=='plain'){tokens.push(part.raw);continue;}
+   let start=0,depth=0;
+   for(let i=0;i<=part.raw.length;i++){
+    const c=part.raw[i];
+    if(c==='\\'&&i+1<part.raw.length){i++;continue;}
+    if(c==='('||c==='['||c==='{')depth++;
+    if(c===')'||c===']'||c==='}')depth=Math.max(0,depth-1);
+    if((c===','&&!depth)||i===part.raw.length){
+     const tag=part.raw.slice(start,i).trim();
+     if(tag)tokens.push(tag);
+     start=i+1;
+    }
+   }
+  }
+  return tokens;
+ }
+ function cutDelta(before,after){
+  const remaining=new Map();
+  for(const x of after)remaining.set(x,(remaining.get(x)||0)+1);
+  return before.filter(x=>{
+   if(!remaining.get(x))return true;
+   remaining.set(x,remaining.get(x)-1);return false;
+  });
+ }
+ function openCutSettings(){
+  const api=window.rdNai?.cutSettings;
+  if(batch()||busy()||!api?.available()){window.rdToast?.('작업이나 이미지 비교를 마친 뒤 열어 주세요.');return;}
+  const ui=mb313Dialog('비교·잠금',cutButton);if(!ui)return;
+  ui.d.classList.add('mb341-dialog');
+  const {a,b}=api.pair();
+  const tabs=node('div',null,'mb341-tabs'),panel=node('div',null,'mb341-panel');
+  const note=text=>node('p',null,'mb341-note',text);
+  const heading=text=>node('h3',null,null,text);
+  const compare=button('이전 컷 비교',()=>paint(false)),locks=button('부분 잠금',()=>paint(true));
+  tabs.append(compare,locks);ui.content.append(tabs,panel);
+  const urls=new Map();
+  ui.onCleanup(()=>{for(const url of urls.values())URL.revokeObjectURL(url);});
+  function paint(isLock){
+   compare.setAttribute('aria-pressed',String(!isLock));locks.setAttribute('aria-pressed',String(isLock));
+   panel.replaceChildren();panel.scrollTop=0;
+   if(isLock)paintLocks();else paintDiff();
+  }
+  function paintLocks(){
+   panel.append(heading('다른 컷을 불러올 때 유지할 항목'),
+    note('히스토리 이동과 보관함 설정 재사용에 적용돼요. 직접 편집은 가능하고 새로고침하면 잠금이 풀려요.'));
+   const grid=node('div',null,'mb341-grid');
+   const clear=button('모두 해제',()=>{api.locked.clear();refresh();});
+   const items=[];
+   for(const [id,title] of api.groups){
+    const el=button(title,()=>{
+     if(api.locked.has(id))api.locked.delete(id);else api.locked.add(id);
+     refresh();
+    });
+    el.dataset.lockGroup=id;items.push([id,title,el]);grid.append(el);
+   }
+   function refresh(){
+    let count=0;
+    for(const [id,title,el] of items){
+     const on=api.protectedGroup(id);
+     if(on)count++;
+     el.disabled=on&&!api.locked.has(id);
+     el.setAttribute('aria-pressed',String(on));
+     el.textContent=title+(el.disabled?' · 연동':on?' ✓':'');
+    }
+    clear.disabled=!count;
+    cutButton.textContent=count?'비교·잠금 '+count:'비교·잠금';
+    cutButton.classList.toggle('mb341-on',!!count);
+   }
+   panel.append(grid,note('샷을 잠그면 포즈와 인원도, 의상을 잠그면 캐릭터도 함께 유지돼요. 시드와 생성 옵션은 기존 설정을 따릅니다.'),clear);
+   refresh();
+  }
+  const names={artId:'화풍',style:'화풍',dotToggleMode:'도트',char:'캐릭터',body:'체형',maleBuild:'체격',maleSize:'크기',maleQuick:'상대',skin:'스킨',commonOutfit:'공용 의상',cloth:'의상 상태',outfitAddons:'의상 추가',count:'인원',phase:'단계',pose:'포즈',insertState:'상태',shot:'샷',cameraPitch:'높이',closeupScope:'범위',shotVariation:'변형',femaleFocusCrop:'크롭',exprMode:'표정',exprIdx:'표정 가중치',gaze:'시선',helpless:'세부 반응',femaleHand:'손동작',tough:'동작',touchAssignments:'동작 배정',bind:'제약',extremity:'신체 반응',overlay:'오버레이',lens:'렌즈',cineFrame:'프레임',light:'조명',place:'장소',bgEnrich:'배경 보강',tier:'강도',toneIdx:'톤',sweatIdx:'땀',motionIdx:'모션',fluidIdx:'체액',fluids:'세부 효과',customTags:'직접 입력',t5Anchor:'자연어 보강',seed:'시드',model:'모델',width:'너비',height:'높이',steps:'스텝',sampler:'샘플러',scale:'가이던스',noise:'노이즈',rescale:'리스케일',source:'생성 경로'};
+  const styleNames=new Map(readArtStyles().map(s=>[s.id,s.name]));
+  function format(key,x,m){
+   if(x==null)return '기록 없음';
+   if(typeof x==='boolean')return x?'켜짐':'꺼짐';
+   if(x===''||(Array.isArray(x)&&!x.length))return '없음';
+   if(key==='artId'||key==='style')return styleNames.get(x)||x;
+   if(key==='char')return m.charName||getEffectiveCharacters()[x]?.name||x;
+   if(key==='pose')return findPoseById(x,m.builderState.count,m.builderState.phase)?.label||x;
+   if(key==='shot')return m.shotLabel||x;
+   if(key==='exprMode')return EXPR_PRESET_MAP[x]?.label||x;
+   if(key==='exprIdx')return EXPR_STAGE_LABELS[x]||x;
+   if(key==='fluidIdx')return FLUID_STAGE_SPEC[x]?.label||x;
+   if(key==='sweatIdx')return ['꺼짐','1.0','1.25','1.25','1.25'][x]||x;
+   if(key==='motionIdx')return ['꺼짐','1.0','1.0','1.25'][x]||x;
+   if(key==='toneIdx')return ['노멀','노멀','노멀','하드 1.25','극하드 1.5'][x]||x;
+   if(Array.isArray(x))return x.join(' · ');
+   if(typeof x==='object')return Object.entries(x).filter(([,v])=>String(v)).map(([k,v])=>k+' '+v).join(' · ')||'없음';
+   return String(x);
+  }
+  function paintDiff(){
+   if(!a||!b){
+    panel.append(heading('이전 컷이 필요해요'),note('스튜디오 히스토리에서 이전 기록이 있는 컷을 선택하세요. 두 컷의 생성 당시 설정과 태그를 비교할 수 있어요.'));
+    return;
+   }
+   const shots=node('div',null,'mb341-pair');
+   for(const [cut,title] of [[a,'이전 컷'],[b,'현재 컷']]){
+    const item=node('div'),label=node('strong',null,null,title+(cut.number?' #'+cut.number:''));
+    if(cut.thumb instanceof Blob){
+     if(!urls.has(cut))urls.set(cut,URL.createObjectURL(cut.thumb));
+     const img=node('img');img.src=urls.get(cut);img.alt=title;item.append(img);
+    }
+    item.append(label);shots.append(item);
+   }
+   panel.append(shots,note('생성 당시의 기록을 비교해요. 지금 편집 중인 값은 포함하지 않아요.'));
+   const left=a.meta,right=b.meta;
+   const valid=validateSavedState(left.builderState)&&validateSavedState(right.builderState);
+   const changes=node('div',null,'mb341-diffs'),selected=new Set();
+   const take=button('이전 컷에서 선택 가져오기',()=>{
+    const error=api.copyFromPrevious([...selected],left.builderState);
+    if(error){status.textContent=error;return;}
+    window.rdCloseCanvasQuickSheet?.();window.rdCloseCanvasRefine?.();
+    ui.d.close();window.rdToast?.('선택한 설정을 다음 생성에 적용했어요.','ok');
+   });
+   take.disabled=true;
+   const status=note('체크한 그룹의 이전 설정을 현재 작업에 적용해요. 기존 이미지는 유지돼요.');
+   status.setAttribute('role','status');
+   let changed=0;
+   function row(host,key,x,y){
+    if(JSON.stringify(x)===JSON.stringify(y))return;
+    const r=node('div',null,'mb341-row');
+    const old=format(key,x,left),now=format(key,y,right);
+    r.append(node('strong',null,null,names[key]),node('span',null,null,old===now?JSON.stringify(x):old),node('span',null,null,'→'),node('span',null,null,old===now?JSON.stringify(y):now));
+    host.append(r);
+   }
+   if(valid)for(const [id,title,fields] of api.groups){
+    const rows=node('div');
+    for(const key of fields){
+     if(key==='style'&&left.builderState.artId&&right.builderState.artId)continue;
+     row(rows,key,left.builderState[key],right.builderState[key]);
+    }
+    if(!rows.childElementCount)continue;
+    changed++;
+    const label=node('label'),box=node('input');box.type='checkbox';box.dataset.takeGroup=id;
+    const locked=api.protectedGroup(id);
+    box.disabled=locked||left.builderState.schemaVersion!==2;
+    label.append(box,document.createTextNode(title+(locked?' · 잠금':box.disabled?' · 이전 형식':'')));
+    box.addEventListener('change',()=>{
+     if(box.checked)selected.add(id);else selected.delete(id);
+     take.disabled=!selected.size;take.textContent=selected.size?'이전 컷에서 '+selected.size+'개 그룹 가져오기':'이전 컷에서 선택 가져오기';
+    });
+    changes.append(label,rows);
+   }
+   if(changed)panel.append(heading('장면 변경 '+changed+'개 그룹'),changes,status,take);
+   else panel.append(note(valid?'두 컷의 장면 설정이 같아요.':'장면 설정이 없는 기록이 있어 저장된 생성 정보만 비교해요.'));
+   const params=node('div',null,'mb341-diffs');
+   for(const key of ['seed','model','width','height','steps','sampler','scale','noise','rescale','source'])row(params,key,left[key],right[key]);
+   panel.append(heading('생성 설정'),params.childElementCount?params:note(left.seed==null&&right.seed==null?'비교할 생성 정보가 부족해요.':'저장된 생성 설정에 차이가 없어요.'));
+   const prev=new Map(api.sections(left)),now=new Map(api.sections(right));
+   let sections=0;
+   panel.append(heading('태그 · 가중치'));
+   for(const key of new Set([...prev.keys(),...now.keys()])){
+    const x=prev.get(key),y=now.get(key);
+    if(x===y)continue;
+    sections++;
+    const detail=node('details');
+    const old=cutTokens(x||''),current=cutTokens(y||'');
+    const minus=cutDelta(old,current),plus=cutDelta(current,old);
+    const summary=x==null||y==null?'한쪽 기록 없음':minus.length||plus.length?'−'+minus.length+' / +'+plus.length:'순서·표기 변경';
+    detail.append(node('summary',null,null,key+' · '+summary));
+    if(x!=null&&y!=null&&(minus.length||plus.length)){
+     if(minus.length)detail.append(node('p',null,'mb341-minus','− '+minus.join(', ')));
+     if(plus.length)detail.append(node('p',null,'mb341-plus','+ '+plus.join(', ')));
+    }else detail.append(note('이전  '+(x??'기록 없음')),note('현재  '+(y??'기록 없음')));
+    panel.append(detail);
+   }
+   if(!sections)panel.append(note(prev.size?'저장된 프롬프트가 같아요.':'저장된 프롬프트가 없어요.'));
+  }
+  paint(!a);ui.show();
+ }
  let menuDotTimer=0;
  const scheduleMenuDot=()=>{clearTimeout(menuDotTimer);menuDotTimer=setTimeout(mb313MenuDot,120);};
  document.addEventListener('change',mb313MenuDot);document.addEventListener('input',e=>{if(e.isComposing||e.target?.id==='mb314-hotfix-note'||e.target?.id==='mb326-audit-note')return;scheduleMenuDot();});mb313MenuDot();
