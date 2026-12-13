@@ -4284,10 +4284,11 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         }
        };
        syncExprFilter();
-       const onModeClick=()=>queueMicrotask(syncExprFilter);
-       exprMode?.addEventListener('click',onModeClick);
+       // Slider changes and restored settings can switch modes without a click.
+       const modeObserver=new MutationObserver(syncExprFilter);
+       if(exprMode)modeObserver.observe(exprMode,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
        cleanups.push(()=>{
-        exprMode?.removeEventListener('click',onModeClick);
+        modeObserver.disconnect();
         hf?.removeAttribute('data-d3-inactive');
         document.querySelectorAll('#group-helpless > .cat-block:nth-child(1) .chip').forEach(ch=>ch.removeAttribute('data-d3-inactive'));
        });
