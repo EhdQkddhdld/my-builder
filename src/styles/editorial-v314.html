@@ -2701,6 +2701,8 @@ body.rd-v30 .flow-refine-drawer #group-lens .chip[data-val*="depth of field"]{di
 /* #6: Studio idle (Refine collapsed & quick sheet closed) fits 100% in viewport with 0 vertical scroll; scroll unlocks when Refine opens */
 @media (max-width:839px){
   body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body{
+    /* The footer already occupies its own row below the image and tools. */
+    padding-bottom:0!important;
     overflow-y:hidden!important;display:flex!important;flex-direction:column!important;
   }
   body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-view{

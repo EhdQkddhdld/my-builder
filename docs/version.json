@@ -1,9 +1,9 @@
 {
-  "web": "3.38.7",
+  "web": "3.38.8",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v3.38.7 실기 핫픽스: 인페인트 마스크 1/8 잠재공간 최근접 이웃 8×8 순수 흑백 이진 스냅(블러 제거) 및 완전 재생성(1.0) 기본 강도·infill 페이로드 정규화(44px 버튼 보강) · 다듬기/빌더 피부 질감·얼굴 밸런스 UI 제거"
+  "note": "커버 화면에서 스튜디오 도구를 닫으면 이미지 칸이 생성 버튼 위의 남는 공간까지 확장됩니다."
 }
