@@ -11696,6 +11696,28 @@ function injectNextStepGuides() {
 function closeSettingsForBackupNotice(){
   document.querySelector("dialog.mb334-set-dialog[open]")?.close();
 }
+// Project scenes reference gallery IDs. Image bytes stay in the gallery store.
+const PROJECT_KEY="mb_projects_v1";
+function validProjects(rows){
+  if(!Array.isArray(rows)||rows.length>100)return false;
+  const ids=new Set();
+  for(const p of rows){
+    if(!isBackupRecord(p)||typeof p.id!=="string"||!/^pr_[0-9a-f]{32}$/.test(p.id)||ids.has(p.id)||
+       typeof p.name!=="string"||!p.name.trim()||p.name.length>48||typeof p.note!=="string"||p.note.length>300||
+       !Number.isSafeInteger(p.updated)||p.updated<0||p.updated>8640000000000000||
+       !Array.isArray(p.links)||p.links.length>500||!p.links.every(v=>Number.isSafeInteger(v)&&v>0)||
+       !validateSavedState(p.state)||p.state.schemaVersion!==2)return false;
+    ids.add(p.id);
+  }
+  const secret=localStorage.getItem("rd_nai_key_v1");
+  return !secret||secret.length<8||!JSON.stringify(rows).includes(secret);
+}
+function projectRows(){
+  const raw=localStorage.getItem(PROJECT_KEY);
+  const rows=raw===null?[]:JSON.parse(raw);
+  if(!validProjects(rows))throw new Error("프로젝트 저장 내용을 확인해 주세요.");
+  return rows;
+}
 async function collectBackupSettings(){
   const artistThumbs=await rd210ExportThumbs();
   const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
@@ -11703,6 +11725,7 @@ async function collectBackupSettings(){
   const appExtras={};
   for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
   const data={version:(document.querySelector("meta[name=rd-version]")?.content||"3.38.6"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
+  data.projects=projectRows();
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
   return data;
 }
@@ -11873,6 +11896,10 @@ function restoreBackup(data,validateOnly=false){
     for(const [ek,ev] of Object.entries(data.appExtras)){
       if(ALLOW_EXTRAS.has(ek)&&typeof ev==="string"&&ev.length<=200000)pending.push([ek,ev]);
     }
+  }
+  if(Object.hasOwn(data,"projects")){
+    if(!validProjects(data.projects))reject();
+    pending.push([PROJECT_KEY,JSON.stringify(data.projects)]);
   }
   if(validateOnly)return pending.map(([key])=>key);
   const before=pending.map(([key])=>localStorage.getItem(key));

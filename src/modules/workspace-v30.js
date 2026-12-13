@@ -1298,7 +1298,7 @@ function status(){
  text('rd-v30-key-status',registered?'API 키 등록됨 (인증 여부 미확인)':'API 키 미등록');
  const styles=read('nai_art_styles_v2'),recipes=read('nai_mix_recipes_v1');text('rd-v30-counts','내 화풍 '+(Array.isArray(styles)?styles.filter(x=>x?.id!=='ba').length:0)+'개 · 레시피 '+(Array.isArray(recipes)?recipes.length:0)+'개');
 }
-function refreshHome(){status()}
+function refreshHome(){status();projectBadge()}
 window.rdV30RefreshHome=()=>status();
 const wide=matchMedia('(min-width:840px)');
 function previewHidden(){return typeof prefs.previewHidden==='boolean'?prefs.previewHidden:!wide.matches}
@@ -1306,6 +1306,140 @@ function syncPreviewPanel(){
  B.classList.toggle('rd-v30-preview-hidden',current==='builder');
  hide($('rd-right'),true);
 }
+// Active destination is per tab. Stored scenes change only on explicit saves.
+let workingId='';
+function projects(){
+ try{return projectRows();}catch(_){return [];}
+}
+function workingProject(){return projects().find(p=>p.id===workingId);}
+window.rdProjectId=()=>workingProject()?.id||'';
+function projectBadge(){
+ const p=workingProject(),home=$('mb400-home'),job=$('mb346-open');
+ if(home)home.textContent=p?'프로젝트 · '+p.name:'프로젝트 관리';
+ if(job){
+  job.classList.toggle('mb400-active',!!p);
+  job.setAttribute('aria-label',p?'작업 · 프로젝트 '+p.name:'생성 비용·작업');
+ }
+}
+window.addEventListener('storage',e=>{if(e.key===PROJECT_KEY)projectBadge();});
+function openProjects(trigger){
+ if(busy()){window.rdToast?.('생성이 끝난 뒤 프로젝트를 열어 주세요.');return;}
+ const ui=mb313Dialog('프로젝트',trigger);if(!ui)return;
+ ui.d.classList.add('mb346-dialog','mb400-dialog');
+ const box=ui.content,info=text=>node('p',null,null,text);
+ const fail=message=>{notice.textContent=message;notice.scrollIntoView({block:'nearest'});};
+ const notice=info('');notice.setAttribute('role','status');
+ let rows,records=[],loaded=false;
+ const urls=[];
+ const release=()=>{for(const u of urls)URL.revokeObjectURL(u);urls.length=0;};
+ ui.onCleanup(release);
+ function reset(){
+  release();box.replaceChildren();box.scrollTop=0;notice.textContent='';
+ }
+ function currentList(){
+  if(busy()){fail('생성이 끝난 뒤 다시 시도해 주세요.');return false;}
+  try{if(JSON.stringify(projectRows())===JSON.stringify(rows))return true;}catch(_){}
+  fail('저장 내용이 바뀌었어요. 창을 닫고 다시 열어 주세요.');return false;
+ }
+ function save(next,active){
+  if(!currentList())return;
+  if(!validProjects(next)){fail('프로젝트는 100개까지 저장할 수 있어요. 이름과 메모에 API 키가 들어갔는지 확인하세요.');return;}
+  if(JSON.stringify(next)!==JSON.stringify(rows)&&!writeStorageWithUndo(PROJECT_KEY,next,{viewOnly:true})){
+   fail('저장 공간을 확인해 주세요.');return;
+  }
+  rows=next;workingId=active;projectBadge();list();
+ }
+ function replace(p){save([p,...rows.filter(x=>x.id!==p.id)],workingId);}
+ function edit(p){
+  reset();
+  const name=node('input','mb400-name'),memo=node('textarea','mb400-note');
+  name.placeholder='프로젝트 이름';name.maxLength=48;name.value=p?.name||'';
+  memo.placeholder='메모 (선택)';memo.maxLength=300;memo.value=p?.note||'';
+  name.setAttribute('aria-label','프로젝트 이름');memo.setAttribute('aria-label','프로젝트 메모');
+  const accept=button(p?'이름·메모 저장':'현재 장면으로 만들기',()=>{
+   const label=name.value.trim();
+   if(!label){fail('이름을 입력해 주세요.');return;}
+   if(rows.some(x=>x.id!==p?.id&&x.name===label)){fail('이미 쓰는 이름이에요.');return;}
+   const updated=Date.now(),note=memo.value.trim();
+   if(p){
+    if(label===p.name&&note===p.note){list();return;}
+    replace({...p,name:label,note,updated});return;
+   }
+   const id='pr_'+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+   save([{id,name:label,note,updated,state:captureState(),links:[]},...rows],id);
+  });
+  accept.id='mb400-save';
+  box.append(info(p?'저장된 장면은 유지돼요.':'현재 빌더 설정을 저장하고 이 탭에서 새로 만드는 컷을 연결해요.'),name,memo,notice,accept,button('취소',list));
+  name.focus();
+ }
+ function confirmAction(p,text,label,fn){
+  reset();box.append(node('strong',null,null,p.name),info(text),notice,button(label,()=>{if(currentList())fn();}),button('취소',list));
+ }
+ function resume(p){
+  if(!currentList())return;
+  const s=p.state;
+  if((s.artId&&!readArtStyles().some(a=>a.id===s.artId))||(s.char&&!Object.hasOwn(getEffectiveCharacters(),s.char))){
+   fail('저장된 화풍이나 캐릭터가 없어요. 해당 항목을 복원한 뒤 다시 열어 주세요.');return;
+  }
+  const changed=JSON.stringify(s)!==JSON.stringify(captureState());
+  if(changed){pushUndo();applyState(structuredClone(s));}
+  window.rdNai.cutSettings.setOrigin(null);
+  workingId=p.id;projectBadge();ui.d.close();
+  window.rdCloseCanvasQuickSheet?.();window.rdCloseCanvasRefine?.();
+  go('studio');window.rdSyncCanvasDock?.();window.rdFlowSyncStudioBadges?.();schedule();
+  window.rdToast?.(p.name+' · 저장한 장면을 열었어요.','ok');
+ }
+ function list(){
+  reset();
+  const active=rows.find(p=>p.id===workingId);
+  const add=button('+ 새 프로젝트',()=>edit());add.id='mb400-new';
+  box.append(add,info('빌더 장면은 직접 저장할 때 갱신돼요. 작업 중 생성한 컷은 자동 연결돼요. 생성 옵션과 화면의 이미지는 유지돼요.'),notice);
+  if(active)box.append(button('프로젝트 연결 해제',()=>{workingId='';projectBadge();list();}));
+  for(const p of rows){
+   const card=node('section',null,'mb400-card');
+   const cuts=records.filter(r=>r.meta?.projectId===p.id||p.links.includes(r.id));
+   const hero=node('div',null,'mb400-head'),meta=node('div');
+   if(cuts[0]?.thumb instanceof Blob){
+    const img=node('img');img.alt='';img.src=URL.createObjectURL(cuts[0].thumb);urls.push(img.src);hero.append(img);
+   }
+   meta.append(node('strong',null,null,(active===p?'작업 중 · ':'')+p.name),
+    info(new Date(p.updated).toLocaleDateString('ko-KR')+' · '+(loaded?cuts.length+'장':'불러오는 중')));
+   hero.append(meta);card.append(hero);
+   if(p.note)card.append(info(p.note));
+   const controls=node('div',null,'mb400-controls');
+   const view=button('컷 모아보기',()=>{
+    if(!currentList())return;
+    ui.d.close();window.rdNai.galOpen(null,'hist',p.id);
+   });
+   view.disabled=!cuts.length;
+   controls.append(button('장면 열기',()=>resume(p)),view,
+    button('현재 장면 저장',()=>confirmAction(p,'저장한 장면을 지금 빌더 설정으로 바꿀까요? 연결된 이미지는 유지돼요.','장면 덮어쓰기',()=>{
+     const state=captureState();
+     if(JSON.stringify(p.state)===JSON.stringify(state)){list();return;}
+     replace({...p,state,updated:Date.now()});
+    })),button('이름·메모',()=>edit(p)));
+   const cur=window.rdNai.getCurRec();
+   if(cur?.saved&&loaded&&records.some(r=>r.id===cur.id)&&cur.meta?.projectId!==p.id){
+    const linked=p.links.includes(cur.id);
+    controls.append(button(linked?'현재 컷 빼기':'현재 컷 담기',()=>{
+     const links=p.links.filter(id=>id!==cur.id&&records.some(r=>r.id===id));
+     if(!linked)links.push(cur.id);
+     replace({...p,links,updated:Date.now()});
+    }));
+   }
+   controls.append(button('삭제',()=>confirmAction(p,'프로젝트와 저장한 장면만 삭제해요. 보관함의 이미지는 남아요.','프로젝트 삭제',()=>save(rows.filter(x=>x.id!==p.id),active===p?'':workingId))));
+   card.append(controls);box.append(card);
+  }
+ }
+ ui.show();
+ try{rows=projectRows();}catch(_){box.append(info('저장된 프로젝트를 읽을 수 없어 변경하지 않았어요.'));return;}
+ list();
+ window.rdNai.galList().then(all=>{
+  loaded=true;records=all;
+  if(ui.d.open&&box.querySelector('#mb400-new'))list();
+ });
+}
+window.rdProjects=projects;
 function snapshot(){return {version:1,state:captureState(),manualEdits:exportManualEdits(),copiedKeys:exportCopiedKeys(),cutId:activeSequenceCut()?.id||null,step:B.dataset.rdStep||'step-1'}}
 function saveDraft(){if(!ready||saving||!prefs.restoreDraft||batch()||isRestoringState)return;try{const data=JSON.stringify(snapshot());if(data===lastDraft)return;if(write(DRAFT,JSON.parse(data))){lastDraft=data;draftStatus='임시 저장됨'}else draftStatus='임시 저장 실패'}catch(_){draftStatus='임시 저장 실패'}}
 let draftTimer;function schedule(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{saveDraft();status()},350)}
@@ -1330,6 +1464,7 @@ async function newScene(opts){
  window.rdFlowCloseRefineDrawer?.();
  if(detail)closeDetail(false,false);
  try{localStorage.setItem('rd_builder_last_tab_v1','style');}catch(_){}
+ workingId='';projectBadge();
  window.resetAllSelections();
  ensureDefaultCount1v1();
  window.rdNai?.resetRefineSession?.();
@@ -1402,6 +1537,7 @@ window.rdGalleryFilterDialog=(trigger,options,currentFilters,count,apply)=>{
  field('ratio','화면 비율',[['tall','세로'],['wide','가로'],['square','정사각형']]);
  field('memo','메모',[['yes','메모 있는 컷']]);
  field('model','모델',[...options.model]);
+ if(options.project.size)field('project','프로젝트',[...options.project]);
  const actions=node('div',null,'mb343-actions');actions.append(reset,accept);
  ui.content.append(grid);ui.d.append(actions);refresh();ui.show();
 };
@@ -1822,7 +1958,7 @@ function openPhoneBackup(){
  const card=node('section',null,'mb334-set-card');
  const setup=node('div',null,'mb390-setup');
  const settings=node('input','mb390-settings');settings.type='checkbox';settings.checked=true;
- const label=node('label');label.append(settings,' 설정 · 화풍 · 캐릭터 · 프리셋');
+ const label=node('label');label.append(settings,' 설정 · 프로젝트 · 화풍 · 캐릭터 · 프리셋');
  const scope=node('select','mb390-scope');
  for(const [value,text] of [['all','원본 전체 + 생성 기록'],['pinned','핀 고정 원본 + 생성 기록'],['none','이미지 제외']]){
   scope.add(new Option(text,value));
@@ -1884,7 +2020,7 @@ function openPhoneBackup(){
    const plan=await api.plan(files,settings.checked,scope.value,progress);
    const summary='검증 완료 · 원본 '+plan.count+'장 추가 · 중복 '+plan.duplicates+'장 건너뜀';
    if(!plan.settings&&!plan.count){finish(summary+' · 변경할 내용이 없어요.');return;}
-   ask(summary+'\n'+(plan.settings?'현재 설정·화풍·프리셋·사진을 백업 값으로 덮어씁니다.':'현재 설정은 유지합니다.')+' 기존 보관함은 유지해요. 신뢰하는 파일만 복원하세요.',
+   ask(summary+'\n'+(plan.settings?'현재 설정·프로젝트·화풍·프리셋·사진을 백업 값으로 덮어씁니다.':'현재 설정은 유지합니다.')+' 기존 보관함은 유지해요. 신뢰하는 파일만 복원하세요.',
      plan.settings?'덮어쓰기 확인':'원본 추가',async()=>{
       progress('복원 중… 앱을 닫지 마세요.');
       await plan.commit();
@@ -2633,7 +2769,9 @@ function build(){
  const homeActions=node('div',null,'r25-home-actions');
  const homeReset=button('초기화',()=>newScene({stayHome:true}));homeReset.id='rd-v30-home-reset';homeReset.setAttribute('aria-label','현재 장면 초기화');
  const homeSettingsBtn=button('설정',()=>mb313Menu(homeSettingsBtn,'app'));homeActions.append(homeReset,homeSettingsBtn);
- homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','CANVAS STUDIO'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭터 · 포즈 · 샷 바로 조절'),mb333HeroSum);home.append(homeHead,mb332Hero,launch);
+ homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','CANVAS STUDIO'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭터 · 포즈 · 샷 바로 조절'),mb333HeroSum);const projectHome=button('프로젝트 관리',()=>openProjects(projectHome));
+ projectHome.id='mb400-home';
+ home.append(homeHead,mb332Hero,projectHome,launch);
  for(const [s,t,sub,icon] of [['builder','빌더','장면 설계 · 이미지 생성','☷'],['lab','연구소','화풍 보관함 · PNG 스포이드','♧'],['gallery','보관함','보관 작품 · 전체 기록','▧']]){
   const b=button('',()=>go(s));b.dataset.space=s;
   const symbol=node('span',null,'rd-v30-launch-icon',icon);symbol.setAttribute('aria-hidden','true');
@@ -4258,6 +4396,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     line.textContent='일반 생성 · '+q.size.replace('x','×')+(q.auto?' 자동':'')+' · '+q.steps+'스텝';
     if(!watching)box.append(line,choices,cost,detail,action);update();
     if(until>Date.now())timer=setInterval(update,500);
+   }
+   if(!active){
+    const p=workingProject();
+    const manage=button(p?'프로젝트 · '+p.name:'프로젝트 관리',()=>{
+     ui.d.addEventListener('close',()=>openProjects(jobButton),{once:true});ui.d.close();
+    });
+    manage.id='mb400-studio';box.append(manage);
    }
    box.append(node('h3',null,null,'이번 세션 · 최근 20건'));
    if(!recent.length)box.append(note('일반 생성과 인페인트 작업이 끝나면 여기에 표시돼요.'));

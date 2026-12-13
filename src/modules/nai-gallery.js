@@ -2035,7 +2035,7 @@
       }
       const source=pair?"builder":studioMode;
       const lineage=isRefine&&cur?.saved?{parentId:cur.id,kind:"refine"}:nextOrigin;
-      plan={lineage,requests,requestSeeds:finalSeeds,o,builderState,source,activeGroupId,isRefine,seedLocked:Boolean(isRefine?refineSeedLock:o.seedLock),next:0};
+      plan={projectId:window.rdProjectId?.(),lineage,requests,requestSeeds:finalSeeds,o,builderState,source,activeGroupId,isRefine,seedLocked:Boolean(isRefine?refineSeedLock:o.seedLock),next:0};
       clearPoseShotABResults();
     }
     const {requests,requestSeeds,o,builderState,source,activeGroupId,isRefine,seedLocked}=plan;
@@ -2151,6 +2151,7 @@
         const metaShotId=stepState?.shot||document.querySelector("#group-shot .chip.active")?.dataset?.val||"";
         const metaShotLabel=prompt._shotLabel||document.querySelector("#group-shot .chip.active")?.textContent?.trim()||"";
         const meta={...frozen,...sentPromptMeta(frozen.body),model:body.model,width:body.parameters.width,height:body.parameters.height,steps:body.parameters.steps,scale:body.parameters.scale,sampler:body.parameters.sampler,noise:body.parameters.noise_schedule,rescale:body.parameters.cfg_rescale,seed:requestSeed,refineGroupId:activeGroupId,seedLocked:Boolean(seedLocked),isRefine:Boolean(isRefine),charName:activeCharName,shotId:metaShotId,shotLabel:metaShotLabel};
+        if(plan.projectId)meta.projectId=plan.projectId;
         meta.lineage=plan.lineage||{kind:"root"};
         if(pair)meta.poseShotAB="AB"[index];
         let rec;try{rec=await galAdd(blob,meta);rec.saved=true;}catch(e){rec={id:Date.now(),ts:Date.now(),meta,saved:false};toast(e.message,"warn");}
@@ -2795,7 +2796,8 @@
     const m=r.meta||{},s=m.builderState||{};
     return {model:m.model,style:s.artId||s.style,char:s.char||m.charName,pose:s.pose||m.poseLabel,shot:s.shot||m.shotId||m.shotLabel};
   }
-  function galleryMatches(r,f,start){
+  function galleryMatches(r,f,start,project){
+    if(f.project&&(!project||(r.meta?.projectId!==project.id&&!project.links.includes(r.id))))return false;
     const m=r.meta||{},fields=galleryFields(r);
     if(start!==null&&!(r.ts>=start))return false;
     if(f.memo&&!String(r.note||"").trim())return false;
@@ -2813,7 +2815,8 @@
     const day=new Date();
     day.setHours(0,0,0,0);
     const start=f.days?day.setDate(day.getDate()+1-Number(f.days)):null;
-    const out=rows.filter(r=>galleryMatches(r,f,start));
+    const project=f.project?window.rdProjects?.().find(p=>p.id===f.project):null;
+    const out=rows.filter(r=>galleryMatches(r,f,start,project));
     return f.order==="old"?out.reverse():out;
   }
   function limitedGallery(){
@@ -2835,7 +2838,7 @@
     const rows=await galList();
     if($("rd-gal").hidden||document.body.classList.contains("rd-gv-open"))return;
     const styles=new Map(readArtStyles().map(s=>[s.id,s.name]));
-    const options={model:new Map(),style:new Map(),char:new Map(),pose:new Map(),shot:new Map()};
+    const options={project:new Map(window.rdProjects?.().map(p=>[p.id,p.name])),model:new Map(),style:new Map(),char:new Map(),pose:new Map(),shot:new Map()};
     for(const r of rows){
       const m=r.meta||{},s=m.builderState||{},fields=galleryFields(r);
       let pose=m.poseLabel;
@@ -2877,10 +2880,11 @@
     for(const b of document.querySelectorAll("[data-lib-mode]"))b.setAttribute("aria-pressed",String(b.dataset.libMode===libMode));
     window.rdV30RefreshHome?.();return all;
   }
-  async function galOpen(focusId,mode){
+  async function galOpen(focusId,mode,projectId){
     closeModal(true);
     if(["gal","hist","lab","builder"].includes(mode))libMode=mode;
     buildGallery();const restoreTop=$("rd-gal-grid").scrollTop;const g=$("rd-gal");if(window.rdV30Route){window.rdV30Route("gallery");}else{g.hidden=false;window.rdV28GalleryMotion?.(true);document.body.classList.add("rd-gal-open");window.rdV27Menu?.(false);window.rdV27ClosePip?.();window.rdV27SyncNav?.();}
+    if(projectId)changeGalleryFilters({project:projectId},true,false);
     if(focusId!=null&&limitedGallery())changeGalleryFilters({},true,false);
     await galPaint();
     if(!window.rdV30Route)window.rdV28RestoreGallery?.(restoreTop);
@@ -2888,6 +2892,10 @@
   }
   function galClose(){if(window.rdV30Route){if(window.rdV30Current()==="gallery"){if(window.rdV30BackFromGallery)window.rdV30BackFromGallery();else window.rdV30Route("home");}return;}const g=$("rd-gal");window.rdV28RememberGallery?.();if(g){if(window.rdV28GalleryMotion)window.rdV28GalleryMotion(false);else g.hidden=true;}document.body.classList.remove("rd-gal-open");window.rdV27SyncNav?.();selMode(false);if(galObs){galObs.disconnect();galObs=null;}clearViewCache();thumbUrls.forEach(u=>URL.revokeObjectURL(u));thumbUrls.clear();}
   async function galPaint(){
+    const project=galleryFilters.project?window.rdProjects?.().find(p=>p.id===galleryFilters.project):null;
+    if(galleryFilters.project&&!project){
+      const next={...galleryFilters};delete next.project;changeGalleryFilters(next,false,false);
+    }
     const all=await galRefreshCount();if(window.rdV30Current&&window.rdV30Current()!=="gallery")return;galItems=filteredGallery(all);const grid=$("rd-gal-grid");if(!grid)return;
     if(galSel){galSel=new Set(selectedGalleryItems().map(r=>r.id));selPaint();}
     const oldTop=grid.scrollTop;
@@ -2898,6 +2906,14 @@
     grid.dataset.cols=String(cols);
     for(const cb of document.querySelectorAll("[data-gal-cols]"))cb.setAttribute("aria-pressed",String(Number(cb.dataset.galCols)===cols));
     const nodes=[];let lastBucket="";
+    if(project){
+      const banner=studioNode("button","프로젝트 · "+project.name+"   ×","mb400-scope");
+      banner.type="button";banner.setAttribute("aria-label",project.name+" 프로젝트 필터 해제");
+      banner.addEventListener("click",()=>{
+        const next={...galleryFilters};delete next.project;changeGalleryFilters(next);
+      });
+      nodes.push(banner);
+    }
     galItems.forEach((r,i)=>{
       const bucket=dateBucketLabel(r.ts);
       if(bucket!==lastBucket){
@@ -3611,6 +3627,7 @@
     if(!key){toast("먼저 API 키를 입력해 주세요.","warn");window.rd313OpenInputSetup?.({keyOnly:true});return false;}
     if(!imageBase64||!maskBase64){toast("인페인트할 영역을 먼저 칠해 주세요.","warn");return false;}
     const o=readForm();
+    const projectId=window.rdProjectId?.();
     const lineage=cur?.saved?{parentId:cur.id,kind:"inpaint"}:{kind:"unavailable"};
     const prevUseCoords=Boolean(cur?.meta?.body?.parameters?.v4_prompt?.use_coords);
     const useV5Inpaint=o.inpaintV5!==false;
@@ -3683,7 +3700,7 @@
       const meta={
         body:{...body,parameters:{...body.parameters,image:"[inpaint]",mask:"[inpaint]"}},
         builderState:cur?.meta?.builderState||captureState(),
-        source:"inpaint",
+        ...(projectId?{projectId}:{}),source:"inpaint",
         ...sentPromptMeta(body),
         model:inpaintModel,width:normW,height:normH,steps:body.parameters.steps,scale:body.parameters.scale,sampler:body.parameters.sampler,noise:body.parameters.noise_schedule,rescale:body.parameters.cfg_rescale,seed,
         lineage,refineGroupId:refineGroupId||newRefineGroup(),seedLocked:false,isRefine:true,isInpaint:true,
