@@ -2278,6 +2278,244 @@
     ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);
     return new Blob([...locals,...centrals,eocd],{type:"application/zip"});
   }
+  // Phone backups are independent STORE ZIPs. Limit each Base64 bridge call;
+  // verify the complete set before opening a write transaction.
+  const phoneBackup=(()=>{
+    const MiB=1024*1024, partSize=12*MiB;
+    const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true});
+    const json=value=>encoder.encode(JSON.stringify(value));
+    const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+    const check=(ok,message="손상됐거나 지원하지 않는 ZIP 백업이에요.")=>{if(!ok)throw new Error(message);};
+    const native=()=>typeof window.AndroidBridge?.saveBase64==="function";
+    function ready(){
+      check(!busy&&!dataPatchGenerationBusy()&&!rd210ThumbWriting&&!cardThumbs.writing()&&!rd210Importing,"작업이 끝난 뒤 다시 시도하세요.");
+      check(window.crypto?.subtle,"보안 연결에서 백업을 열어 주세요.");
+    }
+    function safeJSON(data){
+      const value=JSON.stringify(data,(k,v)=>{
+        check(!/^(?:__proto__|prototype|constructor|authorization|api[_-]?key|rd_nai_key_v1|access_token|secret)$/i.test(k),"백업할 수 없는 인증 정보 또는 필드가 있어요.");
+        return v;
+      });
+      const secret=localStorage.getItem(KEY_LS);
+      check(!secret||secret.length<8||!value.includes(secret),"백업 데이터에 API 키가 포함돼 있어요.");
+      return new Blob([value],{type:"application/json"});
+    }
+    async function records(){
+      const db=await gdb();
+      check(db,"원본 저장소에 연결할 수 없어요. 임시 기록은 개별 저장해 주세요.");
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction("meta"),q=tx.objectStore("meta").getAll();
+        tx.oncomplete=()=>resolve(q.result);
+        tx.onabort=()=>reject(new Error("기록을 읽지 못했어요."));
+      });
+    }
+    function imageType(bytes){
+      if([137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b))return "png";
+      if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return "jpeg";
+      if(String.fromCharCode(...bytes.slice(0,4),...bytes.slice(8,12))==="RIFFWEBP")return "webp";
+      throw new Error("지원하지 않는 이미지 원본이에요.");
+    }
+    async function imageInfo(blob){
+      check(blob instanceof Blob&&blob.size>0&&blob.size<=64*MiB,"원본이 없거나 한 장이 64MB를 초과해요. 썸네일로 대체하지 않았어요.");
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      return {ext:imageType(bytes),hash:await digest(bytes)};
+    }
+    async function build(settings,scope,progress){
+      ready();
+      const files=[],history=[];
+      if(settings){
+        const data=await collectBackupSettings();
+        restoreBackup(data,true);
+        files.push({name:"settings.json",blob:safeJSON(data)});
+      }
+      if(scope!=="none"){
+        const rows=(await records()).filter(r=>scope==="all"||r.pinned);
+        for(const {id,ts,meta,pinned} of rows){
+          progress("원본 확인 "+(history.length+1)+" / "+rows.length);
+          const blob=await galFull(id),{ext,hash}=await imageInfo(blob);
+          const name="images/"+id+"."+ext;
+          history.push({id,ts,pinned:!!pinned,meta:meta||{},name,hash});
+          files.push({name,blob});
+        }
+        if(rows.length)files.unshift({name:"history.json",blob:safeJSON(history)});
+      }
+      check(files.length,"선택한 범위에 백업할 데이터가 없어요.");
+      const parts=[[]],limit=native()?partSize:48*MiB;
+      let size=0,total=0;
+      for(const {name,blob} of files){
+        check(blob.size<=128*MiB,"설정 또는 기록 파일이 128MB를 초과해요. 항목별로 나눠 저장하세요.");
+        for(let offset=0;offset<blob.size;offset+=limit){
+          const chunk=blob.slice(offset,offset+limit);
+          if(size+chunk.size>limit){parts.push([]);size=0;}
+          const path=blob.size>limit?name+".part"+(offset/limit+1):name;
+          parts.at(-1).push({name:path,blob:chunk});
+          total+=chunk.size;size+=chunk.size;
+        }
+      }
+      const stamp=new Date().toISOString().replace(/\D/g,"").slice(0,14);
+      const set=stamp+"_"+crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
+      return {count:parts.length,total,images:history.length,async save(i){
+        const entries=[],items=[];
+        for(const {name,blob} of parts[i]){
+          const data=new Uint8Array(await blob.arrayBuffer());
+          items.push({name,hash:await digest(data)});entries.push({name,data});
+        }
+        const header={format:"MyBuilder/1",set,index:i,count:parts.length,items};
+        entries.unshift({name:"manifest.json",data:json({...header,checksum:await digest(json(header))})});
+        const filename="MyBuilder_"+set+"_"+(i+1)+"-of-"+parts.length+".zip";
+        const ok=await window.rdSaveBlobFile(buildZipBlob(entries),filename,"application/zip");
+        check(ok,"파일 저장 실패. 저장 공간을 확인하고 다시 시도하세요.");
+      }};
+    }
+
+    // Only accept our exact ZIP layout. Rebuilding checks CRCs, offsets, flags,
+    // local and central headers and trailing bytes without extracting paths.
+    async function readPart(file){
+      check(file.size>22&&file.size<=50*MiB);
+      const buf=await file.arrayBuffer(),bytes=new Uint8Array(buf),view=new DataView(buf);
+      let pos=0;
+      const entries=[];
+      while(pos+30<=bytes.length&&view.getUint32(pos,true)===0x04034b50){
+        const length=view.getUint32(pos+18,true),n=view.getUint16(pos+26,true);
+        const start=pos+30+n,end=start+length;
+        check(n>0&&n<100&&length&&end<=bytes.length&&entries.length<HIST_CAP+3);
+        const name=decoder.decode(bytes.subarray(pos+30,start));
+        entries.push({name,data:bytes.subarray(start,end),blob:file.slice(start,end)});
+        pos=end;
+      }
+      check(entries.length>1&&entries[0].name==="manifest.json"&&entries[0].data.length<150000);
+      const canonical=buildZipBlob(entries);
+      check(canonical.size===bytes.length&&await digest(await canonical.arrayBuffer())===await digest(bytes));
+      const {checksum,...h}=JSON.parse(decoder.decode(entries.shift().data));
+      check(h.format==="MyBuilder/1"&&/^\d{14}_[a-f0-9]{1,8}$/.test(h.set)&&
+        Number.isInteger(h.index)&&h.index>=0&&Number.isInteger(h.count)&&h.index<h.count&&
+        Array.isArray(h.items)&&h.items.length===entries.length&&checksum===await digest(json(h)));
+      const pieces=[];
+      for(const [i,{name,data,blob}] of entries.entries()){
+        check(h.items[i].name===name&&h.items[i].hash===await digest(data));
+        pieces.push({name,blob});
+      }
+      return {set:h.set,index:h.index,count:h.count,pieces};
+    }
+    async function unpack(files,progress){
+      check(files.length&&files.length<=4096);
+      const parts=new Map();
+      let set;
+      for(const file of files){
+        progress("ZIP 검증 "+(parts.size+1)+" / "+files.length);
+        const part=await readPart(file);
+        set??=part.set;
+        check(part.set===set&&part.count===files.length&&!parts.has(part.index),"같은 백업의 ZIP 파일을 모두 한 번씩 선택하세요.");
+        parts.set(part.index,part.pieces);
+      }
+      const groups=new Map(),packed=new Map();
+      for(let i=0;i<parts.size;i++)for(const {name,blob} of parts.get(i)){
+        const m=/^((?:settings|history)\.json|images\/\d+\.(?:png|jpeg|webp))(?:\.part([1-9]\d*))?$/.exec(name);
+        check(m);
+        const chunks=groups.get(m[1])||[];
+        check(m[2]?Number(m[2])===chunks.length+1&&!packed.has(m[1]):!chunks.length);
+        if(!m[2])packed.set(m[1],blob);
+        check(chunks.length<11&&groups.size<=HIST_CAP+2);
+        chunks.push(blob);groups.set(m[1],chunks);
+      }
+      for(const [name,chunks] of groups){
+        const blob=new Blob(chunks);
+        check(blob.size<=128*MiB);
+        packed.set(name,blob);
+      }
+      async function takeJson(name){
+        const blob=packed.get(name);
+        if(!blob)return null;
+        packed.delete(name);
+        const data=JSON.parse(decoder.decode(await blob.arrayBuffer()));
+        check(data);safeJSON(data);
+        return data;
+      }
+      const settings=await takeJson("settings.json");
+      const history=(await takeJson("history.json"))||[];
+      check(Array.isArray(history)&&history.length<=HIST_CAP&&(settings||history.length));
+      const ids=new Set();
+      for(const r of history){
+        check(isBackupRecord(r)&&Number.isSafeInteger(r.id)&&r.id>0&&!ids.has(r.id)&&Number.isSafeInteger(r.ts)&&
+          r.ts>=0&&r.ts<=8640000000000000&&typeof r.pinned==="boolean"&&isBackupRecord(r.meta));
+        for(const k of ["prompt","uc","model","sampler"]){
+          check(r.meta[k]==null||typeof r.meta[k]==="string","생성 기록 형식이 올바르지 않아요.");
+        }
+        ids.add(r.id);
+        const blob=packed.get(r.name),{ext,hash}=await imageInfo(blob);
+        check(r.name==="images/"+r.id+"."+ext&&r.hash===hash);
+        r.blob=blob.slice(0,blob.size,"image/"+ext);
+        packed.delete(r.name);
+      }
+      check(!packed.size);
+      return {settings,history};
+    }
+    async function plan(files,settings,scope,progress){
+      ready();
+      const archive=await unpack(files,progress);
+      const selected=archive.history.filter(r=>scope==="all"||(scope==="pinned"&&r.pinned));
+      const applySettings=settings&&archive.settings?await prepareZipSettings(archive.settings):null;
+      check(applySettings||selected.length,"선택한 항목이 이 백업에 없어요.");
+      const existing=selected.length?await records():[];
+      const ids=new Map(),hashes=new Set(),add=[];
+      // Duplicate pixels may represent separate generations (distinct seeds,
+      // prompts or pins). Keep those histories while making re-import idempotent.
+      const signature=async(hash,meta,pinned)=>hash+":"+await digest(json([meta||{},!!pinned]));
+      for(const r of existing){
+        progress("기존 원본 비교 "+(ids.size+1)+" / "+existing.length);
+        const {hash}=await imageInfo(await galFull(r.id));
+        ids.set(r.id,hash);hashes.add(await signature(hash,r.meta,r.pinned));
+      }
+      for(const r of selected){
+        const key=await signature(r.hash,r.meta,r.pinned);
+        if(ids.has(r.id)){
+          check(ids.get(r.id)===r.hash,"같은 기록 번호에 다른 원본이 있어 복원을 중단했어요.");
+          continue;
+        }
+        if(hashes.has(key))continue;
+        progress("미리보기 준비 "+(add.length+1)+" / "+selected.length);
+        const thumb=await makeThumb(r.blob);
+        if(thumb===r.blob){
+          const bitmap=await createImageBitmap(r.blob);
+          bitmap.close();
+        }
+        add.push({id:r.id,ts:r.ts,pinned:r.pinned,meta:r.meta,thumb,bytes:r.blob.size+thumb.size,blob:r.blob});
+        hashes.add(key);
+      }
+      check(existing.length+add.length<=HIST_CAP,"복원하면 보관함 500장을 초과해요. 기존 원본을 지우지 않고 중단했어요.");
+      async function commitGallery(){
+        if(!add.length)return;
+        const db=await gdb();
+        const tx=db.transaction(["meta","full"],"readwrite");
+        const outcome=new Promise((resolve,reject)=>{
+          tx.oncomplete=resolve;
+          tx.onabort=()=>reject(new Error("보관함 복원 실패. 저장 공간과 기존 기록을 확인하세요."));
+        });
+        const meta=tx.objectStore("meta"),full=tx.objectStore("full");
+        const keys=meta.getAllKeys();
+        keys.onsuccess=()=>{
+          try{
+            if(keys.result.length!==ids.size||keys.result.some(id=>!ids.has(id))){tx.abort();return;}
+            for(const {blob,...record} of add){
+              meta.add(record);full.add({id:record.id,blob});
+            }
+          }catch(_){tx.abort();}
+        };
+        return outcome;
+      }
+      return {settings:!!applySettings,count:add.length,duplicates:selected.length-add.length,
+        async commit(){
+          ready();
+          rd210Importing=true;
+          try{
+            if(applySettings)await applySettings(commitGallery);
+            else await commitGallery();
+          }finally{rd210Importing=false;}
+        }};
+    }
+    return {build,plan,native};
+  })();
+
   async function copyText(txt,label){
     let ok=false;
     try{if(window.AndroidBridge&&typeof window.AndroidBridge.copyText==="function"){ok=window.AndroidBridge.copyText(String(txt||""))!==false;}}catch(e){}
@@ -3269,7 +3507,7 @@
     }
   }
 
-  window.rdNai={leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+  window.rdNai={phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true,seed:"",seedLock:false});

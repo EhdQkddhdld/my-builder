@@ -11696,14 +11696,20 @@ function injectNextStepGuides() {
 function closeSettingsForBackupNotice(){
   document.querySelector("dialog.mb334-set-dialog[open]")?.close();
 }
-window.exportSettings=async function(){
-  let artistThumbs;try{artistThumbs=await rd210ExportThumbs();}catch(e){closeSettingsForBackupNotice();await rdAlert({title:"백업 오류",body:"사진 저장소를 읽지 못했습니다. "+e.message});return;}
-  let cardCovers,labSets;try{cardCovers=await cardThumbs.backup();labSets=readLabSets();}catch(e){closeSettingsForBackupNotice();await rdAlert({title:"백업 오류",body:e.message});return;}
+async function collectBackupSettings(){
+  const artistThumbs=await rd210ExportThumbs();
+  const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
   const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1"];
   const appExtras={};
   for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
   const data={version:(document.querySelector("meta[name=rd-version]")?.content||"3.38.6"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
+  return data;
+}
+window.exportSettings=async function(){
+  let data;
+  try{data=await collectBackupSettings();}
+  catch(e){closeSettingsForBackupNotice();await rdAlert({title:"백업 오류",body:e.message});return;}
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const fname=`NAI_Builder_Backup_${new Date().toISOString().slice(0,10)}.json`;
   const ok=await window.rdSaveBlobFile(blob,fname,"application/json");
@@ -11748,7 +11754,7 @@ function validateSavedState(st){
   return true;
 }
 
-function restoreBackup(data){
+function restoreBackup(data,validateOnly=false){
   const record=isBackupRecord;
   const strings=value=>Array.isArray(value)&&value.every(v=>typeof v==="string");
   const reject=()=>{throw new Error("올바른 백업 데이터가 필요합니다.");};
@@ -11868,6 +11874,7 @@ function restoreBackup(data){
       if(ALLOW_EXTRAS.has(ek)&&typeof ev==="string"&&ev.length<=200000)pending.push([ek,ev]);
     }
   }
+  if(validateOnly)return pending.map(([key])=>key);
   const before=pending.map(([key])=>localStorage.getItem(key));
   let written=0;
   try{
@@ -11880,6 +11887,41 @@ function restoreBackup(data){
     }
     throw error;
   }
+}
+
+// Validate every settings store before changing any of them. Keep the existing
+// JSON importer independent of the additional gallery transaction.
+async function prepareZipSettings(data){
+  if(data?.backupSchema!==2||!Array.isArray(data.artStyles)||!data.charCustom||
+     !data.favorites||!Array.isArray(data.presets)||!Array.isArray(data.artistVault)||
+     !isBackupRecord(data.appExtras)||!("sequence" in data))throw new Error("설정 백업 항목이 누락됐어요.");
+  const keys=restoreBackup(data,true);
+  const photos=await rd210DecodeThumbs(data.artistThumbs);
+  const covers=await cardThumbs.decode(data.cardCovers);
+  return async commitGallery=>{
+    const previous=new Map([...keys,STYLE_PACK_UC_V3361_KEY,STYLE_SKIN_CLEAN_V3363_KEY].map(k=>[k,localStorage.getItem(k)]));
+    await rd210LoadThumbs();
+    const oldPhotos=await rd210ThumbTx("readonly",s=>s.getAll()),oldCovers=await cardThumbs.list();
+    let settingsWritten=false;
+    try{
+      await rd210ReplaceThumbs(photos);
+      await cardThumbs.replace(covers);
+      restoreBackup(data);
+      settingsWritten=true;
+      await commitGallery();
+    }catch(error){
+      const rollback=await Promise.allSettled([
+        rd210ReplaceThumbs(oldPhotos),cardThumbs.replace(oldCovers),
+        Promise.resolve().then(()=>{
+          if(!settingsWritten)return;
+          for(const k of previous.keys())localStorage.removeItem(k);
+          for(const [k,v] of previous)if(v!==null)localStorage.setItem(k,v);
+        })
+      ]);
+      if(rollback.some(r=>r.status==="rejected"))throw new Error("설정 되돌리기가 일부 실패했어요. 저장 공간을 확인하고 이전 백업을 보관하세요.");
+      throw error;
+    }
+  };
 }
 
 window.importSettings=async function(input){

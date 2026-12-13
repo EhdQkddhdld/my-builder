@@ -1776,6 +1776,96 @@ window.rd313OpenInputSetup=({keyOnly=false}={})=>{
  if(keyOnly){const fold=$('rd-nai-settings');if(fold)fold.open=true;$('rd-nai-key')?.focus();}
  return true;
 };
+function openPhoneBackup(){
+ const ui=mb313Dialog('휴대폰 ZIP 백업',null);if(!ui)return;
+ const api=window.rdNai.phoneBackup;
+ const close=ui.d.querySelector('.mb313-close');
+ function preventDismiss(e){
+  if(ui.d.hasAttribute('aria-busy')&&e.target===ui.d)e.stopImmediatePropagation();
+ }
+ ui.d.addEventListener('click',preventDismiss,true);
+ ui.d.classList.add('mb334-set-dialog','mb390-zip');
+ const body=ui.content;
+ const card=node('section',null,'mb334-set-card');
+ const setup=node('div',null,'mb390-setup');
+ const settings=node('input','mb390-settings');settings.type='checkbox';settings.checked=true;
+ const label=node('label');label.append(settings,' 설정 · 화풍 · 캐릭터 · 프리셋');
+ const scope=node('select','mb390-scope');
+ for(const [value,text] of [['all','원본 전체 + 생성 기록'],['pinned','핀 고정 원본 + 생성 기록'],['none','이미지 제외']]){
+  scope.add(new Option(text,value));
+ }
+ const title=node('label',null,null,'보관함');title.htmlFor=scope.id;
+ const note=node('p',null,null,'저장과 복원에 같은 선택이 적용돼요. 설정에는 작가 사진과 카드 표지가 포함돼요. API 키는 제외해요.');
+ const privacy=node('p',null,null,'ZIP은 암호화되지 않아요. 원본과 프롬프트가 담기므로 개인 폴더에 보관하세요.');
+ const info=node('p',null,'mb390-status','큰 백업은 여러 ZIP으로 나뉘어요. 복원할 때 같은 백업의 파일을 한꺼번에 선택하세요.');
+ info.setAttribute('role','status');
+ const actions=node('div',null,'mb335-btn-grid-2');
+ const picker=node('input');picker.type='file';picker.accept='application/zip';picker.multiple=true;picker.hidden=true;
+ const start=button('ZIP 저장',()=>run(async()=>{
+  const plan=await api.build(settings.checked,scope.value,progress);
+  let i=0;
+  const save=async()=>{
+   do{
+    progress('저장 중 '+(i+1)+' / '+plan.count);
+    await plan.save(i++);
+   }while(api.native()&&i<plan.count);
+   if(i<plan.count){
+    ask(i+'번째 다운로드를 요청했어요. 파일을 확인하고 다음 ZIP을 저장하세요.','다음 ZIP 저장',save);
+   }else{
+    finish((api.native()?'다운로드/MyBuilder에 저장했어요.':'다운로드를 요청했어요. 파일을 확인하세요.')+' ZIP '+i+'개 · 원본 '+plan.images+'장');
+   }
+  };
+  ask('원본 '+plan.images+'장 · '+(plan.total/1048576).toFixed(2)+' MB · ZIP '+plan.count+'개'+(settings.checked?' · 설정 포함':'')+'\n모든 파일을 함께 보관하세요.','저장 시작',save);
+ }));
+ const load=button('ZIP 복원',()=>picker.click());
+ const confirm=button('',()=>run(next)),cancel=button('취소',()=>finish('취소했어요. 이미 저장된 파일은 유지돼요.'));
+ let next=null,running=false;
+ function progress(text){
+  if(!ui.d.open)throw new Error('닫힘');
+  info.textContent=text;
+ }
+ function display(mode){
+  setup.hidden=mode!=='setup';
+  start.hidden=load.hidden=mode!=='setup';
+  confirm.hidden=cancel.hidden=mode!=='ask';
+  actions.hidden=mode==='busy';
+ }
+ function ask(text,caption,fn){
+  progress(text);next=fn;confirm.textContent=caption;display('ask');confirm.focus();
+ }
+ function finish(text){
+  next=null;info.textContent=text;display('setup');
+ }
+ async function run(fn){
+  if(running||!fn)return;
+  if(!settings.checked&&scope.value==='none'){finish('설정이나 보관함 원본을 선택하세요.');return;}
+  running=true;ui.d.setAttribute('aria-busy','true');close.disabled=true;display('busy');
+  try{progress('확인 중…');await fn();}
+  catch(e){finish('작업 중단 · '+(e?.message||'파일을 확인하세요.'));}
+  finally{running=false;ui.d.removeAttribute('aria-busy');close.disabled=false;}
+ }
+ picker.addEventListener('change',()=>{
+  const files=Array.from(picker.files);picker.value='';
+  if(!files.length)return;
+  run(async()=>{
+   const plan=await api.plan(files,settings.checked,scope.value,progress);
+   const summary='검증 완료 · 원본 '+plan.count+'장 추가 · 중복 '+plan.duplicates+'장 건너뜀';
+   if(!plan.settings&&!plan.count){finish(summary+' · 변경할 내용이 없어요.');return;}
+   ask(summary+'\n'+(plan.settings?'현재 설정·화풍·프리셋·사진을 백업 값으로 덮어씁니다.':'현재 설정은 유지합니다.')+' 기존 보관함은 유지해요. 신뢰하는 파일만 복원하세요.',
+     plan.settings?'덮어쓰기 확인':'원본 추가',async()=>{
+      progress('복원 중… 앱을 닫지 마세요.');
+      await plan.commit();
+      next=null;info.textContent='복원 완료 · 원본 '+plan.count+'장 추가. 앱을 다시 엽니다.';
+      setTimeout(()=>location.reload(),1000);
+     });
+  });
+ });
+ ui.d.addEventListener('cancel',e=>{if(running)e.preventDefault();});
+ setup.append(label,title,scope,note,privacy);
+ actions.append(start,load,confirm,cancel);
+ card.append(setup,info,actions,picker);body.append(card);
+ display('setup');ui.show();
+}
 function mb313Menu(trigger, initialTab='basic'){
  if(busy()||batch())return;const ui=mb313Dialog('설정',trigger);if(!ui)return;
  ui.d.classList.add('mb322-studio-settings','mb334-set-dialog','mb313-settings-dialog');
@@ -2036,6 +2126,11 @@ function mb313Menu(trigger, initialTab='basic'){
  );
  const cacheBtn=$('mb315-cache-reload');
  if(cacheBtn){ui.take(cacheBtn);cacheBtn.classList.add('mb335-full-btn');dataGrid.append(cacheBtn);}
+ const zipBtn=button('휴대폰 ZIP 백업 · 복원',()=>{
+  ui.d.addEventListener('close',openPhoneBackup,{once:true});ui.d.close();
+ });
+ zipBtn.className='mb335-full-btn mb390-open';
+ dataGrid.prepend(zipBtn);
  dataCard.append(dataGrid);
  appPane.append(dataCard);
 
@@ -2429,7 +2524,7 @@ function build(){
  const motionLabel=node('label',null,'rd-v30-setting','모션 줄이기'),motionToggle=node('input','rd-ob-reduced-motion');motionToggle.type='checkbox';motionToggle.checked=window.rdObMotionPreference();motionToggle.addEventListener('change',()=>window.rdObSetMotionPreference(motionToggle.checked));motionLabel.append(motionToggle);
  settings.append(node('h3',null,null,'연결 · API'),key,node('h3',null,null,'화면 · 동작'),l,l2,motionLabel,
   node('h3',null,null,'백업 · 데이터'),clear,button('보관 작품 및 기록 관리',()=>go('gallery')),
-  node('p',null,null,'설정 백업에는 작가 사진과 카드 표지가 포함됩니다. 갤러리 원본은 작품 상세에서 따로 저장하세요.'),
+  node('p',null,null,'설정 백업에는 작가 사진과 카드 표지가 포함됩니다. 보관함 원본은 설정의 휴대폰 ZIP 백업에서 함께 저장하세요.'),
   button('설정 백업 저장',()=>window.exportSettings()),button('백업 파일 불러오기',()=>$('import-file').click()),
   button('앱 HTML 저장',()=>window.downloadSelfHTML()),
   node('h3',null,null,'데이터 패치 JSON'),
@@ -5621,7 +5716,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
 
  makeIndex();installSelectionSummary();installGalleryDrag();window.addEventListener('ob-motion-change',()=>{if(reduced()){if(detailExit)detailExit.finish();if(previewExit)previewExit.finish();for(const a of ownAnimations)a.cancel()}});for(const width of [600,840])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{for(const a of ownAnimations)a.cancel();});window.rdV30ObserveLab?.(lab);restoreDraft();ensureDefaultCount1v1();ready=true;go(prefs.startMode==='last'?prefs.last:'home');saveDraft();status();
 }
-function back(){window.rdNai?.stopHoldCompare?.();if(batch())return true;const mbDlg=document.querySelector("dialog.mb313-picker[open]");if(mbDlg){mbDlg.close();return true}const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer')?.querySelector('[data-gv-close]')?.click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(window.rdCloseCanvasQuickSheet?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(window.rdCloseCanvasRefine?.())return true;if(window.rdAuditCloseFixPanel?.())return true;if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}if(detail.key==='shot'){jumpDetail('pose');return true}finishDetail();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&B.dataset.rdStep==='step-4'){openDetail(lastCoreTab,false);return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){setSpace('home');return true}if(current==='gallery'){window.rdV30BackFromGallery?.();return true}if(current!=='home'){setSpace('home');return true}return false}
+function back(){window.rdNai?.stopHoldCompare?.();if(batch())return true;const mbDlg=document.querySelector("dialog.mb313-picker[open]");if(mbDlg){if(!mbDlg.matches('.mb390-zip[aria-busy]'))mbDlg.close();return true}const picker=document.querySelector("dialog.d3-picker[open]");if(picker){picker.close();return true}if(window.rdV28CancelDialog?.())return true;if(window.rdNai?.closeFullscreen?.())return true;if(B.classList.contains('rd-gv-open')){$('rd-gal-viewer')?.querySelector('[data-gv-close]')?.click();return true}if(window.rdV27ClosePip?.())return true;if(window.rdSheet?.isOpen?.()){window.rdSheet.close();return true}if(B.classList.contains('rd-menu-open')){window.rdV27Menu?.(false);return true}if(window.rdCloseCanvasQuickSheet?.())return true;if(window.rdFlowCloseRefineDrawer?.())return true;if(window.rdCloseCanvasRefine?.())return true;if(window.rdAuditCloseFixPanel?.())return true;if(B.classList.contains('rd-cb-open')){B.classList.remove('rd-cb-open');return true}if(detail){if(detail.returnResult){const ret=detail.returnResult;closeDetail(false,false);ret();return true}if(detail.returnLab||detail.returnIndex){closeDetail(true);return true}if(detail.key==='style'){closeDetail(false,false);setSpace('home');return true}if(detail.key==='char'){jumpDetail('style');return true}if(detail.key==='pose'){jumpDetail('char');return true}if(detail.key==='shot'){jumpDetail('pose');return true}finishDetail();return true}if(current==='builder'&&atelier?.collapse())return true;if(current==='builder'&&B.dataset.rdStep==='step-4'){openDetail(lastCoreTab,false);return true}if(current==='builder'&&!atelier&&B.dataset.rdStep!=='step-1'){window.jumpToStep('step-1');return true}if(current==='studio'){setSpace('home');return true}if(current==='gallery'){window.rdV30BackFromGallery?.();return true}if(current!=='home'){setSpace('home');return true}return false}
 function wrapSave(){const old=window.downloadSelfHTML;window.downloadSelfHTML=function(){if(busy()){window.rdToast?.('생성 작업이 끝난 뒤 HTML을 저장해 주세요','warn');return}const reopen=detail?.key||null,returnLab=detail?.returnLab,returnIndex=detail?.returnIndex;document.querySelectorAll('dialog.mb313-picker[open]').forEach(d=>d.close());window.rdCloseCanvasQuickSheet?.();window.rdFlowCloseRefineDrawer?.();window.rdCloseCanvasRefine?.();window.rdAuditCloseFixPanel?.();if(detail)closeDetail(false,false);if(previewExit){previewExit.cancel();previewExit=null;syncPreviewPanel()}saveDraft();storePos();const prior=current,studioTab=B.dataset.studioTab;const pane=$('rd-v30-pane'),nav=$('rd-v30-nav'),fourth=$('rd-v30-step4');const places=[pane,nav,fourth,$('rd-v30-lab-link')].filter(Boolean).map(n=>({n,p:n.parentNode,next:n.nextSibling}));saving=true;window.rdV28CancelDialog?.();window.rdSheet?.close(true);try{B.classList.remove('rd302','rd302-detail-open');for(const n of sourceNodes)n.removeAttribute('data-rd302-source');for(const row of rangeRows){row.input.removeAttribute('tabindex');row.input.removeAttribute('aria-hidden')}restoreNodes();for(const a of places)a.n.remove();B.classList.remove('rd-v30','rd-v30-preview-hidden');delete B.dataset.rdWorkspace;delete B.dataset.studioTab;[$('rd-main'),$('rd-right'),$('step-nav')].forEach(n=>hide(n,false));return old.apply(this,arguments)}finally{for(const a of places)a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);remount();B.classList.add('rd-v30');saving=false;current='';setSpace(prior,true);if(prior==='studio'&&studioTab)window.rdOpenDesignTab?.(studioTab);B.classList.add('rd302');for(const n of sourceNodes)setSource(n);for(const row of rangeRows){row.input.tabIndex=-1;row.input.setAttribute('aria-hidden','true')}if(reopen&&openDetail(reopen,false)){Object.assign(detail,{returnLab,returnIndex})}refreshHome()}}}
 /* HF-015: Presentation-only icons. Keep the original control, label text and handlers. */
 function installIcons() {

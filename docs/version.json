@@ -1,9 +1,9 @@
 {
-  "web": "3.38.11",
+  "web": "3.39.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "다듬기에서 표정 가중치를 켜거나 끌 때 세부 표정 목록이 즉시 갱신됩니다."
+  "note": "설정에서 보관함 원본과 설정을 ZIP으로 백업하고, 무결성 검사 후 선택 복원할 수 있습니다. 기존 JSON 백업도 지원합니다."
 }
