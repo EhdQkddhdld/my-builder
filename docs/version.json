@@ -1,9 +1,9 @@
 {
-  "web": "4.0.1",
+  "web": "4.0.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "메인 홈에 4.1만 태그 도감을 추가했어요. 스튜디오 칩 내부 태그 확인·변경, NAI V5 가중치 조절, 새 커스텀/화풍 칩 추가와 꾹탭 편집을 바로 사용할 수 있어요."
+  "note": "태그 도감 카드를 줄이고 검색과 더 보기를 최적화했어요. 가중치를 조절하면 해당 태그만 갱신돼요."
 }

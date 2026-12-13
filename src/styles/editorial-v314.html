@@ -3017,6 +3017,12 @@ body.rd-v30 .mb401-cat-chip[aria-pressed=true]{background:#505dc9;border-color:#
 .mb401-req-lbl{font-size:13px;color:#b8c0da}
 body.rd-v30 .mb401-req-chip{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid #48547a;background:#1b2238;color:#e4e9ff;font-size:13px}
 .mb401-card-acts,.mb401-ed-foot{display:flex;flex-wrap:wrap;gap:7px}
+.mb401-tag-card{padding:7px 9px;gap:4px;border-radius:10px;grid-template-columns:minmax(0,1fr)}
+.mb401-tag-card .mb401-tag-card-top{display:flex;flex-direction:row;flex-wrap:wrap;gap:2px 6px}
+.mb401-tag-card .mb401-tag-card-top>*{width:auto;min-width:0}
+.mb401-tag-card :is(.mb401-meta,.mb401-badge){overflow-wrap:anywhere;max-width:100%}
+.mb401-tag-card .mb401-card-acts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px}
+body.rd-v30 .mb401-tag-card .mb401-mini-btn{min-width:0;padding:0 4px;border-radius:8px}
 body.rd-v30 .mb401-mini-btn{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3e465f;background:#1a1e2c;color:#eef0ff;font-size:13px;font-weight:600}
 body.rd-v30 .mb401-btn{flex:1 1 110px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #3e465f;background:#1a1e2c;color:#eef0ff;font-size:14px;font-weight:700}
 body.rd-v30 :is(.mb401-mini-btn,.mb401-btn).mb401-primary{background:#505dc9;border-color:#7482f0;color:#ffffff}

@@ -7117,44 +7117,44 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
 
  async function readCodexCache(){
+  let db;
   try{
-   const db=await openCodexDb();
+   db=await openCodexDb();
    return await new Promise(resolve=>{
     const tx=db.transaction(CODEX_STORE,'readonly');
     const req=tx.objectStore(CODEX_STORE).get(CODEX_KEY);
     req.onsuccess=()=>resolve(req.result||null);
     req.onerror=()=>resolve(null);
    });
-  }catch(_){return null;}
+  }catch(_){return null;}finally{db?.close();}
  }
 
  async function writeCodexCache(data){
+  let db;
   try{
-   const db=await openCodexDb();
-   await new Promise(resolve=>{
-    const tx=db.transaction(CODEX_STORE,'readwrite');
-    tx.objectStore(CODEX_STORE).put(data,CODEX_KEY);
-    tx.oncomplete=()=>resolve(true);
-    tx.onerror=()=>resolve(false);
-   });
-  }catch(_){}
+   db=await openCodexDb();
+   const tx=db.transaction(CODEX_STORE,'readwrite');
+   tx.objectStore(CODEX_STORE).put(data,CODEX_KEY);
+  }catch(_){}finally{db?.close();}
  }
 
- function indexCodex(payload){
+ async function indexCodex(payload){
   if(!payload||!Array.isArray(payload.rows))throw new Error('도감 JSON 형식이 올바르지 않아요');
-  state.rows=payload.rows;
-  state.byTag=new Map();
-  state.searchText=new Array(payload.rows.length);
-  for(let i=0;i<payload.rows.length;i++){
-   const r=payload.rows[i];
-   const k=normKey(r[0]);
-   if(k&&!state.byTag.has(k))state.byTag.set(k,r);
-   const spaceTag=k.replace(/_/g,' ');
-   state.searchText[i]=(k+' '+spaceTag+' '+(r[5]||'')+' '+(r[6]||'')+' '+(r[7]||'')+' '+(r[10]||'')).toLowerCase();
+  // Build off to the side so searches never see a half-indexed dictionary.
+  const rows=payload.rows,byTag=new Map(),searchText=new Array(rows.length);
+  let slice=performance.now();
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i],k=normKey(r[0]);
+   if(k&&!byTag.has(k))byTag.set(k,r);
+   searchText[i]=(k+' '+k.replace(/_/g,' ')+' '+(r[5]||'')+' '+(r[6]||'')+' '+(r[7]||'')+' '+(r[10]||'')).toLowerCase();
+   if((i&511)===511&&performance.now()-slice>=8){
+    if(window.scheduler?.yield)await window.scheduler.yield();
+    else await new Promise(resolve=>setTimeout(resolve,0));
+    slice=performance.now();
+   }
   }
-  state.loaded=true;
-  state.error='';
-  return state.rows.length;
+  Object.assign(state,{rows,byTag,searchText,loaded:true,error:''});
+  return rows.length;
  }
 
  function loadCodex(){
@@ -7163,22 +7163,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   state.loading=(async()=>{
    const cached=await readCodexCache();
    if(cached&&cached.v===1&&Array.isArray(cached.rows)&&cached.rows.length>1000){
-    return indexCodex(cached);
+    try{return await indexCodex(cached);}catch(_){}
    }
    try{
     const res=await fetch(CODEX_URL,{cache:'default'});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
-    const n=indexCodex(data);
+    const n=await indexCodex(data);
     writeCodexCache(data);
     return n;
    }catch(e){
     state.error='오프라인 또는 로컬 파일 환경에서는 도감 JSON을 불러올 수 없어요. 아래에서 core_general_meta.json을 한 번 선택하면 브라우저에 영구 캐시됩니다.';
     return 0;
-   }finally{
-    state.loading=null;
    }
-  })();
+  })().finally(()=>{state.loading=null;});
   return state.loading;
  }
 
@@ -7190,28 +7188,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return {tag:r[0],dcat:r[1],cat:r[2],subcat:r[3],count:r[4],desc:r[5],kw:r[6],aliases:r[7],rel:r[8],req:Array.isArray(r[9])?r[9]:[],nai:r[10]||''};
  }
 
- function searchCodex(query,cat='all',limit=60){
-  if(!state.loaded)return {total:0,items:[]};
+ // A finite limit is used only for suggestions. Browse keeps ordered matches for paging.
+ function searchCodex(query,cat='all',limit=Infinity){
+  if(!state.loaded)return [];
   const q=String(query||'').trim().toLowerCase();
-  const tokens=q?q.split(/\s+/).filter(Boolean):[];
+  if(!q&&cat==='all')return limit===Infinity?state.rows:state.rows.slice(0,limit);
+  const tokens=q?q.split(/\s+/):[];
   const items=[];
-  let total=0;
-  for(let i=0;i<state.rows.length;i++){
+  scan:for(let i=0;i<state.rows.length;i++){
    const r=state.rows[i];
-   if(cat!=='all'){
-    if(cat==='nai_v5'){if(r[1]!==9)continue;}
-    else if(r[2]!==cat)continue;
-   }
-   if(tokens.length){
-    const hay=state.searchText[i];
-    let ok=true;
-    for(const tk of tokens){if(!hay.includes(tk)){ok=false;break;}}
-    if(!ok)continue;
-   }
-   total++;
-   if(items.length<limit)items.push(r);
+   if(cat!=='all'&&(cat==='nai_v5'?r[1]!==9:r[2]!==cat))continue;
+   for(const tk of tokens)if(!state.searchText[i].includes(tk))continue scan;
+   items.push(r);
+   if(items.length===limit)break;
   }
-  return {total,items};
+  return items;
+ }
+
+ function updateWeight(item,value,info,control){
+  if(item.weight===value)return;
+  item.weight=value;
+  info.querySelector('.mb401-tag-en').textContent=formatWeightedTag(item);
+  control.textContent=value.toFixed(2);
+  control.classList.toggle('is-weighted',Math.abs(value-1)>=0.005);
  }
 
  /* ---- Custom Chips & Shot Overrides storage ---- */
@@ -7529,22 +7528,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const formatted=formatWeightedTag(item);
       info.append(node('strong',null,'mb401-tag-en',formatted));
       if(meta?.desc)info.append(node('small',null,'mb401-tag-ko',meta.desc));
-      else if(!state.loaded)info.append(node('small',null,'mb401-tag-ko','도감 뜻 불러오는 중…'));
+      else if(!state.loaded){
+       const hint=node('small',null,'mb401-tag-ko','도감 뜻 불러오는 중…');
+       info.append(hint);
+       loadCodex().then(()=>{
+        if(!hint.isConnected)return;
+        const desc=lookupMeta(item.tag)?.desc;
+        if(desc)hint.textContent=desc;
+        else hint.remove();
+       });
+      }
 
       const ctrl=node('div',null,'mb401-wt-ctrl');
       const dec=button('−',()=>{
-       item.weight=stepWeight(item,-0.05);
-       paintSections();
+       updateWeight(item,stepWeight(item,-0.05),info,val);
       });
       dec.className='mb401-wt-btn';dec.setAttribute('aria-label',item.tag+' 가중치 줄이기');
       const val=button(item.weight.toFixed(2),()=>{
-       item.weight=1;paintSections();
+       updateWeight(item,1,info,val);
       });
       val.className='mb401-wt-val'+(Math.abs(item.weight-1)>=0.005?' is-weighted':'');
       val.setAttribute('aria-label',item.tag+' 가중치 초기화');
       const inc=button('+',()=>{
-       item.weight=stepWeight(item,0.05);
-       paintSections();
+       updateWeight(item,stepWeight(item,0.05),info,val);
       });
       inc.className='mb401-wt-btn';inc.setAttribute('aria-label',item.tag+' 가중치 올리기');
       const del=button('×',()=>{
@@ -7582,15 +7588,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(!q)return;
      if(!state.loaded){
       sug.append(node('p',null,'mb401-empty','도감 로딩 중… (직접 추가는 바로 가능해요)'));
-      loadCodex().then(()=>{if(inp.isConnected)renderSug();});
+      loadCodex().then(()=>{if(inp.isConnected&&inp.value.trim()){if(state.loaded)renderSug();else sug.textContent='도감 연결 실패 · 직접 추가할 수 있어요.';}});
       return;
      }
      const res=searchCodex(q,'all',10);
-     if(!res.items.length){
+     if(!res.length){
       sug.append(node('p',null,'mb401-empty','도감에 일치하는 태그가 없어요. [+ 추가]로 직접 넣을 수 있어요.'));
       return;
      }
-     for(const r of res.items){
+     for(const r of res){
       const finalTag=r[10]?r[10]:dispTag(r[0]);
       const sb=button('',()=>{
        sec.items.push({tag:finalTag,weight:1});
@@ -7610,7 +7616,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       sug.append(sb);
      }
     };
-    inp.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(renderSug,120);});
+    inp.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
     inp.addEventListener('keydown',e=>{
      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();directBtn.click();}
     });
@@ -7620,7 +7626,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
 
   paintSections();
-  if(!state.loaded)loadCodex().then(()=>{if(ui.d.open)paintSections();});
+  if(!state.loaded)loadCodex();
 
   const foot=node('div',null,'mb401-ed-foot');
   const saveBtn=button('저장 및 적용',()=>{
@@ -7715,11 +7721,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const m=lookupMeta(it.tag);
     if(m?.desc)info.append(node('small',null,'mb401-tag-ko',m.desc));
     const ctrl=node('div',null,'mb401-wt-ctrl');
-    const dec=button('−',()=>{it.weight=stepWeight(it,-0.05);paintItems();});
+    const dec=button('−',()=>{updateWeight(it,stepWeight(it,-0.05),info,val);});
     dec.className='mb401-wt-btn';
-    const val=button(it.weight.toFixed(2),()=>{it.weight=1;paintItems();});
+    const val=button(it.weight.toFixed(2),()=>{updateWeight(it,1,info,val);});
     val.className='mb401-wt-val'+(Math.abs(it.weight-1)>=0.005?' is-weighted':'');
-    const inc=button('+',()=>{it.weight=stepWeight(it,0.05);paintItems();});
+    const inc=button('+',()=>{updateWeight(it,stepWeight(it,0.05),info,val);});
     inc.className='mb401-wt-btn';
     const del=button('×',()=>{items.splice(idx,1);paintItems();});
     del.className='mb401-wt-del';
@@ -7745,10 +7751,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const q=inp.value.trim();if(!q)return;
    if(!state.loaded){
     sug.append(node('p',null,'mb401-empty','도감 로딩 중…'));
-    loadCodex().then(()=>{if(inp.isConnected)renderSug();});
+    loadCodex().then(()=>{if(inp.isConnected&&inp.value.trim()){if(state.loaded)renderSug();else sug.textContent='도감 연결 실패 · 직접 추가할 수 있어요.';}});
     return;
    }
-   for(const r of searchCodex(q,'all',8).items){
+   for(const r of searchCodex(q,'all',8)){
     const ft=r[10]?r[10]:dispTag(r[0]);
     const sb=button('',()=>{items.push({tag:ft,weight:1});inp.value='';paintItems();});
     sb.className='mb401-sug-item';
@@ -7757,7 +7763,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     sug.append(sb);
    }
   };
-  inp.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(renderSug,120);});
+  inp.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addBtn.click();}});
   tagCard.append(tagTitle,listEl,addRow,sug);
   ui.content.append(tagCard);
@@ -7855,7 +7861,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    stage.append(sRow,catRow,stat,resBox,credit);
    syncCats();
 
+   let dt=0,waiting=false;
    const renderResults=()=>{
+    clearTimeout(dt);
     resBox.replaceChildren();
     if(!state.loaded){
      if(state.error){
@@ -7865,7 +7873,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        const f=finp.files?.[0];finp.value='';if(!f)return;
        try{
         const data=JSON.parse(await f.text());
-        const n=indexCodex(data);
+        const n=await indexCodex(data);
         writeCodexCache(data);
         window.rdToast?.('도감 '+n.toLocaleString()+'건 캐시 완료','ok');
         renderResults();
@@ -7876,62 +7884,76 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       resBox.append(finp,loadBtn);
      }else{
       stat.textContent='태그 도감(41,165건) 불러오는 중…';
-      loadCodex().then(()=>{if(ui.d.open&&tab==='browse')renderResults();});
+      if(!waiting){
+       waiting=true;
+       loadCodex().then(()=>{waiting=false;if(ui.d.open&&resBox.isConnected)renderResults();});
+      }
      }
      return;
     }
-    const {total,items}=searchCodex(query,cat,limit);
+    const matches=searchCodex(query,cat),total=matches.length;
     stat.textContent='전체 '+state.rows.length.toLocaleString()+'건 중 '+total.toLocaleString()+'건 표시';
-    if(!items.length){
+    if(!total){
      resBox.append(node('p',null,'mb401-empty','검색 결과가 없어요. 다른 한글 키워드나 영문으로 찾아보세요.'));
      return;
     }
-    for(const r of items){
-     const card=node('article',null,'mb401-tag-card');
-     const finalTag=r[10]?r[10]:dispTag(r[0]);
-     const top=node('div',null,'mb401-tag-card-top');
-     const titleWrap=node('div',null,'mb401-tag-card-title');
-     titleWrap.append(node('strong',null,null,finalTag));
-     if(r[10])titleWrap.append(node('span',null,'mb401-badge','NAI 치환 ← '+dispTag(r[0])));
-     else if(r[1]===9)titleWrap.append(node('span',null,'mb401-badge','V5 전용'));
-     const metaLine=node('span',null,'mb401-meta',(CAT_LABEL[r[2]]||r[2])+(r[3]&&r[3]!=='unclassified'?' · '+r[3]:'')+' · '+fmtCount(r[4]));
-     top.append(titleWrap,metaLine);
-     card.append(top);
-     if(r[5])card.append(node('p',null,'mb401-desc',r[5]));
-     if(Array.isArray(r[9])&&r[9].length){
-      const reqRow=node('div',null,'mb401-req-row');
-      reqRow.append(node('span',null,'mb401-req-lbl','선행 의상:'));
-      for(const reqTag of r[9].slice(0,5)){
-       const rb=button('+ '+dispTag(reqTag),()=>{
-        navigator.clipboard?.writeText(dispTag(reqTag)).then(()=>window.rdToast?.('선행 의상 "'+dispTag(reqTag)+'" 복사됨','ok')).catch(()=>{});
-       });
-       rb.className='mb401-req-chip';
-       reqRow.append(rb);
+    const appendPage=start=>{
+     const fragment=document.createDocumentFragment();
+     const end=Math.min(limit,total);
+     for(let i=start;i<end;i++){
+      const r=matches[i];
+      const card=node('article',null,'mb401-tag-card');
+      const finalTag=r[10]?r[10]:dispTag(r[0]);
+      const top=node('div',null,'mb401-tag-card-top');
+      const titleWrap=node('div',null,'mb401-tag-card-title');
+      titleWrap.append(node('strong',null,null,finalTag));
+      if(r[10])titleWrap.append(node('span',null,'mb401-badge','NAI 치환 ← '+dispTag(r[0])));
+      else if(r[1]===9)titleWrap.append(node('span',null,'mb401-badge','V5 전용'));
+      const metaLine=node('span',null,'mb401-meta',(CAT_LABEL[r[2]]||r[2])+(r[3]&&r[3]!=='unclassified'?' · '+r[3]:'')+' · '+fmtCount(r[4]));
+      top.append(titleWrap,metaLine);
+      card.append(top);
+      if(r[5])card.append(node('p',null,'mb401-desc',r[5]));
+      if(Array.isArray(r[9])&&r[9].length){
+       const reqRow=node('div',null,'mb401-req-row');
+       reqRow.append(node('span',null,'mb401-req-lbl','선행 의상:'));
+       for(const reqTag of r[9].slice(0,5)){
+        const rb=button('+ '+dispTag(reqTag),()=>{
+         navigator.clipboard?.writeText(dispTag(reqTag)).then(()=>window.rdToast?.('선행 의상 "'+dispTag(reqTag)+'" 복사됨','ok')).catch(()=>{});
+        });
+        rb.className='mb401-req-chip';
+        reqRow.append(rb);
+       }
+       card.append(reqRow);
       }
-      card.append(reqRow);
+      const acts=node('div',null,'mb401-card-acts');
+      const cp=button('복사',()=>{
+       navigator.clipboard?.writeText(finalTag).then(()=>window.rdToast?.('"'+finalTag+'" 복사했어요','ok')).catch(()=>window.rdToast?.('복사 실패','warn'));
+      });
+      cp.className='mb401-mini-btn';
+      const mk=button('+ 칩 만들기',()=>{
+       openNewChipModal(anchor,{kind:'custom',name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
+      });
+      mk.className='mb401-mini-btn mb401-primary';
+      acts.append(cp,mk);
+      card.append(acts);
+      fragment.append(card);
      }
-     const acts=node('div',null,'mb401-card-acts');
-     const cp=button('복사',()=>{
-      navigator.clipboard?.writeText(finalTag).then(()=>window.rdToast?.('"'+finalTag+'" 복사했어요','ok')).catch(()=>window.rdToast?.('복사 실패','warn'));
-     });
-     cp.className='mb401-mini-btn';
-     const mk=button('+ 칩 만들기',()=>{
-      openNewChipModal(anchor,{kind:'custom',name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
-     });
-     mk.className='mb401-mini-btn mb401-primary';
-     acts.append(cp,mk);
-     card.append(acts);
-     resBox.append(card);
-    }
-    if(total>items.length){
-     const more=button('더 보기 ('+(total-items.length).toLocaleString()+'건 남음)',()=>{limit+=60;renderResults();});
-     more.className='mb401-btn';
-     resBox.append(more);
-    }
+     if(total>end){
+      const more=button('더 보기 ('+(total-end).toLocaleString()+'건 남음)',()=>{
+       more.remove();limit=end+60;appendPage(end);
+      });
+      more.className='mb401-btn';
+      fragment.append(more);
+     }
+     resBox.append(fragment);
+    };
+    appendPage(0);
    };
 
-   let dt=0;
-   inp.addEventListener('input',()=>{query=inp.value;limit=60;clearTimeout(dt);dt=setTimeout(renderResults,120);});
+   inp.addEventListener('input',()=>{
+    query=inp.value;limit=60;clearTimeout(dt);
+    dt=setTimeout(()=>{if(resBox.isConnected){limit=60;renderResults();}},60);
+   });
    renderResults();
   };
 
