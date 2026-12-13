@@ -4208,6 +4208,71 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
  cutButton.id='mb341-open';cutButton.setAttribute('aria-haspopup','dialog');
  appbar.insertBefore(cutButton,studioMenu);
 
+ const jobButton=ep(button('작업',openJobs));
+ jobButton.id='mb346-open';jobButton.setAttribute('aria-haspopup','dialog');
+ appbar.insertBefore(jobButton,studioMenu);
+ window.addEventListener('mb346-change',()=>{
+  const task=window.rdNai?.jobs.read().active;
+  jobButton.textContent=task?task.done+'/'+task.total:'작업';
+ });
+ function openJobs(){
+  const api=window.rdNai,ui=mb313Dialog('생성 비용·작업',jobButton);if(!ui)return;
+  ui.d.classList.add('mb346-dialog');
+  const box=ui.content;
+  const note=text=>node('p',null,null,text);
+  let count=1,timer;const watching=!!api.jobs.read().active;
+  function render(){
+   clearInterval(timer);box.replaceChildren();
+   const {active,recent,stopping,until}=api.jobs.read();
+   const line=node('strong'),clock=note('');
+   if(active){
+    const remaining=active.total-active.done;
+    line.textContent=active.label+' · '+active.done+'/'+active.total+'장 완료';
+    box.append(line,clock);
+    const tick=()=>{clock.textContent=(stopping?'중단 요청 중':'남은 '+remaining+'장')+' · '+Math.floor((Date.now()-active.start)/1000)+'초 경과';};
+    tick();timer=setInterval(tick,1000);
+    if(!stopping&&remaining>0){
+     if(remaining>1)box.append(button('현재 장까지만 생성',()=>$('mb315-stop-rest').click()));
+     box.append(button('지금 취소',()=>$('rd-nai-cancel').click()),note('요청을 보낸 뒤 취소하면 비용이 발생할 수 있어요.'));
+    }
+   }else{
+    const q=api.jobs.quote(),choices=node('div',null,'mb346-count');
+    const action=button('',()=>{
+     if(busy()||Date.now()<until)return;
+     ui.d.close();api.generateSingle(count);
+    });
+    action.id='mb346-start';
+    const cost=note(''),detail=note('');
+    function update(){
+     for(const b of choices.children)b.setAttribute('aria-pressed',String(Number(b.value)===count));
+     const wait=Math.ceil((until-Date.now())/1000);
+     action.disabled=busy()||wait>0;
+     action.textContent=wait>0?wait+'초 후 직접 생성 가능':busy()?'다른 작업 진행 중':count+'장 생성';
+     const reasons=[q.large?'해상도 초과':'',q.high?'28스텝 초과':'',q.refs?'정밀 레퍼런스 '+q.refs+'장':''].filter(Boolean);
+     cost.textContent=q.free?'Opus 무료 조건 범위 · 한 번에 1장씩':'Anlas 소모 가능 · '+reasons.join(' · ');
+     detail.textContent=(q.refs?'레퍼런스 추가분 +'+(5*q.refs*count)+' Anlas 예상 · ':'')+'기본 요금은 구독과 실제 요청에 따라 달라져요.';
+    }
+    for(let i=1;i<=4;i++){
+     const b=button(i+'장',()=>{count=i;update();});b.value=String(i);choices.append(b);
+    }
+    line.textContent='일반 생성 · '+q.size.replace('x','×')+(q.auto?' 자동':'')+' · '+q.steps+'스텝';
+    if(!watching)box.append(line,choices,cost,detail,action);update();
+    if(until>Date.now())timer=setInterval(update,500);
+   }
+   box.append(node('h3',null,null,'이번 세션 · 최근 20건'));
+   if(!recent.length)box.append(note('일반 생성과 인페인트 작업이 끝나면 여기에 표시돼요.'));
+   for(const j of recent){
+    const row=node('div',null,'mb346-record');
+    row.append(node('strong',null,null,j.label+' · '+j.status+' · '+j.done+'/'+j.total+'장'),
+     note(new Date(j.start).toLocaleTimeString('ko-KR')+' · '+Math.ceil((j.end-j.start)/1000)+'초 · 기기 저장 '+j.saved+'장'));
+    box.append(row);
+   }
+  }
+  const refresh=()=>{if(ui.d.open)render();};
+  window.addEventListener('mb346-change',refresh);
+  ui.onCleanup(()=>{clearInterval(timer);window.removeEventListener('mb346-change',refresh);});
+  render();ui.show();
+ }
  // Retain flat NAI weighting groups and escaped separators as single units.
  function cutTokens(text){
   const tokens=[];

@@ -2945,4 +2945,26 @@ body.rd-v30 #mb334-inpaint-dlg :is(.mb345-view,.mb345-edit,.mb334-inp-tools,.mb3
 body.rd-v30 #mb334-inpaint-dlg .mb334-inp-wrap button[aria-pressed=true]{background:#354071!important;border-color:#8797ff!important}
 body.rd-v30 #mb334-inpaint-dlg .mb334-inp-wrap button:disabled{opacity:.46}
 body.rd-v30 #mb334-inpaint-dlg .mb345-view button:is(:first-child,:nth-child(3)){font-size:20px!important}
+#mb346-open{display:none!important}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-v27-appbar #mb346-open{
+ display:inline-flex!important;align-items:center;justify-content:center;min-width:46px;min-height:44px;flex:none;
+ padding:0 7px!important;border-radius:13px;background:#191e30!important;color:#d5dcff!important;font-size:13px!important
+}
+body.rd-v30 #rd-v27-appbar #mb346-open+#mb313-menu{margin-left:0!important}
+@media(max-width:480px){
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-v27-appbar{gap:4px!important;padding-inline:5px!important}
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-v27-appbar #mb341-open{width:auto!important;max-width:none!important;padding-inline:6px!important}
+}
+body.rd-v30 dialog.mb346-dialog .mb313-picker-body{display:flex!important;flex-direction:column;gap:12px;overflow:auto;font-size:15px}
+.mb346-dialog .mb313-picker-body>*{flex:none}
+.mb346-dialog p{font-size:14px;line-height:1.5;color:#c6cbdd;margin:0}
+.mb346-dialog h3{font-size:16px;margin:8px 0 0}
+.mb346-count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+body.rd-v30 dialog.mb346-dialog .mb313-picker-body button{min-height:46px!important;font-size:14px!important;color:#eef0ff!important;background:#1a1e2c!important;border-radius:12px;border:1px solid #3e465f}
+body.rd-v30 dialog.mb346-dialog .mb313-picker-body :is(button[aria-pressed=true],#mb346-start){background:#505dc9!important}
+.mb346-record{border-top:1px solid #383c4c;padding-top:10px}
+@media(max-width:440px){
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-v27-appbar #mb341-open{min-width:max-content!important;font-size:13px!important}
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-v27-appbar #mb313-menu{margin-left:0!important}
+}
 </style>

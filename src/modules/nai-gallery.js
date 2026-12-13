@@ -1907,6 +1907,35 @@
     const c=$("rd-nai-cancel");if(c)c.hidden=!on;const a=$("rd-nai-again");if(a)a.disabled=on;
     const pb=$("rd-prev-btn");if(pb){if(on){pb.disabled=true;pb.classList.add("busy");pb.setAttribute("aria-disabled","true");}else{pb.classList.remove("busy");syncPrev();}}syncPreviewActions();
   }
+  // Session log contains counts only. Never retain request bodies, keys or images.
+  const jobs=(()=>{
+    let active=null;
+    const recent=[];
+    const notify=()=>window.dispatchEvent(new Event("mb346-change"));
+    function start(label,total){
+      active={label,total,done:0,saved:0,start:Date.now(),status:"진행 중"};
+      notify();
+    }
+    function complete(rec){
+      active.done++;
+      if(rec.saved&&!rec.temporary)active.saved++;
+      notify();
+    }
+    function finish(){
+      if(!active)return;
+      active.status=active.done===active.total?"완료":cancelled?"취소":stopAfterCurrent?"중단":"실패";
+      active.end=Date.now();
+      recent.unshift(active);recent.length=Math.min(20,recent.length);
+      active=null;notify();
+    }
+    function quote(){
+      const o=readForm(),refs=preciseRefs.length;
+      const steps=!refs&&/^nai-diffusion-5-full/i.test(o.model)&&o.effort==="medium"?14:Number(o.steps);
+      const [w,h]=o.size.split("x").map(Number);
+      return {refs,steps,size:o.size,large:w*h>FREE_PIXELS,high:steps>FREE_STEPS,free:isFree(o),auto:o.autoSize};
+    }
+    return {start,complete,finish,notify,quote,read:()=>({active,recent,stopping:stopAfterCurrent||cancelled,until:studioRateLimitUntil})};
+  })();
   let studioRateLimitUntil=0;
   function noteStudioRateLimit(raw){
     const v=(raw||"").trim(),now=Date.now();
@@ -2032,6 +2061,7 @@
     const isMulti=requests.length>1;
     const srBtn=$("mb315-stop-rest");
     if(srBtn)srBtn.hidden=!isMulti;
+    jobs.start(resume?"재시도":allShots?"샷 전체":pair?"비교":isRefine?"다듬기":"이미지 생성",requests.length-plan.next);
     let curStepIdx=plan.next;
     let stepStartedAt=Date.now();
     const updateProgressUI=()=>{
@@ -2127,6 +2157,7 @@
         if(pair)showPoseShotABResult(rec,blob,index);
         if(rec.saved&&(isRefine||nextOrigin===plan.lineage))setOrigin(null);
         plan.next=index+1;
+        jobs.complete(rec);
         showRec(rec,blob,{reveal:true});galRefreshCount();syncPinBtn();window.rdV28Complete?.("studio");window.rdV3372RefreshSub?.(false,{afterGen:true});
         if(window.rdV30Current?.()==="studio")window.rdOpenDesignTab?.("result");
         stage.scrollIntoView({block:"start"});
@@ -2167,7 +2198,7 @@
         stage.append(actRow);
         window.rdV28GenerationError?.(msg,"studio");
       }
-    }finally{clearInterval(elapsedTimer);curAC=null;stopAfterCurrent=false;setBusy(false);
+    }finally{clearInterval(elapsedTimer);curAC=null;setBusy(false);jobs.finish();stopAfterCurrent=false;
       if(cur){$("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;syncPinBtn();}
     }
   }
@@ -2190,7 +2221,7 @@
     if(t.closest("#rd-prev-close")){hidePrevCard();return;}
     if(t.closest("#rd-nai-go")){generateConfigured();return;}
     if(t.closest("#rd-nai-open")){document.body.classList.remove("rd-menu-open");openModal();return;}
-    if(t.closest("#rd-nai-cancel")){if(curAC){cancelled=true;curAC.abort();}else if(compareOwned)rd210Compare.controller?.abort();return;}
+    if(t.closest("#rd-nai-cancel")){if(curAC){cancelled=true;curAC.abort();jobs.notify();}else if(compareOwned)rd210Compare.controller?.abort();return;}
     if(t.closest("[data-nai-close]")){closeModal();return;}
     const bBtn=t.closest(".mb315-batch-btn");
     if(bBtn&&!busy){
@@ -2209,7 +2240,7 @@
       return;
     }
     if(t.closest("#mb315-stop-rest")){
-      stopAfterCurrent=true;
+      stopAfterCurrent=true;jobs.notify();
       const sr=$("mb315-stop-rest");if(sr){sr.disabled=true;sr.textContent="현재 장 완료 후 중단";}
       toast("현재 장까지만 생성하고 나머지는 취소할게요");
       return;
@@ -3626,6 +3657,7 @@
     const elapsedEl=studioNode("p","인페인트 생성 중… 0초");elapsedEl.id="rd-nai-elapsed";
     const bar=studioNode("div",undefined,"rd-nai-bar");bar.append(studioNode("i"));
     stage.replaceChildren(spin,elapsedEl,bar);
+    jobs.start("인페인트",1);
     const startedAt=Date.now();
     const tmr=setInterval(()=>{
       const sec=Math.max(1,Math.floor((Date.now()-startedAt)/1000));
@@ -3658,6 +3690,7 @@
         charName:cur?.meta?.charName||"",shotId:cur?.meta?.shotId||"",shotLabel:cur?.meta?.shotLabel||""
       };
       let rec;try{rec=await galAdd(blob,meta);rec.saved=true;}catch(e){rec={id:Date.now(),ts:Date.now(),meta,saved:false};toast(e.message,"warn");}
+      jobs.complete(rec);
       if(rec.saved)setOrigin(null);
       showRec(rec,blob,{reveal:true});galRefreshCount();syncPinBtn();window.rdV28Complete?.("studio");window.rdV3372RefreshSub?.(false,{afterGen:true});
       toast("인페인트 완료 · 기록에 저장했어요","ok");
@@ -3670,7 +3703,7 @@
       }
       return false;
     }finally{
-      clearInterval(tmr);curAC=null;setBusy(false);
+      clearInterval(tmr);curAC=null;setBusy(false);jobs.finish();
       if(cur){
         $("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;
         if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;
@@ -3681,7 +3714,7 @@
     }
   }
 
-  window.rdNai={cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{setOrigin(null);stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+  window.rdNai={jobs,cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{setOrigin(null);stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true,seed:"",seedLock:false});
