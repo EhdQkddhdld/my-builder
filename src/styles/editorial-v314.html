@@ -2767,4 +2767,93 @@ body.rd-v30 dialog.mb390-zip p{margin:0;font-size:13px;line-height:1.6;color:#bf
 body.rd-v30 dialog.mb390-zip .mb390-status{padding:12px;background:#222743;color:#e1e5ff;border-radius:12px;white-space:pre-line}
 body.rd-v30 dialog.mb390-zip .mb335-btn-grid-2 button:nth-child(odd){background:#515ecb!important;color:white!important}
 body.rd-v30 dialog.mb390-zip [hidden]{display:none!important}
+/* The footer already has its own track. Keep the preview and toolbar in view
+   while the open sheet scrolls. Short windows (keyboard) use page scrolling. */
+body.rd-v30 #rd-nai-modal .mb340-size{display:none!important}
+@media(min-height:520px){
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)){
+    padding-bottom:0!important;overflow:clip!important;
+    & .rd-st-view.flow-refine-layout{
+      display:grid!important;box-sizing:border-box!important;height:100%!important;min-height:0!important;
+      max-height:100%!important;overflow:clip!important;padding-block:6px!important;gap:8px!important;
+      grid-template-rows:auto minmax(0,1fr) auto!important;
+    }
+    & .mb313-media{
+      position:relative!important;top:auto!important;min-height:0!important;align-self:stretch!important;
+      height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;
+    }
+    & #mb332-dock-wrap,& .flow-refine-wrap{display:contents!important}
+    & #mb332-canvas-dock{grid-column:2!important;grid-row:1!important;margin:0!important}
+    & :is(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)){
+      grid-column:2!important;grid-row:2 / span 2!important;align-self:stretch!important;
+      min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;
+      overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none;
+      padding:0 10px 10px!important;scroll-padding-top:54px;
+    }
+    & .flow-refine-options:not(.mb332-refine-collapsed)>*{flex:none!important}
+    & #mb332-quick-sheet:not([hidden]){overflow:hidden!important}
+    & #mb332-quick-sheet .mb332-qbody{
+      flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;
+      overscroll-behavior:contain!important;touch-action:pan-y!important;scrollbar-width:thin;
+    }
+    & #mb332-quick-sheet .mb332-qbody>*{flex-shrink:0!important}
+    & :is(.mb332-qhead,.mb315-refine-head){
+      position:sticky!important;top:0!important;z-index:5!important;background:#111218!important;
+      padding:4px 0!important;margin:0!important;flex:none!important;min-height:52px!important;
+    }
+    & #mb326-audit-bar:not([hidden]){max-height:114px!important;overflow-y:auto!important}
+    & #mb315-refine-reset>.hf015-icon{display:none!important}
+    @media(min-width:840px){
+      & .mb313-media:not(:has(.mb315-ab-pill,#pose-ab-results:not([hidden]),#mb3372-sub-bar:not([hidden]))){
+        grid-template-rows:minmax(195px,1fr) auto auto auto!important;
+        & #rd-nai-stage{height:100%!important;min-height:195px!important;max-height:100%!important}
+      }
+    }
+    @media(max-width:839px){
+      & .rd-st-view.flow-refine-layout{
+        --mb340-image:39%;
+        grid-template-columns:minmax(0,1fr)!important;
+        grid-template-rows:min(var(--mb340-image),calc(100% - 226px)) auto minmax(0,1fr)!important;
+      }
+      & .rd-st-view[data-panel-size="0"]{--mb340-image:53%}
+      & .rd-st-view[data-panel-size="2"]{--mb340-image:22%}
+      & .mb313-media{
+        grid-column:1!important;grid-row:1!important;align-content:start!important;
+        grid-template-rows:100%!important;grid-auto-rows:max-content!important;
+      }
+      & .mb313-media:has(>#mb3372-sub-bar:not([hidden])){grid-template-rows:auto 100%!important}
+      & .mb313-media:has(>.mb315-ab-pill,>#pose-ab-results:not([hidden])){grid-template-rows:none!important;grid-auto-rows:auto!important}
+      & .mb313-media:has(>.mb315-ab-pill,>#pose-ab-results:not([hidden])) #rd-nai-stage{height:175px!important}
+      /* Keep the full audit checklist reachable after the tool panel. */
+      & .rd-st-view:has(#mb326-audit-bar:not([hidden])):has(#mb332-quick-sheet:not([hidden])){
+        --preview:min(var(--mb340-image),calc(100% - 234px));
+        grid-template-rows:var(--preview) 66px calc(100% - var(--preview) - 90px) auto!important;
+        overflow-y:auto!important;overscroll-behavior-y:contain;
+      }
+      & #mb326-audit-bar:not([hidden]){grid-row:4!important;grid-column:1!important;margin-block:0!important;max-height:none!important;overflow:visible!important}
+      & .mb313-media{scrollbar-width:thin;touch-action:pan-y}
+      & .mb313-media #rd-nai-stage{touch-action:pan-y}
+      & .mb340-size>.hf015-icon{display:none!important}
+      & #rd-nai-stage{height:100%!important;max-height:100%!important;min-height:96px!important}
+      & #mb332-canvas-dock{grid-column:1!important;grid-row:2!important}
+      & :is(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)){
+        grid-column:1!important;grid-row:3!important;
+      }
+      & .mb340-size{
+        display:inline-flex!important;align-items:center;justify-content:center;flex:none;
+        min-width:44px!important;min-height:44px!important;padding:0 8px!important;gap:4px;
+        background:#202541!important;border:1px solid #424d82!important;color:#d9dfff!important;
+        border-radius:12px!important;font-size:13px!important;touch-action:none!important;cursor:ns-resize;user-select:none;
+      }
+      & .mb340-size::before{content:'↕';font-size:17px}
+      & .mb340-size:active{background:#353e6b!important}
+      & .mb315-refine-head-l{min-width:0;flex-wrap:wrap}
+      & .mb332-qhead-btns{gap:5px!important}
+    }
+    @media(max-width:395px){
+      & .mb340-size{font-size:0!important;gap:0}
+
+    }
+  }
+}
 </style>

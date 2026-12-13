@@ -1,9 +1,9 @@
 {
-  "web": "3.39.0",
+  "web": "3.40.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "설정에서 보관함 원본과 설정을 ZIP으로 백업하고, 무결성 검사 후 선택 복원할 수 있습니다. 기존 JSON 백업도 지원합니다."
+  "note": "스튜디오에서 사진과 편집 목록을 따로 스크롤할 수 있습니다. 커버 화면의 ↕ 버튼을 누르거나 위아래로 끌어 감상·편집·집중 모드를 바꿔 보세요."
 }

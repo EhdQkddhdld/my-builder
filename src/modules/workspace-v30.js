@@ -4453,7 +4453,11 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       activeDrawer=d;
       b.setAttribute('aria-pressed','true');
       requestAnimationFrame(()=>{
-       drawer.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});
+       if(activeDrawer!==d)return;
+       if(refinements.scrollHeight>refinements.clientHeight&&getComputedStyle(refinements).overflowY==='auto'){
+        const offset=drawer.getBoundingClientRect().top-refHead.getBoundingClientRect().bottom;
+        scrollRefine(refinements,refinements.scrollTop+offset-6);
+       }else drawer.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});
       });
      });
      b.className='flow-refine-cat';b.dataset.refineKey=key;b.setAttribute('aria-pressed','false');
@@ -4555,6 +4559,41 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      queueMicrotask(()=>{paintStudioPromptPreview();syncRefineMeta();});
     });
 
+    // The control stays within the panel header, so the closed canvas loses no space.
+    const panelSizes=['감상','편집','집중'];
+    let panelSize=1;
+    function panelControl(){
+     let origin=null,swiped=false;
+     function setSize(index){
+      const panel=control.closest('.flow-refine-options')||mb332Sheet.querySelector('.mb332-qbody');
+      const top=panel?.scrollTop||0;
+      panelSize=Math.max(0,Math.min(panelSizes.length-1,index));
+      view.dataset.panelSize=String(panelSize);
+      for(const el of view.querySelectorAll('.mb340-size')){
+       el.textContent=panelSizes[panelSize];
+       el.setAttribute('aria-label','패널 높이 · '+panelSizes[panelSize]+' 모드. 누르거나 위아래로 끌어 조절');
+      }
+      if(panel)panel.scrollTop=top;
+     }
+     const control=button(panelSizes[panelSize],e=>{
+      if(!swiped||e.detail===0)setSize((panelSize+1)%panelSizes.length);
+      swiped=false;
+     });
+     control.className='mb340-size';
+     control.title='패널 높이 조절 · 감상, 편집, 집중';
+     control.setAttribute('aria-label','패널 높이 · '+panelSizes[panelSize]+' 모드. 누르거나 위아래로 끌어 조절');
+     control.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      swiped=false;origin=e.clientY;control.setPointerCapture(e.pointerId);
+     });
+     control.addEventListener('pointerup',e=>{
+      if(origin===null||!e.isPrimary)return;
+      const dy=origin-e.clientY;origin=null;
+      if(Math.abs(dy)>=22){swiped=true;setSize(panelSize+Math.sign(dy));}
+     });
+     control.addEventListener('pointercancel',()=>{origin=null;swiped=false;});
+     return control;
+    }
     const refHead=node('div',null,'mb315-refine-head');
     const refHeadLeft=node('div',null,'mb315-refine-head-l');
     const refCnt=node('span','mb315-refine-cnt','mb315-refine-cnt');refCnt.hidden=true;
@@ -4562,7 +4601,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     refHeadLeft.append(refTitle,refCnt);
     const refReset=button('',resetRefinementsOnly);refReset.id='mb315-refine-reset';refReset.className='mb315-refine-reset';refReset.disabled=true;refReset.append(mb332Svg('reset',14),document.createTextNode('초기화'));
     const refClose=button('✕',()=>window.rdCloseCanvasRefine?.());refClose.className='mb332-qclose';refClose.setAttribute('aria-label','다듬기 닫기');
-    const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(refReset,refClose);
+    const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(panelControl(),refReset,refClose);
     refHead.append(refHeadLeft,refHeadRight);
 
     const preview=node('div',null,'mb313-preview-row');
@@ -5042,7 +5081,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      }
      const closeBtn=button('✕',()=>{mb332ActiveTool='';mb332RenderQuickSheet();});
      closeBtn.className='mb332-qclose';closeBtn.setAttribute('aria-label','빠른 선택 닫기');
-     headBtns.append(closeBtn);
+     headBtns.append(panelControl(),closeBtn);
      head.append(title,headBtns);
      mb332Sheet.append(head);
 
@@ -5313,6 +5352,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         const body=refinements.closest('.rd-st-body');
         refineReturnTop=body?.scrollTop||0;
         refinements.classList.remove('mb332-refine-collapsed');
+        refinements.scrollTop=0;
         requestAnimationFrame(()=>{
          if(!body||!refinements.offsetHeight)return;
          const viewport=body.getBoundingClientRect(),panel=refinements.getBoundingClientRect();
@@ -5931,7 +5971,7 @@ function installIcons() {
   if (!control.isConnected || control.querySelector(':scope > .hf015-icon')) return;
   if (control.matches('.chip,.rd-v30-launch button,#rd-v30-nav button,.rd302-index-card')) return;
   let legacy, prefix, name;
-  if(control.matches('.d3-select'))return;
+  if(control.matches('.d3-select,.mb340-size,#mb315-refine-reset'))return;
   if(control.matches('.d3-tile')){name=control.dataset.symbol;} else if (control.matches('.rd-v30-icon,.rd-v30-launch-icon')) {
    name = workspaceIcons[control.closest('[data-space]')?.dataset.space];
    legacy = control.firstChild;
