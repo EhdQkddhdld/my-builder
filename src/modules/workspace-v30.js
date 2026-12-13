@@ -4079,7 +4079,7 @@ function build(){
  window.rdOpenUnifiedSettings=anchor=>mb313Menu(anchor||$('mb313-menu')||$('rd-v27-menu'));
 const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb313-menu';studioMenu.setAttribute('aria-label','스튜디오 설정');studioMenu.setAttribute('aria-haspopup','dialog');
  appbar.insertBefore(homeLink,$('rd-v27-menu'));appbar.insertBefore(tabs,$('rd-v27-menu'));appbar.insertBefore(studioMenu,$('rd-v27-menu'));
- const cutButton=ep(button('비교·잠금',openCutSettings));
+ const cutButton=ep(button('비교·잠금·계보',openCutSettings));
  cutButton.id='mb341-open';cutButton.setAttribute('aria-haspopup','dialog');
  appbar.insertBefore(cutButton,studioMenu);
 
@@ -4114,20 +4114,22 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
  function openCutSettings(){
   const api=window.rdNai?.cutSettings;
   if(batch()||busy()||!api?.available()){window.rdToast?.('작업이나 이미지 비교를 마친 뒤 열어 주세요.');return;}
-  const ui=mb313Dialog('비교·잠금',cutButton);if(!ui)return;
+  const ui=mb313Dialog('비교·잠금·계보',cutButton);if(!ui)return;
   ui.d.classList.add('mb341-dialog');
   const {a,b}=api.pair();
   const tabs=node('div',null,'mb341-tabs'),panel=node('div',null,'mb341-panel');
   const note=text=>node('p',null,'mb341-note',text);
   const heading=text=>node('h3',null,null,text);
   const compare=button('이전 컷 비교',()=>paint(false)),locks=button('부분 잠금',()=>paint(true));
-  tabs.append(compare,locks);ui.content.append(tabs,panel);
+  const tree=button('생성 계보',()=>paint('tree'));
+  tabs.append(compare,locks,tree);ui.content.append(tabs,panel);
   const urls=new Map();
   ui.onCleanup(()=>{for(const url of urls.values())URL.revokeObjectURL(url);});
   function paint(isLock){
-   compare.setAttribute('aria-pressed',String(!isLock));locks.setAttribute('aria-pressed',String(isLock));
+   tree.setAttribute('aria-pressed',String(isLock==='tree'));
+   compare.setAttribute('aria-pressed',String(!isLock));locks.setAttribute('aria-pressed',String(isLock===true));
    panel.replaceChildren();panel.scrollTop=0;
-   if(isLock)paintLocks();else paintDiff();
+   if(isLock==='tree')paintTree();else if(isLock)paintLocks();else paintDiff();
   }
   function paintLocks(){
    panel.append(heading('다른 컷을 불러올 때 유지할 항목'),
@@ -4152,7 +4154,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      el.textContent=title+(el.disabled?' · 연동':on?' ✓':'');
     }
     clear.disabled=!count;
-    cutButton.textContent=count?'비교·잠금 '+count:'비교·잠금';
+    cutButton.textContent=count?'비교·잠금·계보 '+count:'비교·잠금·계보';
     cutButton.classList.toggle('mb341-on',!!count);
    }
    panel.append(grid,note('샷을 잠그면 포즈와 인원도, 의상을 잠그면 캐릭터도 함께 유지돼요. 시드와 생성 옵션은 기존 설정을 따릅니다.'),clear);
@@ -4255,6 +4257,70 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     panel.append(detail);
    }
    if(!sections)panel.append(note(prev.size?'저장된 프롬프트가 같아요.':'저장된 프롬프트가 없어요.'));
+  }
+  async function paintTree(){
+   const loading=note('계보를 불러오는 중…');
+   panel.append(loading);
+   const rows=await window.rdNai.galList();
+   if(!panel.contains(loading)||!ui.d.open)return;
+   const byId=new Map(),children=new Map();
+   rows.forEach((record,i)=>{
+    const r={...record,number:rows.length-i};
+    byId.set(r.id,r);
+    const id=r.meta?.lineage?.parentId;
+    if(!Number.isSafeInteger(id)||id===r.id)return;
+    if(!children.has(id))children.set(id,[]);
+    children.get(id).push(r);
+   });
+   const current=window.rdNai.getCurRec()?.id;
+   const labels=new Map([['root','새 생성'],['inpaint','인페인트'],['branch','직접 지정'],['history','히스토리'],['reuse','장면 불러오기'],['refine','다듬기']]);
+   function draw(focus){
+    panel.replaceChildren();panel.scrollTop=0;
+    const origin=api.origin(),pending=byId.get(origin?.parentId);
+    if(origin){
+     panel.append(note('● 다음 생성 기준 · '+(pending?'#'+pending.number:'보관함에 없는 컷')),
+      button('다음 생성 연결 해제',()=>{api.setOrigin(null);draw(focus);}));
+    }
+    if(!focus){
+     panel.append(note('히스토리에서 컷을 선택하면 연결된 기록을 볼 수 있어요.'));
+     return;
+    }
+    function card(r,active=false){
+     const el=active?node('div'):button('',()=>draw(r));
+     el.className='mb342-cut';
+     if(r.thumb instanceof Blob){
+      if(!urls.has(r.id))urls.set(r.id,URL.createObjectURL(r.thumb));
+      const img=node('img');img.loading='lazy';img.alt='';img.src=urls.get(r.id);el.append(img);
+     }
+     const info=node('div');
+     info.append(node('strong',null,null,'#'+r.number+(r.id===current?' · 현재 화면':'')+(r.pinned?' · 핀':'')),
+      note((labels.get(r.meta?.lineage?.kind)||'경로 미기록')+' · 시드 '+(r.meta?.seed??'미기록')));
+     el.append(info);
+     if(!active)el.append(node('span',null,null,'›'));
+     return el;
+    }
+    const link=focus.meta?.lineage,parent=byId.get(link?.parentId);
+    const kids=children.get(focus.id)||[];
+    panel.append(heading('기준 컷'));
+    if(parent&&parent!==focus)panel.append(card(parent));
+    else panel.append(note(link?.kind==='root'?'여기서 시작한 작업이에요.':link?'기준 컷이 보관함에 없어요.':'기준 컷이 기록되지 않았어요.'));
+    panel.append(heading('살펴보는 컷'),card(focus,true));
+    if(focus.id!==current){
+     panel.append(button('이 컷과 설정 불러오기',()=>{
+      if(!api.available())return;
+      ui.d.close();window.rdNai.showRecById(focus.id,true,{scrollStage:true});
+     }));
+    }else if(pending!==focus){
+     panel.append(button('다음 생성의 기준으로 지정',()=>{
+      api.setOrigin(focus.id);draw(focus);
+     }));
+    }
+    panel.append(heading('파생 컷 · '+kids.length+'장'));
+    if(!kids.length)panel.append(note('이 컷에서 이어 만든 기록이 없어요.'));
+    for(const r of kids)panel.append(card(r));
+    panel.append(note('민트색 점은 다음 생성에 연결할 컷이 있다는 표시예요. 히스토리나 보관함에서 장면을 불러오면 다음 한 번의 생성에 연결돼요. 여러 장은 같은 기준을 공유해요. 인페인트는 수정한 원본에 연결돼요.'));
+   }
+   draw(byId.get(current)||byId.get(api.origin()?.parentId));
   }
   paint(!a);ui.show();
  }

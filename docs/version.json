@@ -1,9 +1,9 @@
 {
-  "web": "3.41.0",
+  "web": "3.42.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "스튜디오 상단의 비교·잠금에서 이전 컷과 설정 및 태그를 비교하고 원하는 항목만 가져오세요. 기록을 불러올 때 유지할 설정을 선택할 수 있습니다."
+  "note": "스튜디오의 비교·잠금·계보에서 기준 컷과 파생 컷을 따라가고, 다음 생성의 기준을 지정하거나 해제할 수 있습니다."
 }
