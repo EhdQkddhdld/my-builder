@@ -2985,4 +2985,62 @@ body.rd-v30 dialog.mb400-dialog .mb313-picker-body :is(#mb400-new,#mb400-save,.m
 .mb400-dialog button:disabled{opacity:.5}
 #rd-gal-grid .mb400-scope{grid-column:1/-1;min-height:44px;border:1px solid #5667a4;border-radius:12px;background:#212947;color:#e4e9ff;font-size:14px;overflow-wrap:anywhere}
 #mb400-studio{overflow-wrap:anywhere;white-space:normal}
+
+/* v4.0.1: 태그 도감 · 스튜디오 칩 편집 · 가중치 · 커스텀 칩 */
+body.rd-v30 .mb332-qpill.mb401-edited{box-shadow:inset 0 0 0 1px #76ddba}
+.mb401-studio-bar{margin-top:12px;padding-top:10px;border-top:1px solid #303548;display:grid;gap:8px}
+.mb401-studio-bar-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mb401-studio-bar-title{font-size:13px;font-weight:700;color:#c6cbdd}
+body.rd-v30 .mb401-add-pill{min-height:44px;padding:0 12px;border-radius:11px;border:1px solid #5667a4;background:#212947;color:#eef0ff;font-size:13px;font-weight:700}
+.mb401-codex-dialog .mb313-picker-body,.mb401-ed-dialog .mb313-picker-body{display:flex;flex-direction:column;gap:10px;min-height:0;overscroll-behavior:contain;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.mb401-codex-dialog .mb313-picker-body>*,.mb401-ed-dialog .mb313-picker-body>*{flex:none}
+.mb401-sub{font-size:13px;line-height:1.45;color:#c6cbdd;margin:0}
+.mb401-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-seg button{min-height:44px;border-radius:11px;border:1px solid #3e465f;background:#1a1e2c;color:#eef0ff;font-size:14px;font-weight:700}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-seg button[aria-pressed=true]{background:#505dc9;border-color:#7482f0;color:#ffffff}
+.mb401-stage{display:grid;gap:10px;min-width:0}
+.mb401-cats{display:flex;flex-wrap:wrap;gap:6px}
+body.rd-v30 .mb401-cat-chip{min-height:44px;padding:0 11px;border-radius:10px;border:1px solid #3e465f;background:#1a1e2c;color:#eef0ff;font-size:13px;font-weight:600}
+body.rd-v30 .mb401-cat-chip[aria-pressed=true]{background:#505dc9;border-color:#7482f0;color:#ffffff}
+.mb401-stat{font-size:13px;color:#c6cbdd;margin:0}
+.mb401-empty{font-size:13px;color:#c6cbdd;margin:4px 0;line-height:1.5}
+.mb401-credit{font-size:13px;color:#b4bbd4;margin:4px 0 0;border-top:1px solid #32374a;padding-top:8px}
+.mb401-res-list{display:grid;gap:8px;min-width:0}
+.mb401-tag-card,.mb401-ed-card{border:1px solid #373d54;border-radius:14px;background:#111522;padding:11px;display:grid;gap:8px;min-width:0}
+.mb401-tag-card-top,.mb401-ed-head,.mb401-chip-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.mb401-tag-card-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.mb401-tag-card-title strong,.mb401-ed-title,.mb401-chip-card-top strong{font-size:14px;color:#ffffff;overflow-wrap:anywhere}
+.mb401-meta{font-size:13px;color:#b8c0da;flex-shrink:0}
+.mb401-badge{display:inline-block;padding:2px 7px;border-radius:999px;background:#273157;border:1px solid #5667a4;color:#dfe5ff;font-size:13px;font-style:normal;font-weight:600}
+.mb401-desc{font-size:13px;line-height:1.45;color:#d6dcf0;margin:0;overflow-wrap:anywhere}
+.mb401-req-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mb401-req-lbl{font-size:13px;color:#b8c0da}
+body.rd-v30 .mb401-req-chip{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid #48547a;background:#1b2238;color:#e4e9ff;font-size:13px}
+.mb401-card-acts,.mb401-ed-foot{display:flex;flex-wrap:wrap;gap:7px}
+body.rd-v30 .mb401-mini-btn{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3e465f;background:#1a1e2c;color:#eef0ff;font-size:13px;font-weight:600}
+body.rd-v30 .mb401-btn{flex:1 1 110px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #3e465f;background:#1a1e2c;color:#eef0ff;font-size:14px;font-weight:700}
+body.rd-v30 :is(.mb401-mini-btn,.mb401-btn).mb401-primary{background:#505dc9;border-color:#7482f0;color:#ffffff}
+body.rd-v30 .mb401-btn.mb401-danger{background:#5c232d;border-color:#9e4252;color:#ffecee}
+.mb401-chips-top{display:grid;gap:8px}
+body.rd-v30 .mb401-chip-card{text-align:left;width:100%;min-height:54px;padding:11px 12px;border-radius:13px;border:1px solid #373d54;background:#111522;color:#ffffff;display:grid;gap:4px}
+.mb401-chip-prev{font-size:13px;color:#c6cbdd;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.mb401-field{display:grid;gap:6px;font-size:13px;color:#d6dcf0}
+body.rd-v30 .mb401-input{width:100%;min-height:46px;padding:9px 12px;border-radius:11px;border:1px solid #48516b;background:#111521;color:#f4f5ff;font-size:14px;min-width:0}
+.mb401-add-row{display:flex;gap:6px;align-items:stretch;min-width:0}
+.mb401-add-row .mb401-input{flex:1 1 auto}
+.mb401-ed-sections,.mb401-tag-list,.mb401-add-box,.mb401-sug-list{display:grid;gap:7px;min-width:0}
+.mb401-tag-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border-radius:11px;border:1px solid #2f354a;background:#171c2c}
+.mb401-tag-info{display:grid;gap:2px;min-width:0;flex:1 1 130px}
+.mb401-tag-en{font-size:14px;color:#ffffff;overflow-wrap:anywhere}
+.mb401-tag-ko{font-size:13px;color:#c6cbdd;overflow-wrap:anywhere}
+.mb401-wt-ctrl{display:flex;align-items:center;gap:4px;flex-shrink:0}
+body.rd-v30 .mb401-wt-btn,body.rd-v30 .mb401-wt-del{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #3e465f;background:#20263a;color:#eef0ff;font-size:16px;font-weight:700}
+body.rd-v30 .mb401-wt-del{background:#47202a;border-color:#7d3a49;color:#ffdfe4}
+body.rd-v30 .mb401-wt-val{min-width:52px;min-height:44px;padding:0 6px;border-radius:10px;border:1px solid #3e465f;background:#141826;color:#eef0ff;font-size:13px;font-weight:700}
+body.rd-v30 .mb401-wt-val.is-weighted{background:#505dc9;border-color:#7482f0;color:#ffffff}
+body.rd-v30 .mb401-sug-item{text-align:left;width:100%;min-height:46px;padding:8px 10px;border-radius:10px;border:1px solid #3a425c;background:#192034;color:#ffffff;display:grid;gap:3px}
+.mb401-sug-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.mb401-sug-desc{font-size:13px;color:#c6cbdd;overflow-wrap:anywhere}
+:is(.mb401-codex-dialog,.mb401-ed-dialog) :is(button,input):focus-visible{outline:2px solid #9bb0ff;outline-offset:2px}
+
 </style>
