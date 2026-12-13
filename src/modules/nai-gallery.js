@@ -30,6 +30,7 @@
   }
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const randU32=()=>{const u=new Uint32Array(1);if(typeof crypto!=="undefined"&&crypto.getRandomValues)crypto.getRandomValues(u);else u[0]=(Date.now()^0x5a5a5a5a)>>>0;return u[0];};
   const toast=(m,k)=>{try{window.rdToast&&window.rdToast(m,k);}catch(e){}};
 
   /* ---------- 키 / 옵션 저장 ---------- */
@@ -825,6 +826,7 @@
     }
     if(nextOrigin&&ids.includes(nextOrigin.parentId))setOrigin(null);
     if(prevRec&&ids.includes(prevRec.id)){prevRec.saved=false;prevRec.pinned=false;syncPreviewActions();}
+    if(cur&&ids.includes(cur.id)){cur.saved=false;cur.pinned=false;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;syncPinBtn();}
     return prune?ids:true;
   }
   async function galClear(){const all=await galList();await galDelete(all.map(r=>r.id));}
@@ -846,8 +848,11 @@
   function clearViewCache(){for(const u of viewCache.values())URL.revokeObjectURL(u);viewCache.clear();}
   function pruneViewCache(keepIds){for(const id of [...viewCache.keys()])if(!keepIds.has(id))revokeViewCacheId(id);}
   function pruneThumbUrls(){
-    const used=new Set([...document.querySelectorAll("#rd-gal-grid img[src],#rd-nai-hist img[src]")].map(img=>img.getAttribute("src")));
-    for(const [id,url] of thumbUrls)if(!used.has(url))revokeId(id);
+    const used=new Set([...document.querySelectorAll("#rd-gal-grid img[src],#rd-nai-hist img[src],#rd-gv-img[src],#rd-fs-img[src]")].map(img=>img.getAttribute("src")));
+    const keepIds=new Set();
+    if($("rd-gal-grid")?.childElementCount)for(const r of galItems)if(r?.id!=null)keepIds.add(r.id);
+    if($("rd-nai-hist")?.childElementCount)for(const r of histItems)if(r?.id!=null)keepIds.add(r.id);
+    for(const [id,url] of thumbUrls)if(!used.has(url)&&!keepIds.has(id))revokeId(id);
   }
   let stopHoldCompare=()=>{},prepareHold=()=>{},abPending=false;
   function leaveGalleryView(space){
@@ -1075,8 +1080,11 @@
       reasonEl.textContent=o.autoSize?("자동 · "+rec.label+" ("+rec.reason+")"):("수동 · 추천: "+rec.label);
     }
     const c=$("rd-nai-cost");if(c){const free=isFree(o);c.className="rd-nai-cost "+(free?"free":"paid");
-      c.textContent=preciseRefs.length?("Anlas 소모 (+"+(preciseRefs.length*5)+" · 레퍼런스 "+preciseRefs.length+"장)"):(free?"Opus 무료 조건 범위":"Anlas 소모 범위");
-      c.title=preciseRefs.length?"정밀 레퍼런스 장당 +5 Anlas 소모":(free?"1장 · 1024×1024 면적 이하 · 28스텝 이하":"1024×1024 면적 초과 또는 28스텝 초과");}
+      const [cw,ch]=String(o.size||"").split("x").map(Number);
+      const effSt=(!preciseRefs.length&&/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium")?14:+o.steps;
+      const extraReasons=[cw*ch>FREE_PIXELS?"해상도 초과":"",effSt>FREE_STEPS?"28스텝 초과":""].filter(Boolean);
+      c.textContent=preciseRefs.length?("Anlas 소모 (+"+(preciseRefs.length*5)+" · 레퍼런스 "+preciseRefs.length+"장"+(extraReasons.length?" · "+extraReasons.join(" · "):"")+")"):(free?"Opus 무료 조건 범위":"Anlas 소모 범위 ("+(extraReasons.join(" · ")||"유료 조건")+")");
+      c.title=preciseRefs.length?("정밀 레퍼런스 장당 +5 Anlas 소모"+(extraReasons.length?" + "+extraReasons.join(", "):"")):(free?"1장 · 1024×1024 면적 이하 · 28스텝 이하":"1024×1024 면적 초과 또는 28스텝 초과");}
     paintPreciseRefs();paintCoordPad();
     const sl=$("rd-nai-seedlock");if(sl){const on=sl.getAttribute("aria-pressed")==="true";sl.textContent=on?"🔒 고정":"🔓 랜덤";sl.classList.toggle("on",on);}
     for(const [k,lbl] of [["steps","스텝"],["scale","가이던스"]]){
@@ -1286,7 +1294,7 @@
     }
     return icon;
   }
-  function newRefineGroup(){refineGroupId="rg_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);return refineGroupId;}
+  function newRefineGroup(){refineGroupId="rg_"+Date.now().toString(36)+"_"+randU32().toString(36).slice(0,4);return refineGroupId;}
   function alignStageToView(){
     const stage=$("rd-nai-stage");if(!stage)return;
     const rect=stage.getBoundingClientRect();
@@ -1934,7 +1942,7 @@
       const [w,h]=o.size.split("x").map(Number);
       return {refs,steps,size:o.size,large:w*h>FREE_PIXELS,high:steps>FREE_STEPS,free:isFree(o),auto:o.autoSize};
     }
-    return {start,complete,finish,notify,quote,read:()=>({active,recent,stopping:stopAfterCurrent||cancelled,until:studioRateLimitUntil})};
+    return {start,complete,finish,notify,quote,read:()=>({active,recent,stopping:stopAfterCurrent||cancelled,stopAfterCurrent,cancelled,until:studioRateLimitUntil})};
   })();
   let studioRateLimitUntil=0;
   function noteStudioRateLimit(raw){
@@ -1987,10 +1995,10 @@
         seed=parsedSeed;
         o.seedLock=true;o.seed=String(seed);
       }else{
-        seed=pair?crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967295);
+        seed=randU32();
       }
       if(!Number.isInteger(seed)||seed<0||seed>4294967295){toast("시드는 0~4294967295 사이 정수로 입력해 주세요.","warn");return;}
-      const secondSeed=pair?crypto.getRandomValues(new Uint32Array(1))[0]:seed;
+      const secondSeed=pair?randU32():seed;
       const copies=Math.min(4,Math.max(1,Number.isInteger(imageCount)?imageCount:1));
       const requestSeeds=pair?[seed,secondSeed===seed?(seed+1)>>>0:secondSeed]:Array.from({length:copies},(_,i)=>(seed+i)>>>0);
       if(!isRefine){
@@ -2076,11 +2084,12 @@
     updateProgressUI();
     const elapsedTimer=setInterval(updateProgressUI,1000);
     const ac=new AbortController();curAC=ac;
+    const startIdx=plan.next;
     try{
-      for(let index=plan.next;index<requests.length;index++){
+      for(let index=startIdx;index<requests.length;index++){
         if(stopAfterCurrent)break;
         plan.next=index;curStepIdx=index;stepStartedAt=Date.now();
-        if(index>0){
+        if(index>startIdx){
           showState("busy",'<div class="rd-nai-bar"><i></i></div><p id="rd-nai-elapsed">'+(index+1)+'/'+requests.length+' 준비 중…</p>');
           updateProgressUI();
           await waitCooldown(1500,ac.signal);
@@ -2274,7 +2283,7 @@
       }
       return;
     }
-    if(t.closest("#rd-nai-seedrand")){const si=$("rd-nai-seed");si.value=String(Math.floor(Math.random()*4294967295));saveOpts(readForm());refreshSettings();return;}
+    if(t.closest("#rd-nai-seedrand")){const si=$("rd-nai-seed");si.value=String(randU32());saveOpts(readForm());refreshSettings();return;}
     if(t.closest("#rd-nai-seedlock")){const b=$("rd-nai-seedlock");const on=b.getAttribute("aria-pressed")!=="true";const seedVal=String($("rd-nai-seed")?.value||"").trim();if(on&&!seedVal&&!(cur?.meta?.seed!=null&&cur.meta.seed!=="")){toast("고정할 시드를 먼저 입력하거나 이미지를 생성해 주세요","warn");return;}setUnifiedSeedLock(on,seedVal||undefined);return;}
     if(t.closest("#rd-nai-stepslock")){const b=$("rd-nai-stepslock");const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));saveOpts(Object.assign({},readForm(),{stepsLock:on}));refreshSettings();return;}
     if(t.closest("#rd-nai-scalelock")){const b=$("rd-nai-scalelock");const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));saveOpts(Object.assign({},readForm(),{scaleLock:on}));refreshSettings();return;}
@@ -2454,11 +2463,13 @@
       }
       if(scope!=="none"){
         const rows=(await records()).filter(r=>scope==="all"||r.pinned);
-        for(const {id,ts,meta,pinned} of rows){
+        for(const {id,ts,meta,pinned,note} of rows){
           progress("원본 확인 "+(history.length+1)+" / "+rows.length);
-          const blob=await galFull(id),{ext,hash}=await imageInfo(blob);
+          const blob=await galFull(id);
+          check(blob,"원본 이미지를 찾지 못했어요 (기록 #"+id+").");
+          const {ext,hash}=await imageInfo(blob);
           const name="images/"+id+"."+ext;
-          history.push({id,ts,pinned:!!pinned,meta:meta||{},name,hash});
+          history.push({id,ts,pinned:!!pinned,note:typeof note==="string"?note:"",meta:meta||{},name,hash});
           files.push({name,blob});
         }
         if(rows.length)files.unshift({name:"history.json",blob:safeJSON(history)});
@@ -2561,7 +2572,7 @@
       const ids=new Set();
       for(const r of history){
         check(isBackupRecord(r)&&Number.isSafeInteger(r.id)&&r.id>0&&!ids.has(r.id)&&Number.isSafeInteger(r.ts)&&
-          r.ts>=0&&r.ts<=8640000000000000&&typeof r.pinned==="boolean"&&isBackupRecord(r.meta));
+          r.ts>=0&&r.ts<=8640000000000000&&typeof r.pinned==="boolean"&&(r.note==null||typeof r.note==="string")&&isBackupRecord(r.meta));
         for(const k of ["prompt","uc","model","sampler"]){
           check(r.meta[k]==null||typeof r.meta[k]==="string","생성 기록 형식이 올바르지 않아요.");
         }
@@ -2584,14 +2595,16 @@
       const ids=new Map(),hashes=new Set(),add=[];
       // Duplicate pixels may represent separate generations (distinct seeds,
       // prompts or pins). Keep those histories while making re-import idempotent.
-      const signature=async(hash,meta,pinned)=>hash+":"+await digest(json([meta||{},!!pinned]));
+      const signature=async(hash,meta,pinned,note)=>hash+":"+await digest(json([meta||{},!!pinned,typeof note==="string"?note:""]));
       for(const r of existing){
         progress("기존 원본 비교 "+(ids.size+1)+" / "+existing.length);
-        const {hash}=await imageInfo(await galFull(r.id));
-        ids.set(r.id,hash);hashes.add(await signature(hash,r.meta,r.pinned));
+        const full=await galFull(r.id);
+        check(full,"원본 이미지를 찾지 못했어요 (기록 #"+r.id+").");
+        const {hash}=await imageInfo(full);
+        ids.set(r.id,hash);hashes.add(await signature(hash,r.meta,r.pinned,r.note));
       }
       for(const r of selected){
-        const key=await signature(r.hash,r.meta,r.pinned);
+        const key=await signature(r.hash,r.meta,r.pinned,r.note);
         if(ids.has(r.id)){
           check(ids.get(r.id)===r.hash,"같은 기록 번호에 다른 원본이 있어 복원을 중단했어요.");
           continue;
@@ -2603,7 +2616,7 @@
           const bitmap=await createImageBitmap(r.blob);
           bitmap.close();
         }
-        add.push({id:r.id,ts:r.ts,pinned:r.pinned,meta:r.meta,thumb,bytes:r.blob.size+thumb.size,blob:r.blob});
+        add.push({id:r.id,ts:r.ts,pinned:r.pinned,note:typeof r.note==="string"?r.note:"",meta:r.meta,thumb,bytes:r.blob.size+thumb.size,blob:r.blob});
         hashes.add(key);
       }
       check(existing.length+add.length<=HIST_CAP,"복원하면 보관함 500장을 초과해요. 기존 원본을 지우지 않고 중단했어요.");
@@ -2845,7 +2858,8 @@
       if(!pose&&s.pose){
         try{pose=findPoseById(s.pose,s.count,s.phase)?.label;}catch(_){}
       }
-      const names={model:MODELS.find(x=>x[0]===m.model)?.[1],style:styles.get(fields.style),char:m.charName,pose,shot:m.shotLabel};
+      const charName=m.charName||(s.char&&typeof getEffectiveCharacters==="function"?getEffectiveCharacters()[s.char]?.name:"");
+      const names={model:MODELS.find(x=>x[0]===m.model)?.[1],style:styles.get(fields.style),char:charName,pose,shot:m.shotLabel};
       for(const [k,v] of Object.entries(fields)){
         if(typeof v==="string"&&v&&!options[k].has(v))options[k].set(v,String(names[k]||v));
       }
@@ -3223,8 +3237,24 @@
       rec.pinned=updated.pinned;
       if(cur&&cur.id===rec.id){cur.pinned=rec.pinned;syncPinBtn();}
       const gi=galItems.findIndex(x=>x.id===rec.id);if(gi>=0)galItems[gi].pinned=rec.pinned;
-      if(fsMode==="gallery")await galPaint();
-      else galRefreshCount();
+      if(fsMode==="gallery"){
+        await galPaint();
+        if(libMode==="gal"&&!rec.pinned){
+          fsItems=galItems.slice();
+          if(!fsItems.length){
+            closeFullscreen();viewClose();
+            toast("갤러리에서 뺐어요","ok");
+            return;
+          }
+          fsIdx=Math.min(fsIdx,fsItems.length-1);
+          await viewOpen(fsIdx);
+          await paintFsItem();
+          toast("갤러리에서 뺐어요","ok");
+          return;
+        }
+      }else{
+        galRefreshCount();
+      }
       paintFsHud();
       toast(rec.pinned?"갤러리에 핀 했어요":"갤러리에서 뺐어요","ok");
     });
@@ -3567,6 +3597,8 @@
   }
   async function previewGen(){
     if(busy||window.rd210PoseBusy?.()){toast("생성 중이에요. 끝날 때까지 기다려 주세요.","warn");return;}
+    if(Date.now()<studioRateLimitUntil){const left=Math.ceil((studioRateLimitUntil-Date.now())/1000);toast("요청 한도 대기 중이에요. "+left+"초 뒤 다시 시도해 주세요.","warn");return;}
+    if(navigator.onLine===false){toast("오프라인 상태예요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.","warn");return;}
     const miss=prevMissing();
     if(miss.length){toast("다음을 고르면 미리보기를 켤 수 있어요: "+miss.join(" · "),"warn");syncPrev();return;}
     const key=getKey();
@@ -3575,7 +3607,7 @@
     if(!p||!p.pos.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
     const base=getOpts();
     const o=Object.assign({},base,{size:PREV_SIZE,steps:base.stepsLock?base.steps:PREV_STEPS,seedLock:false,seed:"",_noRefs:true,_noCustomCoords:true});
-    const seed=Math.floor(Math.random()*4294967295);
+    const seed=randU32();
     const body=buildBody(p,o,seed);
     const frozen=freezeGenerationMeta(body,captureState(),"preview");
     setBusy(true);cancelled=false;
@@ -3586,7 +3618,7 @@
       let res;
       try{res=await fetch(ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:ac.signal,credentials:"omit",referrerPolicy:"no-referrer"});}
       catch(e){if(cancelled)throw new Error("__cancel");throw new Error(e&&e.name==="AbortError"?"응답이 너무 늦어요 (120초 초과). 잠시 뒤 다시 시도해 주세요.":"네트워크/CORS 오류: NovelAI 서버에 연결하지 못했어요.");}
-      if(!res.ok){let tx="";try{tx=await res.text();}catch(e){}throw new Error(errMsg(res.status,tx));}
+      if(!res.ok){if(res.status===429)noteStudioRateLimit(res.headers.get("Retry-After"));let tx="";try{tx=await res.text();}catch(e){}throw new Error(errMsg(res.status,tx));}
       const buf=await res.arrayBuffer();
       if(cancelled)throw new Error("__cancel");
       const img=await unzipFirstImage(buf);
@@ -3622,7 +3654,9 @@
 
   /* ---------- v3.34.0 인페인트(NAI V4.5 Inpainting) ---------- */
   async function runInpaint({imageBase64,maskBase64,width,height,strength=1,extraPrompt=""}={}){
-    if(busy){toast("이미 생성 중이에요","warn");return false;}
+    if(busy||window.rd210PoseBusy?.()){toast("이미 생성 중이에요","warn");return false;}
+    if(Date.now()<studioRateLimitUntil){const left=Math.ceil((studioRateLimitUntil-Date.now())/1000);toast("요청 한도 대기 중이에요. "+left+"초 뒤 다시 시도해 주세요.","warn");return false;}
+    if(navigator.onLine===false){toast("오프라인 상태예요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.","warn");return false;}
     const key=getKey();
     if(!key){toast("먼저 API 키를 입력해 주세요.","warn");window.rd313OpenInputSetup?.({keyOnly:true});return false;}
     if(!imageBase64||!maskBase64){toast("인페인트할 영역을 먼저 칠해 주세요.","warn");return false;}
@@ -3643,7 +3677,7 @@
     const p={...basePrompt,pos};
     const normW=Math.max(64,Math.round((Number(width)||832)/64)*64);
     const normH=Math.max(64,Math.round((Number(height)||1216)/64)*64);
-    const seed=Math.floor(Math.random()*4294967295);
+    const seed=randU32();
     const INPAINT_MODEL_MAP={
       "nai-diffusion-5-full":useV5Inpaint?(isV5MediumInpaint?"nai-diffusion-5-full-medium-inpainting":"nai-diffusion-5-full-inpainting"):"nai-diffusion-4-5-full-inpainting",
       "nai-diffusion-4-5-full":"nai-diffusion-4-5-full-inpainting",
