@@ -2049,10 +2049,11 @@ function validateSequenceRegistry(){
 initializePoseInteractionMetadata();
 
 const FLUID_STAGE_SPEC={
-  1:{weight:1.1,label:"1단계 · 살짝 · 흔적 (1.1x)"},
-  2:{weight:1.25,label:"2단계 · 적당 · 기본 (1.25x)"},
-  3:{weight:1.35,label:"3단계 · 다량 · 넘침 (1.35x)"},
-  4:{weight:1.5,label:"4단계 · 범벅 · 과다 (1.5x)"}
+  0:{weight:0,label:"꺼짐"},
+  1:{weight:1.0,label:"1.0"},
+  2:{weight:1.25,label:"1.25"},
+  3:{weight:1.35,label:"1.35"},
+  4:{weight:1.5,label:"1.5"}
 };
 
 /* v3.60.2: fluid enrichment is activated only by the three existing cum-selection chip values.
@@ -2154,8 +2155,39 @@ function mergeUniqueFluidTags(baseTags,extras,positiveContext){
   return added;
 }
 
+function resolveAutoFluidsForPose(poseObj,shot,count,isAfterSex,fluidIdx){
+  if(!poseObj||Number(fluidIdx)<=0)return [];
+  const blocked=new Set(poseObj.disallowedFluids||[]);
+  const allow=val=>!blocked.has(val)&&!(shot?.hideHip&&["cum in pussy","cum in ass","pussy juice stain, pussy juice trail","female ejaculation"].includes(val))&&!(shot?.hideFace&&["cum in mouth, facial","saliva trail, drooling"].includes(val));
+  const out=[];
+  const add=val=>{if(allow(val)&&!out.includes(val))out.push(val);};
+  const id=String(poseObj.id||"");
+  const girl=String(poseObj.girlPose||"")+" "+id;
+  if(!count||count==="solo"){
+    add("pussy juice stain, pussy juice trail");
+    if(Number(fluidIdx)>=4)add("female ejaculation");
+    return out;
+  }
+  if(/paizuri|bukkake/i.test(id))add("cum on body, cum on breasts");
+  if(poseObj.hasOral)add("cum in mouth, facial");
+  if(/anal|ass focus/i.test(girl))add("cum in ass");
+  if(poseObj.hasInsert&&!/anal/i.test(id)){
+    add("cum in pussy");
+    add("pussy juice stain, pussy juice trail");
+  }
+  if(out.length&&(poseObj.hasInsert||isAfterSex))add("cumdrip, cum string");
+  if(!out.length)add("pussy juice stain, pussy juice trail");
+  return out;
+}
+
 function buildFluidPrompt(activeFluids,stageIdx,shotObj,activePose,isDot,stabilizeWeights,context={}){
-  if(!activeFluids?.length)return {fluidStr:"",fluidWeight:0};
+  if(Number(stageIdx)<=0)return {fluidStr:"",fluidWeight:0};
+  const effFluids=(activeFluids&&activeFluids.length)?activeFluids:resolveAutoFluidsForPose(
+    activePose,shotObj,typeof getActiveSingle==="function"?getActiveSingle("group-count"):"",
+    typeof getActiveSingle==="function"?getActiveSingle("group-scene-phase")==="aftersex":false,stageIdx
+  );
+  if(!effFluids.length)return {fluidStr:"",fluidWeight:0};
+  activeFluids=effFluids;
   const stage=FLUID_STAGE_SPEC[stageIdx]?Number(stageIdx):2;
   const weight=FLUID_STAGE_SPEC[stage].weight;
   const fluidWeight=stabilizeWeights&&!isDot?Math.min(weight,1.5):weight;
@@ -2249,18 +2281,18 @@ function buildFluidPrompt(activeFluids,stageIdx,shotObj,activePose,isDot,stabili
 }
 
 const SWEAT_WEIGHT_MAP = [
-  {weight:0,label:"꺼짐 (0 · 땀 없음)",body:""},
-  {weight:1.0,label:"약함 (1.0x · 은은한 땀)",body:"sweat"},
-  {weight:1.3,label:"보통 (1.3x · 촉촉한 땀방울)",body:"sweat"},
-  {weight:1.6,label:"강함 (1.6x · 땀범벅+열기)",body:"sweat, steaming body"},
-  {weight:1.85,label:"극한 (1.85x · 한증막 폭주)",body:"sweat, steaming body, wet"}
+  {weight:0,label:"꺼짐",body:""},
+  {weight:1.0,label:"1.0",body:"sweat"},
+  {weight:1.25,label:"1.25",body:"sweat"},
+  {weight:1.25,label:"1.25",body:"sweat"},
+  {weight:1.25,label:"1.25",body:"sweat"}
 ];
 
 const MOTION_WEIGHT_MAP = [
-  {weight:0,label:"정적 (0 · 흔들림 없음)",body:""},
-  {weight:0.75,label:"약함 (0.75x · 미세한 떨림)",body:"motion lines"},
-  {weight:1.0,label:"표준 (1.0x · 기본 역동성)",body:"motion lines, motion blur"},
-  {weight:1.35,label:"격렬 (1.35x · 강한 피스톤 진동)",body:"motion lines, motion blur, speed lines"}
+  {weight:0,label:"꺼짐",body:""},
+  {weight:1.0,label:"1.0",body:"motion lines, motion blur"},
+  {weight:1.0,label:"1.0",body:"motion lines, motion blur"},
+  {weight:1.25,label:"1.25",body:"motion lines, motion blur, speed lines"}
 ];
 
 window.jumpToStep=function(id){
@@ -2371,7 +2403,11 @@ function renderClothOptions(clothSelection){
   };
   const grouped={base:[],top:[],bottom:[],state:[]};
   options.forEach(opt=>grouped[getClothCategory(opt.val)].push(opt));
-  Object.keys(grouped).forEach(catKey=>{
+  const nudeOpt=grouped.base.find(opt=>opt.val==="nude");
+  grouped.base=[{val:"__default__",label:"기본 착의 (default)"},...(nudeOpt?[nudeOpt]:[])];
+  grouped.state=[];
+  const selArr=Array.isArray(clothSelection)?clothSelection.filter(v=>v&&v!=="__default__"):[];
+  ["base","top","bottom"].forEach(catKey=>{
     const list=grouped[catKey];
     if(!list.length)return;
     const block=document.createElement("div");
@@ -2385,7 +2421,7 @@ function renderClothOptions(clothSelection){
     const btnGroup=document.createElement("div");btnGroup.className="btn-group";
     list.forEach(opt=>{
       const chip=document.createElement("div");
-      const active=Array.isArray(clothSelection)?clothSelection.includes(opt.val):false;
+      const active=opt.val==="__default__"?selArr.length===0:selArr.includes(opt.val);
       chip.className="chip"+(active?" active":"");
       chip.dataset.val=opt.val;
       chip.textContent=opt.label;
@@ -5157,15 +5193,15 @@ function showPane(name,root=document){
 }
 
 const TONE_WEIGHT_MAP = [
-  {label:"소프트 · 로맨틱 (gentle, romantic)", weight:1.1, partnerInsert:"romantic, gentle, tender, affectionate, passionate", partnerNonInsert:"romantic, gentle, tender, affectionate", after:"gentle, tender, intimate, warm atmosphere", solo:"gentle, tender, intimate, soft atmosphere"},
-  {label:"부드러움 · 다정함 (gentle, intimate)", weight:1.0, partnerInsert:"gentle, intimate, affectionate", partnerNonInsert:"gentle, intimate, affectionate", after:"gentle, intimate, calm atmosphere", solo:"gentle, intimate, soft atmosphere"},
-  {label:"중립 (톤 태그 없음 · 기본)", weight:0, partnerInsert:"", partnerNonInsert:"", after:"", solo:""},
-  {label:"거침 · 터프 (rough, intense, dominant)", weight:1.1, partnerInsert:"rough sex, intense, aggressive, dominant", partnerNonInsert:"rough, intense, aggressive, dominant", after:"aftermath, disheveled, messy", solo:"intense, urgent, restless"},
-  {label:"극한 강압 · 압도 (aggressive, overwhelming)", weight:1.2, partnerInsert:"rough sex, intense, aggressive, dominant, overwhelming", partnerNonInsert:"rough, intense, aggressive, dominant, overwhelming", after:"aftermath, disheveled, messy, trembling", solo:"intense, frantic, trembling"}
+  {label:"노멀", weight:0, partnerInsert:"", partnerNonInsert:"", after:"", solo:""},
+  {label:"노멀", weight:0, partnerInsert:"", partnerNonInsert:"", after:"", solo:""},
+  {label:"노멀", weight:0, partnerInsert:"", partnerNonInsert:"", after:"", solo:""},
+  {label:"하드 1.25", weight:1.25, partnerInsert:"rough sex, intense, dominant", partnerNonInsert:"rough, intense, dominant", after:"aftermath, disheveled, messy", solo:"intense, urgent"},
+  {label:"극하드 1.5", weight:1.5, partnerInsert:"rough sex, intense, dominant", partnerNonInsert:"rough, intense, dominant", after:"aftermath, disheveled, messy, trembling", solo:"intense, frantic, trembling"}
 ];
 
-const TIER_NSFW_WEIGHT = {"3":"1.15","4":"1.25","5":"1.35","6":"1.5"};
-const DEFAULT_SLIDER_VALUES={tone:"2",tier:"5",fluid:"2",sweat:"0",motion:"2",expr:"0"};
+const TIER_NSFW_WEIGHT = {"3":"1.25","4":"1.25","5":"1.25","6":"1.25"};
+const DEFAULT_SLIDER_VALUES={tone:"2",tier:"5",fluid:"0",sweat:"0",motion:"2",expr:"0"};
 function updateSliderLabels(root=document){
   const node=id=>root.querySelector("#"+id);
   const tierVal=node("rng-tier").value;
@@ -5319,14 +5355,23 @@ function setupChips(containerId,isRadio=false,onChangeCallback=null){
       for(const option of container.querySelectorAll(".chip"))option.classList.toggle("active",kept.includes(option.dataset.val));
     }else if(containerId==='group-cloth-state'){
       const val=chip.getAttribute('data-val');
-      if(val==='nude'){
+      const defChip=container.querySelector('.chip[data-val="__default__"]');
+      if(val==='__default__'){
+        container.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+        chip.classList.add('active');
+      }else if(val==='nude'){
         const willBeActive=!chip.classList.contains('active');
         container.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
         if(willBeActive)chip.classList.add('active');
+        else if(defChip)defChip.classList.add('active');
       }else{
         chip.classList.toggle('active');
         const nudeChip=container.querySelector('.chip[data-val="nude"]');
         if(nudeChip&&chip.classList.contains('active'))nudeChip.classList.remove('active');
+        if(defChip){
+          const anyReal=[...container.querySelectorAll('.chip.active')].some(c=>c.dataset.val&&c.dataset.val!=='__default__');
+          defChip.classList.toggle('active',!anyReal);
+        }
         const bottomlessChip=container.querySelector('.chip[data-val="bottomless"]');
         const asideChip=container.querySelector('.chip[data-val="panties aside"]');
         const noPantiesChip=container.querySelector('.chip[data-val="no panties"]');
@@ -5444,7 +5489,7 @@ setupChips("group-expr-mode",true,()=>{
   updateSliderLabels();
 });
 setupChips('group-bind',false);
-setupChips('group-fluids',false);
+setupChips('group-fluids',false,()=>{const rf=document.getElementById('rng-fluid');if(rf&&rf.value==='0'&&getActiveValues('group-fluids').length){rf.value='2';updateSliderLabels();}});
 setupChips('group-place',true,()=>updateAllDynamicFilters());
 setupChips('group-light',true);
 
@@ -5490,7 +5535,7 @@ function readStoredActionValues(containerId){
   return Array.from(document.querySelectorAll(`#${containerId} .chip.active`),chip=>chip.dataset.val);
 }
 function getActiveValues(containerId){
-  return Array.from(document.querySelectorAll(`#${containerId} .chip.active`)).filter(isShown).map(chip=>chip.dataset.val);
+  return Array.from(document.querySelectorAll(`#${containerId} .chip.active`)).filter(isShown).map(chip=>chip.dataset.val).filter(v=>v&&v!=="__default__");
 }
 function getActiveSingle(containerId){
   const active=Array.from(document.querySelectorAll(`#${containerId} .chip.active`)).find(isShown);
@@ -5699,11 +5744,33 @@ function stripCameraTags(str){
   return str.split(",").map(function(t){return t.trim();}).filter(function(t){return t&&!CAMERA_TAGS.has(t);}).join(", ");
 }
 const HARD_REACT_TAGS = new Set(["ahegao","torogao","fucked silly","rolling eyes","heart-shaped pupils","tongue out","drooling","trembling","twitching","female orgasm","curled toes","arched back"]);
-const TIER_HARD_WEIGHT = {"3":1,"4":1.15,"5":1.3,"6":1.45};
+const TIER_HARD_WEIGHT = {"0":1,"1":1,"2":1,"3":1.25,"4":1.25,"5":1.5,"6":1.5};
 function formatHelpless(tags,tier,hideFace,stabilizeWeights){
-  const rawWeight=TIER_HARD_WEIGHT[tier]||1;
+  const exprEl=typeof document!=="undefined"?document.getElementById("rng-expr"):null;
+  const exprKey=exprEl?String(exprEl.value||"0"):String(tier);
+  const rawWeight=TIER_HARD_WEIGHT[exprKey]||1;
   const w=stabilizeWeights?Math.min(rawWeight,1.15):rawWeight;
-  return (tags||[]).filter(t=>!(hideFace&&FACE_ONLY_TAGS.has(t))).map(t=>{
+  const merged=[...(tags||[])];
+  if(typeof document!=="undefined"&&typeof getCurrentPoseObj==="function"&&typeof evaluateExtremityRules==="function"){
+    const pose=getCurrentPoseObj();
+    if(pose){
+      const shot=typeof getCurrentShot==="function"?getCurrentShot():null;
+      const isAfter=typeof getActiveSingle==="function"&&getActiveSingle("group-scene-phase")==="aftersex";
+      const toneIdx=Number(document.getElementById("rng-tone")?.value||2);
+      const motionIdx=Number(document.getElementById("rng-motion")?.value||0);
+      const rules=evaluateExtremityRules({shot,pose,isAfterSex:isAfter,isPulledOut:typeof isPulledOutFor==="function"?isPulledOutFor(pose):false,helplessTags:merged});
+      const pushAuto=t=>{if(t&&!merged.includes(t))merged.push(t);};
+      if(toneIdx>=3&&rules["body blush"])pushAuto("body blush");
+      if(toneIdx>=3&&rules["arched back"])pushAuto("arched back");
+      if(toneIdx>=4&&rules["stomach bulge"])pushAuto("stomach bulge");
+      if(motionIdx>=2&&!isAfter)pushAuto("trembling");
+      if(motionIdx>=3&&!isAfter){
+        pushAuto("twitching");
+        if(rules["curled toes"])pushAuto("curled toes");
+      }
+    }
+  }
+  return merged.filter(t=>!(hideFace&&FACE_ONLY_TAGS.has(t))).map(t=>{
     if(!HARD_REACT_TAGS.has(t)||w<=1)return t;
     return w+"::"+t+"::";
   });
@@ -5806,7 +5873,7 @@ function currentRecipe(){
   return list[randInt(0,list.length-1)];
 }
 
-const TAG_ALIASES = {"squirting":"female ejaculation","cumstring":"cumdrip, cum string","grabbing sheet":"sheet grab","grabbing another's breasts":"grabbing another's breast","neon lighting":"neon lights","fluorescent lighting":"fluorescent lamp","rim lighting":"backlighting, silhouette","medium shot":"upper body"};
+const TAG_ALIASES = {"squirting":"female ejaculation","cumstring":"cumdrip, cum string","grabbing sheet":"sheet grab","grabbing another's breasts":"grabbing another's breast","neon lighting":"neon lights","fluorescent lighting":"fluorescent lamp","rim lighting":"backlighting, silhouette","medium shot":"upper body","dark, dim lighting, dark background":"dark, black background, dim lighting, flashlight"};
 function resolveSavedTag(val){
   if(val==null)return val;
   if(Object.prototype.hasOwnProperty.call(TAG_ALIASES,val))return TAG_ALIASES[val];
@@ -10331,7 +10398,7 @@ function applyState(inputState,opts={}){
     setChip("group-common-outfit",typeof s.commonOutfit==="string"?s.commonOutfit:"");
     setChip("group-male-build",typeof s.maleBuild==="string"?s.maleBuild:"");
     setChip("group-male-size",typeof s.maleSize==="string"?s.maleSize:"");
-    setChip("group-skin-balance",typeof s.skinBalance==="string"&&Object.hasOwn(SKIN_BALANCE_MODES,s.skinBalance)?s.skinBalance:"");
+    setChip("group-skin-balance","");
     const quick=typeof s.maleQuick==="string"&&Object.hasOwn(MALE_QUICK_PRESETS,s.maleQuick)?MALE_QUICK_PRESETS[s.maleQuick]:null;
     setChip("group-male-quick",quick&&quick.syncBuild===s.maleBuild?s.maleQuick:"");
     setChip("group-female-hand",typeof s.femaleHand==="string"&&Object.hasOwn(FEMALE_HAND_MAP,s.femaleHand)?s.femaleHand:"");
@@ -10348,7 +10415,7 @@ function applyState(inputState,opts={}){
     document.getElementById("rng-tier").value=s.tier!==undefined?String(s.tier):"5";
     const fluidStage=typeof s.fluidIdx==="string"||typeof s.fluidIdx==="number" ? String(s.fluidIdx).trim() : "";
     const legacyFluidZero=fluidStage!==""&&Number(fluidStage)===0;
-    document.getElementById("rng-fluid").value=FLUID_STAGE_SPEC[Number(fluidStage)]?String(Number(fluidStage)):"2";
+    document.getElementById("rng-fluid").value=(fluidStage!==""&&FLUID_STAGE_SPEC[Number(fluidStage)])?String(Number(fluidStage)):"0";
     const exprLevel=Number(s.exprIdx);
     const validExpr=Number.isInteger(exprLevel)&&exprLevel>0&&exprLevel<=5;
     document.getElementById("rng-expr").value=validExpr?String(exprLevel):"0";
@@ -10399,8 +10466,7 @@ function applyState(inputState,opts={}){
 }
 
 const EXPR_STAGE_LABELS=[
-  "꺼짐 (0 · 표정 미선택)","1단계 · 미세한 동요","2단계 · 달아오름",
-  "3단계 · 본격적 반응","4단계 · 쾌감 고양","5단계 · 극한 절정"
+  "꺼짐","1.0","1.0","1.25","1.25","1.5"
 ];
 const EXPR_PRESET_MAP={
   pleasure:{label:"쾌락·함락",stages:{
@@ -10481,7 +10547,7 @@ function evaluateFemaleHandRules({shot,pose,count,isAfterSex,outfit,cloth=[],act
 }
 
 const MALE_QUICK_PRESETS = {
-  default_muscular:{"ko":"기본 (머슬)","isDefault":true,"syncBuild":"muscular","baseTags":[],"charTags":["muscular male","broad shoulders","toned"],"cropTags":["muscular","toned"],"maleUc":["fat","chubby","scrawny"]},
+  default_muscular:{"ko":"인간","isDefault":true,"syncBuild":"muscular","baseTags":[],"charTags":["muscular male","broad shoulders","toned"],"cropTags":["muscular","toned"],"maleUc":["fat","chubby","scrawny"]},
   goblin:{"ko":"고블린","isDefault":false,"syncBuild":"slim","baseTags":["goblin","monster"],"charTags":["goblin","green skin","short male","pointy ears"],"cropTags":["goblin","green skin"],"maleUc":["tall male","handsome"]},
   giant_diff:{ko:"압도적 체격차",syncBuild:"bara",baseTags:["size difference","height difference"],charTags:["tall male","muscular male","broad shoulders","large pectorals"],cropTags:["muscular male","thick thighs"],maleUc:["slender","skinny","petite"]},
   tall_muscular:{ko:"장신 근육",syncBuild:"muscular",baseTags:["size difference"],charTags:["tall male","muscular male","broad shoulders"],cropTags:["muscular male"],maleUc:["slender","skinny","scrawny"]},
@@ -12758,7 +12824,7 @@ function sanitizeV356CutOptions(state,pose,shot,count,isAfterSex,cloth,activeTou
   }
   if(typeof state.maleQuick!=="string"||!Object.hasOwn(MALE_QUICK_PRESETS,state.maleQuick)||
     MALE_QUICK_PRESETS[state.maleQuick].syncBuild!==state.maleBuild)state.maleQuick="";
-  if(typeof state.skinBalance!=="string"||!Object.hasOwn(SKIN_BALANCE_MODES,state.skinBalance))state.skinBalance="";
+  state.skinBalance="";
   return {hasEyeCover:!shot?.hideFace&&(addonRules.hasExternalEyeCover||addons.coversEyes),
     isFurryChar:/\bfurry\b|\bbody fur\b/i.test(features)};
 }

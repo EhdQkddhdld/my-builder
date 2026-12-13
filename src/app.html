@@ -193,7 +193,9 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 <div class="btn-group" id="group-common-outfit"></div>
 </details>
 </div><div class="sub-group" data-sub-key="outfitAddon" id="wrap-outfit-addon">
-<div class="sub-body">
+<details class="art-fold mb3310-fold" id="outfit-addon-fold">
+<summary><span>의상 부분 애드온 (8종)</span><span class="step-badge" id="outfit-addon-badge">접힘</span></summary>
+<div class="sub-body mb3310-fold-body">
 <div class="row-head">
 <label>의상 부분 애드온 <span class="sub-label">(기본 의상 유지 덧씌우기 · 전라/하의탈의/눈가림 자동 정합)</span></label>
 <button class="btn-clear" onclick="clearSectionChips('group-outfit-addon')" type="button">✕ 비우기</button>
@@ -201,6 +203,7 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 <div class="btn-group" id="group-outfit-addon"></div>
 <div class="dynamic-notice hidden" id="outfit-addon-notice" role="status"></div>
 </div>
+</details>
 </div><div class="sub-group" data-sub-key="body" id="wrap-body">
 <div class="sub-body">
 <label>가슴 볼륨 <span class="sub-label">(캐릭터 기본 체형 유지)</span></label>
@@ -292,11 +295,18 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 <div class="hidden" id="male-custom-controls">
 <label>남성 바리에이션</label>
 <div class="btn-group" id="group-male-quick" style="margin-bottom:10px;"></div>
-<div class="btn-group" id="group-male-build" hidden></div>
-<div class="btn-group" id="group-male-size" hidden></div>
+<details class="art-fold mb3310-fold" id="male-detail-fold">
+<summary><span>남캐 체격 · 성기 크기</span><span class="step-badge" id="male-detail-badge">접힘</span></summary>
+<div class="mb3310-fold-body">
+<label>체격</label>
+<div class="btn-group" id="group-male-build" style="margin-bottom:10px;"></div>
+<label>성기 크기</label>
+<div class="btn-group" id="group-male-size"></div>
+</div>
+</details>
 <div aria-live="polite" class="meta-line hidden" id="male-head-out-notice"></div>
 </div>
-</details></div></div><div class="sub-group" data-sub-key="bind" id="wrap-bind"><div class="sub-body">
+</details></div></div><div class="sub-group" data-sub-key="bind" id="wrap-bind"><details class="art-fold mb3310-fold" id="bind-fold"><summary><span>구속 (12종)</span><span class="step-badge" id="bind-fold-badge">접힘</span></summary><div class="sub-body mb3310-fold-body">
 <div class="row-head">
 <label>구속 <span class="sub-label">(선택한 항목만 여캐 프롬프트에 추가)</span></label>
 <div class="head-btns">
@@ -317,7 +327,7 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 <div class="chip" data-face-src="가랑이 밧줄 (crotch rope)" data-val="crotch rope"><span class="ko">가랑이 밧줄</span><span class="en">crotch rope</span></div>
 <div class="chip" data-face-src="가슴 묶임 (breast bondage)" data-val="breast bondage"><span class="ko">가슴 묶임</span><span class="en">breast bondage</span></div>
 </div>
-</div></div></div>
+</div></details></div></div>
 <div class="pane" data-pane="react">
 
 <div class="sub-group" data-sub-key="react" id="wrap-react"><div class="sub-body">
@@ -335,15 +345,19 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 </div>
 <div class="slider-card" style="margin-bottom:10px;">
 <div class="slider-header">
-<span>표정 · 반응 강도 (꺼짐 · 3단계)</span>
+<span>표정 가중치</span>
 <span class="slider-val" id="val-expr">꺼짐 (0 · 표정 미선택)</span>
 </div>
 <input aria-label="표정 반응 강도" id="rng-expr" max="5" min="0" step="1" type="range" value="0"/>
 </div>
 <div class="dynamic-notice hidden" id="expr-hideface-notice">✨ 현재 샷은 얼굴이 가려져 표정·시선은 자동 생략되고 신체 반응(떨림·경련·절정)만 반영됩니다.</div>
 <div id="wrap-gaze">
-<label>시선</label>
+<details class="art-fold mb3310-fold" id="gaze-fold">
+<summary><span>시선 (5종)</span><span class="step-badge" id="gaze-fold-badge">접힘</span></summary>
+<div class="mb3310-fold-body">
 <div class="btn-group" id="group-gaze"></div>
+</div>
+</details>
 </div>
 <div class="dynamic-notice hidden" id="gaze-limit-notice" role="status"></div>
 <div id="wrap-extremity">
@@ -473,13 +487,16 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 </div>
 </div><div class="slider-card" style="margin-bottom:10px;">
 <div class="slider-header">
-<span>💦 체액 &amp; 정액 분출량</span>
-<span class="slider-val" id="val-fluid">2단계 · 적당 · 기본 (1.25x)</span>
+<span>체액 가중치 (체위·샷 자동 연동)</span>
+<span class="slider-val" id="val-fluid">꺼짐</span>
 </div>
-<input aria-label="체액 강도" id="rng-fluid" max="4" min="1" step="1" type="range" value="2"/>
+<input aria-label="체액 강도" id="rng-fluid" max="4" min="0" step="1" type="range" value="0"/>
 </div>
+<details class="art-fold mb3310-fold" id="fluids-detail-fold">
+<summary><span>세부 체액 직접 선택</span><span class="step-badge" id="fluids-detail-badge">자동</span></summary>
+<div class="mb3310-fold-body">
 <div class="btn-group" id="group-fluids">
-<div class="chip" data-face-src="항문사정 (cum in ass)" data-partner="true" data-val="cum in ass"><span class="ko">항문사정</span><span class="en">cum in ass</span></div><div class="chip" data-face-src="질내사정 (cum in pussy)" data-partner="true" data-val="cum in pussy"><span class="ko">질내사정</span><span class="en">cum in pussy</span></div><div class="chip" data-face-src="애액 얼룩·흐름 (pussy juice)" data-val="pussy juice stain, pussy juice trail"><span class="ko">애액 얼룩·흐름</span><span class="en">pussy juice</span></div><div class="chip" data-face-src="정액 흘러내림·실 (cumdrip, cum string)" data-partner="true" data-val="cumdrip, cum string"><span class="ko">정액 흘러내림·실</span><span class="en">cumdrip, cum string</span></div><div class="chip" data-face-src="구강·얼굴 사정 (cum in mouth, facial)" data-oral-only="true" data-partner="true" data-val="cum in mouth, facial"><span class="ko">구강·얼굴 사정</span><span class="en">cum in mouth, facial</span></div><div class="chip" data-face-src="몸·가슴 정액 (cum on body)" data-partner="true" data-val="cum on body, cum on breasts"><span class="ko">몸·가슴 정액</span><span class="en">cum on body</span></div><div class="chip" data-face-src="조루·스쿼트 분출 (female ejaculation)" data-val="female ejaculation"><span class="ko">조루·스쿼트 분출</span><span class="en">female ejaculation</span></div><div class="chip" data-face-src="타액 실·침 흘림 (saliva trail)" data-val="saliva trail, drooling"><span class="ko">타액 실·침 흘림</span><span class="en">saliva trail</span></div></div>
+<div class="chip" data-face-src="항문사정 (cum in ass)" data-partner="true" data-val="cum in ass"><span class="ko">항문사정</span><span class="en">cum in ass</span></div><div class="chip" data-face-src="질내사정 (cum in pussy)" data-partner="true" data-val="cum in pussy"><span class="ko">질내사정</span><span class="en">cum in pussy</span></div><div class="chip" data-face-src="애액 얼룩·흐름 (pussy juice)" data-val="pussy juice stain, pussy juice trail"><span class="ko">애액 얼룩·흐름</span><span class="en">pussy juice</span></div><div class="chip" data-face-src="정액 흘러내림·실 (cumdrip, cum string)" data-partner="true" data-val="cumdrip, cum string"><span class="ko">정액 흘러내림·실</span><span class="en">cumdrip, cum string</span></div><div class="chip" data-face-src="구강·얼굴 사정 (cum in mouth, facial)" data-oral-only="true" data-partner="true" data-val="cum in mouth, facial"><span class="ko">구강·얼굴 사정</span><span class="en">cum in mouth, facial</span></div><div class="chip" data-face-src="몸·가슴 정액 (cum on body)" data-partner="true" data-val="cum on body, cum on breasts"><span class="ko">몸·가슴 정액</span><span class="en">cum on body</span></div><div class="chip" data-face-src="조루·스쿼트 분출 (female ejaculation)" data-val="female ejaculation"><span class="ko">조루·스쿼트 분출</span><span class="en">female ejaculation</span></div><div class="chip" data-face-src="타액 실·침 흘림 (saliva trail)" data-val="saliva trail, drooling"><span class="ko">타액 실·침 흘림</span><span class="en">saliva trail</span></div></div></div></details>
 <div class="dynamic-notice hidden" id="fluid-zero-notice"></div>
 </div></div>
 <div class="sub-group" data-sub-key="env" id="wrap-env"><div class="sub-body">
@@ -497,7 +514,7 @@ window.onerror=function(msg,src,line,col){document.body&&document.body.classList
 </div>
 <div class="btn-group" id="group-light">
 <div class="chip" data-face-src="밝은 조명 (bright lighting)" data-val="bright lighting"><span class="ko">밝은 조명</span><span class="en">bright lighting</span></div>
-<div class="chip" data-face-src="어두운 실내 (dark, dim lighting)" data-val="dark, dim lighting, dark background"><span class="ko">어두운 실내</span><span class="en">dark, dim lighting</span></div>
+<div class="chip" data-face-src="암실 (dark, black background, dim lighting, flashlight)" data-val="dark, black background, dim lighting, flashlight"><span class="ko">암실</span><span class="en">dark, flashlight</span></div>
 <div class="chip" data-face-src="창가 햇살 (window light)" data-val="window light" data-win-only="true"><span class="ko">창가 햇살</span><span class="en">window light</span></div>
 <div class="chip" data-day-ok="true" data-face-src="노을빛 (sunset)" data-val="sunset"><span class="ko">노을빛</span><span class="en">sunset</span></div>
 <div class="chip" data-face-src="림라이트 (rim lighting)" data-val="rim lighting"><span class="ko">림라이트</span><span class="en">rim lighting</span></div>

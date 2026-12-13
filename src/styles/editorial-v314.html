@@ -2716,4 +2716,43 @@ body.rd-v30 .flow-refine-drawer #group-lens .chip[data-val*="depth of field"]{di
 
 /* v3.38.7: 피부 질감 · 얼굴 밸런스 UI 제거 (기존 프리셋/백업 호환용 DOM만 보존) */
 #wrap-skin-balance{display:none!important;}
+
+/* v3.38.10: Refine 8-tab cleanup, weight-based controls, collapsible accordions & 2-light mode */
+.flow-refine-drawer[data-refine-drawer="appearance"] #helpless-fold > summary,
+.flow-refine-drawer[data-refine-drawer="cloth"] #common-outfit-fold > summary,
+.flow-refine-drawer details.mb3310-fold > summary{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;min-height:44px!important;padding:8px 12px!important;
+  border-radius:12px!important;background:#141724!important;border:1px solid rgba(255,255,255,.09)!important;
+  color:#e2e6f5!important;font-size:13.5px!important;font-weight:700!important;cursor:pointer!important;
+  list-style:none!important;
+}
+.flow-refine-drawer[data-refine-drawer="appearance"] #helpless-fold > summary::-webkit-details-marker,
+.flow-refine-drawer[data-refine-drawer="cloth"] #common-outfit-fold > summary::-webkit-details-marker,
+.flow-refine-drawer details.mb3310-fold > summary::-webkit-details-marker{display:none!important;}
+.flow-refine-drawer details.mb3310-fold,
+.flow-refine-drawer[data-refine-drawer="appearance"] #helpless-fold,
+.flow-refine-drawer[data-refine-drawer="cloth"] #common-outfit-fold{
+  margin-top:8px!important;border:0!important;padding:0!important;background:transparent!important;
+}
+.flow-refine-drawer details.mb3310-fold .mb3310-fold-body{padding-top:10px!important;}
+.flow-refine-drawer details.mb3310-fold:not([open]) > :not(summary){display:none!important;}
+.flow-refine-drawer[data-refine-drawer="appearance"] #helpless-fold:not([open]) > :not(summary){display:none!important;}
+.flow-refine-drawer[data-refine-drawer="cloth"] #common-outfit-fold:not([open]) > :not(summary){display:none!important;}
+body.rd-v30 .flow-refine-drawer[data-refine-drawer="cloth"]:has(#cloth-quick-bar) #group-cloth-state .cat-block.cat-base,
+body.rd-v30 .flow-refine-drawer[data-refine-drawer="cloth"] #group-cloth-state .cat-block.cat-base{display:block!important;}
+body.rd-v30 .flow-refine-drawer[data-refine-drawer="cloth"] #group-cloth-state .cat-block.cat-state{display:none!important;}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer #group-light .chip:not([data-val="bright lighting"]):not([data-val="dark, black background, dim lighting, flashlight"]),
+body.rd-v30 #group-light .chip:not([data-val="bright lighting"]):not([data-val="dark, black background, dim lighting, flashlight"]){display:none!important;}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer[data-refine-drawer="env"] #group-place,
+body.rd-v30 #rd-nai-modal .flow-refine-drawer[data-refine-drawer="env"] #place-limit-notice,
+body.rd-v30 #rd-nai-modal .flow-refine-drawer[data-refine-drawer="env"] #wrap-env > .sub-body > .sub-group:first-child > .sub-body > .row-head,
+body.rd-v30 #rd-nai-modal .flow-refine-drawer[data-refine-drawer="env"] .sub-group:has(#group-place) > .sub-body > .row-head{display:none!important;}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer #group-helpless .chip[data-d3-inactive],
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip[data-d3-inactive],
+body.rd-v30 #rd-nai-modal .flow-refine-drawer [data-d3-inactive]{display:none!important;}
+.flow-refine-drawer[data-refine-drawer="appearance"] #male-custom-fold > #male-custom-controls > label:first-of-type{display:none!important;}
+.flow-refine-drawer[data-refine-drawer="cloth"] #outfit-addon-fold .row-head > label,
+.flow-refine-drawer[data-refine-drawer="action"] #bind-fold .row-head > label{display:none!important;}
+.flow-refine-drawer[data-refine-drawer="fx"] #wrap-fluids > .sub-body > .row-head{display:none!important;}
 </style>
