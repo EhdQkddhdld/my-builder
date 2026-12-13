@@ -1372,6 +1372,39 @@ function mb313Dialog(title,trigger){
  B.append(d);
  return {d,content,onCleanup(fn){cleanups.push(fn);},take(n){if(n?.parentNode){moved.push({n,p:n.parentNode,next:n.nextSibling});content.append(n);}},show(){d.showModal();}};
 }
+window.rdGalleryFilterDialog=(trigger,options,currentFilters,count,apply)=>{
+ const ui=mb313Dialog('보관함 필터',trigger);if(!ui)return;
+ ui.d.classList.add('mb343-dialog');
+ const grid=node('div',null,'mb343-fields'),controls=new Map();
+ const reset=button('필터 초기화',()=>{for(const el of controls.values())el.value='';refresh();});
+ const accept=button('',()=>{const f=values();ui.d.addEventListener('close',()=>apply(f),{once:true});ui.d.close();});
+ accept.setAttribute('aria-live','polite');
+ function values(){
+  const f={};
+  for(const [k,el] of controls)if(el.value)f[k]=el.value;
+  return f;
+ }
+ function refresh(){accept.textContent=count(values())+'장 보기';}
+ function field(k,title,entries,first='전체'){
+  const label=node('label',null,null,title),select=node('select','mb343-'+k);
+  select.append(new Option(first,''));
+  for(const [value,text] of entries)select.append(new Option(text,value));
+  select.value=currentFilters[k]||'';
+  select.addEventListener('change',refresh);
+  controls.set(k,select);label.append(select);grid.append(label);
+ }
+ field('days','기간',[['1','오늘'],['7','최근 7일'],['30','최근 30일']]);
+ field('order','정렬',[['old','오래된순']],'최신순');
+ for(const [k,name] of [['style','화풍'],['char','캐릭터'],['pose','포즈'],['shot','샷']]){
+  field(k,name,[...options[k]].sort((a,b)=>a[1].localeCompare(b[1],'ko')));
+ }
+ field('origin','생성 기록',[['child','파생 컷'],['root','새로 시작한 컷'],['paint','인페인트'],['locked','시드 고정']]);
+ field('ratio','화면 비율',[['tall','세로'],['wide','가로'],['square','정사각형']]);
+ field('memo','메모',[['yes','메모 있는 컷']]);
+ field('model','모델',[...options.model]);
+ const actions=node('div',null,'mb343-actions');actions.append(reset,accept);
+ ui.content.append(grid);ui.d.append(actions);refresh();ui.show();
+};
 // Report snapshots stay in this browser and never enter app settings backups.
 const POSE_REPORTS_KEY='mybuilder_pose_reports_v1', POSE_REPORTS_LIMIT=100;
 function readPoseReports(){
