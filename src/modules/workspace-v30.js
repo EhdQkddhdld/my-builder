@@ -7481,7 +7481,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   const posJoined=pos.join(' ');
   const posCompact=pos.join('').replace(/[_\s-]+/g,'');
-  const phraseSyns=PHRASE_SYNONYMS[posCompact]||PHRASE_SYNONYMS[posJoined]||null;
+  const phraseSyns=[posCompact,posJoined].map(key=>Object.hasOwn(PHRASE_SYNONYMS,key)?PHRASE_SYNONYMS[key]:null).find(Array.isArray);
   const phraseSynNorm=phraseSyns?phraseSyns.map(s=>s.replace(/_/g,' ')):null;
   const tokSpecs=pos.map(tk=>{
    const isCho=/^[ㄱ-ㅎ]+$/.test(tk);
@@ -7641,11 +7641,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }catch(_){return {};}
  }
  function saveShotOverrides(obj){
-  try{
-   if(!Object.keys(obj).length)localStorage.removeItem(SHOT_OV_KEY);
-   else localStorage.setItem(SHOT_OV_KEY,JSON.stringify(obj));
-   return true;
-  }catch(_){window.rdToast?.('저장 공간이 부족해요','warn');return false;}
+  return writeStorageWithUndo(SHOT_OV_KEY,obj,{remove:!Object.keys(obj).length});
  }
  function isStyleModified(id){
   if(!id||typeof readArtStyles!=='function'||typeof DEFAULT_ART_STYLES==='undefined')return false;
@@ -7704,11 +7700,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }catch(_){return {};}
  }
  function saveRefineOverrides(obj){
-  try{
-   if(!Object.keys(obj).length)localStorage.removeItem(REFINE_OV_KEY);
-   else localStorage.setItem(REFINE_OV_KEY,JSON.stringify(obj));
-   return true;
-  }catch(_){window.rdToast?.('저장 공간이 부족해요','warn');return false;}
+  return writeStorageWithUndo(REFINE_OV_KEY,obj,{remove:!Object.keys(obj).length});
  }
  function getRefineChipKey(chip){
   const grp=chip?.closest?.('[id^="group-"]')?.id||'refine';
@@ -7787,31 +7779,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     {key:'skinTags',label:'기본 의상 태그',text:String(defSkin?.tags||'').trim()}
    ],
    onSave(nextMap){
-    if(typeof readCharCustom!=='function'||typeof writeCharCustom!=='function')return false;
+    if(typeof readCharCustom!=='function'||typeof writeStorageWithUndo!=='function')return false;
     const data=readCharCustom();
-    if(baseBuiltin){
-     const prev=data.overrides?.[cid]||{};
-     data.overrides={...(data.overrides||{}),[cid]:{...prev,baseTags:nextMap.baseTags??ch?.baseTags??'',defaultSkinTags:nextMap.skinTags??defSkin?.tags??''}};
-    }else if(data.customChars&&data.customChars[cid]){
-     const prev=data.customChars[cid];
-     const nextSkins={...(prev.skins||{})};
-     const skKey=nextSkins.default?'default':Object.keys(nextSkins)[0]||'default';
-     nextSkins[skKey]={...(nextSkins[skKey]||{name:'기본 의상'}),tags:nextMap.skinTags??defSkin?.tags??''};
-     data.customChars={...data.customChars,[cid]:{...prev,baseTags:nextMap.baseTags??prev.baseTags??'',skins:nextSkins}};
-    }
-    if(!writeCharCustom(data))return false;
-    if(typeof paintCharacters==='function')paintCharacters('',{onlyOpenSelected:true});
-    if(typeof onCharChanged==='function')onCharChanged();
+    if(!ch||(!baseBuiltin&&!Object.hasOwn(data.overrides,cid)))return false;
+    const next={...data.overrides[cid],baseTags:nextMap.baseTags??ch.baseTags??'',skinTags:nextMap.skinTags??defSkin?.tags??''};
+    delete next.defaultSkinTags;
+    data.overrides[cid]=next;
+    if(!writeStorageWithUndo(CHAR_CUSTOM_KEY,data))return false;
+    paintCharacters();
+    syncCharEditorFromSelection();
     window.generate?.();
     window.rdToast?.('캐릭터 칩 변경사항을 저장했어요','ok');
    },
    onReset:(baseBuiltin&&isCharModified(cid))?()=>{
-    if(typeof readCharCustom!=='function'||typeof writeCharCustom!=='function')return false;
+    if(typeof readCharCustom!=='function'||typeof writeStorageWithUndo!=='function')return false;
     const data=readCharCustom();
     if(data.overrides&&Object.hasOwn(data.overrides,cid))delete data.overrides[cid];
-    if(!writeCharCustom(data))return false;
-    if(typeof paintCharacters==='function')paintCharacters('',{onlyOpenSelected:true});
-    if(typeof onCharChanged==='function')onCharChanged();
+    if(!writeStorageWithUndo(CHAR_CUSTOM_KEY,data))return false;
+    paintCharacters();
+    syncCharEditorFromSelection();
     window.generate?.();
     window.rdToast?.('캐릭터 칩을 기본값으로 복원했어요','ok');
    }:null
@@ -8006,7 +7992,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(dGirl.removeTags.length)entry.removeGirl=dGirl.removeTags;
     if(Object.keys(entry).length)nextPoses[pid]=entry;
     else delete nextPoses[pid];
-    window.rdSavePromptOverrides?.({schemaVersion:1,poses:nextPoses});
+    if(!window.rdSavePoseChipEdits(nextPoses))return false;
     window.generate?.();
     window.rdToast?.('포즈 칩 변경사항을 저장했어요','ok');
    },
@@ -8014,7 +8000,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
     const nextPoses={...(cur.poses||{})};
     delete nextPoses[pid];
-    window.rdSavePromptOverrides?.({schemaVersion:1,poses:nextPoses});
+    if(!window.rdSavePoseChipEdits(nextPoses))return false;
     window.generate?.();
     window.rdToast?.('포즈 칩을 기본값으로 복원했어요','ok');
    }:null
@@ -8067,14 +8053,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const diff=computeTagDiff(baseCam,nextMap.cam||'');
     if(diff.addTags.length||diff.removeTags.length)all[sid]=diff;
     else delete all[sid];
-    saveShotOverrides(all);
+    if(!saveShotOverrides(all))return false;
     window.generate?.();
     window.rdToast?.('샷 칩 변경사항을 저장했어요','ok');
    },
    onReset:ov?()=>{
     const all=readShotOverrides();
     delete all[sid];
-    saveShotOverrides(all);
+    if(!saveShotOverrides(all))return false;
     window.generate?.();
     window.rdToast?.('샷 칩을 기본값으로 복원했어요','ok');
    }:null
@@ -8096,7 +8082,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    sections:[{key:'tags',label:'적용 태그 목록',text:ch.tags||''}],
    onSave(nextMap,nextName){
     const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||''}:x);
-    if(!saveCustomChips(arr))return false;
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
     window.generate?.();
     window.rdToast?.('내 칩을 저장했어요','ok');
    },

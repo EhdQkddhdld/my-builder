@@ -429,7 +429,7 @@ function getEffectiveCharacters() {
         default: {
           ...skin,
           name: String(override.skinName || skin.name || "기본 의상"),
-          tags: typeof override.skinTags === "string" ? override.skinTags : skin.tags,
+          tags: typeof override.skinTags === "string" ? override.skinTags : typeof override.defaultSkinTags === "string" ? override.defaultSkinTags : skin.tags,
           nudeTags: typeof override.nudeTags === "string" ? override.nudeTags : skin.nudeTags
         }
       }
@@ -8470,6 +8470,10 @@ function savePromptOverrides(raw){
   else safeSetStorage(PROMPT_OVERRIDES_KEY,JSON.stringify(clean));
   return count;
 }
+window.rdSavePoseChipEdits=function(poses){
+  const clean=normalizePromptOverrides({schemaVersion:1,poses});
+  return writeStorageWithUndo(PROMPT_OVERRIDES_KEY,clean,{remove:!Object.keys(clean.poses).length});
+};
 function clearPromptOverrides(){
   localStorage.removeItem(PROMPT_OVERRIDES_KEY);
 }
@@ -10251,6 +10255,7 @@ window.undoLast=async function(){
     const restored=value===null?safeRemoveStorage(key):safeSetStorage(key,value);
     if(!restored)return;
     restoredKey=key;
+    if(key==="mb_refine_overrides_v1")window.rdMb401Codex?.applyAllRefineOverrides();
   }
   undoStack.pop();
   window.rdV28UndoChanged?.();
@@ -11735,9 +11740,10 @@ function projectRows(){
 async function collectBackupSettings(){
   const artistThumbs=await rd210ExportThumbs();
   const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
-  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1"];
+  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1"];
   const appExtras={};
   for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
+  appExtras.mb_refine_overrides_v1??=localStorage.getItem("mb_refine_overrides_v1")??"{}";
   const data={version:(document.querySelector("meta[name=rd-version]")?.content||"4.0.3"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
   data.projects=projectRows();
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
@@ -11906,8 +11912,19 @@ function restoreBackup(data,validateOnly=false){
     pending.push([SEQUENCE_KEY,JSON.stringify(sequenceBackupPayload(data.sequence))]);
   }
   if(record(data.appExtras)){
-    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1"]);
+    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1"]);
     for(const [ek,ev] of Object.entries(data.appExtras)){
+      if(ek==="mb_refine_overrides_v1"){
+        if(typeof ev!=="string"||ev.length>200000)reject();
+        const map=JSON.parse(ev);
+        if(!record(map))reject();
+        for(const [id,entry] of Object.entries(map)){
+          if(!id.includes("::")||!record(entry))reject();
+          if(Object.hasOwn(entry,"val")){
+            if(typeof entry.val!=="string"||Object.keys(entry).length!==1)reject();
+          }else if(!strings(entry.addTags)||!strings(entry.removeTags))reject();
+        }
+      }
       if(!ALLOW_EXTRAS.has(ek)||typeof ev!=="string"||ev.length>200000)continue;
       if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"){
         try{if(!Array.isArray(JSON.parse(ev)))continue;}catch(_){continue;}

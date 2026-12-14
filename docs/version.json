@@ -1,9 +1,9 @@
 {
-  "web": "4.0.6",
+  "web": "4.0.7",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "검색엔진 강화 + 스튜디오 칩 한국어 뜻 보강 + 전 칩(화풍·캐릭터·포즈·샷·다듬기) 꾹탭 편집 및 다듬기 칩 디자인 통일"
+  "note": "캐릭터와 의상 태그 저장, 다듬기 칩 백업·복원, 칩 편집 되돌리기와 도감 검색 오류를 수정했어요."
 }
