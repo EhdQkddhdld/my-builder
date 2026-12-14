@@ -9018,21 +9018,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   {id:'a_foot',g:'봉사',l:'풋잡',t:'footjob',slot:'feet',girl:'source#footjob',male:'kneeling, target#footjob',role:'support',pos:'front',compat:['miss','sit_serve','chair','bededge']},
 
   {id:'a_kiss',g:'애무 · 접촉',l:'딥키스',t:'kissing, french kiss',slot:'mouth',girl:'mutual#kissing',male:'leaning in, mutual#kissing',role:'support',pos:'front',compat:['miss','spoon','cow','lotus','chair','stand','wall','glass','airlift','sit_serve']},
-  {id:'a_ear',g:'애무 · 접촉',l:'귀 · 목 깨물기',t:'ear biting, neck biting',slot:'ear',girl:'',male:'leaning in, ear biting, assisting',role:'grope_l',pos:'left',compat:['miss','doggy','spoon','cow','rcow','lotus','rlotus','stand','wall','glass','mirror']},
-  {id:'a_grope',g:'애무 · 접촉',l:'가슴 애무',t:'groping, breast grab',slot:'chest',girl:'target#groping',male:'standing, leaning in, groping breasts, source#groping',role:'grope_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','sit_serve']},
-  {id:'a_nipple',g:'애무 · 접촉',l:'유두 자극',t:'nipple tweak, nipple pull',slot:'chest',girl:'',male:'beside her, nipple tweak, assisting',role:'grope_r',pos:'right',compat:['miss','press','doggy','cow','rcow','lotus','rlotus','chair','stand','wall','glass','desk','mirror','sit_serve']},
-  {id:'a_finger',g:'애무 · 접촉',l:'핑거링 (손가락)',t:'fingering',slot:'pussy',girl:'target#fingering',male:'beside her, fingering, source#fingering',role:'support',pos:'left',compat:['miss','spoon','lotus','rlotus','chair','stand','wall','desk','kneel','sit_serve']},
-  {id:'a_spank',g:'애무 · 접촉',l:'스팽킹',t:'spanking',slot:'ass',girl:'',male:'behind her, spanking, assisting',role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','rcow']},
+  {id:'a_ear',g:'애무 · 접촉',l:'귀 · 목 깨물기',t:'ear biting, neck biting',slot:'ear',girl:'',male:'leaning in, ear biting',role:'grope_l',pos:'left',compat:['miss','doggy','spoon','cow','rcow','lotus','rlotus','stand','wall','glass','mirror']},
+  {id:'a_grope',g:'애무 · 접촉',l:'가슴 애무',t:'groping, breast grab',slot:'chest',girl:'target#groping',male:'groping breasts, source#groping',role:'grope_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','sit_serve']},
+  {id:'a_nipple',g:'애무 · 접촉',l:'유두 자극',t:'nipple tweak, nipple pull',slot:'chest',girl:'',male:'nipple tweak',role:'grope_r',pos:'right',compat:['miss','press','doggy','cow','rcow','lotus','rlotus','chair','stand','wall','glass','desk','mirror','sit_serve']},
+  {id:'a_finger',g:'애무 · 접촉',l:'핑거링 (손가락)',t:'fingering',slot:'pussy',girl:'target#fingering',male:'fingering, source#fingering',role:'support',pos:'left',compat:['miss','spoon','lotus','rlotus','chair','stand','wall','desk','kneel','sit_serve']},
+  {id:'a_spank',g:'애무 · 접촉',l:'스팽킹',t:'spanking',slot:'ass',girl:'',male:'spanking',role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','rcow']},
 
-  {id:'a_pin_l',g:'제압 · 보조',l:'왼팔 제압',t:'wrist grab',minM:2,slot:'armL',girl:'',male:'kneeling, on left, wrist grab, assisting',role:'pin_arm_l',pos:'left',compat:['miss','press','pile','doggy','prone','desk','bededge']},
-  {id:'a_pin_r',g:'제압 · 보조',l:'오른팔 제압',t:'wrist grab',minM:2,slot:'armR',girl:'',male:'kneeling, on right, wrist grab, assisting',role:'pin_arm_r',pos:'right',compat:['miss','press','pile','doggy','prone','desk','bededge']},
-  {id:'a_pin_legs',g:'제압 · 보조',l:'다리 벌려 잡기',t:"spreading another's legs",minM:2,slot:'legs',girl:'spread legs',male:"kneeling, holding ankles, spreading another's legs, assisting",role:'pin_legs',pos:'right',compat:['miss','press','pile','desk','bededge']},
-  {id:'a_lift',g:'제압 · 보조',l:'공중 받치기',t:'lifting person',minM:2,slot:'body',girl:'lifted',male:'standing, lifting person, assisting',role:'lift_support',pos:'left',compat:['airlift','stand']},
+  {id:'a_pin_l',g:'제압 · 보조',l:'왼팔 제압',t:'wrist grab',minM:2,slot:'armL',girl:'',male:'wrist grab',role:'pin_arm_l',pos:'left',compat:['miss','press','pile','doggy','prone','desk','bededge']},
+  {id:'a_pin_r',g:'제압 · 보조',l:'오른팔 제압',t:'wrist grab',minM:2,slot:'armR',girl:'',male:'wrist grab',role:'pin_arm_r',pos:'right',compat:['miss','press','pile','doggy','prone','desk','bededge']},
+  {id:'a_pin_legs',g:'제압 · 보조',l:'다리 벌려 잡기',t:"spreading another's legs",minM:2,slot:'legs',girl:'spread legs',male:"holding ankles, spreading another's legs",role:'pin_legs',pos:'right',compat:['miss','press','pile','desk','bededge']},
+  {id:'a_lift',g:'제압 · 보조',l:'공중 받치기',t:'lifting person',minM:2,slot:'body',girl:'lifted',male:'lifting person',role:'lift_support',pos:'left',compat:['airlift','stand']},
   {id:'a_hair',g:'제압 · 보조',l:'머리채 · 뒷머리',t:"grabbing another's hair",slot:'head',girl:'',male:"grabbing another's hair",role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','kneel','bededge']},
 
-  {id:'a_toy',g:'기구 · 연출',l:'바이브 · 딜도 보조',t:'vibrator, sex toy',slot:'toy',girl:'',male:'holding vibrator, assisting',role:'support',pos:'right',compat:['miss','press','doggy','cow','rcow','stand','wall','desk','kneel','sit_serve']},
-  {id:'a_phone',g:'기구 · 연출',l:'스마트폰 촬영',t:'filming, smartphone',minM:2,slot:'camL',girl:'',male:'standing, on left, holding phone, smartphone, filming',role:'film_phone',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_cam',g:'기구 · 연출',l:'캠코더 촬영',t:'filming, video camera',minM:2,slot:'camR',girl:'',male:'standing, on right, holding camera, video camera, filming',role:'film_cam',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_toy',g:'기구 · 연출',l:'바이브 · 딜도 보조',t:'vibrator, sex toy',slot:'toy',girl:'',male:'holding vibrator',role:'support',pos:'right',compat:['miss','press','doggy','cow','rcow','stand','wall','desk','kneel','sit_serve']},
+  {id:'a_phone',g:'기구 · 연출',l:'스마트폰 촬영',t:'filming, smartphone',minM:2,slot:'camL',girl:'',male:'holding phone, smartphone, filming',role:'film_phone',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_cam',g:'기구 · 연출',l:'캠코더 촬영',t:'filming, video camera',minM:2,slot:'camR',girl:'',male:'holding camera, video camera, filming',role:'film_cam',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
   {id:'a_wait',g:'기구 · 연출',l:'에워싸기 · 대기',t:'surrounded',minM:2,slot:'bg1',girl:'',male:'standing, in background, waiting, watching',role:'queue_bg_l',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
   {id:'a_watch',g:'기구 · 연출',l:'뒤에서 관전',t:'',minM:2,slot:'bg2',girl:'',male:'standing, beside another, watching',role:'observe',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']}
  ];
@@ -9339,15 +9339,53 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(alloc&&alloc.girlTags)girl2Parts.push(alloc.girlTags);
    }
 
+   const dedupeTagStr=str=>{
+    const clean=String(str||'').trim();
+    if(!clean)return '';
+    if(window.rdSceneEngine?.dedupeNaiAst)return window.rdSceneEngine.dedupeNaiAst(clean);
+    const seen=new Set(),out=[];
+    for(const t of clean.split(',').map(x=>x.trim()).filter(Boolean)){
+     const k=t.toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(t);
+    }
+    return out.join(', ');
+   };
+   const POSTURE_BUCKETS=[
+    {id:'stand',re:/^standing(?:\s+in\s+front)?$/i},
+    {id:'kneel',re:/^kneeling$/i},
+    {id:'sit',re:/^sitting(?:\s+on\s+(?:chair|lap))?$/i},
+    {id:'lie',re:/^(?:lying(?:\s+on\s+(?:back|stomach|side))?|on\s+back|on\s+stomach|on\s+top|beneath\s+female|69)$/i}
+   ];
+   const detectPostures=str=>{
+    const ids=new Set();
+    for(const t of String(str||'').split(',').map(x=>x.trim()).filter(Boolean)){
+     for(const b of POSTURE_BUCKETS){if(b.re.test(t))ids.add(b.id);}
+    }
+    return ids;
+   };
+   const stripConflictingPosture=(bodyM1,actTags)=>{
+    const bodyPostures=detectPostures(bodyM1);
+    if(!bodyPostures.size||!actTags)return actTags;
+    const keepTok=tok=>{
+     for(const b of POSTURE_BUCKETS){
+      if(b.re.test(tok)&&!bodyPostures.has(b.id))return false;
+     }
+     return true;
+    };
+    if(window.rdSceneEngine?.filterNaiAst)return window.rdSceneEngine.filterNaiAst(actTags,nd=>keepTok(nd.norm||nd.raw));
+    return String(actTags).split(',').map(x=>x.trim()).filter(t=>t&&keepTok(t)).join(', ');
+   };
+
    const maleTags=[];
    const roles=[];
    for(let i=0;i<mCnt;i++){
     const a=assigned[i];
     const parts=[];
-    if(i===0&&selBody&&selBody.m1)parts.push(selBody.m1);
-    if(alloc){if(alloc.maleTags[i])parts.push(alloc.maleTags[i]);}
-    else if(a&&a.male)parts.push(a.male);
-    maleTags.push(parts.filter(Boolean).join(', '));
+    const bodyM1=(i===0&&selBody&&selBody.m1)?selBody.m1:'';
+    if(bodyM1)parts.push(bodyM1);
+    const rawActTag=alloc?(alloc.maleTags[i]||''):(a&&a.male?a.male:'');
+    const cleanActTag=bodyM1?stripConflictingPosture(bodyM1,rawActTag):rawActTag;
+    if(cleanActTag)parts.push(cleanActTag);
+    maleTags.push(dedupeTagStr(parts.filter(Boolean).join(', ')));
     roles.push((alloc&&alloc.roles[i])||a?.role||(i===0?'lead':i===1?'support':'observe'));
    }
    const coords=selCount==='2:0'?['B3','D3']:selCount==='2:1'?['B3','D3','C3']:(mCnt>=2&&alloc&&Array.isArray(alloc.gridCoords))?alloc.gridCoords:[];
@@ -9356,9 +9394,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    for(const a of selActs.slice(0,1))lblParts.push(a.l);
    if(selMods.length&&lblParts.length<2)lblParts.push(selMods[0].l);
    return {
-    rawMain:baseMain.join(', '),
-    girlTags:girlParts.filter(Boolean).join(', '),
-    girl2Tags:girl2Parts.filter(Boolean).join(', '),
+    rawMain:dedupeTagStr(baseMain.join(', ')),
+    girlTags:dedupeTagStr(girlParts.filter(Boolean).join(', ')),
+    girl2Tags:dedupeTagStr(girl2Parts.filter(Boolean).join(', ')),
     maleTags,
     roles,
     coords,

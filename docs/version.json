@@ -1,9 +1,9 @@
 {
-  "web": "5.0.1",
+  "web": "5.0.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.0.1 (긴급 핫픽스) — 체위 설계소 2:0(백합)·2:1(FFM)·촉수 전용 행위/2여캐/좌표 분리(solo 충돌 해소) · 메인/도감 2:0·2:1·촉수 커스텀 체위 접근성 복구 · AST findMatchingWeightClose 지수 백트래킹 차단(MB423-01/MB500-03) · mCnt=0 ARIA tabpanel 정리 · 라이트 테마 forced 인셋 링 보정"
+  "note": "v5.0.2 — 체위 설계소(체위 가이드) 남캐 자세 충돌·중복 태그 정리: 보조 제압·접촉 행위에서 standing/kneeling/beside her/assisting 하드코딩 제거, b1 체위 본체(m1) 우선 자세 충돌 가드(69+펠라치오 등), 메인·여캐·남캐 출력 AST 자동 중복 제거(leaning in 중복 해소)"
 }
