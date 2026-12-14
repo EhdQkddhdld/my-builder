@@ -1,9 +1,9 @@
 {
-  "web": "4.1.1",
+  "web": "4.2.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.1.1 (Phase 2 도감 자동 보류 & 샷 유사도 폴백) — 4.1만 도감 인덱스 연동 · 내장 73종/커스텀 다듬기 칩 비파괴 일시 보류 배지 바(#mb418-refine-status-strip, 1탭 해제/강제 적용) · 체위 전환 시 SIMILAR_FALLBACK 유사 샷 자동 연결"
+  "note": "v4.2.0 (Phase 3 체위 설계소 2계층화 & Fold8 3뷰포트 압축) — Layer 1 주 행위(4서브탭) + Layer 2 보조 제압·접촉(1:1 동시 선택 가능, b1~b5 손/입 예산 필 Sticky 바) · 단일 남캐 카드 스위처 · 933px 2컬럼 Supporting Pane · archV2 하위 호환 저장"
 }

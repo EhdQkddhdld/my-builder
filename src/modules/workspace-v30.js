@@ -9073,11 +9073,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let extraTags=[];
   let removedBaseTags=new Set();
 
-  /* Pose Architect state */
+  /* Pose Architect 2-Layer State (Phase 3 v4.2.0) */
+  const SECONDARY_MOD_META={
+   a_hair:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
+   a_kiss:{group:'touch',mHands:0,mMouth:1,costLbl:'입1'},
+   a_ear:{group:'touch',mHands:0,mMouth:1,costLbl:'입1'},
+   a_grope:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
+   a_nipple:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
+   a_spank:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
+   a_pin_l:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
+   a_pin_r:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
+   a_pin_legs:{group:'restraint',mHands:2,mMouth:0,costLbl:'손2'},
+   a_lift:{group:'restraint',mHands:2,mMouth:0,costLbl:'손2'},
+   a_phone:{group:'support',mHands:1,mMouth:0,costLbl:'손1'},
+   a_cam:{group:'support',mHands:1,mMouth:0,costLbl:'손1'}
+  };
+  const isSecondaryAct=a=>Boolean(a&&Object.hasOwn(SECONDARY_MOD_META,a.id));
+  const PRIMARY_SUBTABS=[['결합','결합'],['봉사','봉사'],['기구 · 연출','관전·연출']];
+  let selPrimarySub='결합';
   let selActs=[];
+  let selMods=[];
   let selBody=null;
   let selDetails=[];
   let maleOverrideIds=[];
+  let activeActorIdx=0;
+  let showAllBodies=false;
 
   /* Non-pose guide state */
   const picks=catMode!=='pose'?def.steps.map(()=>[]):[];
@@ -9086,12 +9106,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   nameWrap.append(node('span',null,null,'칩 이름'));
   const nameInp=node('input',null,'mb401-input');
   nameInp.type='text';nameInp.maxLength=28;
-  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':catMode==='light'?'예: 노을 창가 역광':catMode==='env'?'예: 비 오는 호텔 창가':'예: 벽 밀착 후배위';
+  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':catMode==='light'?'예: 노을 창가 역광':catMode==='env'?'예: 비 오는 호텔 창가':'예: 후배위 머리채 제압';
   nameWrap.append(nameInp);
   let manualName=false;
   nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
 
   const stepsHost=node('div',null,'mb408-steps');
+  const actorCardHost=node('div',null,'mb418-actor-card-host');
   const inlineCard=node('section',null,'mb401-ed-card');
   const inlineTitle=node('h3',null,'mb401-ed-title','조합된 NAI V5 태그 (0)');
   const inlineList=node('div',null,'mb401-tag-list mb417-inline-tags');
@@ -9114,10 +9135,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   addRow.append(addInp,addBtn);
   inlineCard.append(inlineTitle,inlineList,addRow);
 
-  const validActsForCount=cnt=>{
+  const validPrimaryForCount=cnt=>{
    const mCnt=maleCountOf(cnt);
    if(mCnt===0)return POSE_ARCH_ACTS.filter(a=>a.soloOnly);
-   return POSE_ARCH_ACTS.filter(a=>!a.soloOnly&&(!a.minM||mCnt>=a.minM));
+   return POSE_ARCH_ACTS.filter(a=>!a.soloOnly&&!isSecondaryAct(a)&&(!a.minM||mCnt>=a.minM));
+  };
+  const validModsForCount=cnt=>{
+   const mCnt=maleCountOf(cnt);
+   if(mCnt===0)return [];
+   return POSE_ARCH_ACTS.filter(a=>isSecondaryAct(a));
   };
   const validBodiesFor=(cnt,acts)=>{
    const mCnt=maleCountOf(cnt);
@@ -9131,44 +9157,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!body)return POSE_ARCH_DETAILS;
    return POSE_ARCH_DETAILS.filter(d=>d.forDet.includes(body.det));
   };
-  const computeCoords=(mCnt,assignedActs)=>{
-   if(mCnt<2)return [];
-   const cells=['C3'];
-   const used=new Set(['C3']);
-   const prefByPos={
-    rear:['B3','C4','B4','A3'],
-    front:['D3','C2','D2','E3'],
-    left:['B2','A3','B4','A2'],
-    right:['D2','E3','D4','E2'],
-    bottom:['C4','B4','D4'],
-    top:['C2','B2','D2'],
-    bgL:['A2','A3','A4','B2'],
-    bgR:['E2','E3','E4','D2']
-   };
-   const fallback=['B3','D3','C2','C4','A3','E3','A2','E2'];
-   for(let i=0;i<mCnt;i++){
-    const a=assignedActs[i];
-    const list=[...(prefByPos[a?.pos]||[]),...fallback];
-    const pick=list.find(c=>!used.has(c))||'E4';
-    used.add(pick);cells.push(pick);
+  const buildArchCatalogs=()=>{
+   const primaryCatalog={},secondaryCatalog={};
+   for(const a of POSE_ARCH_ACTS){
+    if(isSecondaryAct(a)){
+     const meta=SECONDARY_MOD_META[a.id];
+     secondaryCatalog[a.id]={group:meta.group,mHands:meta.mHands,mMouth:meta.mMouth,tagM:a.male||a.t||'',tagF:a.girl||''};
+    }else{
+     const mHands=(a.id==='a_vag'||a.id==='a_deep'||a.id==='a_anal'||a.id==='a_thigh')?1:0;
+     primaryCatalog[a.id]={channel:a.slot||'',role:a.role||'lead',mHands,mMouth:0,tagM:a.male||'',tagF:a.girl||''};
+    }
    }
-   return cells;
+   return {primaryCatalog,secondaryCatalog};
   };
   const buildPoseOutput=()=>{
    const mCnt=maleCountOf(selCount);
-   const assigned=[];
+   const {primaryCatalog,secondaryCatalog}=buildArchCatalogs();
    const watchDef=POSE_ARCH_ACTS.find(x=>x.id==='a_watch');
    const waitDef=POSE_ARCH_ACTS.find(x=>x.id==='a_wait');
+   const actorOverrides={};
+   const assigned=[];
    for(let i=0;i<mCnt;i++){
     const ovId=maleOverrideIds[i];
     const ovAct=ovId?POSE_ARCH_ACTS.find(x=>x.id===ovId):null;
     const autoAct=selActs[i]||(i===mCnt-1?watchDef:waitDef);
-    assigned.push(ovAct||autoAct||watchDef);
+    const chosen=ovAct||autoAct||watchDef;
+    assigned.push(chosen);
+    if(ovAct&&ovAct.role)actorOverrides['b'+(i+1)]=ovAct.role;
    }
+   const primaryIds=assigned.map(a=>a?.id).filter(id=>id&&Object.hasOwn(primaryCatalog,id));
+   const secondaryIds=selMods.map(m=>m.id);
+   const alloc=(mCnt>0&&window.rdSceneEngine?.allocatePoseArchitect)
+    ?window.rdSceneEngine.allocatePoseArchitect(mCnt,primaryIds,secondaryIds,{primaryCatalog,secondaryCatalog,actorOverrides})
+    :null;
 
    const mainActs=[];
    const seenActIds=new Set();
-   for(const a of [...selActs,...assigned]){
+   for(const a of [...selActs,...selMods,...assigned]){
     if(!a||seenActIds.has(a.id))continue;
     seenActIds.add(a.id);mainActs.push(a);
    }
@@ -9186,8 +9211,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const girlParts=[];
    if(selBody&&selBody.girl)girlParts.push(selBody.girl);
    for(const d of selDetails){if(d.t)girlParts.push(d.t);}
-   for(const a of assigned){if(a&&a.girl)girlParts.push(a.girl);}
-   if(mCnt===0){for(const a of selActs){if(a.girl)girlParts.push(a.girl);}}
+   if(alloc&&alloc.girlTags)girlParts.push(alloc.girlTags);
+   else if(mCnt===0){for(const a of selActs){if(a.girl)girlParts.push(a.girl);}}
 
    const maleTags=[];
    const roles=[];
@@ -9195,14 +9220,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const a=assigned[i];
     const parts=[];
     if(i===0&&selBody&&selBody.m1)parts.push(selBody.m1);
-    if(a&&a.male)parts.push(a.male);
+    if(alloc&&alloc.maleTags[i])parts.push(alloc.maleTags[i]);
+    else if(a&&a.male)parts.push(a.male);
     maleTags.push(parts.filter(Boolean).join(', '));
-    roles.push(a?.role||(i===0?'lead':i===1?'support':'observe'));
+    roles.push((alloc&&alloc.roles[i])||a?.role||(i===0?'lead':i===1?'support':'observe'));
    }
-   const coords=computeCoords(mCnt,assigned);
+   const coords=(mCnt>=2&&alloc&&Array.isArray(alloc.gridCoords))?alloc.gridCoords:[];
    const lblParts=[];
    if(selBody)lblParts.push(selBody.l);
-   for(const a of selActs.slice(0,2))lblParts.push(a.l);
+   for(const a of selActs.slice(0,1))lblParts.push(a.l);
+   if(selMods.length&&lblParts.length<2)lblParts.push(selMods[0].l);
    return {
     rawMain:baseMain.join(', '),
     girlTags:girlParts.filter(Boolean).join(', '),
@@ -9210,6 +9237,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     roles,
     coords,
     assigned,
+    alloc,
+    archV2:{
+     bodyId:selBody?.id||null,
+     primaryIds:selActs.map(x=>x.id),
+     secondaryIds,
+     detailIds:selDetails.map(x=>x.id),
+     actorOverrides
+    },
     autoName:lblParts.slice(0,2).join(' · ')
    };
   };
@@ -9272,11 +9307,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   const renderPoseArchitect=()=>{
    stepsHost.replaceChildren();
+   actorCardHost.replaceChildren();
    const mCnt=maleCountOf(selCount);
    const maxActs=mCnt===0?1:mCnt;
-   const allowedActs=validActsForCount(selCount);
+   const allowedPrimary=validPrimaryForCount(selCount);
+   const allowedMods=validModsForCount(selCount);
    const prevActLen=selActs.length;
-   selActs=selActs.filter(a=>allowedActs.some(x=>x.id===a.id)).slice(0,maxActs);
+   selActs=selActs.filter(a=>allowedPrimary.some(x=>x.id===a.id)).slice(0,maxActs);
+   selMods=selMods.filter(m=>allowedMods.some(x=>x.id===m.id));
    const allowedBodies=validBodiesFor(selCount,selActs);
    let bodyDropped=false;
    if(selBody&&!allowedBodies.some(b=>b.id===selBody.id)){selBody=null;bodyDropped=true;}
@@ -9284,101 +9322,170 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const prevDetLen=selDetails.length;
    selDetails=selDetails.filter(d=>allowedDetails.some(x=>x.id===d.id));
    if(maleOverrideIds.length>mCnt)maleOverrideIds=maleOverrideIds.slice(0,mCnt);
+   if(activeActorIdx>=mCnt)activeActorIdx=Math.max(0,mCnt-1);
    if(bodyDropped||selActs.length<prevActLen||selDetails.length<prevDetLen){
     window.rdToast?.('상위 선택과 충돌하는 항목을 자동 정리했어요');
    }
 
-   /* Step 0: Count */
-   const s0=node('section',null,'mb408-step');
-   const h0=node('div',null,'mb408-step-head');
-   h0.append(node('strong',null,null,'0. 적용 인원 (인원별 저장)'),node('span',null,'mb408-step-hint','최대 '+maxActs+'개 동시 행위'));
+   const built=buildPoseOutput();
+   const actors=built.alloc?.actors||[];
+
+   /* Sticky Top Header: Count Segment + b1~b5 Resource Budget Switcher Bar */
+   const sticky=node('div',null,'mb418-arch-sticky');
+   sticky.setAttribute('data-nai-ephemeral','');
    const cRow=node('div',null,'mb401-cats');
    cRow.setAttribute('role','group');cRow.setAttribute('aria-label','체위 인원 선택');
    for(const [cv,cl] of COUNT_OPTS){
     const cb=button(cl,()=>{
      if(selCount===cv)return;
-     selCount=cv;maleOverrideIds=[];removedBaseTags.clear();
+     selCount=cv;maleOverrideIds=[];activeActorIdx=0;removedBaseTags.clear();
      renderPoseArchitect();
     });
     cb.className='mb401-cat-chip';
     cb.setAttribute('aria-pressed',String(cv===selCount));
     cRow.append(cb);
    }
-   s0.append(h0,cRow);stepsHost.append(s0);
+   sticky.append(cRow);
 
-   /* Step 1: Acts (grouped, multi up to maleCount) */
+   if(mCnt>=1){
+    const bBar=node('div','mb418-arch-budget-bar');
+    bBar.setAttribute('data-nai-ephemeral','');
+    bBar.setAttribute('role','group');
+    bBar.setAttribute('aria-label','남캐별 잔여 손·입 예산 및 역할 전환');
+    bBar.style.setProperty('--mb-actor-cnt',String(Math.max(1,mCnt)));
+    for(let i=0;i<mCnt;i++){
+     const a=actors[i]||{key:'b'+(i+1),remHands:2,remMouth:1};
+     const pBtn=button('',()=>{activeActorIdx=i;renderPoseArchitect();});
+     pBtn.className='mb418-actor-pill';
+     pBtn.setAttribute('aria-pressed',String(i===activeActorIdx));
+     pBtn.dataset.empty=String(a.remHands===0&&a.remMouth===0);
+     pBtn.append(
+      node('span',null,'mb418-actor-name','남'+(i+1)),
+      node('span',null,'mb418-actor-stat','손'+a.remHands+' 입'+a.remMouth)
+     );
+     bBar.append(pBtn);
+    }
+    sticky.append(bBar);
+   }
+   stepsHost.append(sticky);
+
+   /* Step 1A: Layer 1 Primary Acts (4-Subtab Compressed) */
    const s1=node('section',null,'mb408-step');
    const h1=node('div',null,'mb408-step-head');
-   h1.append(node('strong',null,null,'1. 행위 선택 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택':'최대 '+maxActs+'개 복수 선택'));
+   h1.append(node('strong',null,null,'1A. 주 행위 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택 · 아래 보조 제압 동시 가능':'최대 '+maxActs+'개 복수 선택'));
    s1.append(h1);
-   const actGroups=[];const byAg=new Map();
-   for(const a of allowedActs){
-    if(!byAg.has(a.g)){const arr=[];byAg.set(a.g,arr);actGroups.push([a.g,arr]);}
-    byAg.get(a.g).push(a);
+   if(mCnt>0){
+    const subRow=node('div',null,'mb418-arch-subtabs');
+    subRow.setAttribute('role','group');subRow.setAttribute('aria-label','주 행위 분류');
+    for(const [gk,gl] of PRIMARY_SUBTABS){
+     const cntInTab=selActs.filter(x=>x.g===gk).length;
+     const sb=button(cntInTab?gl+' ('+cntInTab+')':gl,()=>{selPrimarySub=gk;renderPoseArchitect();});
+     sb.className='mb401-cat-chip';
+     sb.setAttribute('aria-pressed',String(selPrimarySub===gk));
+     subRow.append(sb);
+    }
+    s1.append(subRow);
    }
-   for(const [gn,arr] of actGroups){
-    if(actGroups.length>1)s1.append(node('div',null,'mb417-subgrp-lbl',gn));
-    const g=node('div',null,'mb408-chip-grid');
-    for(const a of arr){
-     const on=selActs.some(x=>x.id===a.id);
-     const b=button('',()=>{
-      const idx=selActs.findIndex(x=>x.id===a.id);
-      if(idx>=0){selActs.splice(idx,1);}
+   const visPrimary=mCnt===0?allowedPrimary:allowedPrimary.filter(a=>a.g===selPrimarySub);
+   const g1=node('div',null,'mb408-chip-grid');
+   for(const a of visPrimary){
+    const on=selActs.some(x=>x.id===a.id);
+    const b=button('',()=>{
+     const idx=selActs.findIndex(x=>x.id===a.id);
+     if(idx>=0){selActs.splice(idx,1);}
+     else{
+      if(maxActs===1){selActs=[a];}
       else{
-       if(maxActs===1){selActs=[a];}
-       else{
-        const conflictIdx=selActs.findIndex(x=>x.slot&&x.slot===a.slot);
-        if(conflictIdx>=0)selActs.splice(conflictIdx,1);
-        if(selActs.length>=maxActs){window.rdToast?.(selCount+' 인원은 최대 '+maxActs+'개까지 동시 선택해요','warn');return;}
-        selActs.push(a);
-       }
+       const conflictIdx=selActs.findIndex(x=>x.slot&&x.slot===a.slot);
+       if(conflictIdx>=0)selActs.splice(conflictIdx,1);
+       if(selActs.length>=maxActs){window.rdToast?.(selCount+' 인원은 주 행위 최대 '+maxActs+'개까지 선택해요','warn');return;}
+       selActs.push(a);
       }
-      if(maleOverrideIds.length>mCnt)maleOverrideIds.length=mCnt;
+     }
+     removedBaseTags.clear();
+     renderPoseArchitect();
+    });
+    b.className='mb408-gchip'+(on?' active':'');
+    b.setAttribute('aria-pressed',String(on));
+    b.append(node('span',null,'mb408-glbl',a.l),node('span',null,'mb408-gtag',a.t||a.role||'관전'));
+    g1.append(b);
+   }
+   s1.append(g1);
+   stepsHost.append(s1);
+
+   /* Step 1B: Layer 2 Secondary Restraint / Touch Mods (Resource Budgeted, Works in 1:1!) */
+   if(mCnt>=1){
+    const s1b=node('section',null,'mb408-step');
+    const h1b=node('div',null,'mb408-step-head');
+    h1b.append(node('strong',null,null,'1B. 보조 제압 · 접촉 ('+selMods.length+')'),node('span',null,'mb408-step-hint',mCnt>=3?'남캐당 1~2개 권장 · 손/입 예산 자동':'1:1에서도 결합과 동시 선택 가능'));
+    const g1b=node('div',null,'mb408-chip-grid');
+    const maxRemHands=actors.reduce((mx,a)=>Math.max(mx,a.remHands),0);
+    const maxRemMouth=actors.reduce((mx,a)=>Math.max(mx,a.remMouth),0);
+    for(const mod of allowedMods){
+     const meta=SECONDARY_MOD_META[mod.id];
+     const on=selMods.some(x=>x.id===mod.id);
+     const canFit=on||actors.some(a=>a.remHands>=meta.mHands&&a.remMouth>=meta.mMouth);
+     const b=button('',()=>{
+      const idx=selMods.findIndex(x=>x.id===mod.id);
+      if(idx>=0){selMods.splice(idx,1);}
+      else{
+       if(!canFit){
+        window.rdToast?.('가용 손('+maxRemHands+') · 입('+maxRemMouth+') 예산이 부족해요','warn');
+        return;
+       }
+       selMods.push(mod);
+      }
       removedBaseTags.clear();
       renderPoseArchitect();
      });
      b.className='mb408-gchip'+(on?' active':'');
      b.setAttribute('aria-pressed',String(on));
-     b.append(node('span',null,'mb408-glbl',a.l),node('span',null,'mb408-gtag',a.t||a.role||'관전'));
-     g.append(b);
+     if(!on&&!canFit)b.dataset.state='budget-exceeded';
+     const lblSpan=node('span',null,'mb408-glbl',mod.l);
+     lblSpan.append(node('span',null,'mb418-cost-tag',(!on&&!canFit)?'초과':meta.costLbl));
+     b.append(lblSpan,node('span',null,'mb408-gtag',mod.t));
+     g1b.append(b);
     }
-    s1.append(g);
+    s1b.append(h1b,g1b);
+    stepsHost.append(s1b);
    }
-   stepsHost.append(s1);
 
-   /* Step 2: Compatible Body Poses */
+   /* Step 2: Compatible Body Poses (Progressive Disclosure) */
    const s2=node('section',null,'mb408-step');
    const h2=node('div',null,'mb408-step-head');
    h2.append(node('strong',null,null,'2. 체위 본체 ('+allowedBodies.length+'종 호환)'),node('span',null,'mb408-step-hint','1개 선택 · 충돌 자동 제외'));
    s2.append(h2);
-   const bodyGroups=[];const byBg=new Map();
-   for(const bd of allowedBodies){
-    if(!byBg.has(bd.g)){const arr=[];byBg.set(bd.g,arr);bodyGroups.push([bd.g,arr]);}
-    byBg.get(bd.g).push(bd);
+   const bodyLimit=showAllBodies?allowedBodies.length:8;
+   const visBodies=allowedBodies.slice(0,bodyLimit);
+   if(selBody&&!visBodies.some(x=>x.id===selBody.id)&&allowedBodies.some(x=>x.id===selBody.id))visBodies.push(selBody);
+   const g2=node('div',null,'mb408-chip-grid');
+   for(const bd of visBodies){
+    const on=selBody&&selBody.id===bd.id;
+    const b=button('',()=>{
+     selBody=on?null:bd;
+     removedBaseTags.clear();
+     renderPoseArchitect();
+    });
+    b.className='mb408-gchip'+(on?' active':'');
+    b.setAttribute('aria-pressed',String(Boolean(on)));
+    b.append(node('span',null,'mb408-glbl',bd.l),node('span',null,'mb408-gtag',bd.t));
+    g2.append(b);
    }
-   for(const [gn,arr] of bodyGroups){
-    if(bodyGroups.length>1)s2.append(node('div',null,'mb417-subgrp-lbl',gn));
-    const g=node('div',null,'mb408-chip-grid');
-    for(const bd of arr){
-     const on=selBody&&selBody.id===bd.id;
-     const b=button('',()=>{
-      selBody=on?null:bd;
-      removedBaseTags.clear();
-      renderPoseArchitect();
-     });
-     b.className='mb408-gchip'+(on?' active':'');
-     b.setAttribute('aria-pressed',String(Boolean(on)));
-     b.append(node('span',null,'mb408-glbl',bd.l),node('span',null,'mb408-gtag',bd.t));
-     g.append(b);
-    }
-    s2.append(g);
+   s2.append(g2);
+   if(allowedBodies.length>8){
+    const moreBtn=button(showAllBodies?'호환 체위 접기':'호환 체위 더보기 (+'+(allowedBodies.length-visBodies.length)+')',()=>{
+     showAllBodies=!showAllBodies;renderPoseArchitect();
+    });
+    moreBtn.className='mb401-btn';
+    s2.append(moreBtn);
    }
    stepsHost.append(s2);
 
-   /* Step 3: Compatible Female Details */
-   const s3=node('section',null,'mb408-step');
-   const h3=node('div',null,'mb408-step-head');
-   h3.append(node('strong',null,null,'3. 여캐 팔 · 다리 디테일'),node('span',null,'mb408-step-hint','복수 선택 · 여캐 슬롯 반영'));
+   /* Step 3: Compatible Female Details (Collapsible Accordion) */
+   const detBox=node('details',null,'mb418-arch-details');
+   if(selDetails.length)detBox.open=true;
+   const detSum=node('summary',null,null);
+   detSum.append(node('span',null,null,'3. 여캐 팔 · 다리 디테일'),node('span',null,'mb408-step-hint',selDetails.length?(selDetails.length+'개 선택됨'):'펼쳐서 선택'));
    const g3=node('div',null,'mb408-chip-grid');
    for(const dt of allowedDetails){
     const on=selDetails.some(x=>x.id===dt.id);
@@ -9392,37 +9499,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     b.append(node('span',null,'mb408-glbl',dt.l),node('span',null,'mb408-gtag',dt.t));
     g3.append(b);
    }
-   s3.append(h3,g3);stepsHost.append(s3);
+   detBox.append(detSum,g3);
+   stepsHost.append(detBox);
 
-   /* Step 4: Male Slots 1~5 */
+   /* Step 4: Single Active Actor Card Switcher (reduces 1:5 scroll by ~560px) */
    if(mCnt>=1){
-    const built=buildPoseOutput();
-    const s4=node('section',null,'mb408-step');
-    const h4=node('div',null,'mb408-step-head');
-    h4.append(node('strong',null,null,'4. 남캐 슬롯 배분 (남1'+(mCnt>1?'~남'+mCnt:'')+')'),node('span',null,'mb408-step-hint','source#/target# · 5×5 좌표 자동'));
-    const mList=node('div',null,'mb417-male-list');
-    for(let i=0;i<mCnt;i++){
-     const curAct=built.assigned[i];
-     const card=node('div',null,'mb417-male-card');
-     const head=node('div',null,'mb417-male-head');
-     head.append(node('span',null,null,'남자 '+(i+1)+' · '+(curAct?.l||'기본')));
-     if(built.coords[i+1])head.append(node('span',null,'mb417-male-coord','좌표 '+built.coords[i+1]));
-     const rRow=node('div',null,'mb417-male-roles');
-     for(const qr of POSE_MALE_QUICK_ROLES){
-      const actDef=POSE_ARCH_ACTS.find(a=>a.id===qr.id);
-      if(actDef&&actDef.minM&&mCnt<actDef.minM)continue;
-      const rb=button(qr.l,()=>{
-       maleOverrideIds[i]=qr.id;
-       renderPoseArchitect();
-      });
-      rb.className='mb417-male-rbtn';
-      rb.setAttribute('aria-pressed',String(curAct?.id===qr.id));
-      rRow.append(rb);
-     }
-     card.append(head,rRow);
-     mList.append(card);
+    const i=Math.min(activeActorIdx,mCnt-1);
+    const curAct=built.assigned[i];
+    const aInfo=actors[i]||{remHands:2,remMouth:1,mods:[]};
+    const card=node('div',null,'mb417-male-card');
+    const head=node('div',null,'mb417-male-head');
+    head.append(node('span',null,null,'남자 '+(i+1)+' · '+(curAct?.l||'기본')+' (손'+aInfo.remHands+' · 입'+aInfo.remMouth+')'));
+    if(built.coords[i+1])head.append(node('span',null,'mb417-male-coord','좌표 '+built.coords[i+1]));
+    const rRow=node('div',null,'mb417-male-roles');
+    for(const qr of POSE_MALE_QUICK_ROLES){
+     const actDef=POSE_ARCH_ACTS.find(a=>a.id===qr.id);
+     if(actDef&&actDef.minM&&mCnt<actDef.minM)continue;
+     const rb=button(qr.l,()=>{
+      maleOverrideIds[i]=qr.id;
+      renderPoseArchitect();
+     });
+     rb.className='mb417-male-rbtn';
+     rb.setAttribute('aria-pressed',String(curAct?.id===qr.id));
+     rRow.append(rb);
     }
-    s4.append(h4,mList);stepsHost.append(s4);
+    card.append(head,rRow);
+    actorCardHost.append(card);
    }
 
    syncPreview();
@@ -9468,11 +9570,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const defName=catMode==='shot'?'내 샷':catMode==='light'?'내 조명':catMode==='env'?'내 배경':'내 체위';
    const name=(nameInp.value.trim()||autoName||defName).slice(0,28);
    const list=listCustomChips();
-   let id='mb417_'+catMode+'_'+Date.now().toString(36);
+   const idGen=window.rdSceneEngine?.createDeterministicIdGen?.(list.length);
+   let id=idGen?idGen('mb420_'+catMode,name+':'+selCount):('mb420_'+catMode+'_'+Date.now().toString(36));
    while(list.some(x=>x.id===id))id+='_';
    if(catMode==='pose'){
     const out=buildPoseOutput();
-    list.push({id,name,cat:'pose',count:selCount,tags:tagStr,girlTags:out.girlTags,maleTags:out.maleTags,roles:out.roles,coords:out.coords,neg:''});
+    list.push({id,name,cat:'pose',count:selCount,tags:tagStr,girlTags:out.girlTags,maleTags:out.maleTags,roles:out.roles,coords:out.coords,archV2:out.archV2,neg:''});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
     const curCnt=typeof getActiveSingle==='function'?getActiveSingle('group-count'):'1:1';
     if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?id:getActiveSingle('group-pose-preset'));
@@ -9504,7 +9607,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const b=button('도감으로',()=>{ui.d.close();finishBack();});
    b.className='mb401-btn';foot.append(b);
   }
-  ui.content.append(sub,stepsHost,nameWrap,inlineCard,foot);
+  if(catMode==='pose'){
+   const split=node('div',null,'mb418-arch-split');
+   const inspector=node('div',null,'mb418-arch-inspector');
+   inspector.append(actorCardHost,nameWrap,inlineCard,foot);
+   split.append(stepsHost,inspector);
+   ui.content.append(sub,split);
+  }else{
+   ui.content.append(sub,stepsHost,nameWrap,inlineCard,foot);
+  }
   ui.show();
  }
  const REFINE_CODEX_CAT={expr:'appearance',action:'pose',camFx:'all',light:'scenery',env:'scenery',fx:'other'};
