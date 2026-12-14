@@ -318,8 +318,8 @@ function preferredCameraShots(shots, selectedId) {
   return selected?[...result,selected]:result;
 }
 
-const POSE_PROSE_DROP_RE=/^(?:1girl\s+\S+|viewed\s+from\s+behind\b|female\s+pinning\s+male\b|soft\s+morning\s+or\s+dim\b|one\s+man\s+beside\s+another$)/i;
-const POSE_PROSE_CONTAINS_RE=/\b(?:with\s+a\s+(?:standing\s+|lying\s+|sitting\s+)?man|with\s+(?:two|three|four|five)\s+men|while\s+(?:another\s+)?m[ae]n|in\s+the\s+foreground|in\s+the\s+background)\b/i;
+const POSE_PROSE_DROP_RE=/^(?:1girl\s+\S+|viewed\s+from\s+behind\b|female\s+pinning\s+male\b|soft\s+morning\s+or\s+dim\b|one\s+man\s+beside\s+another$|a\s+man\s+at\s+her\b|and\s+men\s+pinning\b|tentacles\s+coiling\b|arms\s+and\s+legs\s+bound\s+by\s+tentacles$|kneeling\s+between\s+two\s+standing\s+men$)/i;
+const POSE_PROSE_CONTAINS_RE=/\b(?:with\s+a\s+(?:standing\s+|lying\s+|sitting\s+)?man|with\s+(?:two|three|four|five)\s+men|while\s+(?:another\s+)?m[ae]n|in\s+the\s+foreground|in\s+the\s+background|simultaneous\s+vaginal\s+and\s+anal\s+penetration)\b/i;
 
 function stripPoseProseV502(text) {
   if(!text)return "";
@@ -399,7 +399,7 @@ function retuneCameraPoseV312(pose) {
   }
   const main=[extra.mainDesc,activeTwo?"mmf threesome":"",CAMERA_SANDWICH_V312.has(pose.id)?"boy sandwich":"",
     crowd&&!ARCHIVED_POSE_IDS.has(pose.id)?"surrounded":"",
-    crowd&&POSE_SHOT_CONFIG[pose.id]?.insertType==="dp"?"double penetration, simultaneous vaginal and anal penetration":""]
+    crowd&&(POSE_SHOT_CONFIG[pose.id]?.insertType ?? pose.shotConfig?.insertType)==="dp"?"double penetration":""]
     .filter(Boolean);
   if(main.length)extra.mainDesc=main.join(", ");
   const next={...pose};

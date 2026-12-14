@@ -1340,7 +1340,7 @@ body.rd-v30 #rd-v30-detail :is(#group-style,#group-char,#group-place,#group-ligh
 }
 body.rd-v30 #rd-v30-detail .chip.active .ko,
 body.rd-v30.rd302 #rd-v30-detail .mb312-shot-cards button[aria-pressed="true"] :is(.ko,.en,.mb316-shot-ratio,svg){
-  color:#D4DAFF!important;
+  color:#F2F4FF!important;
 }
 body.rd-v30 #r25-tabs .rd-v29-pill{
   background:rgba(110,123,242,.22)!important;
@@ -1646,6 +1646,7 @@ body.rd-v30 #mb315-stage-badges #rd-flow-seedlock:is([aria-pressed="true"],.on,.
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   background:rgba(110,123,242,.18);color:#D4DAFF;
 }
+.mb332-qpill.active .mb333-shot-code{background:rgba(15,18,32,.52);color:#FFFFFF}
 .mb333-qpill-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .mb332-qtabs[hidden]{display:none!important}
 .mb332-qsearch{position:static!important;padding:0!important}
@@ -3733,17 +3734,17 @@ body.rd-v30 #mb332-quick-sheet .wave-char-grid{grid-template-columns:repeat(auto
 body.rd-v30 #mb332-quick-sheet .mb344-char{display:flex;min-width:0;height:48px}
 body.rd-v30 #mb332-quick-sheet .mb344-char .mb332-qpill{width:100%;height:48px!important;min-width:0!important;padding:6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;border-radius:12px!important}
 body.rd-v30 #mb332-quick-sheet .mb344-tools{grid-template-columns:minmax(0,1fr) auto!important}
-body.rd-v30 .wave-hidden,body.rd-v30 .wave-more[hidden]{display:none!important}
+body.rd-v30 .wave-hidden,body.rd-v30 .wave-more[hidden],#mb418-actor-tabpanel[hidden]{display:none!important}
 body.rd-v30 .wave-split{display:flex;min-width:0;width:100%;max-width:100%;align-items:stretch;overflow:hidden;border-radius:12px}
 body.rd-v30 #rd-nai-modal .wave-split>:is(.chip,.mb332-qpill){min-width:0!important;flex:1 1 0!important;overflow:hidden!important;border-radius:12px 0 0 12px!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-height:44px!important}
 body.rd-v30 #rd-nai-modal .wave-split .mb333-qpill-txt{min-width:0;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;display:block!important}
 body.rd-v30 #rd-nai-modal .wave-pencil{flex:0 0 44px;min-width:44px!important;min-height:44px!important;padding:0!important;border-radius:0 12px 12px 0!important;border:0;border-left:1px solid currentColor;background:var(--ed-accent,#505dc9);color:#fff;font-size:18px}
 .wave-browse,.wave-results{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:6px}
 .wave-browse{font-size:13px}
-.wave-results{max-height:38vh;overflow:auto}
+.wave-results{max-height:38vh;max-height:38dvh;overflow:auto}
 .wave-results button{white-space:normal;overflow-wrap:anywhere}
 .wave-results [aria-pressed=true]{outline:1px solid currentColor;outline-offset:-2px}
-.wave-undo{position:fixed;z-index:2147483647;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:95%;padding:6px 12px;background:#151a28;color:white;border-radius:14px;font-size:14px}
+.wave-undo{position:fixed;z-index:2147483647;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:95%;padding:6px 12px;background:#151a28;color:white;border-radius:14px;font-size:14px}
 .wave-undo button,body.rd-v30 .wave-restore{min-height:44px;min-width:44px;font-size:14px}
 body.rd-v30 #mb332-quick-sheet .mb332-qtabs{flex-wrap:wrap;overflow:visible}
 body.rd-v30 #mb332-quick-sheet .mb332-qtab{min-width:44px!important;padding-inline:9px!important;font-size:13px!important}

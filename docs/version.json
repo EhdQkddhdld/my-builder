@@ -1,9 +1,9 @@
 {
-  "web": "5.0.2",
+  "web": "5.0.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.0.2 (Wave 1 + Wave 2 정식 통합) — Wave 1 9건(홈 간격·수직앵글 제거·촉수 개통·검수모드 제거·활성 칩 '| ✎' 편집·캐릭터 정렬·기본 칩 비파괴 삭제/복원·착의 편집·다듬기 4.1만 도감 연동) + Wave 2 2건(체위·샷 Danbooru 1.00 표준화·문장형 서술 제거·체위 설계소 전용 shotConfig 자동 연동·자세 보강·남캐 자세 충돌 가드·AST 중복 제거·hetero 미리보기 정리) + v5.0.1 핫픽스 전체 유지"
+  "note": "v5.0.3 핫픽스 + 인원 선택 캐릭터 탭 통합 — 인원 선택 바 캐릭터 탭 상단 이동·포즈 탭 현재 인원 변경 배지 추가, 2:0/2:1 일관 숨김(MB501-01 차단), 다듬기 4.1만 도감 서브카테고리 필터 정교화·자동완성·aria-pressed 동기화(W1-01/W1-05), 체위 설계소 shotConfig.insertType 엔진 연결(W2-01), 문장 파편 제거(W2-02), b2~b5 보조 남캐 자세·좌우 복구 및 b1 공간 충돌 보강(MB502-01/02), .wave-undo Android 15 하단 인셋·포커스 일시정지(W1-02), downloadSelfHTML .wave-* 정화·착의 재동기화(W1-03/04), 다크모드 WCAG AA 대비 상향(.mb333-shot-code·#group-count) 및 tabpanel[hidden] 보강(UI-01/02)"
 }

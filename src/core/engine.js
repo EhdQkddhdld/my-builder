@@ -2031,6 +2031,7 @@ function toFirstClassPoseObj(c){
     roles,
     coords:validCoords.length?validCoords:undefined,
     neg:String(c.neg||"").trim(),
+    shotConfig:(c.shotConfig&&typeof c.shotConfig==="object")?{...c.shotConfig}:undefined,
     hasInsert:/\b(?:penetration|intercourse|vaginal|anal|mating press|doggystyle|missionary|cowgirl|standing sex|spooning|lotus|penis in pussy|penis in ass)\b/i.test(tags),
     hasOral:/\b(?:fellatio|irrumatio|penis in mouth|oral|deepthroat)\b/i.test(tags)
   };
@@ -2504,6 +2505,7 @@ function renderClothOptions(clothSelection){
   container.appendChild(notice);
   paintChips(container);
   updateClothVisibility();
+  window.rdWaveSyncCloth?.();
 }
 
 function updateClothVisibility(){
@@ -4617,7 +4619,7 @@ function getRawCurrentShot() {
 }
 function isInsertStateEligible(poseObj,phase){
   if(phase!=="active"||!poseObj)return false;
-  const type=POSE_SHOT_CONFIG[poseObj.id]?.insertType;
+  const type=POSE_SHOT_CONFIG[poseObj.id]?.insertType ?? poseObj.shotConfig?.insertType ?? null;
   return poseObj.hasInsert===true && Boolean(type);
 }
 function isPulledOutFor(poseObj=getCurrentPoseObj(),phase=getActiveSingle("group-scene-phase"),value=insertState){
@@ -5193,7 +5195,7 @@ function updateAllDynamicFilters(){
   const shot = getCurrentShot();
   syncTouchChips(poseObj,shot,count);
   const xray = document.querySelector('#group-overlay [data-val="xray"]');
-  const xrayAllowed = Boolean(poseObj && POSE_SHOT_CONFIG[poseObj.id]?.insertType && insertState!=="pulled_out");
+  const xrayAllowed = Boolean(poseObj && (POSE_SHOT_CONFIG[poseObj.id]?.insertType ?? poseObj.shotConfig?.insertType) && insertState!=="pulled_out");
   xray.classList.toggle("locked",!xrayAllowed);
   if (!xrayAllowed) xray.classList.remove("active");
   const cutIn=document.querySelector('#group-overlay [data-val="cut-in"]');
@@ -5326,7 +5328,7 @@ function updateOptionsByCount(
   preferredPose=getActiveSingle("group-pose-preset"),preferredShot=getActiveSingle("group-shot")
 ){
   if(POSE_BASE5_TEST_MODE){
-    const allowedCounts=new Set(["solo","1:1","1:2","1:3","1:4","1:5","2:0","2:1","tentacles"]);
+    const allowedCounts=new Set(["solo","1:1","1:2","1:3","1:4","1:5","tentacles"]);
     document.querySelectorAll("#group-count .chip").forEach(c=>{
       const ok=allowedCounts.has(c.dataset.val);
       c.classList.toggle("hidden",!ok);c.hidden=!ok;
@@ -12186,7 +12188,8 @@ window.downloadSelfHTML=function(){
   const clone=document.documentElement.cloneNode(true);
   clone.querySelectorAll("[data-flow-search-hide]").forEach(n=>n.removeAttribute("data-flow-search-hide"));
   clone.removeAttribute("data-ob-reduced");clone.querySelectorAll("[data-ob-busy],[data-ob-success]").forEach(n=>{n.removeAttribute("data-ob-busy");n.removeAttribute("data-ob-success")});
-  clone.querySelectorAll("[data-rd-ephemeral]").forEach(n=>n.remove());
+  clone.querySelectorAll("[data-rd-ephemeral],.wave-undo").forEach(n=>n.remove());
+  clone.querySelectorAll(".wave-split").forEach(w=>{const b=w.firstElementChild;if(b&&!b.classList.contains("wave-pencil"))w.replaceWith(b);else w.remove();});
   clone.querySelectorAll(".hf015-legacy").forEach(n=>n.replaceWith(...n.childNodes));
   clone.querySelectorAll("[data-rd210-thumb-key],[data-rd210-photo-controls]").forEach(n=>n.remove());
   clone.querySelectorAll(".rd-v28-enter-left,.rd-v28-enter-right,.rd-v28-enter-up,.rd-v28-exit,.rd-v28-dragging,.rd-v28-return,.rd-v28-pulse,.rd-v28-image-loading,.rd-v28-image-ready,.rd-v28-image-error,.rd-v28-pip-in,.rd-v28-pip-out,.rd-v28-generating").forEach(n=>{for(const c of [...n.classList])if(c.startsWith("rd-v28-"))n.classList.remove(c);});
@@ -12218,7 +12221,7 @@ window.downloadSelfHTML=function(){
       chip.dataset.val=chip.dataset.mb406OrigVal;
       chip.removeAttribute("data-mb406-orig-val");
     }
-    chip.classList.remove("active","locked","dimmed","filtered","hidden","mb401-edited");
+    chip.classList.remove("active","locked","dimmed","filtered","hidden","mb401-edited","wave-hidden");
     chip.removeAttribute("data-who");
     chip.setAttribute("aria-pressed","false");
   });
@@ -13391,7 +13394,7 @@ const CINE_ROLE_LABELS={
 
 function closeupPromptDistance(distance,shot,pose,count,pulledOut,afterScene){
   if(!shot?.isCrop||!pose||afterScene)return distance;
-  if(shot.cameraCard&&shot.cameraSubject==="action"&&!pulledOut&&POSE_SHOT_CONFIG[pose.id]?.insertType==="dp"){
+  if(shot.cameraCard&&shot.cameraSubject==="action"&&!pulledOut&&(POSE_SHOT_CONFIG[pose.id]?.insertType ?? pose.shotConfig?.insertType)==="dp"){
     return distance+", double penetration";
   }
   if(shot.shotId==="multi-oral-face-close"&&pose.id==="multi-bukkake"){
