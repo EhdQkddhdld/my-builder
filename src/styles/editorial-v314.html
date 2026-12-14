@@ -3050,36 +3050,88 @@ body.rd-v30 .d3-picker .mb401-sug-top{display:flex;flex-wrap:wrap;align-items:ce
 body.rd-v30 .rd-v30-launch #mb401-home-codex{grid-column:1 / -1}
 .mb401-sug-desc{font-size:13px;color:#c6cbdd;overflow-wrap:anywhere}
 :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(button,input):focus-visible{outline:2px solid #9bb0ff;outline-offset:2px}
-/* v4.0.6: Unify 다듬기 (.flow-refine-drawer) chips to match 포즈 (.mb332-qpill) 2-column horizontal pill design */
-body.rd-v30 #rd-nai-modal .flow-refine-drawer .btn-group:not(#cloth-quick-bar),
-body.rd-v30 .flow-refine-drawer .btn-group:not(#cloth-quick-bar){
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;min-width:0!important
+/* v4.0.8: Minimalist clutter-free 다듬기 chips (H=44px 2-col flat pills, 0 hidden chip leaks, clean nested boxes) */
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .sub-group{
+  background:transparent!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.06)!important;
+  border-radius:0!important;box-shadow:none!important;padding:6px 0 12px!important;margin:0!important
 }
-body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip,
-body.rd-v30 .flow-refine-drawer .chip{
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .sub-group:last-child{border-bottom:0!important;padding-bottom:4px!important}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .sub-group .sub-title,
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .sub-group > .sub-label,
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .sub-group > h3{
+  font-size:13px!important;font-weight:700!important;color:#9aa4c2!important;margin:0 0 8px!important;padding:0!important
+}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .sub-group :is(.sub-title,.sub-label,h3)::before{display:none!important}
+body.rd-v30 .flow-refine-drawer :is(.btn-group:not(#cloth-quick-bar):not(#closeup-scope-bar),#group-tough){
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;min-width:0!important
+}
+body.rd-v30 .flow-refine-drawer :is(.btn-group:not(#closeup-scope-bar)>.chip,#group-tough .chip):not(.hidden):not([hidden]):not([data-d3-place-hide]):not([data-flow-dup="1"]):not([data-d3-inactive]){
   display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
-  gap:7px!important;width:100%!important;min-width:0!important;min-height:44px!important;max-height:56px!important;height:auto!important;
-  padding:8px 10px!important;border-radius:12px!important;text-align:left!important;
-  background:var(--mb332-chip,#181c28)!important;border:1.5px solid transparent!important;
-  color:var(--mb332-text,#eef0ff)!important;font-size:13.5px!important;font-weight:700!important;
+  gap:8px!important;width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;max-height:44px!important;
+  padding:0 11px!important;border-radius:10px!important;text-align:left!important;
+  background:#161a26!important;border:1px solid rgba(255,255,255,.06)!important;
+  color:var(--mb332-text,#e8ecfc)!important;font-size:13.5px!important;font-weight:600!important;
   box-shadow:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
-body.rd-v30 .flow-refine-drawer .chip.active:not(.locked):not(.dimmed),
 body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active:not(.locked):not(.dimmed){
-  background:var(--mb332-accent-soft,rgba(80,93,201,.28))!important;
-  border:1.5px solid var(--mb332-accent,#7482f0)!important;
-  color:var(--mb332-accent-text,#eef0ff)!important;box-shadow:none!important
+  background:rgba(80,93,201,.26)!important;
+  border:1.5px solid #7482f0!important;
+  color:#ffffff!important;box-shadow:none!important
 }
-body.rd-v30 .flow-refine-drawer .chip.mb401-edited{box-shadow:inset 0 0 0 1px #76ddba!important}
-body.rd-v30 .flow-refine-drawer .chip :is(svg,.d32-icon){
-  width:22px!important;height:20px!important;flex:0 0 auto!important;margin:0!important;color:#B8BDD0
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.btn-group>.chip,#group-tough .chip).mb401-edited:not(.locked):not(.dimmed),
+body.rd-v30 #rd-nai-modal .flow-refine-drawer :is(.btn-group>.chip,#group-tough .chip).active.mb401-edited:not(.locked):not(.dimmed){
+  box-shadow:inset 0 0 0 1.5px #76ddba!important
 }
-body.rd-v30 .flow-refine-drawer .chip.active :is(svg,.d32-icon){color:#D4DAFF!important}
-body.rd-v30 .flow-refine-drawer .chip .ko{
-  font-size:13.5px!important;font-weight:700!important;line-height:1.25!important;
+body.rd-v30 .flow-refine-drawer :is(.btn-group:not(#closeup-scope-bar)>.chip,#group-tough .chip) :is(svg,.d32-icon){
+  width:18px!important;height:18px!important;flex:0 0 auto!important;margin:0!important;color:#8e97b2!important;opacity:.78
+}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active :is(svg,.d32-icon){color:#D4DAFF!important;opacity:1!important}
+body.rd-v30 .flow-refine-drawer :is(.btn-group:not(#closeup-scope-bar)>.chip,#group-tough .chip) .ko{
+  font-size:13.5px!important;font-weight:600!important;line-height:1.2!important;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0
 }
 body.rd-v30 .flow-refine-drawer .chip .en{display:none!important}
+/* v4.0.8 DEF-08: WCAG AA contrast (5.60:1) for #bg-enrich-toggle active */
+body.rd-v30 #rd-nai-modal .flow-refine-drawer #bg-enrich-toggle[aria-pressed="true"]{
+  background:#505dc9!important;border-color:#7482f0!important;color:#ffffff!important
+}
+/* v4.0.8: Full-height 다듬기 panel reaching top of Studio viewport on open */
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(.flow-refine-options:not(.mb332-refine-collapsed)){
+  position:relative!important
+}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-canvas-dock{display:none!important}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(.flow-refine-options:not(.mb332-refine-collapsed)) .flow-refine-options:not(.mb332-refine-collapsed){
+  grid-row:1 / -1!important;height:100%!important;max-height:100%!important;
+  background:#0f1118!important;border:0!important;border-radius:0!important;padding:0 12px 16px!important
+}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .flow-refine-options .mb340-size{display:none!important}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .flow-refine-options .mb315-refine-head{background:#0f1118!important}
+@media(max-width:839px){
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(.flow-refine-options:not(.mb332-refine-collapsed)) .mb313-media{display:none!important}
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(.flow-refine-options:not(.mb332-refine-collapsed)) .flow-refine-options:not(.mb332-refine-collapsed){
+    position:absolute!important;inset:0!important;z-index:20!important;width:100%!important;height:100%!important;max-height:100%!important;
+    overflow-y:auto!important;overscroll-behavior:contain!important;box-sizing:border-box!important;padding:0 12px 16px!important
+  }
+}
+/* v4.0.8: Prompt Guide Modal (체위·샷 순서대로 조합) */
+body.rd-v30 .mb408-bar-acts{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+body.rd-v30 .mb408-guide-pill{border:1px dashed #6b7bf0!important;color:#d6dcff!important;background:rgba(80,93,201,.16)!important}
+body.rd-v30 .mb408-codex-acts{display:flex;flex-wrap:wrap;gap:6px}
+body.rd-v30 .mb408-codex-acts .mb401-btn{flex:1 1 auto;min-height:44px}
+body.rd-v30 .mb408-steps{display:grid;gap:10px}
+body.rd-v30 .mb408-step{display:grid;gap:6px;padding:10px;border-radius:12px;background:#141825;border:1px solid rgba(255,255,255,.07)}
+body.rd-v30 .mb408-step-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#e6ebff}
+body.rd-v30 .mb408-step-hint{font-size:12px;color:#9aa4c2}
+body.rd-v30 .mb408-chip-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.rd-v30 .mb408-gchip{
+  min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #303852;
+  background:#191f31;color:#e6ebff;font-size:13px;font-weight:600;text-align:left;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+body.rd-v30 .mb408-gchip.active{background:#505dc9;border-color:#8492ff;color:#ffffff}
+body.rd-v30 .mb408-preview{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:#111521;border:1px solid #2c344d}
+body.rd-v30 .mb408-preview-lbl{font-size:12px;font-weight:700;color:#9aa4c2}
+body.rd-v30 .mb408-preview-code{font-size:13px;line-height:1.45;color:#dbe4ff;word-break:break-word;font-family:inherit}
 /* v4.0.4: Codex smart search controls, recent chips, related tag chips */
 body.rd-v30 .mb401-clr-btn{flex:none;min-width:44px;min-height:46px;padding:0;border-radius:11px;border:1px solid #48516b;background:#1b2032;color:#eef0ff;font-size:18px;font-weight:700}
 body.rd-v30 .mb401-clr-btn[hidden]{display:none}

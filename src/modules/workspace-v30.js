@@ -2925,7 +2925,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.3'),APP_DATE='2026-12-13';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.8'),APP_DATE='2026-12-14';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -5841,7 +5841,15 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       head.append(node('span',null,'mb401-studio-bar-title','내 커스텀 칩'+(list.length?' ('+list.length+')':'')));
       const addBtn=button('+ 칩 추가',()=>api401.openNewChipModal(addBtn,{kind:mb332ActiveTool==='style'?'style':'custom'},()=>mb332RenderQuickSheet({keepScroll:true})));
       addBtn.className='mb401-add-pill';
-      head.append(addBtn);
+      const acts=node('div',null,'mb408-bar-acts');
+      if(mb332ActiveTool==='pose'||mb332ActiveTool==='shot'){
+       const gMode=mb332ActiveTool==='shot'?'shot':'pose';
+       const gBtn=button(gMode==='shot'?'+ 샷 가이드':'+ 체위 가이드',()=>api401.openPromptGuideModal?.(gMode,gBtn,()=>mb332RenderQuickSheet({keepScroll:true})));
+       gBtn.className='mb401-add-pill mb408-guide-pill';
+       acts.append(gBtn);
+      }
+      acts.append(addBtn);
+      head.append(acts);
       wrap.append(head);
       if(list.length){
        const row=node('div',null,'mb332-qgrid mb401-custom-grid');
@@ -6038,6 +6046,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        }
        body.append(g);
       }
+      appendCustomChipBar();
      }
      mb332Sheet.append(body);
      if(keepScroll>0)body.scrollTop=keepScroll;
@@ -7076,7 +7085,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   '<|>_<|>':'neco-arc eyes'
  };
  const CHO_LIST='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
- const KO_PARTICLE_RE=/^[이가은는을를의로와과도만서에서부터까지]?$/;
+ const KO_PARTICLE_RE=/^(?:에서|부터|까지|[이가은는을를의로와과도만서])?$/;
  const PHRASE_SYNONYMS={
   '검은방':['dark_room','dark_background','dim_lighting','black_background','darkness','shadow','dark','indoors'],
   '어두운방':['dark_room','dim_lighting','dark_background','darkness','shadow','indoors','dark'],
@@ -7173,8 +7182,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   while(pos!==-1){
    const prev=pos>0?hay[pos-1]:'';
    const next=pos+tok.length<hay.length?hay[pos+tok.length]:'';
-   const prevOk=!prev||!/[a-z0-9]/.test(prev);
-   const nextOk=!next||!/[a-z0-9]/.test(next);
+   const prevOk=!prev||!/[a-z0-9ㄱ-ㅎㅏ-ㅣ가-힣]/.test(prev);
+   const nextOk=!next||!/[a-z0-9ㄱ-ㅎㅏ-ㅣ가-힣]/.test(next);
    if(prevOk&&nextOk)return true;
    pos=hay.indexOf(tok,pos+1);
   }
@@ -7423,7 +7432,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return state.loading;
  }
 
- const STUDIO_TAG_KO={"anal_penetration":"애널 삽입 묘사","complementary_colors":"보색 대비 컬러 배색","cool_colors":"차가운 한색 계열 색감","game_asset":"게임 리소스·에셋 스타일","holding_penis":"손으로 성기를 쥐고 있는 동작","missing_limb":"팔다리 누락(오류 방지용)","muted_color":"채도를 낮춘 차분한 색감","muted_colors":"채도를 낮춘 차분한 색감","pale_colors":"연하고 옅은 파스텔 톤 색감","warm_colors":"따뜻한 난색 계열 색감","masterpiece":"걸작·최상급 퀄리티(NAI 품질 태그)","best_quality":"최고 품질(NAI 품질 태그)","amazing_quality":"매우 뛰어난 품질(NAI V4/V5 품질 태그)","very_aesthetic":"매우 미적이고 세련된 작화(NAI 미학 태그)","newest":"최신 작화 스타일(NAI V4/V5 연도 태그)","no_text":"이미지 내 텍스트·글자 제거","worst_quality":"최악의 저품질(네거티브용)","bad_quality":"낮은 품질(네거티브용)","low_quality":"저품질(네거티브용)","normal_quality":"평범한 품질(네거티브용)","displeasing":"불쾌하거나 어색한 작화(네거티브용)","very_displeasing":"매우 어색하고 거친 작화(네거티브용)","amateur":"아마추어·미숙한 그림체(네거티브용)","bad_illustration":"완성도가 떨어지는 일러스트(네거티브용)","best_illustration":"완성도 높은 일러스트","bad_eyes":"어색하거나 뭉개진 눈(네거티브용)","bad_fingers":"어색하거나 뒤틀린 손가락(네거티브용)","bad_hand_structure":"손 구조 오류(네거티브용)","bad_hands":"어색한 손 묘사(네거티브용)","bad_legs":"어색한 다리 묘사(네거티브용)","bad_limb":"어색한 팔다리(네거티브용)","bad_limbs":"어색한 팔다리(네거티브용)","bad_portrait":"어색한 인물화 구도(네거티브용)","bad_posture":"어색한 자세(네거티브용)","anatomical_structure_error":"인체 해부학 구조 오류(네거티브용)","animation_error":"작화 붕괴·애니메이션 오류(네거티브용)","asymmetrical_face":"좌우 비대칭 얼굴(네거티브용)","cloned_face":"복제된 듯 똑같은 얼굴(네거티브용)","deformed_feet":"기형적인 발 묘사(네거티브용)","malformed_feet":"뒤틀린 발 묘사(네거티브용)","distorted":"왜곡된 형태(네거티브용)","distorted_anatomy":"왜곡된 인체 비율(네거티브용)","distorted_body":"왜곡된 신체(네거티브용)","distorted_composition":"무너진 화면 구도(네거티브용)","distorted_face":"왜곡된 얼굴(네거티브용)","extra_feet":"발 개수가 많음(네거티브용)","extra_leg":"다리 개수가 많음(네거티브용)","extra_limbs":"팔다리 개수가 많음(네거티브용)","extra_toes":"발가락 개수가 많음(네거티브용)","fused_toes":"붙어버린 발가락(네거티브용)","missing_limbs":"팔다리 누락(네거티브용)","missing_toes":"발가락 누락(네거티브용)","imperfect_fingers":"불완전한 손가락(네거티브용)","mutated":"기형·변형(네거티브용)","poorly_drawn_face":"어설프게 그려진 얼굴(네거티브용)","wrong_body_proportions":"어색한 신체 비율(네거티브용)","wrong_head_size":"어색한 머리 크기(네거티브용)","ugly":"추하거나 망가진 외형(네거티브용)","deficient":"완성도 부족(네거티브용)","inadequate":"품질 미달(네거티브용)","incomplete":"미완성 작화(네거티브용)","subpar":"수준 미달(네거티브용)","unsatisfactory":"만족스럽지 못한 품질(네거티브용)","cheesy":"촌스럽거나 유치한 연출(네거티브용)","blotches":"얼룩·번짐 노이즈(네거티브용)","captions":"자막·캡션 텍스트(네거티브용)","disorganized_colors":"정리되지 않은 산만한 색감(네거티브용)","dull_colors":"칙칙하고 탁한 색감(네거티브용)","uneven_coloring":"고르지 못한 채색(네거티브용)","unnatural_hair":"부자연스러운 머리카락(네거티브용)","unrealistic_colors":"부자연스러운 색감(네거티브용)","unrealistic_proportions":"부자연스러운 인체 비율(네거티브용)","overexposed":"노출 과다·하얗게 날아간 화면(네거티브용)","washed_out":"색이 바래고 흐릿한 화면(네거티브용)","white_blank_page":"빈 흰 종이·여백(네거티브용)","white_haze":"하얀 안개·뿌연 막(네거티브용)","yellow_tint":"누런 색감 끼임(네거티브용)","yellow_tone":"누런 톤 치우침(네거티브용)","vertical_banding":"세로 줄무늬 노이즈(네거티브용)","vertical_lines":"세로선 노이즈(네거티브용)","fewer_details":"디테일 부족(네거티브용)","low_detail":"낮은 디테일(네거티브용)","messy_details":"지저분하고 뭉개진 디테일(네거티브용)","sketchy":"거친 스케치 느낌","screentone":"만화 스크린톤 질감","western_comics":"서양 코믹스 화풍","simple_illustration":"단순한 일러스트 스타일","simple_shading":"단순한 명암 채색","semi-realistic":"반실사 화풍","clean_lineart":"깔끔하고 정돈된 선화","bright_color":"밝고 화사한 색감","vibrant_colors":"선명하고 생동감 있는 색감","cool_tone":"차가운 톤 색감","hot_coloring":"강렬하고 따뜻한 채색","color_shadow":"컬러가 감도는 그림자 명암","dim_shadow":"은은하고 어두운 그림자","deep_shadows":"깊고 진한 그림자","depthness":"명암과 입체감 깊이 강화(NAI V5 전용)","soft_lighting":"부드럽고 은은한 조명","volumetric_lighting":"공기 중 빛줄기가 느껴지는 볼류메트릭 조명","night_window_backlighting":"밤 창가에서 들어오는 역광 조명","enhanced_body_contours_through_light_and_shadow":"빛과 그림자로 신체 윤곽 강조","realistic_skin_textures":"사실적인 피부 질감 묘사","high_detail":"높은 디테일 묘사","highly_detailed":"매우 세밀한 묘사","ultra_detailed":"초고밀도 디테일 묘사","detailed_eyes":"세밀하게 묘사된 눈동자","detailed_face":"세밀한 얼굴 묘사","detailed_hair":"세밀한 머리카락 묘사","detailed_nose":"세밀한 코 묘사","detailed_pupils":"세밀한 동공 묘사","shiny_hair":"윤기 흐르는 머리카락","colored_lips":"혈색·색조가 들어간 입술","reddish_lips":"붉은빛이 감도는 입술","flushed_cheeks":"붉게 달아오른 뺨","rosy_cheeks":"장밋빛 뺨","soft_blush":"은은한 홍조","cheek_blush_lines":"뺨 위 홍조 사선","striped_blush":"줄무늬 홍조 표현","red_ears":"붉어진 귀","cloudy_eyes":"초점 없이 흐려진 눈빛","cel_rendering":"셀 애니메이션식 채색","thick_outlines":"굵고 또렷한 외곽선","pastel_colors":"부드러운 파스텔 톤 색감","no_lineart":"외곽선 없는 무테 채색","blue_archive":"블루 아카이브 스타일","blue_archive_style":"블루 아카이브 공식 화풍","official_art":"공식 일러스트 느낌","official_style":"공식 원화 스타일","reference":"레퍼런스 시트·설정화(네거티브용)","sequence":"연속 컷·시퀀스(네거티브용)","ych_(character)":"YCH 템플릿 캐릭터(네거티브용)","high_angle":"위에서 내려다보는 하이 앵글","extreme_close-up":"극도로 가까이 당긴 익스트림 클로즈업","close_perspective":"가까운 원근감·밀착 시점","close-up_expression":"표정을 가까이 담은 클로즈업","close-up_intimacy":"밀착된 친밀한 클로즈업 구도","face_focus":"얼굴에 초점을 맞춘 구도","upper_body_focus":"상반신에 초점을 맞춘 구도","from_front":"정면에서 바라본 구도","dramatic_foreshortening":"강렬한 원근 단축법 구도","dynamic_silhouette":"역동적인 실루엣 강조","widescreen":"와이드스크린 시네마 비율","looking_back_over_shoulder":"어깨 너머로 뒤돌아보는 시선","looking_down_at_viewer":"보는 이를 내려다보는 시선","looking_up_at_viewer":"보는 이를 올려다보는 시선","peeking_upward":"위로 슬쩍 올려다보는 시선","teasing_gaze":"장난스럽고 도발적인 시선","upside-down_face":"거꾸로 뒤집힌 얼굴 구도","looming":"위에서 덮치듯 다가오는 압박감","mirror_reflection":"거울에 비친 반사 모습","facing_mirror":"거울을 마주 보고 있는 구도","in_front_of_mirror":"거울 앞 배치","sexual_intercourse":"성교·결합 장면 묘사","anal_intercourse":"애널 성교 묘사","deep_insertion":"깊은 삽입 묘사","penetration":"삽입 묘사","oral":"구강 애무 묘사","hug":"포옹 동작","about_to_penetrate":"삽입 직전의 긴장감 있는 순간","penis_in_pussy":"질 내 결합·삽입 묘사","penis_in_ass":"애널 결합·삽입 묘사","penis_in_mouth":"구강 내 삽입·펠라치오 묘사","penis_between_thighs":"허벅지 사이에 끼운 대퇴 성교 묘사","piledriver_position":"파일드라이버(다리 접어 올린) 체위","sitting_sex":"앉은 자세로 결합하는 체위","standing_sex_from_behind":"서서 뒤에서 결합하는 후배위","woman_on_top":"여성이 위에 올라탄 기승위 계열","on_top":"상대 위에 올라탄 자세","straddling_on_top":"상대 위에 걸터앉은 자세","weight_on_female":"여성 쪽에 무게 중심이 실린 자세","dominant":"주도적이고 압도하는 분위기","dominant_female":"여성이 주도권을 쥔 구도","confident_posture":"자신감 넘치는 당당한 자세","deep_kiss":"깊고 진한 키스","intimate":"친밀하고 밀착된 분위기","close_embrace":"몸을 바짝 밀착한 포옹","intimate_embrace":"친밀하게 껴안은 자세","intimate_foreplay":"친밀한 애무·전희 장면","romantic_mood":"로맨틱하고 감성적인 분위기","romantic_tension":"설레고 긴장감 감도는 로맨틱 무드","heightened_tension":"고조된 긴장감","hushed_tension":"숨 죽인 듯 조용한 긴장감","muffled_tension":"억눌린 숨결과 긴장감","secret":"은밀하고 비밀스러운 분위기","sensitive_reaction":"민감하게 반응하는 표정·몸짓","back_against_wall":"등을 벽에 기댄 자세","backseat":"차량 뒷좌석 공간","behind_curtain":"커튼 뒤 은밀한 공간","cramped_space":"좁고 밀착된 공간감","cornered":"구석에 몰린 구도","bent_over_sofa_armrest":"소파 팔걸이에 상체를 숙인 자세","closed_legs":"두 다리를 모은 자세","folded_legs":"다리를 접어 올린 자세","knees_apart":"양 무릎을 벌린 자세","raised_legs":"다리를 위로 들어 올린 자세","one_leg_held_up":"한쪽 다리를 들고 있는 자세","one_leg_lifted_high":"한쪽 다리를 높이 들어 올린 자세","one_leg_lifted_high_over_his_arm":"한쪽 다리를 상대 팔 위로 높이 올린 자세","other_leg_lifted_high":"반대쪽 다리를 높이 들어 올린 자세","leg_over_his_hip":"다리를 상대 허리에 걸친 자세","legs_wrapped_around_waist":"두 다리로 허리를 감싼 자세","legs_wrapped_around_his_waist":"두 다리로 상대 허리를 감싼 자세","holding_thigh":"허벅지를 붙잡은 손동작","gripping_curtain_fabric":"커튼 천을 꽉 쥔 손","gripping_cushion":"쿠션을 꽉 쥔 손","gripping_handrail":"난간을 꽉 쥔 손","hair_cascading_down":"머리카락이 아래로 흘러내리는 묘사","hair_falling_forward":"머리카락이 앞으로 쏟아져 내리는 묘사","hand_on_his_chin":"상대 턱에 손을 올린 동작","hands_guiding":"손으로 이끌어주는 동작","hands_on_counter":"카운터·선반에 양손을 짚은 자세","hands_on_mirror":"거울 표면에 손을 짚은 자세","hands_pinning_wrists":"손으로 상대 손목을 제압해 누른 동작","hands_resting_on_his_arms":"상대 팔 위에 손을 얹은 자세","palms_on_glass":"유리창에 손바닥을 댄 자세","head_hanging_off_bed_edge":"침대 끝으로 머리가 젖혀져 늘어진 자세","head_hanging_off_edge_of_bed":"침대 끝으로 머리가 늘어진 자세","head_tilted_to_side":"고개를 옆으로 기울인 자세","head_tilted_up":"고개를 위로 젖힌 자세","held_from_behind":"뒤에서 안겨 붙잡힌 자세","lifted":"몸이 번쩍 들어 올려진 자세","lifted_up":"위로 들어 올려진 자세","pinned_against_wall":"벽에 밀착되어 제압된 자세","pinned_down":"아래로 눌려 제압된 자세","pinned_male":"남성이 눌려 제압된 구도","pinning":"상대를 눌러 제압하는 동작","pinning_his_wrists_down":"상대의 양 손목을 눌러 제압한 동작","female_pinning_male_wrists_down_on_bed":"여성이 침대 위에서 남성의 손목을 누른 구도","pressed_against_glass":"유리벽에 몸이 밀착된 자세","pressed_against_wall":"벽에 몸이 밀착된 자세","pressed_against_wall_behind_curtain":"커튼 뒤 벽에 밀착된 자세","wrists_held_above_head":"양 손목이 머리 위로 붙잡힌 자세","wrists_pinned":"손목이 제압된 자세","ribbon_bound_wrists":"리본으로 손목이 묶인 연출","wrists_tied_with_silk_ribbon":"실크 리본으로 손목이 묶인 연출","silk_ribbon":"부드러운 실크 리본","soft_bondage":"부드러운 결박 연출","wearing_blindfold":"안대를 착용한 상태","kneeling_under_desk":"책상 아래 무릎 꿇은 자세","kneeling_under_table":"테이블 아래 무릎 꿇은 자세","leaning_against_window":"창가에 기댄 자세","leaning_close":"얼굴·몸을 가까이 숙인 자세","leaning_close_to_his_face":"상대 얼굴 가까이 다가간 자세","leaning_forward_on_railing":"난간에 상체를 기대어 숙인 자세","leaning_forward_on_wet_rock":"젖은 바위에 상체를 기대어 숙인 자세","leaning_into_him":"상대 품에 기대어 밀착한 자세","leaning_on_railing":"난간에 기댄 자세","leaning_on_wet_rock":"젖은 바위에 기댄 자세","sitting_close":"바짝 붙어 앉은 자세","sitting_on_bed_edge":"침대 가장자리에 걸터앉은 자세","sitting_on_edge_of_bed":"침대 가장자리에 걸터앉은 자세","sitting_on_chair":"의자에 앉은 자세","sitting_on_counter":"카운터·식탁 위에 올라앉은 자세","standing_close":"바짝 붙어 서 있는 자세","standing_male":"서 있는 남성","standing_on_stairs":"계단 위에 서 있는 자세","in_hot_spring_water":"온천수 안에 몸을 담근 장면","outdoor_onsen":"야외 노천 온천 배경","rising_steam":"피어오르는 수증기·김","water_ripples":"수면에 번지는 물결 파문","1girl_embraced_from_behind_by_a_man_sliding_his_hand_under_her_clothes":"뒤에서 남성이 여성을 안고 옷 안으로 손을 넣는 장면","1girl_facing_away":"여성이 뒤돌아 등지고 있는 구도","1girl_kneeling_and_performing_fellatio_on_a_standing_man":"무릎 꿇은 여성이 서 있는 남성에게 구강 애무하는 구도","1girl_kneeling_and_stroking_a_standing_man":"무릎 꿇은 여성이 서 있는 남성을 손으로 애무하는 구도","1girl_kneeling_in_front_of_a_standing_man":"서 있는 남성 앞에 여성이 무릎 꿇은 구도","1girl_leaning_over_and_pinning_down_a_lying_man_on_bed":"여성이 침대에 누운 남성 위로 올라타 제압하는 구도","1girl_lifted_facing_a_man":"여성이 남성과 마주 본 채 들어 올려진 구도(대면좌위)","1girl_lying_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 있는 정상위 구도","1girl_lying_on_back_with_a_man_thrusting_between_her_closed_thighs":"누운 여성의 모은 허벅지 사이로 남성이 밀착하는 구도","1girl_lying_on_side_with_a_man_lying_behind_her":"옆으로 누운 여성의 뒤에서 남성이 밀착해 누운 측위 구도","1girl_lying_prone_with_a_man_on_top":"엎드린 여성 위에 남성이 올라탄 엎드린 후배위 구도","1girl_on_all_fours_with_a_man_kneeling_behind":"네 발로 엎드린 여성 뒤에 남성이 무릎 꿇은 후배위 구도","1girl_on_back_with_a_butt_plug_and_a_man_between_her_legs":"누운 여성 다리 사이에 남성이 자리한 토이 연출 구도","1girl_on_back_with_a_man_kneeling_between_her_legs":"누운 여성의 다리 사이에 남성이 무릎 꿇고 마주한 구도","1girl_on_back_with_a_man_kneeling_between_her_legs_using_a_dildo":"누운 여성 다리 사이에서 남성이 토이를 사용하는 구도","1girl_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 올라탄 정상위 구도","1girl_on_back_with_legs_folded_to_chest_and_a_man_pressing_down_on_top":"누운 여성의 다리를 가슴 쪽으로 접고 남성이 위에서 누른 구도","1girl_on_back_with_legs_pushed_back":"등을 대고 누운 여성의 다리가 뒤로 밀려 올라간 구도","1girl_pressed_against_wall_by_a_man":"남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_against_wall_by_a_standing_man":"서 있는 남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_front-first_against_a_glass_wall_by_a_man_behind_her":"뒤의 남성에 의해 여성 앞면이 유리벽에 밀착된 구도","1girl_sitting_and_using_her_feet_on_a_standing_man":"앉은 여성이 발로 서 있는 남성을 애무하는 구도","1girl_sitting_on_desk_leaning_back_with_a_man_standing_between_legs":"책상 위에 앉아 뒤로 기댄 여성 다리 사이에 남성이 선 구도","1girl_sitting_while_a_man_kneels_between_her_legs_holding_a_vibrator":"앉은 여성 다리 사이에 남성이 무릎 꿇고 바이브레이터를 든 구도","1girl_standing_bent_over_with_a_man_standing_behind_her":"서서 상체를 숙인 여성 뒤에 남성이 선 입위 후배위 구도","1girl_standing_pressed_facing_a_large_mirror_with_a_man_penetrating_her_from_behind":"큰 거울을 마주 보고 선 여성 뒤에서 남성이 결합하는 구도","1girl_standing_with_a_man_behind_her":"서 있는 여성 뒤에 남성이 밀착해 선 구도","1girl_straddling_a_man":"남성 위에 여성이 걸터앉은 기승위 구도","1girl_straddling_a_man_facing_away":"남성 위에 여성이 뒤돌아 걸터앉은 배면 기승위 구도","1girl_straddling_a_man_in_the_cramped_backseat_of_a_car":"좁은 차 뒷좌석에서 여성이 남성 위에 걸터앉은 구도","1girl_straddling_a_man_on_bed":"침대 위에서 여성이 남성 위에 걸터앉은 기승위 구도","1girl_straddling_a_sitting_man_without_penetration":"앉은 남성 위에 삽입 없이 밀착해 걸터앉은 구도","1girl_straddling_and_sitting_on_a_lying_man's_face":"누운 남성의 얼굴 위에 여성이 걸터앉은 구도"};
+ const STUDIO_TAG_KO={"anal_penetration":"애널 삽입 묘사","complementary_colors":"보색 대비 컬러 배색","cool_colors":"차가운 한색 계열 색감","game_asset":"게임 리소스·에셋 스타일","holding_penis":"손으로 성기를 쥐고 있는 동작","missing_limb":"팔다리 누락(오류 방지용)","muted_color":"채도를 낮춘 차분한 색감","muted_colors":"채도를 낮춘 차분한 색감","pale_colors":"연하고 옅은 파스텔 톤 색감","warm_colors":"따뜻한 난색 계열 색감","masterpiece":"걸작·최상급 퀄리티(NAI 품질 태그)","best_quality":"최고 품질(NAI 품질 태그)","amazing_quality":"매우 뛰어난 품질(NAI V4/V5 품질 태그)","very_aesthetic":"매우 미적이고 세련된 작화(NAI 미학 태그)","newest":"최신 작화 스타일(NAI V4/V5 연도 태그)","no_text":"이미지 내 텍스트·글자 제거","worst_quality":"최악의 저품질(네거티브용)","bad_quality":"낮은 품질(네거티브용)","low_quality":"저품질(네거티브용)","normal_quality":"평범한 품질(네거티브용)","displeasing":"불쾌하거나 어색한 작화(네거티브용)","very_displeasing":"매우 어색하고 거친 작화(네거티브용)","amateur":"아마추어·미숙한 그림체(네거티브용)","bad_illustration":"완성도가 떨어지는 일러스트(네거티브용)","best_illustration":"완성도 높은 일러스트","bad_eyes":"어색하거나 뭉개진 눈(네거티브용)","bad_fingers":"어색하거나 뒤틀린 손가락(네거티브용)","bad_hand_structure":"손 구조 오류(네거티브용)","bad_hands":"어색한 손 묘사(네거티브용)","bad_legs":"어색한 다리 묘사(네거티브용)","bad_limb":"어색한 팔다리(네거티브용)","bad_limbs":"어색한 팔다리(네거티브용)","bad_portrait":"어색한 인물화 구도(네거티브용)","bad_posture":"어색한 자세(네거티브용)","anatomical_structure_error":"인체 해부학 구조 오류(네거티브용)","animation_error":"작화 붕괴·애니메이션 오류(네거티브용)","asymmetrical_face":"좌우 비대칭 얼굴(네거티브용)","cloned_face":"복제된 듯 똑같은 얼굴(네거티브용)","deformed_feet":"기형적인 발 묘사(네거티브용)","malformed_feet":"뒤틀린 발 묘사(네거티브용)","distorted":"왜곡된 형태(네거티브용)","distorted_anatomy":"왜곡된 인체 비율(네거티브용)","distorted_body":"왜곡된 신체(네거티브용)","distorted_composition":"무너진 화면 구도(네거티브용)","distorted_face":"왜곡된 얼굴(네거티브용)","extra_feet":"발 개수가 많음(네거티브용)","extra_leg":"다리 개수가 많음(네거티브용)","extra_limbs":"팔다리 개수가 많음(네거티브용)","extra_toes":"발가락 개수가 많음(네거티브용)","fused_toes":"붙어버린 발가락(네거티브용)","missing_limbs":"팔다리 누락(네거티브용)","missing_toes":"발가락 누락(네거티브용)","imperfect_fingers":"불완전한 손가락(네거티브용)","mutated":"기형·변형(네거티브용)","poorly_drawn_face":"어설프게 그려진 얼굴(네거티브용)","wrong_body_proportions":"어색한 신체 비율(네거티브용)","wrong_head_size":"어색한 머리 크기(네거티브용)","ugly":"추하거나 망가진 외형(네거티브용)","deficient":"완성도 부족(네거티브용)","inadequate":"품질 미달(네거티브용)","incomplete":"미완성 작화(네거티브용)","subpar":"수준 미달(네거티브용)","unsatisfactory":"만족스럽지 못한 품질(네거티브용)","cheesy":"촌스럽거나 유치한 연출(네거티브용)","blotches":"얼룩·번짐 노이즈(네거티브용)","captions":"자막·캡션 텍스트(네거티브용)","disorganized_colors":"정리되지 않은 산만한 색감(네거티브용)","dull_colors":"칙칙하고 탁한 색감(네거티브용)","uneven_coloring":"고르지 못한 채색(네거티브용)","unnatural_hair":"부자연스러운 머리카락(네거티브용)","unrealistic_colors":"부자연스러운 색감(네거티브용)","unrealistic_proportions":"부자연스러운 인체 비율(네거티브용)","overexposed":"노출 과다·하얗게 날아간 화면(네거티브용)","washed_out":"색이 바래고 흐릿한 화면(네거티브용)","white_blank_page":"빈 흰 종이·여백(네거티브용)","white_haze":"하얀 안개·뿌연 막(네거티브용)","yellow_tint":"누런 색감 끼임(네거티브용)","yellow_tone":"누런 톤 치우침(네거티브용)","vertical_banding":"세로 줄무늬 노이즈(네거티브용)","vertical_lines":"세로선 노이즈(네거티브용)","fewer_details":"디테일 부족(네거티브용)","low_detail":"낮은 디테일(네거티브용)","messy_details":"지저분하고 뭉개진 디테일(네거티브용)","sketchy":"거친 스케치 느낌","screentone":"만화 스크린톤 질감","western_comics":"서양 코믹스 화풍","simple_illustration":"단순한 일러스트 스타일","simple_shading":"단순한 명암 채색","semi-realistic":"반실사 화풍","clean_lineart":"깔끔하고 정돈된 선화","bright_color":"밝고 화사한 색감","vibrant_colors":"선명하고 생동감 있는 색감","cool_tone":"차가운 톤 색감","hot_coloring":"강렬하고 따뜻한 채색","color_shadow":"컬러가 감도는 그림자 명암","dim_shadow":"은은하고 어두운 그림자","deep_shadows":"깊고 진한 그림자","depthness":"명암과 입체감 깊이 강화(NAI V5 전용)","soft_lighting":"부드럽고 은은한 조명","volumetric_lighting":"공기 중 빛줄기가 느껴지는 볼류메트릭 조명","night_window_backlighting":"밤 창가에서 들어오는 역광 조명","enhanced_body_contours_through_light_and_shadow":"빛과 그림자로 신체 윤곽 강조","realistic_skin_textures":"사실적인 피부 질감 묘사","high_detail":"높은 디테일 묘사","highly_detailed":"매우 세밀한 묘사","ultra_detailed":"초고밀도 디테일 묘사","detailed_eyes":"세밀하게 묘사된 눈동자","detailed_face":"세밀한 얼굴 묘사","detailed_hair":"세밀한 머리카락 묘사","detailed_nose":"세밀한 코 묘사","detailed_pupils":"세밀한 동공 묘사","shiny_hair":"윤기 흐르는 머리카락","colored_lips":"혈색·색조가 들어간 입술","reddish_lips":"붉은빛이 감도는 입술","flushed_cheeks":"붉게 달아오른 뺨","rosy_cheeks":"장밋빛 뺨","soft_blush":"은은한 홍조","cheek_blush_lines":"뺨 위 홍조 사선","striped_blush":"줄무늬 홍조 표현","red_ears":"붉어진 귀","cloudy_eyes":"초점 없이 흐려진 눈빛","cel_rendering":"셀 애니메이션식 채색","thick_outlines":"굵고 또렷한 외곽선","pastel_colors":"부드러운 파스텔 톤 색감","no_lineart":"외곽선 없는 무테 채색","blue_archive":"블루 아카이브 스타일","blue_archive_style":"블루 아카이브 공식 화풍","official_art":"공식 일러스트 느낌","official_style":"공식 원화 스타일","reference":"레퍼런스 시트·설정화(네거티브용)","sequence":"연속 컷·시퀀스(네거티브용)","ych_(character)":"YCH 템플릿 캐릭터(네거티브용)","high_angle":"위에서 내려다보는 하이 앵글","extreme_close-up":"극도로 가까이 당긴 익스트림 클로즈업","close_perspective":"가까운 원근감·밀착 시점","close-up_expression":"표정을 가까이 담은 클로즈업","close-up_intimacy":"밀착된 친밀한 클로즈업 구도","face_focus":"얼굴에 초점을 맞춘 구도","upper_body_focus":"상반신에 초점을 맞춘 구도","from_front":"정면에서 바라본 구도","dramatic_foreshortening":"강렬한 원근 단축법 구도","dynamic_silhouette":"역동적인 실루엣 강조","widescreen":"와이드스크린 시네마 비율","looking_back_over_shoulder":"어깨 너머로 뒤돌아보는 시선","looking_down_at_viewer":"보는 이를 내려다보는 시선","looking_up_at_viewer":"보는 이를 올려다보는 시선","peeking_upward":"위로 슬쩍 올려다보는 시선","teasing_gaze":"장난스럽고 도발적인 시선","upside-down_face":"거꾸로 뒤집힌 얼굴 구도","looming":"위에서 덮치듯 다가오는 압박감","mirror_reflection":"거울에 비친 반사 모습","facing_mirror":"거울을 마주 보고 있는 구도","in_front_of_mirror":"거울 앞 배치","sexual_intercourse":"성교·결합 장면 묘사","anal_intercourse":"애널 성교 묘사","deep_insertion":"깊은 삽입 묘사","penetration":"삽입 묘사","oral":"구강 애무 묘사","hug":"포옹 동작","about_to_penetrate":"삽입 직전의 긴장감 있는 순간","penis_in_pussy":"질 내 결합·삽입 묘사","penis_in_ass":"애널 결합·삽입 묘사","penis_in_mouth":"구강 내 삽입·펠라치오 묘사","penis_between_thighs":"허벅지 사이에 끼운 대퇴 성교 묘사","piledriver_position":"파일드라이버(다리 접어 올린) 체위","sitting_sex":"앉은 자세로 결합하는 체위","standing_sex_from_behind":"서서 뒤에서 결합하는 후배위","woman_on_top":"여성이 위에 올라탄 기승위 계열","on_top":"상대 위에 올라탄 자세","straddling_on_top":"상대 위에 걸터앉은 자세","weight_on_female":"여성 쪽에 무게 중심이 실린 자세","dominant":"주도적이고 압도하는 분위기","dominant_female":"여성이 주도권을 쥔 구도","confident_posture":"자신감 넘치는 당당한 자세","deep_kiss":"깊고 진한 키스","intimate":"친밀하고 밀착된 분위기","close_embrace":"몸을 바짝 밀착한 포옹","intimate_embrace":"친밀하게 껴안은 자세","intimate_foreplay":"친밀한 애무·전희 장면","romantic_mood":"로맨틱하고 감성적인 분위기","romantic_tension":"설레고 긴장감 감도는 로맨틱 무드","heightened_tension":"고조된 긴장감","hushed_tension":"숨 죽인 듯 조용한 긴장감","muffled_tension":"억눌린 숨결과 긴장감","secret":"은밀하고 비밀스러운 분위기","sensitive_reaction":"민감하게 반응하는 표정·몸짓","back_against_wall":"등을 벽에 기댄 자세","backseat":"차량 뒷좌석 공간","behind_curtain":"커튼 뒤 은밀한 공간","cramped_space":"좁고 밀착된 공간감","cornered":"구석에 몰린 구도","bent_over_sofa_armrest":"소파 팔걸이에 상체를 숙인 자세","closed_legs":"두 다리를 모은 자세","folded_legs":"다리를 접어 올린 자세","knees_apart":"양 무릎을 벌린 자세","raised_legs":"다리를 위로 들어 올린 자세","one_leg_held_up":"한쪽 다리를 들고 있는 자세","one_leg_lifted_high":"한쪽 다리를 높이 들어 올린 자세","one_leg_lifted_high_over_his_arm":"한쪽 다리를 상대 팔 위로 높이 올린 자세","other_leg_lifted_high":"반대쪽 다리를 높이 들어 올린 자세","leg_over_his_hip":"다리를 상대 허리에 걸친 자세","legs_wrapped_around_waist":"두 다리로 허리를 감싼 자세","legs_wrapped_around_his_waist":"두 다리로 상대 허리를 감싼 자세","holding_thigh":"허벅지를 붙잡은 손동작","gripping_curtain_fabric":"커튼 천을 꽉 쥔 손","gripping_cushion":"쿠션을 꽉 쥔 손","gripping_handrail":"난간을 꽉 쥔 손","hair_cascading_down":"머리카락이 아래로 흘러내리는 묘사","hair_falling_forward":"머리카락이 앞으로 쏟아져 내리는 묘사","hand_on_his_chin":"상대 턱에 손을 올린 동작","hands_guiding":"손으로 이끌어주는 동작","hands_on_counter":"카운터·선반에 양손을 짚은 자세","hands_on_mirror":"거울 표면에 손을 짚은 자세","hands_pinning_wrists":"손으로 상대 손목을 제압해 누른 동작","hands_resting_on_his_arms":"상대 팔 위에 손을 얹은 자세","palms_on_glass":"유리창에 손바닥을 댄 자세","head_hanging_off_bed_edge":"침대 끝으로 머리가 젖혀져 늘어진 자세","head_hanging_off_edge_of_bed":"침대 끝으로 머리가 늘어진 자세","head_tilted_to_side":"고개를 옆으로 기울인 자세","head_tilted_up":"고개를 위로 젖힌 자세","held_from_behind":"뒤에서 안겨 붙잡힌 자세","lifted":"몸이 번쩍 들어 올려진 자세","lifted_up":"위로 들어 올려진 자세","pinned_against_wall":"벽에 밀착되어 제압된 자세","pinned_down":"아래로 눌려 제압된 자세","pinned_male":"남성이 눌려 제압된 구도","pinning":"상대를 눌러 제압하는 동작","pinning_his_wrists_down":"상대의 양 손목을 눌러 제압한 동작","female_pinning_male_wrists_down_on_bed":"여성이 침대 위에서 남성의 손목을 누른 구도","pressed_against_glass":"유리벽에 몸이 밀착된 자세","pressed_against_wall":"벽에 몸이 밀착된 자세","pressed_against_wall_behind_curtain":"커튼 뒤 벽에 밀착된 자세","wrists_held_above_head":"양 손목이 머리 위로 붙잡힌 자세","wrists_pinned":"손목이 제압된 자세","ribbon_bound_wrists":"리본으로 손목이 묶인 연출","wrists_tied_with_silk_ribbon":"실크 리본으로 손목이 묶인 연출","silk_ribbon":"부드러운 실크 리본","soft_bondage":"부드러운 결박 연출","wearing_blindfold":"안대를 착용한 상태","kneeling_under_desk":"책상 아래 무릎 꿇은 자세","kneeling_under_table":"테이블 아래 무릎 꿇은 자세","leaning_against_window":"창가에 기댄 자세","leaning_close":"얼굴·몸을 가까이 숙인 자세","leaning_close_to_his_face":"상대 얼굴 가까이 다가간 자세","leaning_forward_on_railing":"난간에 상체를 기대어 숙인 자세","leaning_forward_on_wet_rock":"젖은 바위에 상체를 기대어 숙인 자세","leaning_into_him":"상대 품에 기대어 밀착한 자세","leaning_on_railing":"난간에 기댄 자세","leaning_on_wet_rock":"젖은 바위에 기댄 자세","sitting_close":"바짝 붙어 앉은 자세","sitting_on_bed_edge":"침대 가장자리에 걸터앉은 자세","sitting_on_edge_of_bed":"침대 가장자리에 걸터앉은 자세","sitting_on_chair":"의자에 앉은 자세","sitting_on_counter":"카운터·식탁 위에 올라앉은 자세","standing_close":"바짝 붙어 서 있는 자세","standing_male":"서 있는 남성","standing_on_stairs":"계단 위에 서 있는 자세","in_hot_spring_water":"온천수 안에 몸을 담근 장면","outdoor_onsen":"야외 노천 온천 배경","rising_steam":"피어오르는 수증기·김","water_ripples":"수면에 번지는 물결 파문","1girl_embraced_from_behind_by_a_man_sliding_his_hand_under_her_clothes":"뒤에서 남성이 여성을 안고 옷 안으로 손을 넣는 장면","1girl_facing_away":"여성이 뒤돌아 등지고 있는 구도","1girl_kneeling_and_performing_fellatio_on_a_standing_man":"무릎 꿇은 여성이 서 있는 남성에게 구강 애무하는 구도","1girl_kneeling_and_stroking_a_standing_man":"무릎 꿇은 여성이 서 있는 남성을 손으로 애무하는 구도","1girl_kneeling_in_front_of_a_standing_man":"서 있는 남성 앞에 여성이 무릎 꿇은 구도","1girl_leaning_over_and_pinning_down_a_lying_man_on_bed":"여성이 침대에 누운 남성 위로 올라타 제압하는 구도","1girl_lifted_facing_a_man":"여성이 남성과 마주 본 채 들어 올려진 구도(대면좌위)","1girl_lying_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 있는 정상위 구도","1girl_lying_on_back_with_a_man_thrusting_between_her_closed_thighs":"누운 여성의 모은 허벅지 사이로 남성이 밀착하는 구도","1girl_lying_on_side_with_a_man_lying_behind_her":"옆으로 누운 여성의 뒤에서 남성이 밀착해 누운 측위 구도","1girl_lying_prone_with_a_man_on_top":"엎드린 여성 위에 남성이 올라탄 엎드린 후배위 구도","1girl_on_all_fours_with_a_man_kneeling_behind":"네 발로 엎드린 여성 뒤에 남성이 무릎 꿇은 후배위 구도","1girl_on_back_with_a_butt_plug_and_a_man_between_her_legs":"누운 여성 다리 사이에 남성이 자리한 토이 연출 구도","1girl_on_back_with_a_man_kneeling_between_her_legs":"누운 여성의 다리 사이에 남성이 무릎 꿇고 마주한 구도","1girl_on_back_with_a_man_kneeling_between_her_legs_using_a_dildo":"누운 여성 다리 사이에서 남성이 토이를 사용하는 구도","1girl_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 올라탄 정상위 구도","1girl_on_back_with_legs_folded_to_chest_and_a_man_pressing_down_on_top":"누운 여성의 다리를 가슴 쪽으로 접고 남성이 위에서 누른 구도","1girl_on_back_with_legs_pushed_back":"등을 대고 누운 여성의 다리가 뒤로 밀려 올라간 구도","1girl_pressed_against_wall_by_a_man":"남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_against_wall_by_a_standing_man":"서 있는 남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_front-first_against_a_glass_wall_by_a_man_behind_her":"뒤의 남성에 의해 여성 앞면이 유리벽에 밀착된 구도","1girl_sitting_and_using_her_feet_on_a_standing_man":"앉은 여성이 발로 서 있는 남성을 애무하는 구도","1girl_sitting_on_desk_leaning_back_with_a_man_standing_between_legs":"책상 위에 앉아 뒤로 기댄 여성 다리 사이에 남성이 선 구도","1girl_sitting_while_a_man_kneels_between_her_legs_holding_a_vibrator":"앉은 여성 다리 사이에 남성이 무릎 꿇고 바이브레이터를 든 구도","1girl_standing_bent_over_with_a_man_standing_behind_her":"서서 상체를 숙인 여성 뒤에 남성이 선 입위 후배위 구도","1girl_standing_pressed_facing_a_large_mirror_with_a_man_penetrating_her_from_behind":"큰 거울을 마주 보고 선 여성 뒤에서 남성이 결합하는 구도","1girl_standing_with_a_man_behind_her":"서 있는 여성 뒤에 남성이 밀착해 선 구도","1girl_straddling_a_man":"남성 위에 여성이 걸터앉은 기승위 구도","1girl_straddling_a_man_facing_away":"남성 위에 여성이 뒤돌아 걸터앉은 배면 기승위 구도","1girl_straddling_a_man_in_the_cramped_backseat_of_a_car":"좁은 차 뒷좌석에서 여성이 남성 위에 걸터앉은 구도","1girl_straddling_a_man_on_bed":"침대 위에서 여성이 남성 위에 걸터앉은 기승위 구도","1girl_straddling_a_sitting_man_without_penetration":"앉은 남성 위에 삽입 없이 밀착해 걸터앉은 구도","1girl_straddling_and_sitting_on_a_lying_man's_face":"누운 남성의 얼굴 위에 여성이 걸터앉은 구도","from_above":"위에서 내려다보는 부감 구도","from_below":"아래에서 올려다보는 로우 앵글","from_behind":"등 뒤에서 바라본 백뷰 구도","from_side":"측면에서 바라본 사이드 뷰","dutch_angle":"기울어진 사선 더치 앵글","wide_shot":"배경까지 넓게 담은 와이드 샷","cowboy_shot":"무릎 위 허벅지까지 담은 카우보이 샷","full_body":"머리부터 발끝까지 전신 구도","upper_body":"허리 위 상반신 구도","portrait":"얼굴·어깨 중심 인물 포트레이트","rim_lighting":"윤곽선을 따라 빛나는 림 라이트","backlighting":"뒤에서 비추는 역광 조명","dramatic_shadows":"명암 대비가 강한 드라마틱 그림자","bokeh":"배경이 몽환적으로 흐려지는 보케 효과","depth_of_field":"피사계 심도·원근 아웃포커싱","motion_blur":"역동적인 움직임 모션 블러","lens_flare":"렌즈에 번지는 빛 반사 플레어","sweat":"피부 위 땀방울 묘사","tears":"눈가에 맺힌 눈물 묘사","steam":"따뜻하게 피어오르는 김·수증기"};
  function lookupSingleDesc(cleaned){
   const k=normKey(cleaned);
   if(!k)return null;
@@ -7740,8 +7749,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const ov=all[key];
    if(!ov)continue;
    const [gid,val]=key.split('::');
-   const el=document.querySelector('#'+gid+' .chip.active');
-   if(!el||(el.dataset.mb406OrigVal||el.dataset.val)!==val)continue;
+   const els=document.querySelectorAll('#'+gid+' .chip.active');
+   let matched=false;
+   for(const el of els){if((el.dataset.mb406OrigVal||el.dataset.val)===val){matched=true;break;}}
+   if(!matched)continue;
    out=applyDiffTags(out,ov.addTags,ov.removeTags);
   }
   return out;
@@ -7756,6 +7767,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  };
  function isCharModified(cid){
   if(!cid||typeof readCharCustom!=='function')return false;
+  if(typeof CHARACTERS==='undefined'||!CHARACTERS||!Object.hasOwn(CHARACTERS,cid))return false;
   const ov=readCharCustom()?.overrides;
   return Boolean(ov&&Object.hasOwn(ov,cid));
  }
@@ -7851,7 +7863,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
  }
  (function installRefineChipLongPress(){
-  const SKIP_GROUPS=new Set(['group-style','group-char','group-pose-preset','group-shot','group-count','group-scene-phase','group-skin','group-skin-balance']);
+  const SKIP_GROUPS=new Set(['group-style','group-char','group-pose-preset','group-shot','group-count','group-scene-phase','group-skin','group-skin-balance','group-cloth-state','group-common-outfit','group-outfit-addon','group-tough','group-male-quick','group-male-build','group-male-size','group-expr-mode','group-female-hand','group-cine-frame','group-mood-recipe','group-extremity','group-gaze','group-helpless']);
   const findEditableChip=target=>{
    const chip=target?.closest?.('.flow-refine-drawer .chip[data-val], #rd-main .chip[data-val]');
    if(!chip)return null;
@@ -7860,17 +7872,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if((chip.dataset.mb406OrigVal||chip.dataset.val)==='none')return null;
    return chip;
   };
-  let timer=0,resetTimer=0,activeChip=null,sx=0,sy=0;
+  let timer=0,resetTimer=0,safetyTimer=0,activeChip=null,sx=0,sy=0;
   const clear=()=>{if(timer){clearTimeout(timer);timer=0;}};
-  const armReset=chip=>{if(resetTimer)clearTimeout(resetTimer);resetTimer=setTimeout(()=>{resetTimer=0;if(chip)chip._mb406LpFired=false;},350);};
+  const armReset=(chip,ms=350)=>{if(resetTimer)clearTimeout(resetTimer);resetTimer=setTimeout(()=>{resetTimer=0;if(chip)chip._mb406LpFired=false;},ms);};
   document.addEventListener('pointerdown',e=>{
-   if(e.button&&e.button!==0)return;
+   if(e.isPrimary===false||(e.button&&e.button!==0))return;
    const chip=findEditableChip(e.target);
    if(!chip)return;
    activeChip=chip;chip._mb406LpFired=false;sx=e.clientX;sy=e.clientY;clear();
    timer=setTimeout(()=>{
     timer=0;chip._mb406LpFired=true;
-    try{navigator.vibrate?.(15);}catch(_){}
+    if(safetyTimer)clearTimeout(safetyTimer);
+    safetyTimer=setTimeout(()=>{safetyTimer=0;if(chip)chip._mb406LpFired=false;},2500);
+    try{if(navigator.userActivation?.hasBeenActive!==false)navigator.vibrate?.(15);}catch(_){}
     const spec=buildRefineChipSpec(chip);
     if(spec)openChipEditor(spec,chip,()=>applyAllRefineOverrides());
    },420);
@@ -7881,6 +7895,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const end=()=>{clear();if(activeChip&&activeChip._mb406LpFired)armReset(activeChip);activeChip=null;};
   document.addEventListener('pointerup',end);
   document.addEventListener('pointercancel',end);
+  document.addEventListener('pointerleave',end);
   document.addEventListener('click',e=>{
    const chip=findEditableChip(e.target);
    if(chip&&chip._mb406LpFired){chip._mb406LpFired=false;e.preventDefault();e.stopImmediatePropagation();}
@@ -8089,7 +8104,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    onDelete:()=>{
     state.activeCustom.delete(id);
     saveActiveCustom();
-    if(!saveCustomChips(listCustomChips().filter(x=>x.id!==id)))return false;
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==id)))return false;
     window.generate?.();
     window.rdToast?.('내 칩을 삭제했어요','ok');
    }
@@ -8251,7 +8266,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       sug.append(sb);
      }
     };
-    inp.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
+    inp.addEventListener('input',e=>{if(e.isComposing)return;clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
+    inp.addEventListener('compositionend',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},40);});
     inp.addEventListener('keydown',e=>{
      if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();directBtn.click();}
     });
@@ -8311,6 +8327,158 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
 
  /* ---- New Chip Creator Modal (Custom Chip or New Style Chip) ---- */
+
+ /* v4.0.8: 생성 가이드 칩 (체위·샷 순서대로 조합) */
+ const PROMPT_GUIDE_DEF={
+  pose:{
+   title:'체위 프롬프트 만들기',
+   sub:'순서대로 칩을 고르면 NAI V5 체위 프롬프트가 자동 조합돼요.',
+   steps:[
+    {k:'1. 구도 · 인원',multi:false,items:[
+     {l:'1녀 1남',t:'1girl, 1boy'},{l:'솔로 (1녀)',t:'1girl, solo'},{l:'2녀 1남',t:'2girls, 1boy'},
+     {l:'1인칭 POV',t:'1girl, 1boy, pov'},{l:'뒤에서 본 구도',t:'1girl, 1boy, from behind'}
+    ]},
+    {k:'2. 기본 체위',multi:false,items:[
+     {l:'정상위',t:'missionary, lying on back'},{l:'후배위',t:'doggy style, on all fours'},
+     {l:'기승위',t:'cowgirl position, straddling'},{l:'배면 기승위',t:'reverse cowgirl position'},
+     {l:'프레스 체위',t:'mating press, folded legs'},{l:'입위 후배위',t:'standing sex, from behind'},
+     {l:'측위 (스푸닝)',t:'spooning, lying on side'},{l:'대면 좌위',t:'sitting on lap, facing each other'},
+     {l:'구강 애무',t:'fellatio, kneeling'}
+    ]},
+    {k:'3. 손 · 다리 · 밀착',multi:true,items:[
+     {l:'다리 들어올림',t:'legs up'},{l:'다리 벌림',t:'spread legs'},{l:'손목 제압',t:'arms pinned'},
+     {l:'손 맞잡기',t:'holding hands'},{l:'허리 감싸기',t:'waist grab'},{l:'벽 밀착',t:'pressed against wall'},
+     {l:'상체 숙임',t:'leaning forward'},{l:'고개 젖힘',t:'head back'}
+    ]},
+    {k:'4. 표정 · 시선',multi:true,items:[
+     {l:'정면 시선',t:'looking at viewer'},{l:'뒤돌아보기',t:'looking back'},
+     {l:'홍조 · 입 벌림',t:'blush, parted lips'},{l:'반쯤 감은 눈 · 땀',t:'half-closed eyes, sweat'},
+     {l:'황홀 표정',t:'ahegao, rolling eyes'},{l:'눈물 · 수줍음',t:'tears, shy'},
+     {l:'여유 · 도발',t:'smug, smirk'}
+    ]}
+   ]
+  },
+  shot:{
+   title:'샷 프롬프트 만들기',
+   sub:'프레이밍·앵글·렌즈·조명을 순서대로 골라 나만의 샷 칩을 만들어요.',
+   steps:[
+    {k:'1. 프레이밍 (거리)',multi:false,items:[
+     {l:'클로즈업',t:'close-up'},{l:'인물 포트레이트',t:'portrait'},
+     {l:'상반신',t:'upper body'},{l:'카우보이 샷',t:'cowboy shot'},
+     {l:'전신',t:'full body'},{l:'와이드 샷',t:'wide shot'}
+    ]},
+    {k:'2. 카메라 앵글',multi:false,items:[
+     {l:'아이레벨 정면',t:'eye-level, from front'},{l:'하이 앵글 (부감)',t:'from above, high angle'},
+     {l:'로우 앵글 (앙각)',t:'from below, low angle'},{l:'측면 (사이드)',t:'from side'},
+     {l:'백뷰 (뒤에서)',t:'from behind'},{l:'더치 앵글 (사선)',t:'dutch angle'}
+    ]},
+    {k:'3. 렌즈 · 구도',multi:true,items:[
+     {l:'아웃포커싱 · 보케',t:'depth of field, bokeh'},{l:'얕은 심도',t:'shallow depth of field'},
+     {l:'원근 강조',t:'foreshortening'},{l:'광각 · 어안',t:'fisheye'},
+     {l:'시네마틱 구도',t:'cinematic composition'},{l:'타이트 크롭',t:'tight crop'}
+    ]},
+    {k:'4. 조명 · 분위기',multi:true,items:[
+     {l:'부드러운 조명',t:'soft lighting'},{l:'시네마틱 라이트',t:'cinematic lighting'},
+     {l:'역광 · 림 라이트',t:'rim lighting, backlighting'},{l:'강한 명암',t:'dramatic shadows'},
+     {l:'따뜻한 빛',t:'warm lighting'},{l:'달빛 · 야간',t:'moonlight, night'}
+    ]}
+   ]
+  }
+ };
+ function openPromptGuideModal(mode,anchor,onDone){
+  const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
+  if(existingCodex)existingCodex.close();
+  const def=PROMPT_GUIDE_DEF[mode==='shot'?'shot':'pose'];
+  const ui=mb313Dialog(def.title,anchor);if(!ui)return;
+  ui.d.classList.add('mb401-ed-dialog','mb408-guide-dialog');
+  const picks=def.steps.map(()=>[]);
+  const sub=node('p',null,'mb401-ed-sub',def.sub);
+  const stepsHost=node('div',null,'mb408-steps');
+  const nameRow=node('label',null,'mb401-name-row');
+  nameRow.append(node('span',null,null,'칩 이름'));
+  const nameInp=node('input');nameInp.type='text';nameInp.placeholder=mode==='shot'?'예: 로우앵글 역광 샷':'예: 벽 밀착 후배위';
+  nameRow.append(nameInp);
+  const prevBox=node('div',null,'mb408-preview');
+  const prevLbl=node('span',null,'mb408-preview-lbl','조합된 NAI V5 프롬프트');
+  const prevTxt=node('code',null,'mb408-preview-code','위 단계에서 칩을 선택해 보세요');
+  prevBox.append(prevLbl,prevTxt);
+  let manualName=false;
+  nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
+
+  const assemble=()=>{
+   const seen=new Set(),tags=[],lbls=[];
+   for(const arr of picks){
+    for(const it of arr){
+     lbls.push(it.l);
+     for(const p of it.t.split(',').map(x=>x.trim()).filter(Boolean)){
+      const k=p.toLowerCase();
+      if(!seen.has(k)){seen.add(k);tags.push(p);}
+     }
+    }
+   }
+   return {tags:tags.join(', '),autoName:lbls.slice(0,2).join(' · ')};
+  };
+  const syncPreview=()=>{
+   const {tags,autoName}=assemble();
+   prevTxt.textContent=tags||'위 단계에서 칩을 선택해 보세요';
+   if(!manualName)nameInp.value=autoName;
+  };
+
+  def.steps.forEach((step,si)=>{
+   const sec=node('section',null,'mb408-step');
+   const head=node('div',null,'mb408-step-head');
+   head.append(node('strong',null,null,step.k),node('span',null,'mb408-step-hint',step.multi?'복수 선택':'1개 선택'));
+   const grid=node('div',null,'mb408-chip-grid');
+   for(const item of step.items){
+    const b=button(item.l,()=>{
+     const arr=picks[si];
+     const idx=arr.indexOf(item);
+     if(step.multi){
+      if(idx>=0)arr.splice(idx,1);else arr.push(item);
+     }else{
+      if(idx>=0)arr.length=0;else{arr.length=0;arr.push(item);}
+     }
+     for(const ch of grid.children)ch.classList.toggle('active',arr.includes(ch._item));
+     syncPreview();
+    });
+    b._item=item;
+    b.className='mb408-gchip';
+    grid.append(b);
+   }
+   sec.append(head,grid);
+   stepsHost.append(sec);
+  });
+
+  const foot=node('div',null,'mb401-ed-foot');
+  const saveBtn=button('바로 내 칩으로 저장·켜기',()=>{
+   const {tags,autoName}=assemble();
+   if(!tags){window.rdToast?.('최소 1개 이상 단계를 선택해 주세요','warn');return;}
+   const name=(nameInp.value.trim()||autoName||(mode==='shot'?'내 샷 칩':'내 체위 칩')).slice(0,24);
+   const list=listCustomChips();
+   const id='mb408_chip_'+Date.now().toString(36);
+   list.push({id,name,cat:mode==='shot'?'shot':'pose',tags});
+   if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
+   state.activeCustom.add(id);
+   saveActiveCustom();
+   window.generate?.();
+   window.rdToast?.('"'+name+'" 칩을 만들고 바로 켰어요','ok');
+   ui.d.close();
+   onDone?.();
+  });
+  saveBtn.className='mb401-btn mb401-primary';
+  const editBtn=button('세부 가중치 편집',()=>{
+   const {tags,autoName}=assemble();
+   if(!tags){window.rdToast?.('먼저 칩을 1개 이상 골라 주세요','warn');return;}
+   const name=(nameInp.value.trim()||autoName).slice(0,24);
+   ui.d.close();
+   openNewChipModal(anchor,{kind:'custom',name,tags},onDone);
+  });
+  editBtn.className='mb401-btn';
+  foot.append(saveBtn,editBtn);
+  ui.content.append(sub,stepsHost,nameRow,prevBox,foot);
+  ui.show();
+ }
+
  function openNewChipModal(anchor,preset={},onDone,onBack){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
@@ -8442,7 +8610,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const arr=listCustomChips();
     const id='mb401_chip_'+Date.now().toString(36);
     arr.push({id,name,cat:'other',tags:tagStr});
-    if(!saveCustomChips(arr))return;
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
     state.activeCustom.add(id);
     saveActiveCustom();
     window.generate?.();
@@ -8558,6 +8726,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    let dt=0,waiting=false,composing=false;
    const runTagJump=nextQ=>{
     query=nextQ;inp.value=nextQ;limit=60;
+    if(state.loaded&&(cat!=='all'||onlyNai||onlyReq)){
+     const hit=searchCodex(nextQ,cat,1,{sort:sortMode,onlyNai,onlyReq});
+     if(!hit.length){cat='all';onlyNai=false;onlyReq=false;syncCats();syncTools();window.rdToast?.('필터를 해제하고 전체 도감에서 찾았어요');}
+    }
     pushRecentSearch(nextQ);paintRecent();syncClr();renderResults();
     ui.content.scrollTop=0;
    };
@@ -8722,7 +8894,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     openNewChipModal(anchor,{kind:chipKind==='style'?'style':'custom'},null,()=>openCodex(anchor,'chips'));
    });
    newBtn.className='mb401-btn mb401-primary';
-   topBar.append(kindRow,sRow,newBtn);
+   const gPoseBtn=button('체위 가이드',()=>openPromptGuideModal('pose',gPoseBtn,()=>openCodex(anchor,'chips')));
+   gPoseBtn.className='mb401-btn';
+   const gShotBtn=button('샷 가이드',()=>openPromptGuideModal('shot',gShotBtn,()=>openCodex(anchor,'chips')));
+   gShotBtn.className='mb401-btn';
+   const actRow=node('div',null,'mb408-codex-acts');actRow.append(newBtn,gPoseBtn,gShotBtn);
+   topBar.append(kindRow,sRow,actRow);
    stage.append(topBar);
 
    const stat=node('p',null,'mb401-stat');
@@ -8836,6 +9013,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   openCodex,
   openChipEditor,
   openNewChipModal,
+  openPromptGuideModal,
   buildStyleSpec,
   buildCharSpec,
   buildPoseSpec,

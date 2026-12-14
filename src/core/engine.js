@@ -8569,6 +8569,9 @@ window.generate=(()=>{
     if(opts.slotKey==="메인"&&baseText&&typeof window.rdApplyCodexMainOverlay==="function"){
       try{baseText=window.rdApplyCodexMainOverlay(baseText,poseShotABPass.shot?.shotId);}catch(_){}
     }
+    if(opts.slotKey==="여"&&baseText&&typeof window.rdApplyCodexCharOverlay==="function"){
+      try{baseText=window.rdApplyCodexCharOverlay(baseText);}catch(_){}
+    }
     const value=poseShotABText(opts.slotKey,baseText);
     const cell=builderPromptCell(opts.coordBadge||"",true);
     poseShotABPass.slots.set(opts.slotKey,{text:value,uc:opts.charUC?poseShotABText(opts.slotKey+" UC",opts.charUC):"",cell});
@@ -11916,7 +11919,8 @@ function restoreBackup(data,validateOnly=false){
     for(const [ek,ev] of Object.entries(data.appExtras)){
       if(ek==="mb_refine_overrides_v1"){
         if(typeof ev!=="string"||ev.length>200000)reject();
-        const map=JSON.parse(ev);
+        let map;
+        try{map=JSON.parse(ev);}catch(_){reject();}
         if(!record(map))reject();
         for(const [id,entry] of Object.entries(map)){
           if(!id.includes("::")||!record(entry))reject();
@@ -12040,7 +12044,11 @@ window.downloadSelfHTML=function(){
     if(id==="btn-quick-full-tight")element.setAttribute("aria-pressed","false");
   }
   clone.querySelectorAll(".chip").forEach(chip=>{
-    chip.classList.remove("active","locked","dimmed","filtered","hidden");
+    if(chip.dataset.mb406OrigVal!==undefined){
+      chip.dataset.val=chip.dataset.mb406OrigVal;
+      chip.removeAttribute("data-mb406-orig-val");
+    }
+    chip.classList.remove("active","locked","dimmed","filtered","hidden","mb401-edited");
     chip.removeAttribute("data-who");
     chip.setAttribute("aria-pressed","false");
   });
