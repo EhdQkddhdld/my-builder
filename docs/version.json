@@ -1,9 +1,9 @@
 {
-  "web": "4.1.0",
+  "web": "4.1.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.1.0 (Phase 1 코어 오버레이) — 보호 15종 무침범 scene-engine.js(AST 파서·1~22인 무충돌 2D 좌표·4.1만 도감 자동 특성 추론·b1~b5 2계층 배분기·양방향 저장소 어댑터·15단계 Undo 가드) 도입 및 V5M 핵심 차폐 UC(-2::...::) 승격"
+  "note": "v4.1.1 (Phase 2 도감 자동 보류 & 샷 유사도 폴백) — 4.1만 도감 인덱스 연동 · 내장 73종/커스텀 다듬기 칩 비파괴 일시 보류 배지 바(#mb418-refine-status-strip, 1탭 해제/강제 적용) · 체위 전환 시 SIMILAR_FALLBACK 유사 샷 자동 연결"
 }

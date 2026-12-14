@@ -4733,7 +4733,9 @@ function getCurrentShot(){
   return resolveShotVariationShot(scoped,raw,pose,count,shotVariation);
 }
 
+let _mb411PrevShotObj=null;
 function renderShots(preferredId) {
+  const prevShotSnapshot=_mb411PrevShotObj||(typeof getCurrentShot==="function"?getCurrentShot():null);
   const pose = getCurrentPoseObj(), count = getActiveSingle("group-count");
   currentShots = pose ? getShotsForPose(pose,count) : [];
   const box = document.getElementById("group-shot");
@@ -4741,8 +4743,14 @@ function renderShots(preferredId) {
   if(!pose){renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
   const id=typeof preferredId==="string"&&preferredId.startsWith("v312-"+pose.id+"-")
     ?preferredId.replace(/-([srt])cprop$/,"-$1caction"):preferredId;
-  const preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
-  const selected=id===""?"":(preferred&&(preferred.cameraCard||cameraLegacyDirection(preferred)!=="L")?preferred:currentShots[0])?.shotId;
+  let preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
+  if(!preferred&&id!==""&&prevShotSnapshot&&typeof window!=="undefined"&&window.rdSceneEngine?.pickSimilarShot){
+    const sim=window.rdSceneEngine.pickSimilarShot(prevShotSnapshot,currentShots);
+    if(sim?.shot)preferred=sim.shot;
+  }
+  const selectedObj=id===""?null:(preferred&&(preferred.cameraCard||cameraLegacyDirection(preferred)!=="L")?preferred:currentShots[0])||null;
+  _mb411PrevShotObj=selectedObj;
+  const selected=selectedObj?selectedObj.shotId:"";
   const ordered=preferredCameraShots(currentShots,selected);
   let shotOvLabels={};
   try{shotOvLabels=JSON.parse(localStorage.getItem("mb_shot_overrides_v1")||"{}")||{};}catch(_){}

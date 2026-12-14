@@ -7530,6 +7530,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
   }
   Object.assign(state,{rows,byTag,byAlias,idx,loaded:true,error:''});
+  if(window.rdSceneEngine?.buildCodexIndex&&window.rdSceneEngine?.setCodexIndex){
+   window.rdSceneEngine.setCodexIndex(window.rdSceneEngine.buildCodexIndex(rows));
+   queueMicrotask(()=>{window._mb411SyncRefineStrip?.();});
+  }
   return rows.length;
  }
 
@@ -7977,9 +7981,110 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(!activeUc.length)return base;
   return [base,...activeUc].filter(Boolean).join(', ');
  }
+ function collectActiveRefineChipsForOverlay(){
+  const out=[];
+  for(const id of state.activeRefineTags){
+   const eff=getEffectiveRefineTag(id);
+   if(eff)out.push({id,label:eff.label||id,cat:eff.cat||'',tags:eff.tags||'',isCustom:false});
+  }
+  const customs=listCustomChips();
+  for(const c of customs){
+   if(!c||!state.activeCustom.has(c.id))continue;
+   if(c.cat==='pose'||c.cat==='shot')continue;
+   out.push({id:c.id,label:c.name||c.id,cat:c.cat||'',tags:c.tags||'',isCustom:true});
+  }
+  return out;
+ }
+ function paintRefineReasonBar(bar,item){
+  const msg=node('span',null,null,item.label+': '+item.suspendReason);
+  const acts=node('div',null,'mb418-reason-acts');
+  const forceBtn=button('강제 적용',()=>{
+   bar.hidden=true;
+   window.rdSceneEngine?.toggleForceOverride(item.id);
+   window.generate?.();
+  });
+  forceBtn.className='mb418-reason-force';
+  const delBtn=button('제거',()=>{
+   bar.hidden=true;
+   if(item.isCustom){state.activeCustom.delete(item.id);saveActiveCustom();}
+   else{state.activeRefineTags.delete(item.id);saveActiveRefineTags();}
+   window._mb409RefreshRefineCustom?.();
+   window.generate?.();
+  });
+  delBtn.className='mb418-reason-remove';
+  acts.append(forceBtn,delBtn);
+  bar.replaceChildren(msg,acts);
+  bar.hidden=false;
+ }
+ function paintRefineStatusStrip(){
+  const host=document.querySelector('#rd-nai-modal .flow-refine-options')||document.querySelector('.flow-refine-options');
+  if(!host||!window.rdSceneEngine?.getLastEvaluated)return;
+  const items=window.rdSceneEngine.getLastEvaluated();
+  let strip=host.querySelector('#mb418-refine-status-strip');
+  let reasonBar=host.querySelector('#mb418-refine-reason-bar');
+  if(!strip){
+   strip=node('div','mb418-refine-status-strip');
+   strip.setAttribute('data-nai-ephemeral','');
+   strip.setAttribute('role','list');
+   strip.setAttribute('aria-label','활성 및 보류 다듬기 상태');
+   reasonBar=node('div','mb418-refine-reason-bar');
+   reasonBar.setAttribute('data-nai-ephemeral','');
+   reasonBar.hidden=true;
+   host.prepend(strip,reasonBar);
+  }
+  const frag=document.createDocumentFragment();
+  for(const it of items){
+   const kind=it.suspended?'suspended':(it.forced?'forced':'active');
+   const btn=button('',()=>{
+    if(kind==='suspended'){
+     if(!reasonBar.hidden&&reasonBar.dataset.curId===it.id){reasonBar.hidden=true;reasonBar.dataset.curId='';return;}
+     reasonBar.dataset.curId=it.id;
+     paintRefineReasonBar(reasonBar,it);
+    }else if(kind==='forced'){
+     window.rdSceneEngine?.toggleForceOverride(it.id);
+     window.generate?.();
+    }else{
+     if(it.isCustom){state.activeCustom.delete(it.id);saveActiveCustom();}
+     else{state.activeRefineTags.delete(it.id);saveActiveRefineTags();}
+     window._mb409RefreshRefineCustom?.();
+     window.generate?.();
+    }
+   });
+   btn.className='mb418-st-pill';
+   btn.dataset.kind=kind;
+   btn.setAttribute('role','listitem');
+   if(kind==='suspended'){
+    btn.append(node('span',null,'mb418-st-badge','보류'),node('span',null,null,it.label));
+    btn.setAttribute('aria-label',it.label+' 보류됨: '+it.suspendReason);
+   }else if(kind==='forced'){
+    btn.append(node('span',null,'mb418-st-badge','강제'),node('span',null,null,it.label+' ×'));
+    btn.setAttribute('aria-label',it.label+' 강제 적용 해제');
+   }else{
+    btn.append(node('span',null,null,it.label+' ×'));
+    btn.setAttribute('aria-label',it.label+' 끄기');
+   }
+   frag.append(btn);
+  }
+  strip.hidden=items.length===0;
+  strip.replaceChildren(frag);
+  if(!items.some(x=>x.suspended)){reasonBar.hidden=true;reasonBar.dataset.curId='';}
+ }
+ function syncRefineOverlaySuspensions(){
+  if(!window.rdSceneEngine?.evaluateRefineSuspensions)return;
+  const activeList=collectActiveRefineChipsForOverlay();
+  const curShot=typeof window.getCurrentShot==='function'?window.getCurrentShot():null;
+  const curPose=typeof window.getCurrentPoseObj==='function'?window.getCurrentPoseObj():null;
+  const clothEl=document.querySelector('#group-cloth .chip.active, #cloth-quick-bar > button[aria-pressed="true"]');
+  const clothVal=String(clothEl?.dataset?.val||clothEl?.textContent||'').toLowerCase();
+  const clothMode=/nude|전라/.test(clothVal)?'nude':(/partial|반탈/.test(clothVal)?'partial':'full');
+  window.rdSceneEngine.evaluateRefineSuspensions(activeList,{shot:curShot,pose:curPose,clothMode});
+  queueMicrotask(paintRefineStatusStrip);
+ }
+ window._mb411SyncRefineStrip=syncRefineOverlaySuspensions;
  window.rdApplyCodexCharOverlay=applyCodexCharOverlay;
  window.rdApplyCodexUcOverlay=applyCodexUcOverlay;
  window.rdApplyCodexMainOverlay=function(txt,overrideShotId){
+  syncRefineOverlaySuspensions();
   const base=applyCodexMainOverlay(txt,overrideShotId);
   return applySymbolicRefineOverrides(base,'main');
  };
