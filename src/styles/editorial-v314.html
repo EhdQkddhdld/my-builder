@@ -3610,7 +3610,7 @@ body.rd-theme-light {
     color: #FFFFFF !important;
   }
   :root:is([data-theme="light"], .theme-light) :is(.chip, .mb408-gchip)[data-state="forced"],
-  body.theme-light :is(.chip, .mb408-gchip)[data-state="forced"] {
+  body:is(.theme-light, .rd-theme-light) :is(.chip, .mb408-gchip)[data-state="forced"] {
     box-shadow: inset 0 0 0 2px #FFFFFF !important;
   }
   :is(.chip, .mb408-gchip, .mb417-male-rbtn)[data-state="budget-exceeded"] {
@@ -3674,9 +3674,9 @@ body.rd-v27 #mb418-refine-status-strip .mb418-st-pill,
   color: #FFFFFF;
 }
 :root:is([data-theme="light"], .theme-light) .mb418-st-pill[data-kind="forced"],
-body.theme-light .mb418-st-pill[data-kind="forced"],
+body:is(.theme-light, .rd-theme-light) .mb418-st-pill[data-kind="forced"],
 :root:is([data-theme="light"], .theme-light) .mb418-reason-force,
-body.theme-light .mb418-reason-force {
+body:is(.theme-light, .rd-theme-light) .mb418-reason-force {
   box-shadow: inset 0 0 0 2px #FFFFFF;
 }
 .mb418-st-badge {

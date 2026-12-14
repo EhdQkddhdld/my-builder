@@ -2022,6 +2022,7 @@ function toFirstClassPoseObj(c){
     count:cnt,
     mainDesc:tags,
     girlPose:String(c.girlTags||"").trim()||(cnt==="solo"?tags:""),
+    girl2Pose:String(c.girl2Tags||"").trim(),
     boy1Pose:maleTags[0]||"",
     boy2Pose:maleTags[1]||"",
     boy1Role:b1Role,
@@ -5325,7 +5326,7 @@ function updateOptionsByCount(
   preferredPose=getActiveSingle("group-pose-preset"),preferredShot=getActiveSingle("group-shot")
 ){
   if(POSE_BASE5_TEST_MODE){
-    const allowedCounts=new Set(["solo","1:1","1:2","1:3","1:4","1:5"]);
+    const allowedCounts=new Set(["solo","1:1","1:2","1:3","1:4","1:5","2:0","2:1","tentacles"]);
     document.querySelectorAll("#group-count .chip").forEach(c=>{
       const ok=allowedCounts.has(c.dataset.val);
       c.classList.toggle("hidden",!ok);c.hidden=!ok;
@@ -5345,7 +5346,7 @@ function updateOptionsByCount(
   }
   const count=getActiveSingle("group-count");
   const phase=getActiveSingle("group-scene-phase");
-  const badgeMap={tentacles:"촉수 · 1girl",solo:"1girl 단독 모드","1:1":"1:1 커플 모드","1:2":"1:2 (3인) 모드","1:3":"1:3 (4인) 다인원 모드","1:4":"1:4 (5인) 다인원 모드","1:5":"1:5 (6인) 최대 구도"};
+  const badgeMap={tentacles:"촉수 · 1girl",solo:"1girl 단독 모드","1:1":"1:1 커플 모드","1:2":"1:2 (3인) 모드","1:3":"1:3 (4인) 다인원 모드","1:4":"1:4 (5인) 다인원 모드","1:5":"1:5 (6인) 최대 구도","2:0":"백합 2:0 모드","2:1":"FFM 2:1 (3인) 모드"};
   document.getElementById("badge-step2").textContent=badgeMap[count]||"인원 미선택";
   const poseContainer=document.getElementById("group-pose-preset");
   paintPoseVariationToggle(document,showPoseVariations,!POSE_BASE5_TEST_MODE&&count==="1:1"&&phase==="active");

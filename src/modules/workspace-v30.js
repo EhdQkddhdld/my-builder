@@ -8989,6 +8989,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   {id:'s_vib',g:'단독',l:'바이브레이터',t:'solo, vibrator',soloOnly:true,slot:'pussy',girl:'vibrator, masturbation',compat:['s_stand','s_sit','s_lie','s_all4','s_kneel','s_mleg']},
   {id:'s_beads',g:'단독',l:'애널 비즈',t:'solo, anal beads',soloOnly:true,slot:'ass',girl:'anal beads, ass focus',compat:['s_all4','s_kneel','s_prone','s_jacko','s_mleg']},
 
+  {id:'y_kiss',g:'백합',l:'딥키스 · 포옹',t:'yuri, kissing, hug',yuriOnly:true,slot:'mouth',girl:'mutual#kissing, hug',girl2:'mutual#kissing, hug',compat:['s_stand','s_sit','s_lie','s_kneel']},
+  {id:'y_trib',g:'백합',l:'가위질 (트라이바디즘)',t:'yuri, tribadism, pussy juice',yuriOnly:true,slot:'pussy',girl:'mutual#tribadism, spread legs',girl2:'mutual#tribadism, spread legs',compat:['s_lie','s_sit','s_mleg']},
+  {id:'y_cunni',g:'백합',l:'백합 쿤닐링구스',t:'yuri, cunnilingus',yuriOnly:true,slot:'pussy',girl:'target#cunnilingus, spread legs',girl2:'source#cunnilingus, kneeling',compat:['s_lie','s_sit','s_mleg','s_kneel']},
+  {id:'y_finger',g:'백합',l:'백합 핑거링',t:'yuri, fingering',yuriOnly:true,slot:'pussy',girl:'target#fingering',girl2:'source#fingering',compat:['s_lie','s_sit','s_stand','s_kneel','s_mleg']},
+  {id:'y_69',g:'백합',l:'백합 69',t:'yuri, 69, cunnilingus',yuriOnly:true,slot:'pussy',girl:'69, mutual#cunnilingus, lying',girl2:'69, mutual#cunnilingus, lying',compat:['s_lie']},
+  {id:'y_breast',g:'백합',l:'가슴 맞대기 · 애무',t:'yuri, breast press, groping',yuriOnly:true,slot:'chest',girl:'breast press, target#groping',girl2:'breast press, source#groping',compat:['s_stand','s_sit','s_lie','s_kneel']},
+
+  {id:'t_bind',g:'촉수',l:'촉수 구속 · 애무',t:'tentacles, bound by tentacles, tentacle groping',tentacleOnly:true,slot:'body',girl:'bound by tentacles, arms bound, arched back',compat:['s_stand','s_sit','s_lie','s_all4','s_kneel','s_mleg']},
+  {id:'t_vag',g:'촉수',l:'촉수 질내 삽입',t:'tentacles, tentacle sex, vaginal penetration',tentacleOnly:true,slot:'pussy',girl:'bound by tentacles, spread legs, vaginal penetration',compat:['s_stand','s_sit','s_lie','s_prone','s_all4','s_kneel','s_mleg']},
+  {id:'t_dp',g:'촉수',l:'촉수 다중 삽입',t:'tentacles, tentacle sex, double penetration, tentacle in mouth',tentacleOnly:true,slot:'pussy',girl:'bound by tentacles, double penetration, open mouth, arched back',compat:['s_sit','s_lie','s_all4','s_mleg']},
+  {id:'t_oral',g:'촉수',l:'촉수 구강 봉사',t:'tentacles, tentacle in mouth, deepthroat',tentacleOnly:true,slot:'mouth',girl:'bound by tentacles, tentacle in mouth, saliva',compat:['s_kneel','s_sit','s_all4','s_lie']},
+  {id:'t_suspend',g:'촉수',l:'촉수 공중 매달림',t:'tentacles, tentacle sex, suspended, bound by tentacles',tentacleOnly:true,slot:'body',girl:'suspended, lifted in mid-air, bound by tentacles, spread legs',compat:['s_stand','s_mleg']},
+  {id:'t_pit',g:'촉수',l:'촉수 구덩이 포위',t:'tentacles, tentacle pit, tentacle sex, surrounded',tentacleOnly:true,slot:'body',girl:'on back, spread legs, surrounded by tentacles, bound by tentacles',compat:['s_lie','s_mleg']},
+
   {id:'a_vag',g:'결합',l:'질내 결합',t:'hetero, vaginal',slot:'pussy',girl:'target#vaginal, target#penetration',male:'penetrating, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror']},
   {id:'a_deep',g:'결합',l:'깊은 삽입',t:'hetero, vaginal, deep penetration, penis in pussy',slot:'pussy',girl:'target#vaginal, target#penetration',male:'deep penetration, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','cow','rcow','amazon','lotus','stand','wall','glass','desk','airlift']},
   {id:'a_anal',g:'결합',l:'애널 결합',t:'hetero, anal, penis in ass',slot:'ass',girl:'target#anal, target#penetration',male:'anal penetration, source#anal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','doggy','prone','spoon','cow','rcow','stand','wall','glass','desk','mirror']},
@@ -9169,7 +9183,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     maleOverrideIds=av.slotOverrideIds.slice(0,initMCnt).map(id=>{
      const act=id?POSE_ARCH_ACTS.find(a=>a.id===id):null;
      if(!act)return '';
-     if(initMCnt===0?!act.soloOnly:(act.soloOnly||(act.minM&&initMCnt<act.minM)))return '';
+     if(initMCnt===0||act.soloOnly||act.yuriOnly||act.tentacleOnly||(act.minM&&initMCnt<act.minM))return '';
      return act.id;
     });
    }
@@ -9216,8 +9230,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   const validPrimaryForCount=cnt=>{
    const mCnt=maleCountOf(cnt);
-   if(mCnt===0)return POSE_ARCH_ACTS.filter(a=>a.soloOnly);
-   return POSE_ARCH_ACTS.filter(a=>!a.soloOnly&&!isSecondaryAct(a)&&(!a.minM||mCnt>=a.minM));
+   if(cnt==='solo')return POSE_ARCH_ACTS.filter(a=>a.soloOnly);
+   if(cnt==='2:0')return POSE_ARCH_ACTS.filter(a=>a.yuriOnly);
+   if(cnt==='tentacles')return POSE_ARCH_ACTS.filter(a=>a.tentacleOnly);
+   return POSE_ARCH_ACTS.filter(a=>!a.soloOnly&&!a.yuriOnly&&!a.tentacleOnly&&!isSecondaryAct(a)&&(!a.minM||mCnt>=a.minM));
   };
   const validModsForCount=cnt=>{
    const mCnt=maleCountOf(cnt);
@@ -9313,6 +9329,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(alloc&&alloc.girlTags)girlParts.push(alloc.girlTags);
    else if(mCnt===0){for(const a of selActs){if(a.girl)girlParts.push(a.girl);}}
 
+   const girl2Parts=[];
+   if(selCount==='2:0'){
+    if(selBody&&selBody.girl)girl2Parts.push(selBody.girl);
+    for(const a of selActs){if(a.girl2)girl2Parts.push(a.girl2);else if(a.girl)girl2Parts.push(a.girl);}
+   }else if(selCount==='2:1'){
+    if(selBody&&selBody.girl)girl2Parts.push(selBody.girl);
+    girl2Parts.push('beside another','ffm threesome');
+    if(alloc&&alloc.girlTags)girl2Parts.push(alloc.girlTags);
+   }
+
    const maleTags=[];
    const roles=[];
    for(let i=0;i<mCnt;i++){
@@ -9324,7 +9350,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     maleTags.push(parts.filter(Boolean).join(', '));
     roles.push((alloc&&alloc.roles[i])||a?.role||(i===0?'lead':i===1?'support':'observe'));
    }
-   const coords=(mCnt>=2&&alloc&&Array.isArray(alloc.gridCoords))?alloc.gridCoords:[];
+   const coords=selCount==='2:0'?['B3','D3']:selCount==='2:1'?['B3','D3','C3']:(mCnt>=2&&alloc&&Array.isArray(alloc.gridCoords))?alloc.gridCoords:[];
    const lblParts=[];
    if(selBody)lblParts.push(selBody.l);
    for(const a of selActs.slice(0,1))lblParts.push(a.l);
@@ -9332,6 +9358,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return {
     rawMain:baseMain.join(', '),
     girlTags:girlParts.filter(Boolean).join(', '),
+    girl2Tags:girl2Parts.filter(Boolean).join(', '),
     maleTags,
     roles,
     coords,
@@ -9455,6 +9482,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    sticky.append(cRow);
 
    if(mCnt>=1){
+    actorCardHost.hidden=false;
     const bBar=node('div','mb418-arch-budget-bar');
     bBar.setAttribute('data-nai-ephemeral','');
     bBar.setAttribute('role','tablist');
@@ -9492,6 +9520,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     actorCardHost.setAttribute('aria-labelledby','mb418-actor-tab-'+Math.min(activeActorIdx,mCnt-1));
     sticky.append(bBar);
+   }else{
+    actorCardHost.hidden=true;
+    actorCardHost.removeAttribute('aria-labelledby');
    }
    stepsHost.append(sticky);
 
@@ -9765,7 +9796,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(catMode==='pose'){
     const out=buildPoseOutput();
     const saveId=editChip?.id||id;
-    const nextItem={id:saveId,name,cat:'pose',count:selCount,tags:tagStr,girlTags:out.girlTags,maleTags:out.maleTags,roles:out.roles,coords:out.coords,archV2:out.archV2,neg:editChip?.neg||''};
+    const nextItem={id:saveId,name,cat:'pose',count:selCount,tags:tagStr,girlTags:out.girlTags,girl2Tags:out.girl2Tags||'',maleTags:out.maleTags,roles:out.roles,coords:out.coords,archV2:out.archV2,neg:editChip?.neg||''};
     const existIdx=editChip?.id?list.findIndex(x=>x.id===editChip.id):-1;
     if(existIdx>=0)list[existIdx]=nextItem;else list.push(nextItem);
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
@@ -10332,7 +10363,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const paintChips=()=>{
    stage.replaceChildren();
    if(!['pose','shot','refine'].includes(chipKind))chipKind='pose';
-   const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
+   const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독'],['2:0','백합 2:0'],['2:1','FFM 2:1'],['tentacles','촉수']];
    const REFINE_SUBS=[['expr','표정'],['action','동작'],['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']];
    let poseCountFilter=COUNT_OPTS.some(([v])=>v===lastCodexPoseCount)?lastCodexPoseCount:((typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1');
    if(!COUNT_OPTS.some(([v])=>v===poseCountFilter))poseCountFilter='1:1';

@@ -339,4 +339,17 @@ test("MB421-02/05/09/10: whitespace nested AST, slotOverrides, bg1 multiAllowed,
   assert.strictEqual(pick.shot.shotId, "doggy-rh");
 });
 
+/* 13. v5.0.1 Regression: MB500-03 findMatchingWeightClose memoization & pruning (no exponential backtracking) */
+test("MB500-03: findMatchingWeightClose completes adversarial nested :: in < 50ms", () => {
+  const adversarial = "1.2::" + "a 1::".repeat(40) + "end";
+  const t0 = Date.now();
+  const ast = eng.parseNaiAst(adversarial);
+  const dt = Date.now() - t0;
+  assert(Array.isArray(ast) && ast.length > 0);
+  assert(dt < 50, "Expected <50ms, got " + dt + "ms");
+  // Balanced nested weight still parses identically
+  const nested = eng.filterNaiAst("1.2::foo, 1.5::bar::::, baz", () => true);
+  assert.strictEqual(nested, "1.2::foo, 1.5::bar::::, baz");
+});
+
 console.log("ALL SCENE ENGINE TESTS PASSED (" + passed + "/" + passed + ")");

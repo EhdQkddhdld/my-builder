@@ -1,5 +1,5 @@
 /* ============================================================================
- * My Builder v5.0.0 — Pure Standalone 5-Element Scene Core + Overlay Bridge
+ * My Builder v5.0.1 — Pure Standalone 5-Element Scene Core + Overlay Bridge
  * Pure JS · Zero DOM · Zero innerHTML · Zero Math.random · Zero Network
  * Dual-format: Browser window.rdSceneEngine + Node CommonJS module.exports
  * ============================================================================ */
@@ -43,29 +43,44 @@
   }
 
   function findMatchingWeightClose(s, bodyStart, initDepth = 1) {
-    let depth = initDepth;
-    let pos = bodyStart;
-    while (pos < s.length) {
-      const idx = s.indexOf("::", pos);
-      if (idx === -1) return -1;
-      const before = s.slice(pos, idx);
-      const after = s.slice(idx + 2);
-      const nm = NESTED_OPEN_TAIL_RE.exec(before);
-      const numVal = nm ? Math.abs(parseFloat(nm[2])) : Infinity;
-      const isNestedCandidate =
-        Boolean(nm) &&
-        numVal <= 10 &&
-        after.length > 0 &&
-        !/^\s*(?:$|,|::)/.test(after);
-      if (isNestedCandidate) {
-        const balancedEnd = findMatchingWeightClose(s, idx + 2, depth + 1);
-        if (balancedEnd !== -1) return balancedEnd;
-      }
-      depth -= 1;
-      if (depth === 0) return idx;
-      pos = idx + 2;
+    const colons = [];
+    for (let p = bodyStart, idx; (idx = s.indexOf("::", p)) !== -1; p = idx + 2) {
+      colons.push(idx);
     }
-    return -1;
+    const total = colons.length;
+    if (total < initDepth) return -1;
+    const stride = total + 2;
+    const failed = new Set();
+    function solve(startCi, startDepth) {
+      let ci = startCi;
+      let depth = startDepth;
+      while (ci < total) {
+        if (depth > total - ci) return -1;
+        const key = ci * stride + depth;
+        if (failed.has(key)) return -1;
+        const idx = colons[ci];
+        const pos = ci === 0 ? bodyStart : colons[ci - 1] + 2;
+        const before = s.slice(pos, idx);
+        const after = s.slice(idx + 2);
+        const nm = NESTED_OPEN_TAIL_RE.exec(before);
+        const numVal = nm ? Math.abs(parseFloat(nm[2])) : Infinity;
+        const isNestedCandidate =
+          Boolean(nm) &&
+          numVal <= 10 &&
+          after.length > 0 &&
+          !/^\s*(?:$|,|::)/.test(after);
+        if (isNestedCandidate) {
+          const balancedEnd = solve(ci + 1, depth + 1);
+          if (balancedEnd !== -1) return balancedEnd;
+        }
+        depth -= 1;
+        if (depth === 0) return idx;
+        failed.add(key);
+        ci += 1;
+      }
+      return -1;
+    }
+    return solve(0, initDepth);
   }
 
   function parseNaiAst(text) {
@@ -1866,7 +1881,7 @@
   }
 
   const api = {
-    version: "5.0.0",
+    version: "5.0.1",
     // Existing v4.x Overlay & AST API (100% backwards compatible)
     parseNaiAst,
     serializeNaiAst,

@@ -1,9 +1,9 @@
 {
-  "web": "5.0.0",
+  "web": "5.0.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.0.0 (Phase 4 순수 코어 완전 독립 · 방식 A) — 정적 카탈로그 순수 JSON 분리(catalog-v5.json 170체위) · DOM 0줄 단독 실행 코어(scene-engine.js v5.0.0) · 50케이스 골든 게이트(check_engine_v5.cjs 50/50) · 보호 15종 15/15 유지 · 도감/체위 0건 원클릭 필터 해제 CTA · 체위 설계소 2:0(백합)/2:1(FFM)/촉수 확장 프리셋 연결"
+  "note": "v5.0.1 (긴급 핫픽스) — 체위 설계소 2:0(백합)·2:1(FFM)·촉수 전용 행위/2여캐/좌표 분리(solo 충돌 해소) · 메인/도감 2:0·2:1·촉수 커스텀 체위 접근성 복구 · AST findMatchingWeightClose 지수 백트래킹 차단(MB423-01/MB500-03) · mCnt=0 ARIA tabpanel 정리 · 라이트 테마 forced 인셋 링 보정"
 }
