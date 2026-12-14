@@ -522,11 +522,11 @@
   }
 
   function clampCoord(v){const n=Number(v);return Math.round(Math.max(0.05,Math.min(0.95,Number.isFinite(n)?n:0.5))*100)/100;}
-  function defaultCharCenter(idx,total){
+  function defaultCharCenter(idx,total,model){
     const n=Math.max(1,Math.floor(Number(total)||1));
     const i=Math.max(0,Math.floor(Number(idx)||0));
     if(typeof window!=="undefined"&&window.rdSceneEngine?.computeAutoCoords){
-      const pts=window.rdSceneEngine.computeAutoCoords(n,"nai-diffusion-5-full");
+      const pts=window.rdSceneEngine.computeAutoCoords(n,model||"nai-diffusion-5-full");
       if(pts[i])return pts[i];
     }
     if(n<=1)return {x:0.5,y:0.5};
@@ -625,7 +625,7 @@
     const hasCustomCoords=!o._noCustomCoords&&p.chars.length>0&&[...customCoords.keys()].some(i=>i>=0&&i<p.chars.length);
     const resolvedCells=p.chars.map((c,i)=>{
       const ov=!o._noCustomCoords?customCoords.get(i):null;
-      const rawPt=ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?defaultCharCenter(i,p.chars.length):null));
+      const rawPt=ov?{x:ov.x,y:ov.y}:(c.cell||(hasCustomCoords?defaultCharCenter(i,p.chars.length,o.model):null));
       return (rawPt&&!isV5AnyModel)?snapV45Grid(rawPt):rawPt;
     });
     const useCoords=p.chars.length>0&&(hasCustomCoords||resolvedCells.every(Boolean));
@@ -651,16 +651,46 @@
     }
     let effectiveNeg=extraUc?(baseNeg?(baseNeg+", "+extraUc):extraUc):baseNeg;
     if(isV5Medium){
-      // V5 Medium Effort: 14 steps, k_euler_ancestral, no custom UC / CFG rescale; preserve framing UC & custom UC as negative emphasis
+      // V5 Medium Effort: 14 steps, k_euler_ancestral, no custom UC / CFG rescale; preserve custom UC (-3::) & framing UC (-2::) separately
       if(o.v5mUcToNeg!==false){
-        const curShot=typeof window.getCurrentShot==="function"?window.getCurrentShot():null;
-        const framingTokens=(typeof window.rdSceneEngine?.extractV5mFramingUc==="function")?window.rdSceneEngine.extractV5mFramingUc(curShot):[];
-        const extraTokens=extraUc?extraUc.split(",").map(s=>s.trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean):[];
-        const merged=[...new Set([...extraTokens,...framingTokens])].slice(0,8);
-        if(merged.length){
-          const weightPrefix=extraTokens.length?"-3::":"-2::";
-          const negBlock=weightPrefix+merged.join(", ")+"::";
-          effectivePos=effectivePos?(effectivePos+", "+negBlock):negBlock;
+        const normNegKey=t=>String(t||"").trim().toLowerCase().replace(/_/g," ").replace(/\s+/g," ");
+        const seenNeg=new Set();
+        if(typeof window.rdSceneEngine?.parseNaiAst==="function"){
+          const markNeg=(nodes,inNeg)=>{
+            for(const nd of nodes||[]){
+              if(nd.kind==="tag"&&inNeg)seenNeg.add(normNegKey(nd.core||nd.raw));
+              else if(nd.kind==="weight")markNeg(nd.children,inNeg||nd.weight<0);
+            }
+          };
+          markNeg(window.rdSceneEngine.parseNaiAst(effectivePos),false);
+        }
+        const fmtNegBlock=(prefix,list)=>{
+          if(!list.length)return "";
+          const inner=list.join(", ");
+          return prefix+inner+(/\d$/.test(inner)?" ::":"::");
+        };
+        const rawExtra=extraUc?extraUc.split(",").map(s=>s.trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean):[];
+        const extraDedup=[];
+        for(const t of rawExtra){
+          const k=normNegKey(t);
+          if(!k||seenNeg.has(k))continue;
+          seenNeg.add(k);
+          extraDedup.push(t);
+          if(extraDedup.length>=8)break;
+        }
+        const curShot=o._noFramingUc?null:(p._shotObj!==undefined?p._shotObj:(p.studio&&typeof window.getCurrentShot==="function"?window.getCurrentShot():null));
+        const rawFraming=(curShot&&typeof window.rdSceneEngine?.extractV5mFramingUc==="function")?window.rdSceneEngine.extractV5mFramingUc(curShot):[];
+        const framingDedup=[];
+        for(const t of rawFraming){
+          const k=normNegKey(t);
+          if(!k||seenNeg.has(k))continue;
+          seenNeg.add(k);
+          framingDedup.push(t);
+          if(framingDedup.length>=8)break;
+        }
+        const blocks=[fmtNegBlock("-3::",extraDedup),fmtNegBlock("-2::",framingDedup)].filter(Boolean);
+        if(blocks.length){
+          effectivePos=effectivePos?(effectivePos+", "+blocks.join(", ")):blocks.join(", ");
         }
       }
       effectiveNeg="";
@@ -1989,7 +2019,7 @@
     if(!plan){
       const isRefine=Boolean(refineOpts&&refineOpts.refine);
       if(studioMode==="builder"||isRefine)syncAutoSize();
-      let p;try{p=pair?pair.a:!isRefine&&studioMode==="manual"?readStudioPrompt():{...readPrompt(true),studio:true};}catch(e){toast(e.message,"warn");return;}
+      let p;try{const curShotSnap=typeof window.getCurrentShot==="function"?window.getCurrentShot():null;p=pair?pair.a:!isRefine&&studioMode==="manual"?{...readStudioPrompt(),_shotObj:null}:{...readPrompt(true),studio:true,_shotObj:curShotSnap};}catch(e){toast(e.message,"warn");return;}
       if(!p?.pos?.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
       const o=readForm();
       if(isRefine&&!isFree(o)){toast(preciseRefs.length?"정밀 레퍼런스(+5 Anlas)가 켜져 있어 무료 다듬기를 실행할 수 없어요. 레퍼런스를 비운 뒤 시도해 주세요.":"다듬기 다시 뽑기는 Opus 무료 조건(1024×1024 이하·28스텝 이하)에서만 실행할 수 있어요.","warn");return;}
@@ -2034,8 +2064,9 @@
               prompt=readPrompt(true,true);
             }
             if(state.shot!==shot.id||!prompt?.pos?.trim())throw new Error("샷을 준비하지 못했어요: "+shot.label);
+            const stepShotObj=typeof window.getCurrentShot==="function"?window.getCurrentShot():null;
             const recSz=o.autoSize?(shot.id===builderState.shot?o.size:(recommendSizeForScene()?.size||o.size)):o.size;
-            built.push({...prompt,studio:true,_stepOpts:{...o,size:recSz},_stepState:state,_shotLabel:shot.label});
+            built.push({...prompt,studio:true,_shotObj:stepShotObj,_stepOpts:{...o,size:recSz},_stepState:state,_shotLabel:shot.label});
           }
         }catch(e){toast(e.message,"warn");return;}
         finally{
@@ -2350,7 +2381,7 @@
       const stash=[...document.querySelectorAll("[data-nai-ephemeral]")].map(n=>[n,n.parentNode,n.nextSibling]);
       stash.forEach(([n])=>n.remove());
       try{return orig.apply(this,arguments);}
-      finally{stash.forEach(([n,p,s])=>{if(p)p.insertBefore(n,s&&s.parentNode===p?s:null);});}
+      finally{for(let i=stash.length-1;i>=0;i--){const[n,p,s]=stash[i];if(p)p.insertBefore(n,s&&s.parentNode===p?s:null);}}
     };
     w.__rdNai=true;window.downloadSelfHTML=w;
   }
@@ -3613,10 +3644,11 @@
     if(!key){openModal();const d=$("rd-nai-settings");if(d)d.open=true;toast("먼저 API 키를 저장해 주세요.","warn");return;}
     const p=readPrompt();
     if(!p||!p.pos.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
+    const pWithShot={...p,studio:true,_shotObj:typeof window.getCurrentShot==="function"?window.getCurrentShot():null};
     const base=getOpts();
     const o=Object.assign({},base,{size:PREV_SIZE,steps:base.stepsLock?base.steps:PREV_STEPS,seedLock:false,seed:"",_noRefs:true,_noCustomCoords:true});
     const seed=randU32();
-    const body=buildBody(p,o,seed);
+    const body=buildBody(pWithShot,o,seed);
     const frozen=freezeGenerationMeta(body,captureState(),"preview");
     setBusy(true);cancelled=false;
     const hint=$("rd-prev-hint");if(hint)hint.textContent="미리보기 만드는 중…";
@@ -3693,7 +3725,7 @@
       "nai-diffusion-4-5-curated":"nai-diffusion-4-5-curated-inpainting"
     };
     const inpaintModel=/-inpainting$/i.test(o.model)?o.model:(INPAINT_MODEL_MAP[o.model]||"nai-diffusion-4-5-full-inpainting");
-    const body=buildBody(p,{...o,model:inpaintModel,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true},seed);
+    const body=buildBody(p,{...o,model:inpaintModel,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true,_noFramingUc:true},seed);
     const stVal=Math.max(0.05,Math.min(1,Number(strength)||1));
     body.model=inpaintModel;
     body.action="infill";

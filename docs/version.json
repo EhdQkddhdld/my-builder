@@ -1,9 +1,9 @@
 {
-  "web": "4.2.0",
+  "web": "4.2.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.2.0 (Phase 3 체위 설계소 2계층화 & Fold8 3뷰포트 압축) — Layer 1 주 행위(4서브탭) + Layer 2 보조 제압·접촉(1:1 동시 선택 가능, b1~b5 손/입 예산 필 Sticky 바) · 단일 남캐 카드 스위처 · 933px 2컬럼 Supporting Pane · archV2 하위 호환 저장"
+  "note": "v4.2.1 (Phase 1~3 통합 안정화 핫픽스) — AST 가중치 파서(.5::/+1.2::/중첩::/{})·V5M 프레이밍 UC(-3::/-2::) 분리 · SIMILAR_FALLBACK 샷 스냅샷·A/B 비교 무오염·보류 칩 합산 전 제외(UC 포함) · #group-cloth-state 수정 · 배지 바 ARIA/명암비/13px 보강 · downloadSelfHTML 역순 복원"
 }

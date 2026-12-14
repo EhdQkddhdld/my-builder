@@ -4734,17 +4734,18 @@ function getCurrentShot(){
 }
 
 let _mb411PrevShotObj=null;
-function renderShots(preferredId) {
-  const prevShotSnapshot=_mb411PrevShotObj||(typeof getCurrentShot==="function"?getCurrentShot():null);
+function renderShots(preferredId,opts) {
+  const liveShot=typeof getCurrentShot==="function"?getCurrentShot():null;
+  const prevShotSnapshot=liveShot||_mb411PrevShotObj;
   const pose = getCurrentPoseObj(), count = getActiveSingle("group-count");
   currentShots = pose ? getShotsForPose(pose,count) : [];
   const box = document.getElementById("group-shot");
   box.replaceChildren();
-  if(!pose){renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
+  if(!pose){_mb411PrevShotObj=null;renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
   const id=typeof preferredId==="string"&&preferredId.startsWith("v312-"+pose.id+"-")
     ?preferredId.replace(/-([srt])cprop$/,"-$1caction"):preferredId;
   let preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
-  if(!preferred&&id!==""&&prevShotSnapshot&&typeof window!=="undefined"&&window.rdSceneEngine?.pickSimilarShot){
+  if(!preferred&&!opts?.skipSimilarFallback&&id!==""&&prevShotSnapshot&&typeof window!=="undefined"&&window.rdSceneEngine?.pickSimilarShot){
     const sim=window.rdSceneEngine.pickSimilarShot(prevShotSnapshot,currentShots);
     if(sim?.shot)preferred=sim.shot;
   }
@@ -5578,7 +5579,7 @@ function syncScenePhase(val){
 }
 setupChips("group-scene-phase",true,()=>syncScenePhase(getActiveSingle("group-scene-phase")));
 setupChips("group-pose-preset",true,()=>{renderShots();syncFavButtons();});
-setupChips("group-shot",true);
+setupChips("group-shot",true,()=>{_mb411PrevShotObj=typeof getCurrentShot==="function"?getCurrentShot():null;});
 setupChips("group-overlay",false);
 setupChips('group-lens',true);
 setupChips('group-tough',false);
@@ -8682,10 +8683,10 @@ window.generate=(()=>{
     if(!poseShotABPass)return window.renderBlock(title,text,raw,keepSlot,opts);
     let baseText=raw?text:dedupePrompt(text);
     if(opts.slotKey==="메인"&&baseText&&typeof window.rdApplyCodexMainOverlay==="function"){
-      try{baseText=window.rdApplyCodexMainOverlay(baseText,poseShotABPass.shot?.shotId);}catch(_){}
+      try{baseText=window.rdApplyCodexMainOverlay(baseText,poseShotABPass.shot?.shotId,true);}catch(_){}
     }
     if(opts.slotKey==="여"&&baseText&&typeof window.rdApplyCodexCharOverlay==="function"){
-      try{baseText=window.rdApplyCodexCharOverlay(baseText);}catch(_){}
+      try{baseText=window.rdApplyCodexCharOverlay(baseText,true);}catch(_){}
     }
     const value=poseShotABText(opts.slotKey,baseText);
     const cell=builderPromptCell(opts.coordBadge||"",true);
@@ -9783,14 +9784,7 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
   if(slotKey==="여"&&typeof window.rdApplyCodexCharOverlay==="function"){
     try{const ov=window.rdApplyCodexCharOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
   }
-  if((slotKey==="메인"||slotKey==="여")&&typeof window.rdSceneEngine?.getSuspendedTagSet==="function"){
-    try{
-      const dropSet=window.rdSceneEngine.getSuspendedTagSet();
-      if(dropSet&&dropSet.size>0){
-        cleanText=window.rdSceneEngine.filterNaiAst(cleanText,nd=>!dropSet.has(nd.canonKey));
-      }
-    }catch(_){}
-  }
+  /* Suspended refine/custom chips are skipped pre-merge inside workspace-v30 codex overlays (MB411-05) so base prompt tags are never collateral-stripped. */
   if(typeof slotKey==="string"&&/^남([3-9])$/.test(slotKey)){
     try{
       const mIdx=Number(slotKey.slice(1))-1;
@@ -10592,7 +10586,7 @@ function applyState(inputState,opts={}){
     updateSliderLabels();
     const pose = getCurrentPoseObj(), count = getActiveSingle("group-count");
     const state = (!s.schemaVersion || s.schemaVersion < 2) && !s.shot ? migrateLegacyState(s,pose,count) : s;
-    renderShots(Object.hasOwn(state,"shot")?state.shot:"");
+    renderShots(Object.hasOwn(state,"shot")?state.shot:"", {skipSimilarFallback:true});
     const rawRestoredShot=getRawCurrentShot();
     shotVariation=typeof state.shotVariation==="string"&&isValidShotVariation(pose,rawRestoredShot,state.shotVariation)?state.shotVariation:"";
     closeupScope=!shotVariation&&["tight","full_tight"].includes(state.closeupScope)&&
@@ -11754,6 +11748,8 @@ window.resetAllSelections=function(options){
   pushUndo();
 
   closeupScope="full_tight";shotVariation="";insertState="inserted";
+  _mb411PrevShotObj=null;
+  window.rdSceneEngine?.clearForceOverrides?.();
   lastAutoDroppedAddons.clear();
   if(options?.preserveSequence||window.rd313SequenceArchived?.())sequenceState.activeIndex=-1;
   else resetSequenceState();

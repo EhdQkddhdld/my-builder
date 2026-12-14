@@ -122,8 +122,10 @@ test("Legacy LS adapter preserves empty nai_art_styles_v2=[] and never touches r
   const intent = eng.hydrateIntentFromLegacyLS(mockLS);
   assert.strictEqual(intent.artId, null);
   assert.deepStrictEqual(intent.cast, { f: 1, m: 2, other: 0, special: [] });
-  eng.flushIntentToLegacyLS(intent, mockLS);
+  assert.strictEqual(eng.flushIntentToLegacyLS(intent, mockLS), true);
   assert.strictEqual(mem.get("nai_art_styles_v2"), "[]");
+  const flushed = JSON.parse(mem.get("rd_v30_draft_v1"));
+  assert.strictEqual("artId" in flushed, false);
 });
 
 /* 6. 15-Step Dirty-Check Undo Store + resetAll + Deterministic ID Gen */
@@ -155,6 +157,130 @@ test("V5M framing UC promotion & pickSimilarShot work deterministically", () => 
   const pick = eng.pickSimilarShot({ shotId: "old", distTag: "full body", angleTag: "from side", isCrop: false }, avail);
   assert.strictEqual(pick.action, "SIMILAR_FALLBACK");
   assert.strictEqual(pick.shot.shotId, "s_side_full");
+});
+
+/* 8. v4.1.1 Regression: AST nested weights, .5::, +1.2::, token boundary */
+test("MB410-03 AST handles nested ::, leading dot/plus weights, and colon-digit boundaries", () => {
+  const nested = eng.filterNaiAst("1.2::1girl, 1.5::blush, tears::, smile::", nd => nd.canonKey !== "blush");
+  assert.strictEqual(nested, "1.2::1girl, 1.5::tears::, smile::");
+
+  const dec = eng.filterNaiAst(".5::blush::, -.5::eyes::, +1.2::smile::", () => true);
+  assert.strictEqual(dec, ".5::blush::, -.5::eyes::, +1.2::smile::");
+
+  const colon = eng.filterNaiAst("01:23::foo::, 1.2::year 2024::", () => true);
+  assert(colon.includes("01:23::foo::"), "must not split 01:23::");
+  assert(colon.includes("1.2::year 2024 ::"), "must pad trailing digit before ::");
+});
+
+/* 9. v4.1.1 Regression: rd_v30_draft_v1 version:1 wrapper, 0:2/tentacles count, setItem quota guard */
+test("MB410-02 LS adapter preserves version:1 wrapper, parses 0:2/tentacles, and catches setItem errors", () => {
+  const wrappedDraft = {
+    version: 1,
+    state: { artId: "ba", char: "hoshino", count: "0:2", pose: "p1", shot: "s1", place: "classroom", light: "sunset" },
+    manualEdits: {},
+    copiedKeys: {},
+    cutId: null,
+    step: "step-2",
+  };
+  const mem = new Map([["rd_v30_draft_v1", JSON.stringify(wrappedDraft)]]);
+  const mockLS = {
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  const intent = eng.hydrateIntentFromLegacyLS(mockLS);
+  assert.strictEqual(intent.artId, "ba");
+  assert.strictEqual(intent.charId, "hoshino");
+  assert.deepStrictEqual(intent.cast, { f: 0, m: 2, other: 0, special: [] });
+
+  intent.artId = null;
+  intent.poseId = "p2";
+  assert.strictEqual(eng.flushIntentToLegacyLS(intent, mockLS), true);
+  const saved = JSON.parse(mem.get("rd_v30_draft_v1"));
+  assert.strictEqual(saved.version, 1);
+  assert.strictEqual(saved.state.pose, "p2");
+  assert.strictEqual(saved.state.count, "0:2");
+  assert.strictEqual("artId" in saved.state, false);
+  assert.strictEqual(saved.step, "step-2");
+
+  // Special count ("tentacles")
+  mem.set("rd_v30_draft_v1", JSON.stringify({ version: 1, state: { count: "tentacles" } }));
+  const tIntent = eng.hydrateIntentFromLegacyLS(mockLS);
+  assert.deepStrictEqual(tIntent.cast.special, ["tentacles"]);
+
+  // QuotaExceededError safety
+  const quotaLS = {
+    getItem: () => null,
+    setItem: () => { throw new Error("QuotaExceededError"); },
+  };
+  assert.strictEqual(eng.flushIntentToLegacyLS(intent, quotaLS), false);
+});
+
+/* 10. v4.1.1 Regression: coordsToGrid5x5 NaN guard, codex double_penetration & light intersection, allocator budget/dedup, canonicalJson undefined */
+test("MB410-04/06/07/08 guards: NaN grid, codex double & light intersection, primary budget, secondary dedup, undefined canonicalJson", () => {
+  assert.deepStrictEqual(eng.coordsToGrid5x5([{ x: NaN, y: undefined }]), ["C3"]);
+
+  const dp = eng.inferChipTraitsFromCodex("double_penetration", "action", null);
+  assert.strictEqual(dp.handCost, 0);
+
+  const lt = eng.inferChipTraitsFromCodex("dappled_sunlight, candlelight", "light", null);
+  assert.deepStrictEqual(lt.allowedEnvs, ["outdoor"]);
+
+  const rBudget = eng.allocatePoseArchitect(
+    1,
+    ["act_heavy"],
+    ["mod_film", "mod_film"],
+    {
+      primaryCatalog: { act_heavy: { channel: "vagina", role: "lead", mHands: 2, mMouth: 0, tagM: "heavy" } },
+      secondaryCatalog: { mod_film: { group: "support", mHands: 0, mMouth: 0, tagM: "filming" } },
+      bodyOccupiedHands: { b1: 2 },
+    }
+  );
+  assert.strictEqual(rBudget.rejected.length, 1);
+  assert.strictEqual(rBudget.rejected[0].reason, "insufficient_actor_budget");
+  assert.strictEqual(rBudget.maleTags[0], "filming");
+
+  const store = eng.createOverlayStore({ a: 1, b: undefined });
+  assert.strictEqual(store.dispatch(s => { delete s.b; }), false);
+  assert.strictEqual(store.undoDepth(), 0);
+});
+
+
+/* 11. MB411-07/08/16: codex alias/r[10] index, dryRun, forced auto-clear & {} bracket norm */
+test("MB411-07/08/16: codex alias/r[10] index, dryRun, forced auto-clear & {} bracket norm", () => {
+  const rows = [
+    ["skirt_lift", 0, "clothing", "clothing", 50000, "", "", "lifting_skirt, lifted_skirt", "", ["skirt"], "skirt_lift_nai"],
+  ];
+  const idx = eng.buildCodexIndex(rows);
+  assert.ok(idx.get("skirt_lift"), "primary key indexed");
+  assert.ok(idx.get("lifting_skirt"), "alias indexed");
+  assert.ok(idx.get("skirt_lift_nai"), "NAI official name indexed");
+
+  const astBracket = eng.parseNaiAst("{blush}, [smile]");
+  assert.strictEqual(astBracket[0].canonKey, "blush");
+  assert.strictEqual(astBracket[0].raw, "{blush}");
+  assert.strictEqual(astBracket[1].canonKey, "smile");
+  assert.strictEqual(astBracket[1].raw, "[smile]");
+
+  eng.clearForceOverrides();
+  eng.setCodexIndex(idx);
+  const chips = [{ id: "c_skirt", label: "치마 올림", cat: "action", tags: "lifting_skirt" }];
+  const r1 = eng.evaluateRefineSuspensions(chips, { clothMode: "nude" });
+  assert.strictEqual(r1[0].suspended, true);
+  assert.strictEqual(eng.getSuspendedChipIds().has("c_skirt"), true);
+
+  const rDry = eng.evaluateRefineSuspensions(chips, { clothMode: "full" }, { dryRun: true });
+  assert.strictEqual(rDry[0].suspended, false);
+  assert.strictEqual(eng.getSuspendedChipIds(rDry).has("c_skirt"), false);
+  assert.strictEqual(eng.getSuspendedChipIds().has("c_skirt"), true, "global state preserved after dryRun");
+
+  eng.toggleForceOverride("c_skirt");
+  const rForced = eng.evaluateRefineSuspensions(chips, { clothMode: "nude" });
+  assert.strictEqual(rForced[0].forced, true);
+  assert.strictEqual(rForced[0].suspended, false);
+  const rResolved = eng.evaluateRefineSuspensions(chips, { clothMode: "full" });
+  assert.strictEqual(rResolved[0].forced, false, "forced must clear when reason is empty");
+  eng.clearForceOverrides();
+  eng.setCodexIndex(null);
 });
 
 console.log("ALL SCENE ENGINE TESTS PASSED (" + passed + "/" + passed + ")");

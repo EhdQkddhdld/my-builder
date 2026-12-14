@@ -1,12 +1,13 @@
 /* ============================================================================
- * My Builder v4.1.0 — Non-Invasive 5-Element Scene Overlay Engine
+ * My Builder v4.2.1 — Non-Invasive 5-Element Scene Overlay Engine
  * Pure JS · Zero DOM · Zero innerHTML · Zero Math.random
  * Dual-format: Browser window.rdSceneEngine + Node CommonJS module.exports
  * ============================================================================ */
 (function (root) {
   "use strict";
 
-  const WEIGHT_OPEN_RE = /(-?\d+(?:\.\d+)?)::/g;
+  const WEIGHT_OPEN_RE = /(^|[\s,])([+-]?(?:\d+(?:\.\d+)?|\.\d+))::/g;
+  const NESTED_OPEN_TAIL_RE = /(^|,\s*)([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/;
   const NS_PREFIX_RE = /^(artist:|style:|copyright:|character:|source#|target#|mutual#)(.+)$/i;
 
   function parsePlainItems(chunk) {
@@ -21,7 +22,8 @@
         prefix = m[1];
         core = m[2].trim();
       }
-      const norm = core.toLowerCase().replace(/_/g, " ");
+      const unwrapped = core.replace(/^[{\[]+/, "").replace(/[}\]]+$/, "").trim() || core;
+      const norm = unwrapped.toLowerCase().replace(/_/g, " ");
       items.push({
         raw: t,
         prefix,
@@ -33,11 +35,33 @@
     return items;
   }
 
+  function findMatchingWeightClose(s, bodyStart) {
+    let depth = 1;
+    let pos = bodyStart;
+    while (pos < s.length) {
+      const idx = s.indexOf("::", pos);
+      if (idx === -1) return -1;
+      const before = s.slice(bodyStart, idx);
+      const after = s.slice(idx + 2);
+      const isNestedOpen =
+        NESTED_OPEN_TAIL_RE.test(before) &&
+        after.length > 0 &&
+        !/^\s*(?:$|,|::)/.test(after);
+      if (isNestedOpen) {
+        depth += 1;
+      } else {
+        depth -= 1;
+        if (depth === 0) return idx;
+      }
+      pos = idx + 2;
+    }
+    return -1;
+  }
+
   function parseNaiAst(text) {
     const s = String(text || "");
     const nodes = [];
     let i = 0;
-    WEIGHT_OPEN_RE.lastIndex = 0;
 
     while (i < s.length) {
       WEIGHT_OPEN_RE.lastIndex = i;
@@ -46,18 +70,20 @@
         for (const it of parsePlainItems(s.slice(i))) nodes.push({ kind: "tag", ...it });
         break;
       }
-      if (m.index > i) {
-        for (const it of parsePlainItems(s.slice(i, m.index))) nodes.push({ kind: "tag", ...it });
+      const leadLen = m[1].length;
+      const tokenStart = m.index + leadLen;
+      if (tokenStart > i) {
+        for (const it of parsePlainItems(s.slice(i, tokenStart))) nodes.push({ kind: "tag", ...it });
       }
-      const weightStr = m[1];
+      const weightStr = m[2];
       const weight = Number(weightStr);
       const bodyStart = m.index + m[0].length;
-      const closeIdx = s.indexOf("::", bodyStart);
+      const closeIdx = findMatchingWeightClose(s, bodyStart);
       const body = closeIdx === -1 ? s.slice(bodyStart) : s.slice(bodyStart, closeIdx);
       i = closeIdx === -1 ? s.length : closeIdx + 2;
 
       const trailingComma = /,\s*$/.test(body);
-      const children = parsePlainItems(body);
+      const children = parseNaiAst(body);
       if (children.length) {
         nodes.push({ kind: "weight", weight, weightStr, children, trailingComma });
       }
@@ -71,7 +97,8 @@
       if (nd.kind === "tag") {
         out.push(nd.raw);
       } else if (nd.kind === "weight" && nd.children && nd.children.length) {
-        const inner = nd.children.map(c => c.raw).join(", ");
+        const inner = serializeNaiAst(nd.children);
+        if (!inner) continue;
         if (nd.trailingComma) out.push(nd.weightStr + "::" + inner + ", ::");
         else if (/\d$/.test(inner)) out.push(nd.weightStr + "::" + inner + " ::");
         else out.push(nd.weightStr + "::" + inner + "::");
@@ -80,17 +107,21 @@
     return out.join(", ");
   }
 
-  function filterNaiAst(text, keepFn) {
+  function filterAstNodes(nodes, keepFn) {
     const out = [];
-    for (const nd of parseNaiAst(text)) {
+    for (const nd of nodes || []) {
       if (nd.kind === "tag") {
         if (keepFn(nd)) out.push(nd);
       } else if (nd.kind === "weight") {
-        const kept = nd.children.filter(c => keepFn(c));
+        const kept = filterAstNodes(nd.children, keepFn);
         if (kept.length) out.push({ ...nd, children: kept });
       }
     }
-    return serializeNaiAst(out);
+    return out;
+  }
+
+  function filterNaiAst(text, keepFn) {
+    return serializeNaiAst(filterAstNodes(parseNaiAst(text), keepFn));
   }
 
   /* ---- 1~22 Actor Collision-Free 2D Coordinates (V5 Continuous / V4.5 5x5 Snap) ---- */
@@ -152,8 +183,12 @@
   function coordsToGrid5x5(pts) {
     const cols = ["A", "B", "C", "D", "E"];
     return (pts || []).map(p => {
-      const ci = Math.min(4, Math.max(0, Math.round((Number(p.x) - 0.1) / 0.2)));
-      const ri = Math.min(4, Math.max(0, Math.round((Number(p.y) - 0.1) / 0.2)));
+      const nx = Number(p && p.x);
+      const ny = Number(p && p.y);
+      const sx = Number.isFinite(nx) ? nx : 0.5;
+      const sy = Number.isFinite(ny) ? ny : 0.5;
+      const ci = Math.min(4, Math.max(0, Math.round((sx - 0.1) / 0.2)));
+      const ri = Math.min(4, Math.max(0, Math.round((sy - 0.1) / 0.2)));
       return cols[ci] + String(ri + 1);
     });
   }
@@ -176,9 +211,21 @@
   /* ---- 41K Codex Index & Auto Trait Inference ---- */
   function buildCodexIndex(rows) {
     const map = new Map();
+    const normCodexKey = s => String(s || "").trim().toLowerCase().replace(/\s+/g, "_");
     for (const r of rows || []) {
       if (!r || !r[0]) continue;
-      map.set(String(r[0]).trim().toLowerCase().replace(/\s+/g, "_"), r);
+      const k = normCodexKey(r[0]);
+      if (k) map.set(k, r);
+      if (r[10]) {
+        const nk = normCodexKey(r[10]);
+        if (nk && !map.has(nk)) map.set(nk, r);
+      }
+      if (r[7]) {
+        for (const al of String(r[7]).split(",")) {
+          const ak = normCodexKey(al);
+          if (ak && !map.has(ak)) map.set(ak, r);
+        }
+      }
     }
     return map;
   }
@@ -188,12 +235,16 @@
   const ZONE_HIP_RE = /\b(ass|butt|hip|hips|pussy|crotch|vaginal|anal|penis|panties|skirt|pelvis|thigh|thighs)\b/;
   const ZONE_LEG_RE = /\b(foot|feet|ankle|leg|legs|heel|sock|stocking|shoe)\b/;
 
+  function collectPositiveTags(nodes, out) {
+    for (const nd of nodes || []) {
+      if (nd.kind === "tag") out.push(nd);
+      else if (nd.kind === "weight" && nd.weight > 0) collectPositiveTags(nd.children, out);
+    }
+  }
+
   function inferChipTraitsFromCodex(chipTags, chipCat, codexIndex) {
     const flat = [];
-    for (const nd of parseNaiAst(chipTags)) {
-      if (nd.kind === "tag") flat.push(nd);
-      else if (nd.kind === "weight" && nd.weight > 0) flat.push(...nd.children);
-    }
+    collectPositiveTags(parseNaiAst(chipTags), flat);
 
     const reqZones = new Set();
     const reqClothing = new Set();
@@ -230,31 +281,39 @@
         if (/\b(grab|pull|hold|grope|groping|pin|spank|choke|caress|fondle|finger|handjob)\b/.test(blob)) {
           handCost = Math.max(handCost, 1);
         }
-        if (/\b(two hands|both hands|double)\b/.test(blob)) handCost = Math.max(handCost, 2);
+        if (/\b(two hands|both hands|double handjob|double grab)\b/.test(blob)) handCost = Math.max(handCost, 2);
         if (/\b(kiss|lick|bite|suck|fellatio|cunnilingus)\b/.test(blob)) mouthCost = Math.max(mouthCost, 1);
       }
 
       if (chipCat === "env") {
-        if (/\b(bed|bedroom|hotel|futon)\b/.test(blob)) scene = "bed";
-        else if (/\b(desk|classroom|office)\b/.test(blob)) scene = "desk";
-        else if (/\b(car|vehicle|train)\b/.test(blob)) scene = "car";
-        else if (/\b(bathroom|locker|shower|wall|hallway)\b/.test(blob)) scene = "wall";
+        if (scene === "any") {
+          if (/\b(bed|bedroom|hotel|futon)\b/.test(blob)) scene = "bed";
+          else if (/\b(desk|classroom|office)\b/.test(blob)) scene = "desk";
+          else if (/\b(car|vehicle|train)\b/.test(blob)) scene = "car";
+          else if (/\b(bathroom|locker|shower|wall|hallway)\b/.test(blob)) scene = "wall";
+        }
 
-        if (/\b(outdoors|forest|street|alley|rooftop|beach|park)\b/.test(blob)) {
-          env = /\bnight\b/.test(blob) ? "night-out" : "outdoor";
-        } else if (/\b(window|curtain|blinds|classroom|bedroom|office)\b/.test(blob)) {
-          env = "indoor-win";
-        } else if (/\b(bathroom|locker|dungeon|cellar|basement|elevator)\b/.test(blob)) {
-          env = "indoor-nowin";
+        if (env === null) {
+          if (/\b(outdoors|forest|street|alley|rooftop|beach|park)\b/.test(blob)) {
+            env = /\bnight\b/.test(blob) ? "night-out" : "outdoor";
+          } else if (/\b(window|curtain|blinds|classroom|bedroom|office)\b/.test(blob)) {
+            env = "indoor-win";
+          } else if (/\b(bathroom|locker|dungeon|cellar|basement|elevator)\b/.test(blob)) {
+            env = "indoor-nowin";
+          }
         }
       }
 
       if (chipCat === "light") {
-        if (/\bdappled[_ ]sunlight\b/.test(rawKeyBlob)) allowedEnvs = ["outdoor"];
-        else if (/\b(window[_ ]shadow|window[_ ]light|window[_ ]blinds)\b/.test(rawKeyBlob)) allowedEnvs = ["indoor-win"];
-        else if (/\b(sunset|sunbeams|morning|dawn|golden[_ ]hour|sunlight)\b/.test(rawKeyBlob)) allowedEnvs = ["indoor-win", "outdoor"];
+        let nextAllowed = null;
+        if (/\bdappled[_ ]sunlight\b/.test(rawKeyBlob)) nextAllowed = ["outdoor"];
+        else if (/\b(window[_ ]shadow|window[_ ]light|window[_ ]blinds)\b/.test(rawKeyBlob)) nextAllowed = ["indoor-win"];
+        else if (/\b(sunset|sunbeams|morning|dawn|golden[_ ]hour|sunlight)\b/.test(rawKeyBlob)) nextAllowed = ["indoor-win", "outdoor"];
         else if (/\b(candlelight|dim[_ ]lighting|chiaroscuro|spotlight|neon)\b/.test(rawKeyBlob)) {
-          allowedEnvs = ["indoor-win", "indoor-nowin", "night-out", "outdoor"];
+          nextAllowed = ["indoor-win", "indoor-nowin", "night-out", "outdoor"];
+        }
+        if (nextAllowed) {
+          allowedEnvs = allowedEnvs ? allowedEnvs.filter(e => nextAllowed.includes(e)) : nextAllowed;
         }
       }
 
@@ -311,8 +370,6 @@
     const usedChannels = new Set();
     const girlTags = [];
     const rejected = [];
-    let cursor = 0;
-
     for (const pid of primaryIds || []) {
       const act = primaryCatalog[pid];
       if (!act) continue;
@@ -320,21 +377,31 @@
         rejected.push({ id: pid, reason: "channel_conflict:" + act.channel });
         continue;
       }
-      if (cursor >= actors.length) {
+      const freeActors = actors.filter(x => x.primary === null);
+      if (!freeActors.length) {
         rejected.push({ id: pid, reason: "no_actor_left" });
         continue;
       }
-      const a = actors[cursor++];
+      const reqH = act.mHands || 0;
+      const reqM = act.mMouth || 0;
+      const a = freeActors.find(x => x.remHands >= reqH && x.remMouth >= reqM);
+      if (!a) {
+        rejected.push({ id: pid, reason: "insufficient_actor_budget" });
+        continue;
+      }
       if (act.channel) usedChannels.add(act.channel);
       a.primary = pid;
       if (!actorOverrides[a.key]) a.role = act.role || "lead";
-      a.remHands = Math.max(0, a.remHands - (act.mHands || 0));
-      a.remMouth = Math.max(0, a.remMouth - (act.mMouth || 0));
+      a.remHands -= reqH;
+      a.remMouth -= reqM;
       if (act.tagM) a.tags.push(act.tagM);
       if (act.tagF) girlTags.push(act.tagF);
     }
 
+    const seenSecondary = new Set();
     for (const mid of secondaryIds || []) {
+      if (seenSecondary.has(mid)) continue;
+      seenSecondary.add(mid);
       const mod = secondaryCatalog[mid];
       if (!mod) continue;
       const preferIdle = mod.group === "support";
@@ -421,6 +488,14 @@
   }
 
   /* ---- Bidirectional Legacy Storage Adapter (Zero Resurrection of nai_art_styles_v2=[]) ---- */
+  function parseLegacyCount(countStr) {
+    const raw = String(countStr || "1:1").trim();
+    if (raw === "solo") return { f: 1, m: 0, other: 0, special: [] };
+    const m = /^(\d+):(\d+)$/.exec(raw);
+    if (m) return { f: Math.max(0, Number(m[1])), m: Math.max(0, Number(m[2])), other: 0, special: [] };
+    return { f: 1, m: 0, other: 0, special: [raw] };
+  }
+
   function hydrateIntentFromLegacyLS(storage) {
     const st = storage || (typeof localStorage !== "undefined" ? localStorage : null);
     const safeJson = (k, fb) => {
@@ -428,73 +503,99 @@
       try { const raw = st.getItem(k); return raw ? JSON.parse(raw) : fb; }
       catch (_) { return fb; }
     };
-    const draft = safeJson("rd_v30_draft_v1", {});
-    const hasStylesKey = st ? st.getItem("nai_art_styles_v2") !== null : false;
+    const rawDraft = safeJson("rd_v30_draft_v1", {});
+    const isWrapped = Boolean(rawDraft && rawDraft.version === 1 && rawDraft.state && typeof rawDraft.state === "object");
+    const src = isWrapped ? rawDraft.state : rawDraft;
+    const hasStylesKey = st ? (() => { try { return st.getItem("nai_art_styles_v2") !== null; } catch (_) { return false; } })() : false;
     const styles = hasStylesKey ? safeJson("nai_art_styles_v2", []) : null;
-    const countStr = draft.count || "1:1";
-    const cast = draft.castV2 || (
-      countStr === "solo"
-        ? { f: 1, m: 0, other: 0, special: [] }
-        : (() => {
-            const parts = String(countStr).split(":");
-            return { f: Math.max(0, Number(parts[0]) || 1), m: Math.max(0, Number(parts[1]) || 0), other: 0, special: [] };
-          })()
-    );
+    const countStr = src.count || "1:1";
+    const cast = rawDraft.castV2 || src.castV2 || parseLegacyCount(countStr);
+    const artRaw = src.artId ?? rawDraft.artId ?? null;
+    const artId = styles !== null && styles.length === 0 ? null : (artRaw === "" ? null : artRaw);
 
     return {
       schemaVersion: 2,
       engineOverlayVersion: 1,
-      artId: styles !== null && styles.length === 0 ? null : (draft.artId ?? null),
-      charId: draft.char ?? null,
+      artId,
+      charId: (src.char ?? rawDraft.char ?? null) || null,
       cast,
-      poseId: draft.pose ?? null,
-      shotId: draft.shot ?? null,
+      poseId: (src.pose ?? rawDraft.pose ?? null) || null,
+      shotId: (src.shot ?? rawDraft.shot ?? null) || null,
       refine: {
-        bodyOverride: draft.bodyOverride ?? null,
+        bodyOverride: rawDraft.bodyOverride ?? src.bodyOverride ?? null,
         builtinActive: safeJson("mb_refine_tags_active_v1", []),
         customActive: safeJson("mb_custom_chips_active_v1", []),
-        legacyPlace: draft.place || "",
-        legacyLight: draft.light || "",
-        bgEnrich: draft.bgEnrich !== false,
-        transparentBg: Boolean(draft.transparentBg),
+        legacyPlace: src.place || rawDraft.place || "",
+        legacyLight: src.light || rawDraft.light || "",
+        bgEnrich: (rawDraft.bgEnrich ?? src.bgEnrich) !== false,
+        transparentBg: Boolean(rawDraft.transparentBg ?? src.transparentBg),
       },
-      v5Prose: st ? st.getItem("rd_v5_prompt_v1") === "1" : false,
+      v5Prose: st ? (() => { try { return st.getItem("rd_v5_prompt_v1") === "1"; } catch (_) { return false; } })() : false,
     };
   }
 
   function flushIntentToLegacyLS(intent, storage) {
     const st = storage || (typeof localStorage !== "undefined" ? localStorage : null);
-    if (!st || !intent) return;
+    if (!st || !intent) return false;
     let draft = {};
     try { draft = JSON.parse(st.getItem("rd_v30_draft_v1") || "{}") || {}; } catch (_) {}
     const c = intent.cast || {};
-    const f = c.f ?? 1, m = c.m ?? 0, special = c.special || [];
-    const countStr = f === 1 && m === 0 && !special.length ? "solo" : (f + ":" + m);
+    const f = c.f ?? 1, m = c.m ?? 0, special = Array.isArray(c.special) ? c.special : [];
+    const countStr = special.length ? String(special[0]) : (f === 1 && m === 0 ? "solo" : (f + ":" + m));
+    const isWrapped = Boolean(draft && draft.version === 1 && draft.state && typeof draft.state === "object");
 
-    const nextDraft = {
-      ...draft,
-      schemaVersion: 2,
-      char: intent.charId,
-      count: countStr,
-      castV2: intent.cast,
-      pose: intent.poseId,
-      shot: intent.shotId,
-      bodyOverride: intent.refine?.bodyOverride ?? null,
-      bgEnrich: intent.refine?.bgEnrich !== false,
-      transparentBg: Boolean(intent.refine?.transparentBg),
-    };
-    if (intent.artId !== null && intent.artId !== undefined) nextDraft.artId = intent.artId;
+    let nextDraft;
+    if (isWrapped) {
+      const nextState = {
+        ...draft.state,
+        char: intent.charId ?? "",
+        count: countStr,
+        pose: intent.poseId ?? "",
+        shot: intent.shotId ?? "",
+      };
+      if (intent.artId !== null && intent.artId !== undefined) nextState.artId = intent.artId;
+      else delete nextState.artId;
+      nextDraft = {
+        ...draft,
+        schemaVersion: 2,
+        castV2: intent.cast,
+        bodyOverride: intent.refine?.bodyOverride ?? null,
+        bgEnrich: intent.refine?.bgEnrich !== false,
+        transparentBg: Boolean(intent.refine?.transparentBg),
+        state: nextState,
+      };
+    } else {
+      nextDraft = {
+        ...draft,
+        schemaVersion: 2,
+        char: intent.charId,
+        count: countStr,
+        castV2: intent.cast,
+        pose: intent.poseId,
+        shot: intent.shotId,
+        bodyOverride: intent.refine?.bodyOverride ?? null,
+        bgEnrich: intent.refine?.bgEnrich !== false,
+        transparentBg: Boolean(intent.refine?.transparentBg),
+      };
+      if (intent.artId !== null && intent.artId !== undefined) nextDraft.artId = intent.artId;
+      else delete nextDraft.artId;
+    }
 
-    st.setItem("rd_v30_draft_v1", JSON.stringify(nextDraft));
-    st.setItem("mb_custom_chips_active_v1", JSON.stringify(intent.refine?.customActive || []));
-    st.setItem("mb_refine_tags_active_v1", JSON.stringify(intent.refine?.builtinActive || []));
+    try {
+      st.setItem("rd_v30_draft_v1", JSON.stringify(nextDraft));
+      st.setItem("mb_custom_chips_active_v1", JSON.stringify(intent.refine?.customActive || []));
+      st.setItem("mb_refine_tags_active_v1", JSON.stringify(intent.refine?.builtinActive || []));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /* ---- 15-Step Canonical JSON Dirty-Check Undo Guard Store ---- */
   function canonicalJson(obj) {
     if (obj === null || typeof obj !== "object") return JSON.stringify(obj);
-    if (Array.isArray(obj)) return "[" + obj.map(canonicalJson).join(",") + "]";
-    const keys = Object.keys(obj).sort();
+    if (Array.isArray(obj)) return "[" + obj.map(v => (v === undefined ? "null" : canonicalJson(v))).join(",") + "]";
+    const keys = Object.keys(obj).filter(k => obj[k] !== undefined).sort();
     return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(obj[k])).join(",") + "}";
   }
 
@@ -547,7 +648,7 @@
   let _lastEvaluated = [];
   const _forceOverrides = new Set();
 
-  function evaluateRefineSuspensions(activeChips, ctx) {
+  function evaluateRefineSuspensions(activeChips, ctx, opts) {
     const c = ctx || {};
     const visZones = new Set(["head", "chest", "hip", "leg"]);
     if (c.shot?.hideFace) visZones.delete("head");
@@ -588,7 +689,7 @@
         reason = "선행 의상(" + traits.reqClothing[0] + ") 미착용 상태라 일시 보류했어요.";
       }
 
-      const forced = _forceOverrides.has(chip.id);
+      const forced = Boolean(reason) && _forceOverrides.has(chip.id);
       results.push({
         id: chip.id,
         label: chip.label || chip.name || chip.id,
@@ -601,26 +702,37 @@
         forced,
       });
     }
-    _lastEvaluated = results;
+    if (!opts?.dryRun) _lastEvaluated = results;
     return results;
+  }
+
+  function getSuspendedChipIds(evaluatedList) {
+    const src = Array.isArray(evaluatedList) ? evaluatedList : _lastEvaluated;
+    const ids = new Set();
+    for (const r of src || []) {
+      if (r && r.suspended && r.id) ids.add(r.id);
+    }
+    return ids;
+  }
+
+  function collectCanonKeys(nodes, drop) {
+    for (const nd of nodes || []) {
+      if (nd.kind === "tag") drop.add(nd.canonKey);
+      else if (nd.kind === "weight") collectCanonKeys(nd.children, drop);
+    }
   }
 
   function getSuspendedTagSet() {
     const drop = new Set();
     for (const r of _lastEvaluated) {
       if (!r.suspended) continue;
-      for (const nd of parseNaiAst(r.tags)) {
-        if (nd.kind === "tag") drop.add(nd.canonKey);
-        else if (nd.kind === "weight") {
-          for (const ch of nd.children) drop.add(ch.canonKey);
-        }
-      }
+      collectCanonKeys(parseNaiAst(r.tags), drop);
     }
     return drop;
   }
 
   const api = {
-    version: "4.1.0",
+    version: "4.2.1",
     parseNaiAst,
     serializeNaiAst,
     filterNaiAst,
@@ -638,6 +750,7 @@
     createOverlayStore,
     evaluateRefineSuspensions,
     getSuspendedTagSet,
+    getSuspendedChipIds,
     setCodexIndex(idx) { _codexIndex = idx; },
     getCodexIndex() { return _codexIndex; },
     getLastEvaluated() { return _lastEvaluated.slice(); },
