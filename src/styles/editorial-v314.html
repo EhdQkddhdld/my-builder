@@ -3050,6 +3050,36 @@ body.rd-v30 .d3-picker .mb401-sug-top{display:flex;flex-wrap:wrap;align-items:ce
 body.rd-v30 .rd-v30-launch #mb401-home-codex{grid-column:1 / -1}
 .mb401-sug-desc{font-size:13px;color:#c6cbdd;overflow-wrap:anywhere}
 :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(button,input):focus-visible{outline:2px solid #9bb0ff;outline-offset:2px}
+/* v4.0.6: Unify 다듬기 (.flow-refine-drawer) chips to match 포즈 (.mb332-qpill) 2-column horizontal pill design */
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .btn-group:not(#cloth-quick-bar),
+body.rd-v30 .flow-refine-drawer .btn-group:not(#cloth-quick-bar){
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;min-width:0!important
+}
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip,
+body.rd-v30 .flow-refine-drawer .chip{
+  display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;width:100%!important;min-width:0!important;min-height:44px!important;max-height:56px!important;height:auto!important;
+  padding:8px 10px!important;border-radius:12px!important;text-align:left!important;
+  background:var(--mb332-chip,#181c28)!important;border:1.5px solid transparent!important;
+  color:var(--mb332-text,#eef0ff)!important;font-size:13.5px!important;font-weight:700!important;
+  box-shadow:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+body.rd-v30 .flow-refine-drawer .chip.active:not(.locked):not(.dimmed),
+body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active:not(.locked):not(.dimmed){
+  background:var(--mb332-accent-soft,rgba(80,93,201,.28))!important;
+  border:1.5px solid var(--mb332-accent,#7482f0)!important;
+  color:var(--mb332-accent-text,#eef0ff)!important;box-shadow:none!important
+}
+body.rd-v30 .flow-refine-drawer .chip.mb401-edited{box-shadow:inset 0 0 0 1px #76ddba!important}
+body.rd-v30 .flow-refine-drawer .chip :is(svg,.d32-icon){
+  width:22px!important;height:20px!important;flex:0 0 auto!important;margin:0!important;color:#B8BDD0
+}
+body.rd-v30 .flow-refine-drawer .chip.active :is(svg,.d32-icon){color:#D4DAFF!important}
+body.rd-v30 .flow-refine-drawer .chip .ko{
+  font-size:13.5px!important;font-weight:700!important;line-height:1.25!important;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0
+}
+body.rd-v30 .flow-refine-drawer .chip .en{display:none!important}
 /* v4.0.4: Codex smart search controls, recent chips, related tag chips */
 body.rd-v30 .mb401-clr-btn{flex:none;min-width:44px;min-height:46px;padding:0;border-radius:11px;border:1px solid #48516b;background:#1b2032;color:#eef0ff;font-size:18px;font-weight:700}
 body.rd-v30 .mb401-clr-btn[hidden]{display:none}

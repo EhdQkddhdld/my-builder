@@ -9658,6 +9658,9 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
   if(slotKey==="메인"&&typeof window.rdApplyCodexMainOverlay==="function"){
     try{cleanText=window.rdApplyCodexMainOverlay(cleanText);}catch(_){}
   }
+  if(slotKey==="여"&&typeof window.rdApplyCodexCharOverlay==="function"){
+    try{cleanText=window.rdApplyCodexCharOverlay(cleanText);}catch(_){}
+  }
   const editor=createPromptEditor(slotKey,cleanText,"복사",false,opts.isDot);
   const box=document.createElement("div");
   box.className="output-box";
