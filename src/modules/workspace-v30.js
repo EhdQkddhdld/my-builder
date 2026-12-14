@@ -9123,11 +9123,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(catMode==='pose'&&editChip&&editChip.archV2){
    const av=editChip.archV2;
    if(editChip.count&&COUNT_OPTS.some(([v])=>v===editChip.count))selCount=editChip.count;
+   const initMCnt=maleCountOf(selCount);
    if(av.bodyId)selBody=POSE_ARCH_BODIES.find(b=>b.id===av.bodyId)||null;
    if(Array.isArray(av.primaryIds))selActs=av.primaryIds.map(id=>POSE_ARCH_ACTS.find(a=>a.id===id)).filter(Boolean);
    if(Array.isArray(av.secondaryIds))selMods=av.secondaryIds.map(id=>POSE_ARCH_ACTS.find(a=>a.id===id)).filter(Boolean);
    if(Array.isArray(av.detailIds))selDetails=av.detailIds.map(id=>POSE_ARCH_DETAILS.find(d=>d.id===id)).filter(Boolean);
-   if(Array.isArray(av.slotOverrideIds))maleOverrideIds=[...av.slotOverrideIds];
+   if(Array.isArray(av.slotOverrideIds)){
+    maleOverrideIds=av.slotOverrideIds.slice(0,initMCnt).map(id=>{
+     const act=id?POSE_ARCH_ACTS.find(a=>a.id===id):null;
+     if(!act)return '';
+     if(initMCnt===0?!act.soloOnly:(act.soloOnly||(act.minM&&initMCnt<act.minM)))return '';
+     return act.id;
+    });
+   }
   }
 
   /* Non-pose guide state */
@@ -9144,7 +9152,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
 
   const stepsHost=node('div',null,'mb408-steps');
-  const actorCardHost=node('div',null,'mb418-actor-card-host');
+  const actorCardHost=node('div','mb418-actor-tabpanel','mb418-actor-card-host');
   actorCardHost.setAttribute('role','tabpanel');
   actorCardHost.setAttribute('aria-live','polite');
   const inlineCard=node('section',null,'mb401-ed-card');
@@ -9234,9 +9242,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     :null;
 
    const rejectedIds=new Set((alloc?.rejected||[]).map(r=>r.id));
+   const effectiveAssigned=mCnt===0?[]:assigned.map((a,i)=>{
+    if(alloc&&Array.isArray(alloc.actors)&&alloc.actors[i]){
+     const pid=alloc.actors[i].primary;
+     return pid?(POSE_ARCH_ACTS.find(x=>x.id===pid)||a):null;
+    }
+    return a;
+   });
+   const activeBaseActs=mCnt===0?selActs:effectiveAssigned.filter(Boolean);
    const mainActs=[];
    const seenActIds=new Set();
-   for(const a of [...selActs,...selMods.filter(m=>!rejectedIds.has(m.id)),...assigned]){
+   for(const a of [...activeBaseActs,...selMods.filter(m=>!rejectedIds.has(m.id))]){
     if(!a||seenActIds.has(a.id))continue;
     seenActIds.add(a.id);mainActs.push(a);
    }
@@ -9279,7 +9295,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     maleTags,
     roles,
     coords,
-    assigned,
+    assigned:mCnt===0?assigned:effectiveAssigned,
     alloc,
     archV2:{
      bodyId:selBody?.id||null,
@@ -9407,18 +9423,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(let i=0;i<mCnt;i++){
      const a=actors[i]||{key:'b'+(i+1),remHands:2,remMouth:1};
      const pBtn=button('',()=>{activeActorIdx=i;renderPoseArchitect();});
+     pBtn.id='mb418-actor-tab-'+i;
      pBtn.className='mb418-actor-pill';
      pBtn.setAttribute('role','tab');
      pBtn.setAttribute('aria-selected',String(i===activeActorIdx));
-     pBtn.setAttribute('aria-pressed',String(i===activeActorIdx));
+     pBtn.setAttribute('aria-controls','mb418-actor-tabpanel');
+     pBtn.tabIndex=i===activeActorIdx?0:-1;
      pBtn.dataset.archFocusKey='actor:'+i;
      pBtn.dataset.empty=String(a.remHands===0&&a.remMouth===0);
+     pBtn.addEventListener('keydown',e=>{
+      let next=-1;
+      if(e.key==='ArrowRight')next=(i+1)%mCnt;
+      else if(e.key==='ArrowLeft')next=(i-1+mCnt)%mCnt;
+      else if(e.key==='Home')next=0;
+      else if(e.key==='End')next=mCnt-1;
+      if(next>=0){
+       e.preventDefault();
+       activeActorIdx=next;
+       renderPoseArchitect();
+       ui.d.querySelector('[data-arch-focus-key="actor:'+next+'"]')?.focus({preventScroll:true});
+      }
+     });
      pBtn.append(
       node('span',null,'mb418-actor-name','남'+(i+1)),
       node('span',null,'mb418-actor-stat','손'+a.remHands+' 입'+a.remMouth)
      );
      bBar.append(pBtn);
     }
+    actorCardHost.setAttribute('aria-labelledby','mb418-actor-tab-'+Math.min(activeActorIdx,mCnt-1));
     sticky.append(bBar);
    }
    stepsHost.append(sticky);
@@ -9428,23 +9460,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const h1=node('div',null,'mb408-step-head');
    h1.append(node('strong',null,null,'1A. 주 행위 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택 · 아래 보조 제압 동시 가능':'최대 '+maxActs+'개 복수 선택'));
    s1.append(h1);
+   let activeSubIdx=0;
    if(mCnt>0){
     const subRow=node('div',null,'mb418-arch-subtabs');
     subRow.setAttribute('role','tablist');subRow.setAttribute('aria-label','주 행위 분류');
-    for(const [gk,gl] of PRIMARY_SUBTABS){
+    PRIMARY_SUBTABS.forEach(([gk,gl],si)=>{
+     const isSel=selPrimarySub===gk;
+     if(isSel)activeSubIdx=si;
      const cntInTab=selActs.filter(x=>x.g===gk).length;
      const sb=button(cntInTab?gl+' ('+cntInTab+')':gl,()=>{selPrimarySub=gk;renderPoseArchitect();});
+     sb.id='mb418-primary-tab-'+si;
      sb.className='mb401-cat-chip';
      sb.setAttribute('role','tab');
-     sb.setAttribute('aria-selected',String(selPrimarySub===gk));
-     sb.setAttribute('aria-pressed',String(selPrimarySub===gk));
+     sb.setAttribute('aria-selected',String(isSel));
+     sb.setAttribute('aria-controls','mb418-primary-tabpanel');
+     sb.tabIndex=isSel?0:-1;
      sb.dataset.archFocusKey='sub:'+gk;
+     sb.addEventListener('keydown',e=>{
+      let next=-1;
+      if(e.key==='ArrowRight')next=(si+1)%PRIMARY_SUBTABS.length;
+      else if(e.key==='ArrowLeft')next=(si-1+PRIMARY_SUBTABS.length)%PRIMARY_SUBTABS.length;
+      else if(e.key==='Home')next=0;
+      else if(e.key==='End')next=PRIMARY_SUBTABS.length-1;
+      if(next>=0){
+       e.preventDefault();
+       const nextKey=PRIMARY_SUBTABS[next][0];
+       selPrimarySub=nextKey;
+       renderPoseArchitect();
+       ui.d.querySelector('[data-arch-focus-key="sub:'+nextKey+'"]')?.focus({preventScroll:true});
+      }
+     });
      subRow.append(sb);
-    }
+    });
     s1.append(subRow);
    }
    const visPrimary=mCnt===0?allowedPrimary:allowedPrimary.filter(a=>a.g===selPrimarySub);
-   const g1=node('div',null,'mb408-chip-grid');
+   const g1=node('div','mb418-primary-tabpanel','mb408-chip-grid');
+   if(mCnt>0){g1.setAttribute('role','tabpanel');g1.setAttribute('aria-labelledby','mb418-primary-tab-'+activeSubIdx);}
    for(const a of visPrimary){
     const on=selActs.some(x=>x.id===a.id);
     const b=button('',()=>{
@@ -9533,6 +9585,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     b.className='mb408-gchip'+(on?' active':'');
     b.setAttribute('aria-pressed',String(Boolean(on)));
+    b.dataset.archFocusKey='body:'+bd.id;
     b.append(node('span',null,'mb408-glbl',bd.l),node('span',null,'mb408-gtag',bd.t));
     g2.append(b);
    }
@@ -9561,6 +9614,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     b.className='mb408-gchip'+(on?' active':'');
     b.setAttribute('aria-pressed',String(on));
+    b.dataset.archFocusKey='det:'+dt.id;
     b.append(node('span',null,'mb408-glbl',dt.l),node('span',null,'mb408-gtag',dt.t));
     g3.append(b);
    }
@@ -9574,18 +9628,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const aInfo=actors[i]||{remHands:2,remMouth:1,mods:[]};
     const card=node('div',null,'mb417-male-card');
     const head=node('div',null,'mb417-male-head');
-    head.append(node('span',null,null,'남자 '+(i+1)+' · '+(curAct?.l||'기본')+' (손'+aInfo.remHands+' · 입'+aInfo.remMouth+')'));
+    const actLbl=curAct?curAct.l:'미배정 (부위 충돌)';
+    head.append(node('span',null,null,'남자 '+(i+1)+' · '+actLbl+' (손'+aInfo.remHands+' · 입'+aInfo.remMouth+')'));
     if(built.coords[i+1])head.append(node('span',null,'mb417-male-coord','좌표 '+built.coords[i+1]));
     const rRow=node('div',null,'mb417-male-roles');
     for(const qr of POSE_MALE_QUICK_ROLES){
      const actDef=POSE_ARCH_ACTS.find(a=>a.id===qr.id);
      if(actDef&&actDef.minM&&mCnt<actDef.minM)continue;
+     const slotKey=actDef?.slot||'';
+     const isMultiSlot=!slotKey||slotKey==='bg1'||slotKey==='bg2';
+     const conflictActorIdx=!isMultiSlot?built.assigned.findIndex((other,j)=>j!==i&&other&&other.slot===slotKey):-1;
+     const isCur=curAct?.id===qr.id;
      const rb=button(qr.l,()=>{
+      if(!isCur&&conflictActorIdx>=0){
+       window.rdToast?.('남자 '+(conflictActorIdx+1)+'이(가) 해당 부위를 이미 사용 중이에요','warn');
+       return;
+      }
       maleOverrideIds[i]=qr.id;
       renderPoseArchitect();
      });
      rb.className='mb417-male-rbtn';
-     rb.setAttribute('aria-pressed',String(curAct?.id===qr.id));
+     rb.setAttribute('aria-pressed',String(isCur));
+     if(!isCur&&conflictActorIdx>=0){rb.dataset.state='budget-exceeded';rb.setAttribute('aria-disabled','true');}
      rb.dataset.archFocusKey='ov:'+i+':'+qr.id;
      rRow.append(rb);
     }
@@ -9601,6 +9665,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
 
   if(catMode==='pose'){
+   if(editChip&&editChip.archV2&&editChip.tags){
+    const initBase=parseWeightedTags(buildPoseOutput().rawMain);
+    const savedItems=parseWeightedTags(editChip.tags);
+    const baseMap=new Map(initBase.map(p=>[p.tag.toLowerCase(),p]));
+    const savedKeys=new Set(savedItems.map(p=>p.tag.toLowerCase()));
+    for(const p of savedItems){
+     const k=p.tag.toLowerCase();
+     const base=baseMap.get(k);
+     if(Math.abs(p.weight-(base?base.weight:1))>=0.005)weightMap.set(k,p.weight);
+     if(!base&&!extraTags.some(x=>x.tag.toLowerCase()===k))extraTags.push(p);
+    }
+    for(const k of baseMap.keys()){
+     if(!savedKeys.has(k))removedBaseTags.add(k);
+    }
+   }
    renderPoseArchitect();
   }else{
    def.steps.forEach((step,si)=>{
@@ -9676,6 +9755,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   });
   saveBtn.className='mb401-btn mb401-primary';
   foot.append(saveBtn);
+  if(catMode==='pose'&&editChip?.id){
+   const delBtn=button('삭제',()=>{
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==editChip.id)))return;
+    state.activeCustom.delete(editChip.id);
+    saveActiveCustom();
+    if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset')===editChip.id?'':getActiveSingle('group-pose-preset'));
+    window.generate?.();
+    window.rdToast?.('체위 칩을 삭제했어요','ok');
+    skipCloseBack=Boolean(onDone);
+    ui.d.close();
+    if(onDone)onDone();
+    else finishBack();
+   });
+   delBtn.className='mb401-btn mb401-danger';
+   foot.append(delBtn);
+  }
   if(onBack){
    const b=button('도감으로',()=>{ui.d.close();finishBack();});
    b.className='mb401-btn';foot.append(b);
@@ -10313,7 +10408,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const customs=listCustomChips().filter(c=>c&&c.cat==='pose'&&String(c.count||'1:1')===poseCountFilter);
      const poseOvAll=(typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides()?.poses:null)||{};
      const merged=[
-      ...customs.map(c=>({id:c.id,label:c.name,mainDesc:c.tags||'',girlPose:c.girlTags||'',customPose:true})),
+      ...customs.map(c=>({id:c.id,label:c.name,mainDesc:c.tags||'',girlPose:c.girlTags||'',customPose:true,_rawChip:c})),
       ...builtin
      ];
      total=merged.length;
@@ -10323,7 +10418,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(!matchesChipQuery(title,prev,p.id))continue;
       shown++;
       makeChipCard(title,prev,p.customPose?'내 체위':(isPoseModified(p.id)?'수정됨':''),()=>{
-       openChipEditor(buildPoseSpec(p.id,title,poseCountFilter),anchor,null,()=>openCodex(anchor,'chips'));
+       if(p.customPose&&p._rawChip&&p._rawChip.archV2){
+        openPromptGuideModal('pose',anchor,null,()=>openCodex(anchor,'chips'),p._rawChip.count||poseCountFilter,p._rawChip);
+       }else{
+        openChipEditor(buildPoseSpec(p.id,title,poseCountFilter),anchor,null,()=>openCodex(anchor,'chips'));
+       }
       });
      }
     }else if(chipKind==='shot'){

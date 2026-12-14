@@ -170,6 +170,11 @@ test("MB410-03 AST handles nested ::, leading dot/plus weights, and colon-digit 
   const colon = eng.filterNaiAst("01:23::foo::, 1.2::year 2024::", () => true);
   assert(colon.includes("01:23::foo::"), "must not split 01:23::");
   assert(colon.includes("1.2::year 2024 ::"), "must pad trailing digit before ::");
+
+  const numCloseSpace = eng.filterNaiAst("1.2::year 2024:: 1girl, 1.5::blush::", nd => nd.canonKey !== "blush");
+  assert(numCloseSpace.includes("1.2::year 2024 ::"), "must close year 2024:: cleanly before space-separated token");
+  assert(numCloseSpace.includes("1girl"), "must preserve trailing 1girl after year 2024::");
+  assert(!numCloseSpace.includes("blush"), "must still filter subsequent weight block");
 });
 
 /* 9. v4.1.1 Regression: rd_v30_draft_v1 version:1 wrapper, 0:2/tentacles count, setItem quota guard */

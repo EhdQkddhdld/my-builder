@@ -1,5 +1,5 @@
 /* ============================================================================
- * My Builder v4.2.2 — Non-Invasive 5-Element Scene Overlay Engine
+ * My Builder v4.2.3 — Non-Invasive 5-Element Scene Overlay Engine
  * Pure JS · Zero DOM · Zero innerHTML · Zero Math.random
  * Dual-format: Browser window.rdSceneEngine + Node CommonJS module.exports
  * ============================================================================ */
@@ -35,24 +35,27 @@
     return items;
   }
 
-  function findMatchingWeightClose(s, bodyStart) {
-    let depth = 1;
+  function findMatchingWeightClose(s, bodyStart, initDepth = 1) {
+    let depth = initDepth;
     let pos = bodyStart;
     while (pos < s.length) {
       const idx = s.indexOf("::", pos);
       if (idx === -1) return -1;
-      const before = s.slice(bodyStart, idx);
+      const before = s.slice(pos, idx);
       const after = s.slice(idx + 2);
-      const isNestedOpen =
-        NESTED_OPEN_TAIL_RE.test(before) &&
+      const nm = NESTED_OPEN_TAIL_RE.exec(before);
+      const numVal = nm ? Math.abs(parseFloat(nm[2])) : Infinity;
+      const isNestedCandidate =
+        Boolean(nm) &&
+        numVal <= 10 &&
         after.length > 0 &&
         !/^\s*(?:$|,|::)/.test(after);
-      if (isNestedOpen) {
-        depth += 1;
-      } else {
-        depth -= 1;
-        if (depth === 0) return idx;
+      if (isNestedCandidate) {
+        const balancedEnd = findMatchingWeightClose(s, idx + 2, depth + 1);
+        if (balancedEnd !== -1) return balancedEnd;
       }
+      depth -= 1;
+      if (depth === 0) return idx;
       pos = idx + 2;
     }
     return -1;
@@ -792,7 +795,7 @@
   }
 
   const api = {
-    version: "4.2.2",
+    version: "4.2.3",
     parseNaiAst,
     serializeNaiAst,
     filterNaiAst,

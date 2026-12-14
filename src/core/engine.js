@@ -8682,12 +8682,6 @@ window.generate=(()=>{
   const renderBlock=(title,text,raw,keepSlot,opts)=>{
     if(!poseShotABPass)return window.renderBlock(title,text,raw,keepSlot,opts);
     let baseText=raw?text:dedupePrompt(text);
-    if(opts.slotKey==="메인"&&baseText&&typeof window.rdApplyCodexMainOverlay==="function"){
-      try{baseText=window.rdApplyCodexMainOverlay(baseText,poseShotABPass.shot?.shotId,true);}catch(_){}
-    }
-    if(opts.slotKey==="여"&&baseText&&typeof window.rdApplyCodexCharOverlay==="function"){
-      try{baseText=window.rdApplyCodexCharOverlay(baseText,true);}catch(_){}
-    }
     if(typeof opts.slotKey==="string"&&/^남([3-9])$/.test(opts.slotKey)){
       try{
         const mIdx=Number(opts.slotKey.slice(1))-1;
@@ -8702,6 +8696,24 @@ window.generate=(()=>{
           baseText=raw?ov:dedupePrompt(ov);
         }
       }catch(_){}
+    }
+    if(keepSlot&&isPulledOutFor()){
+      const pose=getCurrentPoseObj();
+      const type=POSE_SHOT_CONFIG[pose?.id]?.insertType||"vaginal";
+      const noMale=!hasMalePartner(getActiveSingle("group-count"));
+      baseText=stripInsertionForPulledOut(baseText);
+      if(noMale)baseText=filterPromptTags(baseText,tag=>!(/^(?:penis out|penis near pussy|penis near ass|anal gaping)$/i.test(normalizeFeatureTag(tag))));
+      if(opts.slotKey==="메인"&&!poseShotABPass.shot?.hideHip&&getActiveSingle("group-count")!=="tentacles"){
+        const after=type==="dp"?"after vaginal, after anal":type.endsWith("anal")?"after anal":"after vaginal";
+        baseText=[baseText,"pull-out",after,"cumdrip, cum string, trembling"].filter(Boolean).join(", ");
+      }
+      baseText=raw?baseText:dedupePrompt(baseText);
+    }
+    if(opts.slotKey==="메인"&&baseText&&typeof window.rdApplyCodexMainOverlay==="function"){
+      try{baseText=window.rdApplyCodexMainOverlay(baseText,poseShotABPass.shot?.shotId,true);}catch(_){}
+    }
+    if(opts.slotKey==="여"&&baseText&&typeof window.rdApplyCodexCharOverlay==="function"){
+      try{baseText=window.rdApplyCodexCharOverlay(baseText,true);}catch(_){}
     }
     const value=poseShotABText(opts.slotKey,baseText);
     const cell=builderPromptCell(opts.coordBadge||"",true);
