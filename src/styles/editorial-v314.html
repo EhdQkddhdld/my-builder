@@ -2785,7 +2785,7 @@ body.rd-v30 #rd-nai-modal .mb340-size{display:none!important}
     & #mb332-dock-wrap,& .flow-refine-wrap{display:contents!important}
     & #mb332-canvas-dock{grid-column:2!important;grid-row:1!important;margin:0!important}
     & :is(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)){
-      grid-column:2!important;grid-row:2 / span 2!important;align-self:stretch!important;
+      grid-column:2!important;grid-row:2 / -1!important;align-self:stretch!important;
       min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;
       overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none;
       padding:0 10px 10px!important;scroll-padding-top:54px;
@@ -3329,4 +3329,56 @@ body.rd-v30 .mb411-edit-toggle.active{
 body.rd-v30.mb411-edit-mode #rd-nai-modal :is(#mb332-quick-sheet .mb332-qpill,.flow-refine-drawer .mb332-qpill:not(.mb409-refine-add-chip),.flow-refine-drawer .chip){
   border:1.5px dashed #8b98ff!important;
 }
+/* v4.0.17: #1 메인 1화면 맞춤 + 가이드 인라인 가중치 · 남캐 카드 · 추천 태그/UC */
+@media(max-width:839px){
+  body.rd-v30 #rd-v30-home{
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))!important;
+    gap:8px!important;
+  }
+  body.rd-v30 #rd-v30-home .r25-home-head{margin:0!important;padding:0!important;min-height:44px!important}
+  body.rd-v30 #rd-v30-home .mb332-home-hero{
+    padding:14px 16px!important;gap:4px!important;min-height:0!important;
+  }
+  body.rd-v30 #rd-v30-home .mb332-hero-title{font-size:21px!important;line-height:1.2!important}
+  body.rd-v30 #rd-v30-home .mb332-hero-sub{font-size:13px!important;line-height:1.3!important}
+  body.rd-v30 #rd-v30-home .mb333-hero-sum{margin-top:4px!important;padding:5px 10px!important;font-size:13px!important}
+  body.rd-v30 #rd-v30-home #mb400-home{min-height:44px!important;padding:8px 14px!important;margin:0!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch{gap:8px!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch button{
+    min-height:76px!important;padding:12px 14px!important;border-radius:16px!important;
+  }
+  body.rd-v30 #rd-v30-home .rd-v30-launch button small{
+    white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+    line-height:1.3!important;font-size:13px!important;
+  }
+  body.rd-v30 #rd-v30-home .rd-v30-launch #mb401-home-codex{min-height:68px!important;padding:11px 14px!important}
+}
+body.rd-v30 .mb417-inline-tags{display:grid;gap:6px;margin-top:4px}
+body.rd-v30 .mb417-rec-wrap{display:grid;gap:6px}
+body.rd-v30 .mb417-rec-lbl{font-size:13px;font-weight:700;color:#aeb9de}
+body.rd-v30 .mb417-rec-chips{display:flex;flex-wrap:wrap;gap:6px}
+body.rd-v30 .mb417-rec-chip{
+  min-height:44px;padding:6px 11px;border-radius:10px;
+  border:1px solid #3c4663;background:#171c2b;color:#edf0ff;
+  font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;
+}
+body.rd-v30 .mb417-rec-chip[aria-pressed=true]{background:#505dc9;border-color:#8492ff;color:#ffffff}
+body.rd-v30 .mb417-rec-chip small{font-size:12px;color:#aeb9de;font-weight:500}
+body.rd-v30 .mb417-rec-chip[aria-pressed=true] small{color:#e2e8ff}
+body.rd-v30 .mb417-male-list{display:grid;gap:8px}
+body.rd-v30 .mb417-male-card{
+  display:grid;gap:6px;padding:10px 12px;border-radius:12px;
+  background:#141826;border:1px solid #2e3650;
+}
+body.rd-v30 .mb417-male-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:#e4e9ff}
+body.rd-v30 .mb417-male-coord{font-size:12.5px;font-weight:700;color:#76ddba;background:rgba(118,221,186,.12);padding:2px 8px;border-radius:999px}
+body.rd-v30 .mb417-male-roles{display:flex;flex-wrap:wrap;gap:5px}
+body.rd-v30 .mb417-male-rbtn{
+  min-height:40px;padding:5px 10px;border-radius:9px;
+  border:1px solid #39425e;background:#1b2032;color:#dbe2ff;font-size:13px;font-weight:600;
+}
+body.rd-v30 .mb417-male-rbtn[aria-pressed=true]{background:#505dc9;border-color:#8492ff;color:#ffffff}
+body.rd-v30 .mb417-subgrp-lbl{font-size:13px;font-weight:700;color:#9aa6c8;margin:4px 0 2px}
+body.rd-v30 .mb408-guide-dialog .mb401-ed-foot{display:grid;grid-template-columns:1fr auto;gap:8px}
+body.rd-v30 .mb408-guide-dialog .mb401-ed-foot .mb401-btn{white-space:nowrap}
 </style>

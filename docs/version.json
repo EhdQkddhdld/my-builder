@@ -1,9 +1,9 @@
 {
-  "web": "4.0.16",
+  "web": "4.0.17",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.0.16 — 기본 포즈 이름 변경 저장·복구 수정 + solo 드래프트·단독 인원 바·커스텀 체위 태그 복구 + Undo 크래시·T_DOGGY/undefined 폴백 제거 + 모바일 66px 패널 붕괴·이중 가중치·V5 Medium UC 파손·편집모드 누수·44px/13px 하한 수정"
+  "note": "v4.0.17 — 실기 피드백 11건(메인 1화면 맞춤·도감 3탭화·기본샷 중복 정리·가이드 단일 진입·다듬기 전용 모달 및 태그/UC 추천·가이드 인라인 가중치·심화 체위 설계소 1:5 전원 배분 및 source#/target#·5×5 좌표 연동) + DEF-01/DEF-04 수정"
 }

@@ -5030,14 +5030,16 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
             api401.openPromptGuideModal?.(key,gBtn,()=>{renderTagDrawer();syncRefineMeta();});
            });
            gBtn.className='mb332-qpill mb409-refine-add-chip';
+           gBtn.setAttribute('data-mb409-add-cat',key);
            cGrid.append(gBtn);
+          }else{
+           const addChip=button('+ 칩 추가',()=>{
+            api401.openNewChipModal(addChip,{cat:key},()=>{renderTagDrawer();syncRefineMeta();});
+           });
+           addChip.className='mb332-qpill mb409-refine-add-chip';
+           addChip.setAttribute('data-mb409-add-cat',key);
+           cGrid.append(addChip);
           }
-          const addChip=button('+ 칩 추가',()=>{
-           api401.openNewChipModal(addChip,{kind:'refine',cat:key},()=>{renderTagDrawer();syncRefineMeta();});
-          });
-          addChip.className='mb332-qpill mb409-refine-add-chip';
-          addChip.setAttribute('data-mb409-add-cat',key);
-          cGrid.append(addChip);
           customSec.append(cGrid);
           tagWrap.append(customSec);
          };
@@ -5840,20 +5842,22 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const legacyOthers=api401.listCustomChips().filter(c=>!c.cat||c.cat==='other');
       const wrap=node('div',null,'mb401-studio-bar');
       const head=node('div',null,'mb401-studio-bar-head');
-      const titleMap={style:'화풍 추가',pose:'체위 추가',shot:'샷 추가'};
+      const titleMap={style:'화풍 관리 (연구소)',pose:'체위 만들기',shot:'샷 만들기'};
       head.append(node('span',null,'mb401-studio-bar-title',titleMap[tool]||'칩 추가'));
-      const presetKind=tool==='style'?'style':tool==='pose'?'pose':tool==='shot'?'shot':'refine';
-      const addLabel=tool==='style'?'+ 새 화풍':tool==='pose'?'+ 새 체위':tool==='shot'?'+ 새 샷':'+ 칩 추가';
-      const addBtn=button(addLabel,()=>api401.openNewChipModal(addBtn,{kind:presetKind,count:getActiveSingle('group-count')||'1:1'},()=>mb332RenderQuickSheet({keepScroll:true})));
-      addBtn.className='mb401-add-pill';
       const acts=node('div',null,'mb408-bar-acts');
       if(tool==='pose'||tool==='shot'){
        const gMode=tool==='shot'?'shot':'pose';
        const gBtn=button(gMode==='shot'?'+ 샷 가이드':'+ 체위 가이드',()=>api401.openPromptGuideModal?.(gMode,gBtn,()=>mb332RenderQuickSheet({keepScroll:true})));
        gBtn.className='mb401-add-pill mb408-guide-pill';
        acts.append(gBtn);
+      }else if(tool==='style'){
+       const labBtn=button('화풍연구소 열기',()=>{
+        mb332ActiveTool='';mb332RenderQuickSheet();
+        window.rdOpenPaletteResearch?.();
+       });
+       labBtn.className='mb401-add-pill';
+       acts.append(labBtn);
       }
-      acts.append(addBtn);
       head.append(acts);
       wrap.append(head);
       if(legacyOthers.length&&tool==='style'){
@@ -7365,7 +7369,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   activeCustom:new Set(),
   activeRefineTags:new Set()
  };
- let lastCodexChipKind='style';
+ let lastCodexChipKind='pose';
  let lastCodexPoseCount='1:1';
  let lastCodexRefineSub='expr';
 
@@ -8260,6 +8264,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   function collectAllCodexShots(){
    const byId=new Map();
+   const seenSig=new Set();
    for(const c of listCustomChips()){
     if(c&&c.cat==='shot'&&c.id&&!byId.has(c.id)){
      byId.set(c.id,{shotId:c.id,label:c.name,angleTag:c.tags||'',distTag:'',mainPatch:'',customShot:true,neg:c.neg||''});
@@ -8273,7 +8278,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(!p)continue;
       const list=getShotsForPose(p,'1:1').filter(s=>s&&s.cameraCard&&!s.customShot);
       for(const sh of list){
-       if(sh.shotId&&!byId.has(sh.shotId))byId.set(sh.shotId,sh);
+       if(!sh.shotId||byId.has(sh.shotId))continue;
+       const lbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||'';
+       const sig=lbl.trim().toLowerCase()||shotBaseTags(sh).trim().toLowerCase();
+       if(seenSig.has(sig))continue;
+       seenSig.add(sig);
+       byId.set(sh.shotId,sh);
       }
      }catch(_){}
     }
@@ -8826,12 +8836,112 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ]
   }
  };
+ const POSE_ARCH_ACTS=[
+  {id:'s_gen',g:'단독',l:'일반 포즈',t:'solo',soloOnly:true,slot:'solo',girl:'',compat:['s_stand','s_sit','s_lie','s_prone','s_all4','s_kneel','s_squat','s_mleg','s_jacko']},
+  {id:'s_tease',g:'단독',l:'유혹 · 노출',t:'solo, teasing',soloOnly:true,slot:'solo',girl:'spreading',compat:['s_stand','s_sit','s_lie','s_prone','s_all4','s_kneel','s_squat','s_mleg','s_jacko']},
+  {id:'s_finger',g:'단독',l:'핑거링 (자위)',t:'solo, masturbation, fingering',soloOnly:true,slot:'pussy',girl:'masturbation, fingering',compat:['s_sit','s_lie','s_prone','s_all4','s_kneel','s_squat','s_mleg']},
+  {id:'s_dildo',g:'단독',l:'딜도 사용',t:'solo, dildo, object insertion',soloOnly:true,slot:'pussy',girl:'dildo, masturbation',compat:['s_sit','s_lie','s_all4','s_kneel','s_squat','s_mleg']},
+  {id:'s_vib',g:'단독',l:'바이브레이터',t:'solo, vibrator',soloOnly:true,slot:'pussy',girl:'vibrator, masturbation',compat:['s_stand','s_sit','s_lie','s_all4','s_kneel','s_mleg']},
+  {id:'s_beads',g:'단독',l:'애널 비즈',t:'solo, anal beads',soloOnly:true,slot:'ass',girl:'anal beads, ass focus',compat:['s_all4','s_kneel','s_prone','s_jacko','s_mleg']},
+
+  {id:'a_vag',g:'결합',l:'질내 결합',t:'hetero, vaginal',slot:'pussy',girl:'target#vaginal, target#penetration',male:'penetrating, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror']},
+  {id:'a_deep',g:'결합',l:'깊은 삽입',t:'hetero, vaginal, deep penetration, penis in pussy',slot:'pussy',girl:'target#vaginal, target#penetration',male:'deep penetration, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','cow','rcow','amazon','lotus','stand','wall','glass','desk','airlift']},
+  {id:'a_anal',g:'결합',l:'애널 결합',t:'hetero, anal, penis in ass',slot:'ass',girl:'target#anal, target#penetration',male:'anal penetration, source#anal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','doggy','prone','spoon','cow','rcow','stand','wall','glass','desk','mirror']},
+  {id:'a_thigh',g:'결합',l:'스마타 · 허벅지',t:'hetero, thigh sex, intercrural sex',slot:'thigh',girl:'thigh sex, target#thigh sex',male:'thigh sex, source#thigh sex',role:'lead',pos:'rear',compat:['miss','prone','spoon','stand','wall','sit_serve']},
+  {id:'a_facesit',g:'결합',l:'안면기승',t:'hetero, facesitting',slot:'ass',girl:'facesitting, straddling',male:'lying on back, beneath female, facesitting',role:'lead',pos:'bottom',compat:['cow','rcow','chair']},
+  {id:'a_cunni',g:'결합',l:'쿤닐링구스',t:'hetero, cunnilingus',slot:'pussy',girl:'target#cunnilingus',male:'kneeling, source#cunnilingus',role:'support',pos:'front',compat:['miss','bededge','sit_serve','desk','chair']},
+
+  {id:'a_oral',g:'봉사',l:'펠라치오',t:'fellatio, penis in mouth',slot:'mouth',girl:'source#fellatio',male:'standing in front, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','prone','spoon','cow','rcow','stand','wall','desk','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_deepthroat',g:'봉사',l:'딥스로트 (이라마)',t:'deepthroat, irrumatio, penis in mouth',slot:'mouth',girl:'source#fellatio, deepthroat',male:'standing in front, grabbing her head, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','kneel','bededge','sit_serve','sixtynine','stand','desk']},
+  {id:'a_paizuri',g:'봉사',l:'파이즈리',t:'paizuri',slot:'chest',girl:'source#paizuri',male:'standing in front, target#paizuri',role:'oral_front',pos:'front',compat:['kneel','sit_serve','bededge','miss']},
+  {id:'a_hj_l',g:'봉사',l:'핸드잡 (왼손)',t:'handjob',slot:'handL',girl:'source#handjob',male:'standing, on left, target#handjob',role:'handjob_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','stand','wall','desk','kneel','bededge','sit_serve']},
+  {id:'a_hj_r',g:'봉사',l:'핸드잡 (오른손)',t:'handjob',minM:2,slot:'handR',girl:'source#handjob',male:'standing, on right, target#handjob',role:'handjob_r',pos:'right',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','stand','wall','desk','kneel','bededge','sit_serve']},
+  {id:'a_foot',g:'봉사',l:'풋잡',t:'footjob',slot:'feet',girl:'source#footjob',male:'kneeling, target#footjob',role:'support',pos:'front',compat:['miss','sit_serve','chair','bededge']},
+
+  {id:'a_kiss',g:'애무 · 접촉',l:'딥키스',t:'kissing, french kiss',slot:'mouth',girl:'mutual#kissing',male:'leaning in, mutual#kissing',role:'support',pos:'front',compat:['miss','spoon','cow','lotus','chair','stand','wall','glass','airlift','sit_serve']},
+  {id:'a_ear',g:'애무 · 접촉',l:'귀 · 목 깨물기',t:'ear biting, neck biting',slot:'ear',girl:'',male:'leaning in, ear biting, assisting',role:'grope_l',pos:'left',compat:['miss','doggy','spoon','cow','rcow','lotus','rlotus','stand','wall','glass','mirror']},
+  {id:'a_grope',g:'애무 · 접촉',l:'가슴 애무',t:'groping, breast grab',slot:'chest',girl:'target#groping',male:'standing, leaning in, groping breasts, source#groping',role:'grope_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','sit_serve']},
+  {id:'a_nipple',g:'애무 · 접촉',l:'유두 자극',t:'nipple tweak, nipple pull',slot:'chest',girl:'',male:'beside her, nipple tweak, assisting',role:'grope_r',pos:'right',compat:['miss','press','doggy','cow','rcow','lotus','rlotus','chair','stand','wall','glass','desk','mirror','sit_serve']},
+  {id:'a_finger',g:'애무 · 접촉',l:'핑거링 (손가락)',t:'fingering',slot:'pussy',girl:'target#fingering',male:'beside her, fingering, source#fingering',role:'support',pos:'left',compat:['miss','spoon','lotus','rlotus','chair','stand','wall','desk','kneel','sit_serve']},
+  {id:'a_spank',g:'애무 · 접촉',l:'스팽킹',t:'spanking',slot:'ass',girl:'',male:'behind her, spanking, assisting',role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','rcow']},
+
+  {id:'a_pin_l',g:'제압 · 보조',l:'왼팔 제압',t:'wrist grab',minM:2,slot:'armL',girl:'',male:'kneeling, on left, wrist grab, assisting',role:'pin_arm_l',pos:'left',compat:['miss','press','pile','doggy','prone','desk','bededge']},
+  {id:'a_pin_r',g:'제압 · 보조',l:'오른팔 제압',t:'wrist grab',minM:2,slot:'armR',girl:'',male:'kneeling, on right, wrist grab, assisting',role:'pin_arm_r',pos:'right',compat:['miss','press','pile','doggy','prone','desk','bededge']},
+  {id:'a_pin_legs',g:'제압 · 보조',l:'다리 벌려 잡기',t:"spreading another's legs",minM:2,slot:'legs',girl:'spread legs',male:"kneeling, holding ankles, spreading another's legs, assisting",role:'pin_legs',pos:'right',compat:['miss','press','pile','desk','bededge']},
+  {id:'a_lift',g:'제압 · 보조',l:'공중 받치기',t:'lifting person',minM:2,slot:'body',girl:'lifted',male:'standing, lifting person, assisting',role:'lift_support',pos:'left',compat:['airlift','stand']},
+  {id:'a_hair',g:'제압 · 보조',l:'머리채 · 뒷머리',t:"grabbing another's hair",slot:'head',girl:'',male:"grabbing another's hair",role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','kneel','bededge']},
+
+  {id:'a_toy',g:'기구 · 연출',l:'바이브 · 딜도 보조',t:'vibrator, sex toy',slot:'toy',girl:'',male:'holding vibrator, assisting',role:'support',pos:'right',compat:['miss','press','doggy','cow','rcow','stand','wall','desk','kneel','sit_serve']},
+  {id:'a_phone',g:'기구 · 연출',l:'스마트폰 촬영',t:'filming, smartphone',minM:2,slot:'camL',girl:'',male:'standing, on left, holding phone, smartphone, filming',role:'film_phone',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_cam',g:'기구 · 연출',l:'캠코더 촬영',t:'filming, video camera',minM:2,slot:'camR',girl:'',male:'standing, on right, holding camera, video camera, filming',role:'film_cam',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_wait',g:'기구 · 연출',l:'에워싸기 · 대기',t:'surrounded',minM:2,slot:'bg1',girl:'',male:'standing, in background, waiting, watching',role:'queue_bg_l',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_watch',g:'기구 · 연출',l:'뒤에서 관전',t:'',minM:2,slot:'bg2',girl:'',male:'standing, beside another, watching',role:'observe',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']}
+ ];
+ const POSE_ARCH_BODIES=[
+  {id:'s_stand',g:'단독 자세',l:'서기',t:'standing',girl:'standing',soloOnly:true,det:'stand'},
+  {id:'s_sit',g:'단독 자세',l:'앉기',t:'sitting',girl:'sitting',soloOnly:true,det:'sit'},
+  {id:'s_lie',g:'단독 자세',l:'눕기 (등대고)',t:'lying, on back',girl:'lying, on back',soloOnly:true,det:'lie'},
+  {id:'s_prone',g:'단독 자세',l:'엎드리기',t:'lying, on stomach',girl:'lying, on stomach',soloOnly:true,det:'doggy'},
+  {id:'s_all4',g:'단독 자세',l:'네발 자세',t:'all fours',girl:'all fours',soloOnly:true,det:'doggy'},
+  {id:'s_kneel',g:'단독 자세',l:'무릎 꿇기',t:'kneeling',girl:'kneeling',soloOnly:true,det:'kneel'},
+  {id:'s_squat',g:'단독 자세',l:'쪼그려 앉기',t:'squatting',girl:'squatting',soloOnly:true,det:'sit'},
+  {id:'s_mleg',g:'단독 자세',l:'M자 개다리',t:'m legs, spread legs',girl:'m legs, spread legs',soloOnly:true,det:'lie'},
+  {id:'s_jacko',g:'단독 자세',l:'잭오 포즈',t:'top-down bottom-up, arched back',girl:'top-down bottom-up, arched back',soloOnly:true,det:'doggy'},
+
+  {id:'miss',g:'침대 · 바닥',l:'정상위',t:'missionary',girl:'lying, on back',m1:'on top, between her legs',det:'lie'},
+  {id:'press',g:'침대 · 바닥',l:'프레스 체위',t:'mating press',girl:'lying, on back, folded legs',m1:'on top, pressing down',det:'lie'},
+  {id:'pile',g:'침대 · 바닥',l:'파일드라이버',t:'piledriver',girl:'upside-down, legs up',m1:'kneeling, holding her hips',det:'lie'},
+  {id:'doggy',g:'침대 · 바닥',l:'후배위 (네발)',t:'doggystyle',girl:'all fours',m1:'kneeling, behind her',det:'doggy'},
+  {id:'prone',g:'침대 · 바닥',l:'프론본 (완전 엎드림)',t:'prone bone',girl:'lying, on stomach',m1:'on top, behind her',det:'doggy'},
+  {id:'spoon',g:'침대 · 바닥',l:'측위 (스푸닝)',t:'spooning',girl:'lying, on side',m1:'lying, on side, behind her',det:'doggy'},
+  {id:'sixtynine',g:'침대 · 바닥',l:'69 체위',t:'69',girl:'69, lying',m1:'69, lying',det:'lie'},
+
+  {id:'cow',g:'기승 · 좌위',l:'정면 기승위',t:'cowgirl position, straddling',girl:'straddling, sitting, facing another',m1:'lying, on back, beneath female',det:'sit'},
+  {id:'rcow',g:'기승 · 좌위',l:'배면 기승위',t:'reverse cowgirl position, straddling',girl:'straddling, sitting, back to another',m1:'lying, on back, beneath female',det:'sit'},
+  {id:'amazon',g:'기승 · 좌위',l:'아마존 체위',t:'amazon position',girl:'straddling, legs up',m1:'lying, on back, legs up',det:'sit'},
+  {id:'lotus',g:'기승 · 좌위',l:'대면 좌위 (연꽃)',t:'lotus position, sitting sex',girl:'sitting, facing another, straddling',m1:'sitting, facing another',det:'sit'},
+  {id:'rlotus',g:'기승 · 좌위',l:'배면 좌위 (무릎 위)',t:'sitting sex, reverse upright straddle',girl:'sitting on lap, back to another',m1:'sitting, behind her',det:'sit'},
+  {id:'chair',g:'기승 · 좌위',l:'의자 · 소파 좌위',t:'sitting sex, on chair',girl:'sitting, straddling',m1:'sitting on chair',det:'sit'},
+
+  {id:'stand',g:'입위 · 지형',l:'입위 결합',t:'standing sex',girl:'standing',m1:'standing, behind her',det:'stand'},
+  {id:'wall',g:'입위 · 지형',l:'벽 밀착 입위',t:'standing sex, against wall',girl:'standing, against wall',m1:'standing, behind her',det:'stand'},
+  {id:'glass',g:'입위 · 지형',l:'유리창 압착',t:'standing sex, against glass',girl:'standing, pressed against glass',m1:'standing, behind her',det:'stand'},
+  {id:'desk',g:'입위 · 지형',l:'책상 걸터앉기',t:'on desk, bent over',girl:'bent over, on desk',m1:'standing, behind her',det:'doggy'},
+  {id:'airlift',g:'입위 · 지형',l:'공중 들림 (역역)',t:'suspended congress',girl:'lifted, legs wrapped around waist',m1:'standing, carrying her',det:'stand'},
+  {id:'mirror',g:'입위 · 지형',l:'거울 앞 입위',t:'standing sex, mirror',girl:'standing, facing mirror',m1:'standing, behind her',det:'stand'},
+
+  {id:'kneel',g:'봉사 · 무릎',l:'무릎 꿇고 봉사',t:'kneeling',girl:'kneeling',m1:'standing in front',det:'kneel'},
+  {id:'bededge',g:'봉사 · 무릎',l:'침대 끝 누워 받기',t:'lying, head off bed',girl:'lying, on back, head back',m1:'standing in front',det:'lie'},
+  {id:'sit_serve',g:'봉사 · 무릎',l:'앉아서 봉사',t:'sitting',girl:'sitting',m1:'standing in front',det:'sit'}
+ ];
+ const POSE_ARCH_DETAILS=[
+  {id:'d_legup',l:'다리 들어올림',t:'legs up',forDet:['lie','sit']},
+  {id:'d_folded',l:'다리 접힘',t:'folded legs',forDet:['lie']},
+  {id:'d_leglock',l:'다리 허리 감싸기',t:'leg lock',forDet:['lie','stand']},
+  {id:'d_spread',l:'다리 벌림',t:'spread legs',forDet:['lie','sit','kneel']},
+  {id:'d_oneleg',l:'한쪽 다리 들기',t:'leg up',forDet:['stand','lie','sit']},
+  {id:'d_armsup',l:'양손 머리 위',t:'arms up',forDet:['lie','stand','sit']},
+  {id:'d_arched',l:'허리 젖히기',t:'arched back',forDet:['doggy','sit','stand','kneel']},
+  {id:'d_sheets',l:'시트 움켜쥐기',t:'grabbing sheets',forDet:['lie','doggy']},
+  {id:'d_lean',l:'상체 숙임',t:'leaning forward',forDet:['doggy','sit','stand','kneel']},
+  {id:'d_headback',l:'고개 젖힘',t:'head back',forDet:['lie','doggy','sit','stand']},
+  {id:'d_wall',l:'벽 · 유리 손짚기',t:'hands on wall',forDet:['stand']},
+  {id:'d_thighhand',l:'허벅지에 손',t:'hands on thighs',forDet:['kneel','sit']},
+  {id:'d_holdp',l:'손으로 잡기',t:'holding penis',forDet:['kneel','sit','lie','doggy']},
+  {id:'d_curled',l:'발끝 말림',t:'curled toes',forDet:['lie','doggy']}
+ ];
+ const POSE_MALE_QUICK_ROLES=[
+  {id:'a_vag',l:'질내'},{id:'a_anal',l:'애널'},{id:'a_oral',l:'구강'},{id:'a_deepthroat',l:'딥스로트'},
+  {id:'a_hj_l',l:'핸드(좌)'},{id:'a_hj_r',l:'핸드(우)'},{id:'a_grope',l:'가슴애무'},
+  {id:'a_pin_l',l:'왼팔제압'},{id:'a_pin_r',l:'오른팔제압'},{id:'a_pin_legs',l:'다리제압'},
+  {id:'a_phone',l:'폰촬영'},{id:'a_wait',l:'에워싸기'},{id:'a_watch',l:'관전'}
+ ];
  function openPromptGuideModal(mode,anchor,onDone,onBack,presetCount){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
   const catMode=['shot','light','env'].includes(mode)?mode:'pose';
   const def=PROMPT_GUIDE_DEF[catMode];
-  const ui=mb313Dialog(def.title,anchor);if(!ui)return;
+  const ui=mb313Dialog(catMode==='pose'?'체위 설계소 (NAI V5 가이드)':def.title,anchor);if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog','mb408-guide-dialog');
   let backHandled=false,skipCloseBack=false;
   const finishBack=()=>{
@@ -8840,153 +8950,419 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    queueMicrotask(()=>onBack());
   };
   if(onBack)ui.d.addEventListener('close',()=>{if(!skipCloseBack)finishBack();},{once:true});
-  const picks=def.steps.map(()=>[]);
-  const sub=node('p',null,'mb401-ed-sub',def.sub);
 
-  const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
+  const COUNT_OPTS=[['solo','단독'],['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5']];
+  const maleCountOf=cnt=>cnt==='solo'?0:Math.max(1,Math.min(5,parseInt(String(cnt).split(':')[1]||'1',10)||1));
   let selCount=presetCount||(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
   if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
 
-  const countSec=node('section',null,'mb408-step');
-  if(catMode==='pose'){
-   const cHead=node('div',null,'mb408-step-head');
-   cHead.append(node('strong',null,null,'0. 적용 인원 (인원별 저장)'),node('span',null,'mb408-step-hint','선택한 인원 탭에만 표시'));
+  const sub=node('p',null,'mb401-ed-sub',catMode==='pose'?'인원 → 행위(인원수만큼 복수 선택) → 호환 체위 → 여캐 디테일 → 남캐 배분까지 한 번에 설계해요.':def.sub);
+
+  /* Inline weighted tag state (#11) */
+  let weightMap=new Map();
+  let extraTags=[];
+  let removedBaseTags=new Set();
+
+  /* Pose Architect state */
+  let selActs=[];
+  let selBody=null;
+  let selDetails=[];
+  let maleOverrideIds=[];
+
+  /* Non-pose guide state */
+  const picks=catMode!=='pose'?def.steps.map(()=>[]):[];
+
+  const nameWrap=node('label',null,'mb401-field');
+  nameWrap.append(node('span',null,null,'칩 이름'));
+  const nameInp=node('input',null,'mb401-input');
+  nameInp.type='text';nameInp.maxLength=28;
+  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':catMode==='light'?'예: 노을 창가 역광':catMode==='env'?'예: 비 오는 호텔 창가':'예: 벽 밀착 후배위';
+  nameWrap.append(nameInp);
+  let manualName=false;
+  nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
+
+  const stepsHost=node('div',null,'mb408-steps');
+  const inlineCard=node('section',null,'mb401-ed-card');
+  const inlineTitle=node('h3',null,'mb401-ed-title','조합된 NAI V5 태그 (0)');
+  const inlineList=node('div',null,'mb401-tag-list mb417-inline-tags');
+  const addRow=node('div',null,'mb401-add-row');
+  const addInp=node('input',null,'mb401-input');
+  addInp.type='search';addInp.placeholder='태그 직접 추가 (예: skin indentation)';
+  const addBtn=button('+ 추가',()=>{
+   const raw=addInp.value.trim();if(!raw)return;
+   for(const p of parseWeightedTags(raw)){
+    const k=p.tag.toLowerCase();
+    removedBaseTags.delete(k);
+    if(!extraTags.some(x=>x.tag.toLowerCase()===k))extraTags.push(p);
+    if(Math.abs(p.weight-1)>=0.005)weightMap.set(k,p.weight);
+   }
+   addInp.value='';
+   syncPreview();
+  });
+  addBtn.className='mb401-mini-btn mb401-primary';
+  addInp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();addBtn.click();}});
+  addRow.append(addInp,addBtn);
+  inlineCard.append(inlineTitle,inlineList,addRow);
+
+  const validActsForCount=cnt=>{
+   const mCnt=maleCountOf(cnt);
+   if(mCnt===0)return POSE_ARCH_ACTS.filter(a=>a.soloOnly);
+   return POSE_ARCH_ACTS.filter(a=>!a.soloOnly&&(!a.minM||mCnt>=a.minM));
+  };
+  const validBodiesFor=(cnt,acts)=>{
+   const mCnt=maleCountOf(cnt);
+   const pool=POSE_ARCH_BODIES.filter(b=>mCnt===0?b.soloOnly:!b.soloOnly);
+   if(!acts.length)return pool;
+   const inter=pool.filter(b=>acts.every(a=>Array.isArray(a.compat)&&a.compat.includes(b.id)));
+   if(inter.length)return inter;
+   return pool.filter(b=>acts.some(a=>Array.isArray(a.compat)&&a.compat.includes(b.id)));
+  };
+  const validDetailsFor=(body)=>{
+   if(!body)return POSE_ARCH_DETAILS;
+   return POSE_ARCH_DETAILS.filter(d=>d.forDet.includes(body.det));
+  };
+  const computeCoords=(mCnt,assignedActs)=>{
+   if(mCnt<2)return [];
+   const cells=['C3'];
+   const used=new Set(['C3']);
+   const prefByPos={
+    rear:['B3','C4','B4','A3'],
+    front:['D3','C2','D2','E3'],
+    left:['B2','A3','B4','A2'],
+    right:['D2','E3','D4','E2'],
+    bottom:['C4','B4','D4'],
+    top:['C2','B2','D2'],
+    bgL:['A2','A3','A4','B2'],
+    bgR:['E2','E3','E4','D2']
+   };
+   const fallback=['B3','D3','C2','C4','A3','E3','A2','E2'];
+   for(let i=0;i<mCnt;i++){
+    const a=assignedActs[i];
+    const list=[...(prefByPos[a?.pos]||[]),...fallback];
+    const pick=list.find(c=>!used.has(c))||'E4';
+    used.add(pick);cells.push(pick);
+   }
+   return cells;
+  };
+  const buildPoseOutput=()=>{
+   const mCnt=maleCountOf(selCount);
+   const baseMain=[];
+   if(mCnt===2)baseMain.push('threesome','MFM threesome');
+   else if(mCnt>=3)baseMain.push('group sex','gangbang');
+   const hasVag=selActs.some(a=>a.id==='a_vag'||a.id==='a_deep');
+   const hasAnal=selActs.some(a=>a.id==='a_anal');
+   const hasOral=selActs.some(a=>a.id==='a_oral'||a.id==='a_deepthroat');
+   if(mCnt>=2&&hasVag&&hasAnal)baseMain.push('double penetration');
+   if(mCnt>=2&&(hasVag||hasAnal)&&hasOral)baseMain.push('spitroast');
+   if(selBody&&selBody.t)baseMain.push(selBody.t);
+   for(const a of selActs){if(a.t)baseMain.push(a.t);}
+
+   const assigned=[];
+   const watchDef=POSE_ARCH_ACTS.find(x=>x.id==='a_watch');
+   const waitDef=POSE_ARCH_ACTS.find(x=>x.id==='a_wait');
+   for(let i=0;i<mCnt;i++){
+    const ovId=maleOverrideIds[i];
+    const ovAct=ovId?POSE_ARCH_ACTS.find(x=>x.id===ovId):null;
+    const autoAct=selActs[i]||(i===mCnt-1?watchDef:waitDef);
+    assigned.push(ovAct||autoAct||watchDef);
+   }
+
+   const girlParts=[];
+   if(selBody&&selBody.girl)girlParts.push(selBody.girl);
+   for(const d of selDetails){if(d.t)girlParts.push(d.t);}
+   for(const a of assigned){if(a&&a.girl)girlParts.push(a.girl);}
+   if(mCnt===0){for(const a of selActs){if(a.girl)girlParts.push(a.girl);}}
+
+   const maleTags=[];
+   const roles=[];
+   for(let i=0;i<mCnt;i++){
+    const a=assigned[i];
+    const parts=[];
+    if(i===0&&selBody&&selBody.m1)parts.push(selBody.m1);
+    if(a&&a.male)parts.push(a.male);
+    maleTags.push(parts.filter(Boolean).join(', '));
+    roles.push(a?.role||(i===0?'lead':i===1?'support':'observe'));
+   }
+   const coords=computeCoords(mCnt,assigned);
+   const lblParts=[];
+   if(selBody)lblParts.push(selBody.l);
+   for(const a of selActs.slice(0,2))lblParts.push(a.l);
+   return {
+    rawMain:baseMain.join(', '),
+    girlTags:girlParts.filter(Boolean).join(', '),
+    maleTags,
+    roles,
+    coords,
+    assigned,
+    autoName:lblParts.slice(0,2).join(' · ')
+   };
+  };
+
+  const getWeightedItems=()=>{
+   const rawStr=catMode==='pose'?buildPoseOutput().rawMain:picks.flat().map(it=>it.t).join(', ');
+   const seen=new Set(),out=[];
+   for(const p of parseWeightedTags(rawStr)){
+    const k=p.tag.toLowerCase();
+    if(removedBaseTags.has(k)||seen.has(k))continue;
+    seen.add(k);
+    const w=weightMap.has(k)?weightMap.get(k):p.weight;
+    out.push({tag:p.tag,weight:w,isExtra:false});
+   }
+   for(const p of extraTags){
+    const k=p.tag.toLowerCase();
+    if(seen.has(k))continue;
+    seen.add(k);
+    const w=weightMap.has(k)?weightMap.get(k):p.weight;
+    out.push({tag:p.tag,weight:w,isExtra:true});
+   }
+   return out;
+  };
+
+  const syncPreview=()=>{
+   const items=getWeightedItems();
+   inlineTitle.textContent='조합된 NAI V5 태그 ('+items.length+')';
+   inlineList.replaceChildren();
+   if(!items.length){
+    inlineList.append(node('p',null,'mb401-empty','위 단계에서 칩을 누르면 태그가 여기 모여 가중치를 바로 조절할 수 있어요.'));
+   }else{
+    for(const it of items){
+     const k=it.tag.toLowerCase();
+     const row=node('div',null,'mb401-tag-row');
+     const info=node('div',null,'mb401-tag-info');
+     info.append(node('strong',null,'mb401-tag-en',formatWeightedTag(it)));
+     const m=lookupMeta(it.tag);
+     if(m?.desc)info.append(node('small',null,'mb401-tag-ko',m.desc));
+     const ctrl=node('div',null,'mb401-wt-ctrl');
+     const dec=button('−',()=>{const nw=stepWeight(it,-0.05);weightMap.set(k,nw);updateWeight(it,nw,info,val);});
+     dec.className='mb401-wt-btn';
+     const val=button(it.weight.toFixed(2),()=>{weightMap.set(k,1);updateWeight(it,1,info,val);});
+     val.className='mb401-wt-val'+(Math.abs(it.weight-1)>=0.005?' is-weighted':'');
+     const inc=button('+',()=>{const nw=stepWeight(it,0.05);weightMap.set(k,nw);updateWeight(it,nw,info,val);});
+     inc.className='mb401-wt-btn';
+     const del=button('×',()=>{
+      if(it.isExtra)extraTags=extraTags.filter(x=>x.tag.toLowerCase()!==k);
+      else removedBaseTags.add(k);
+      syncPreview();
+     });
+     del.className='mb401-wt-del';
+     ctrl.append(dec,val,inc,del);
+     row.append(info,ctrl);
+     inlineList.append(row);
+    }
+   }
+   const autoName=catMode==='pose'?buildPoseOutput().autoName:picks.flat().map(x=>x.l).slice(0,2).join(' · ');
+   if(!manualName)nameInp.value=autoName.slice(0,28);
+  };
+
+  const renderPoseArchitect=()=>{
+   stepsHost.replaceChildren();
+   const mCnt=maleCountOf(selCount);
+   const maxActs=mCnt===0?1:mCnt;
+   const allowedActs=validActsForCount(selCount);
+   const prevActLen=selActs.length;
+   selActs=selActs.filter(a=>allowedActs.some(x=>x.id===a.id)).slice(0,maxActs);
+   const allowedBodies=validBodiesFor(selCount,selActs);
+   let bodyDropped=false;
+   if(selBody&&!allowedBodies.some(b=>b.id===selBody.id)){selBody=null;bodyDropped=true;}
+   const allowedDetails=validDetailsFor(selBody);
+   const prevDetLen=selDetails.length;
+   selDetails=selDetails.filter(d=>allowedDetails.some(x=>x.id===d.id));
+   if(maleOverrideIds.length>mCnt)maleOverrideIds=maleOverrideIds.slice(0,mCnt);
+   if(bodyDropped||selActs.length<prevActLen||selDetails.length<prevDetLen){
+    window.rdToast?.('상위 선택과 충돌하는 항목을 자동 정리했어요');
+   }
+
+   /* Step 0: Count */
+   const s0=node('section',null,'mb408-step');
+   const h0=node('div',null,'mb408-step-head');
+   h0.append(node('strong',null,null,'0. 적용 인원 (인원별 저장)'),node('span',null,'mb408-step-hint','최대 '+maxActs+'개 동시 행위'));
    const cRow=node('div',null,'mb401-cats');
    cRow.setAttribute('role','group');cRow.setAttribute('aria-label','체위 인원 선택');
    for(const [cv,cl] of COUNT_OPTS){
     const cb=button(cl,()=>{
-     selCount=cv;
-     for(const ch of cRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.cnt===selCount));
-     syncPreview();
+     if(selCount===cv)return;
+     selCount=cv;maleOverrideIds=[];removedBaseTags.clear();
+     renderPoseArchitect();
     });
-    cb.dataset.cnt=cv;cb.className='mb401-cat-chip';
+    cb.className='mb401-cat-chip';
     cb.setAttribute('aria-pressed',String(cv===selCount));
     cRow.append(cb);
    }
-   countSec.append(cHead,cRow);
-  }
+   s0.append(h0,cRow);stepsHost.append(s0);
 
-  const stepsHost=node('div',null,'mb408-steps');
-  const nameRow=node('label',null,'mb401-name-row');
-  nameRow.append(node('span',null,null,'칩 이름'));
-  const nameInp=node('input');nameInp.type='text';nameInp.maxLength=24;
-  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':catMode==='light'?'예: 노을 창가 역광':catMode==='env'?'예: 비 오는 호텔 창가':'예: 벽 밀착 후배위';
-  nameRow.append(nameInp);
-  const prevBox=node('div',null,'mb408-preview');
-  const prevLbl=node('span',null,'mb408-preview-lbl','순서대로 조합된 NAI V5 태그');
-  const prevTxt=node('code',null,'mb408-preview-code','위 단계에서 칩을 누르면 들어갈 태그가 여기 모입니다');
-  prevBox.append(prevLbl,prevTxt);
-
-  const malePrevBox=node('div',null,'mb408-preview mb413-male-prev');
-  malePrevBox.hidden=true;
-  const malePrevLbl=node('span',null,'mb408-preview-lbl','인원별 남캐 슬롯 자동 배분 (저장 후 편집 가능)');
-  const malePrevTxt=node('code',null,'mb408-preview-code','');
-  malePrevBox.append(malePrevLbl,malePrevTxt);
-
-  let manualName=false;
-  nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
-
-  const suggestMaleAllocation=(cnt,tagsStr)=>{
-   const mCnt=cnt==='solo'?0:cnt==='1:2'?2:cnt==='1:3'?3:cnt==='1:4'?4:cnt==='1:5'?5:1;
-   if(!mCnt)return {maleTags:[],roles:[]};
-   const low=String(tagsStr||'').toLowerCase();
-   const hasOral=/\b(?:fellatio|penis in mouth|oral)\b/.test(low);
-   const hasAnal=/\b(?:anal|penis in ass)\b/.test(low);
-   const hasVag=/\b(?:vaginal|penis in pussy|missionary|doggystyle|cowgirl|mating press|standing sex|spooning|lotus)\b/.test(low);
-   const isBehind=/\b(?:doggystyle|spooning|hug from behind)\b/.test(low);
-   const m1=hasVag?(isBehind?'behind her, penetrating':'penetrating'):hasAnal?'behind her, anal penetration':hasOral?'standing in front, receiving fellatio':'close to her, intimate';
-   const maleTags=[m1];
-   const roles=['lead'];
-   if(mCnt>=2){
-    const m2=hasOral&&hasVag?'standing in front, receiving fellatio':hasAnal&&hasVag?'behind her, anal penetration':'from side, fondling breasts, assisting';
-    maleTags.push(m2);
-    roles.push('support');
+   /* Step 1: Acts (grouped, multi up to maleCount) */
+   const s1=node('section',null,'mb408-step');
+   const h1=node('div',null,'mb408-step-head');
+   h1.append(node('strong',null,null,'1. 행위 선택 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택':'최대 '+maxActs+'개 복수 선택'));
+   s1.append(h1);
+   const actGroups=[];const byAg=new Map();
+   for(const a of allowedActs){
+    if(!byAg.has(a.g)){const arr=[];byAg.set(a.g,arr);actGroups.push([a.g,arr]);}
+    byAg.get(a.g).push(a);
    }
-   for(let i=2;i<mCnt;i++){
-    maleTags.push('surrounding, observing, waiting turn');
-    roles.push('observe');
-   }
-   return {maleTags,roles};
-  };
-
-  const assemble=()=>{
-   const seen=new Set(),tags=[],lbls=[];
-   for(const arr of picks){
-    for(const it of arr){
-     lbls.push(it.l);
-     for(const p of it.t.split(',').map(x=>x.trim()).filter(Boolean)){
-      const k=p.toLowerCase();
-      if(!seen.has(k)){seen.add(k);tags.push(p);}
-     }
+   for(const [gn,arr] of actGroups){
+    if(actGroups.length>1)s1.append(node('div',null,'mb417-subgrp-lbl',gn));
+    const g=node('div',null,'mb408-chip-grid');
+    for(const a of arr){
+     const on=selActs.some(x=>x.id===a.id);
+     const b=button('',()=>{
+      const idx=selActs.findIndex(x=>x.id===a.id);
+      if(idx>=0){selActs.splice(idx,1);}
+      else{
+       if(maxActs===1){selActs=[a];}
+       else{
+        const conflictIdx=selActs.findIndex(x=>x.slot&&x.slot===a.slot);
+        if(conflictIdx>=0)selActs.splice(conflictIdx,1);
+        if(selActs.length>=maxActs){window.rdToast?.(selCount+' 인원은 최대 '+maxActs+'개까지 동시 선택해요','warn');return;}
+        selActs.push(a);
+       }
+      }
+      maleOverrideIds=[];removedBaseTags.clear();
+      renderPoseArchitect();
+     });
+     b.className='mb408-gchip'+(on?' active':'');
+     b.append(node('span',null,'mb408-glbl',a.l),node('span',null,'mb408-gtag',a.t||a.role||'관전'));
+     g.append(b);
     }
+    s1.append(g);
    }
-   const tagStr=tags.join(', ');
-   const alloc=catMode==='pose'?suggestMaleAllocation(selCount,tagStr):{maleTags:[],roles:[]};
-   return {tags:tagStr,autoName:lbls.slice(0,2).join(' · '),...alloc};
-  };
-  const syncPreview=()=>{
-   const {tags,autoName,maleTags}=assemble();
-   prevTxt.textContent=tags||'위 단계에서 칩을 누르면 들어갈 태그가 여기 모입니다';
-   if(catMode==='pose'&&maleTags.length&&tags){
-    malePrevBox.hidden=false;
-    malePrevTxt.textContent=maleTags.map((t,i)=>'남'+(i+1)+': '+t).join('  |  ');
-   }else{
-    malePrevBox.hidden=true;
+   stepsHost.append(s1);
+
+   /* Step 2: Compatible Body Poses */
+   const s2=node('section',null,'mb408-step');
+   const h2=node('div',null,'mb408-step-head');
+   h2.append(node('strong',null,null,'2. 체위 본체 ('+allowedBodies.length+'종 호환)'),node('span',null,'mb408-step-hint','1개 선택 · 충돌 자동 제외'));
+   s2.append(h2);
+   const bodyGroups=[];const byBg=new Map();
+   for(const bd of allowedBodies){
+    if(!byBg.has(bd.g)){const arr=[];byBg.set(bd.g,arr);bodyGroups.push([bd.g,arr]);}
+    byBg.get(bd.g).push(bd);
    }
-   if(!manualName)nameInp.value=autoName.slice(0,24);
+   for(const [gn,arr] of bodyGroups){
+    if(bodyGroups.length>1)s2.append(node('div',null,'mb417-subgrp-lbl',gn));
+    const g=node('div',null,'mb408-chip-grid');
+    for(const bd of arr){
+     const on=selBody&&selBody.id===bd.id;
+     const b=button('',()=>{
+      selBody=on?null:bd;
+      removedBaseTags.clear();
+      renderPoseArchitect();
+     });
+     b.className='mb408-gchip'+(on?' active':'');
+     b.append(node('span',null,'mb408-glbl',bd.l),node('span',null,'mb408-gtag',bd.t));
+     g.append(b);
+    }
+    s2.append(g);
+   }
+   stepsHost.append(s2);
+
+   /* Step 3: Compatible Female Details */
+   const s3=node('section',null,'mb408-step');
+   const h3=node('div',null,'mb408-step-head');
+   h3.append(node('strong',null,null,'3. 여캐 팔 · 다리 디테일'),node('span',null,'mb408-step-hint','복수 선택 · 여캐 슬롯 반영'));
+   const g3=node('div',null,'mb408-chip-grid');
+   for(const dt of allowedDetails){
+    const on=selDetails.some(x=>x.id===dt.id);
+    const b=button('',()=>{
+     const idx=selDetails.findIndex(x=>x.id===dt.id);
+     if(idx>=0)selDetails.splice(idx,1);else selDetails.push(dt);
+     renderPoseArchitect();
+    });
+    b.className='mb408-gchip'+(on?' active':'');
+    b.append(node('span',null,'mb408-glbl',dt.l),node('span',null,'mb408-gtag',dt.t));
+    g3.append(b);
+   }
+   s3.append(h3,g3);stepsHost.append(s3);
+
+   /* Step 4: Male Slots 1~5 */
+   if(mCnt>=1){
+    const built=buildPoseOutput();
+    const s4=node('section',null,'mb408-step');
+    const h4=node('div',null,'mb408-step-head');
+    h4.append(node('strong',null,null,'4. 남캐 슬롯 배분 (남1'+(mCnt>1?'~남'+mCnt:'')+')'),node('span',null,'mb408-step-hint','source#/target# · 5×5 좌표 자동'));
+    const mList=node('div',null,'mb417-male-list');
+    for(let i=0;i<mCnt;i++){
+     const curAct=built.assigned[i];
+     const card=node('div',null,'mb417-male-card');
+     const head=node('div',null,'mb417-male-head');
+     head.append(node('span',null,null,'남자 '+(i+1)+' · '+(curAct?.l||'기본')));
+     if(built.coords[i+1])head.append(node('span',null,'mb417-male-coord','좌표 '+built.coords[i+1]));
+     const rRow=node('div',null,'mb417-male-roles');
+     for(const qr of POSE_MALE_QUICK_ROLES){
+      const rb=button(qr.l,()=>{
+       maleOverrideIds[i]=qr.id;
+       renderPoseArchitect();
+      });
+      rb.className='mb417-male-rbtn';
+      rb.setAttribute('aria-pressed',String(curAct?.id===qr.id));
+      rRow.append(rb);
+     }
+     card.append(head,rRow);
+     mList.append(card);
+    }
+    s4.append(h4,mList);stepsHost.append(s4);
+   }
+
+   syncPreview();
   };
 
-  def.steps.forEach((step,si)=>{
-   const sec=node('section',null,'mb408-step');
-   const head=node('div',null,'mb408-step-head');
-   head.append(node('strong',null,null,step.k),node('span',null,'mb408-step-hint',step.multi?'복수 선택':'1개 선택'));
-   const grid=node('div',null,'mb408-chip-grid');
-   for(const item of step.items){
-    const b=button('',()=>{
-     const arr=picks[si];
-     const idx=arr.indexOf(item);
-     if(step.multi){
-      if(idx>=0)arr.splice(idx,1);else arr.push(item);
-     }else{
-      if(idx>=0)arr.length=0;else{arr.length=0;arr.push(item);}
-     }
-     for(const ch of grid.children)ch.classList.toggle('active',arr.includes(ch._item));
-     syncPreview();
-    });
-    b._item=item;
-    b.className='mb408-gchip';
-    b.append(node('span',null,'mb408-glbl',item.l),node('span',null,'mb408-gtag',item.t));
-    grid.append(b);
-   }
-   sec.append(head,grid);
-   stepsHost.append(sec);
-  });
+  if(catMode==='pose'){
+   renderPoseArchitect();
+  }else{
+   def.steps.forEach((step,si)=>{
+    const sec=node('section',null,'mb408-step');
+    const head=node('div',null,'mb408-step-head');
+    head.append(node('strong',null,null,step.k),node('span',null,'mb408-step-hint',step.multi?'복수 선택':'1개 선택'));
+    const grid=node('div',null,'mb408-chip-grid');
+    for(const item of step.items){
+     const b=button('',()=>{
+      const arr=picks[si];
+      const idx=arr.indexOf(item);
+      if(step.multi){if(idx>=0)arr.splice(idx,1);else arr.push(item);}
+      else{if(idx>=0)arr.length=0;else{arr.length=0;arr.push(item);}}
+      for(const ch of grid.children)ch.classList.toggle('active',arr.includes(ch._item));
+      removedBaseTags.clear();
+      syncPreview();
+     });
+     b._item=item;
+     b.className='mb408-gchip';
+     b.append(node('span',null,'mb408-glbl',item.l),node('span',null,'mb408-gtag',item.t));
+     grid.append(b);
+    }
+    sec.append(head,grid);
+    stepsHost.append(sec);
+   });
+   syncPreview();
+  }
 
   const foot=node('div',null,'mb401-ed-foot');
   const saveLbl=catMode==='shot'?'공통 샷으로 저장·적용':catMode==='light'?'조명 칩으로 저장·켜기':catMode==='env'?'배경 칩으로 저장·켜기':'체위 저장·적용';
   const saveBtn=button(saveLbl,()=>{
-   const {tags,autoName,maleTags,roles}=assemble();
-   if(!tags){window.rdToast?.('최소 1개 이상 단계를 선택해 주세요','warn');return;}
+   const items=getWeightedItems();
+   const tagStr=serializeWeightedTags(items);
+   if(!tagStr){window.rdToast?.('최소 1개 이상 선택하거나 태그를 추가해 주세요','warn');return;}
+   const autoName=catMode==='pose'?buildPoseOutput().autoName:picks.flat().map(x=>x.l).slice(0,2).join(' · ');
    const defName=catMode==='shot'?'내 샷':catMode==='light'?'내 조명':catMode==='env'?'내 배경':'내 체위';
-   const name=(nameInp.value.trim()||autoName||defName).slice(0,24);
+   const name=(nameInp.value.trim()||autoName||defName).slice(0,28);
    const list=listCustomChips();
-   let id='mb415_'+catMode+'_'+Date.now().toString(36);
+   let id='mb417_'+catMode+'_'+Date.now().toString(36);
    while(list.some(x=>x.id===id))id+='_';
    if(catMode==='pose'){
-    list.push({id,name,cat:'pose',count:selCount,tags,girlTags:'',maleTags,roles,neg:''});
+    const out=buildPoseOutput();
+    list.push({id,name,cat:'pose',count:selCount,tags:tagStr,girlTags:out.girlTags,maleTags:out.maleTags,roles:out.roles,coords:out.coords,neg:''});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
     const curCnt=typeof getActiveSingle==='function'?getActiveSingle('group-count'):'1:1';
     if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?id:getActiveSingle('group-pose-preset'));
     window.generate?.();
     window.rdToast?.('"'+name+'" 체위를 '+selCount+' 탭에 저장했어요','ok');
    }else if(catMode==='shot'){
-    list.push({id,name,cat:'shot',tags,neg:''});
+    list.push({id,name,cat:'shot',tags:tagStr,neg:''});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
     if(typeof renderShots==='function')renderShots(id);
     window.generate?.();
     window.rdToast?.('"'+name+'" 공통 샷을 저장하고 적용했어요','ok');
    }else{
-    list.push({id,name,cat:catMode,tags,neg:''});
+    list.push({id,name,cat:catMode,tags:tagStr,neg:''});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
     state.activeCustom.add(id);
     saveActiveCustom();
@@ -9000,28 +9376,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    else finishBack();
   });
   saveBtn.className='mb401-btn mb401-primary';
-  const editBtn=button('세부 가중치 편집',()=>{
-   const {tags,autoName,maleTags,roles}=assemble();
-   if(!tags){window.rdToast?.('먼저 칩을 1개 이상 골라 주세요','warn');return;}
-   const name=(nameInp.value.trim()||autoName).slice(0,24);
-   skipCloseBack=true;
-   ui.d.close();
-   openNewChipModal(anchor,{kind:(catMode==='light'||catMode==='env')?'refine':catMode,cat:catMode,count:selCount,name,tags,maleTags,roles},onDone,onBack);
-  });
-  editBtn.className='mb401-btn';
-  foot.append(saveBtn,editBtn);
+  foot.append(saveBtn);
   if(onBack){
    const b=button('도감으로',()=>{ui.d.close();finishBack();});
    b.className='mb401-btn';foot.append(b);
   }
-  if(catMode==='pose')ui.content.append(sub,countSec,stepsHost,nameRow,prevBox,malePrevBox,foot);
-  else ui.content.append(sub,stepsHost,nameRow,prevBox,foot);
+  ui.content.append(sub,stepsHost,nameWrap,inlineCard,foot);
   ui.show();
  }
+ const REFINE_CODEX_CAT={expr:'appearance',action:'pose',camFx:'all',light:'scenery',env:'scenery',fx:'other'};
+ const REFINE_QUICK_TAGS={
+  expr:['blush','ahegao','half-closed eyes','tears','open mouth','looking at viewer','saliva','heavy breathing','flustered','smile','smug','biting own lip'],
+  action:['hands up','reaching towards viewer','arched back','grabbing own breast','holding hands','covering face','kneeling','sitting','leaning forward','legs up'],
+  camFx:['depth of field','blurry background','bokeh','dutch angle','cinematic composition','foreshortening','film grain','lens flare','chromatic aberration','motion lines'],
+  light:['backlighting','rim light','sunlight','volumetric lighting','dramatic shadows','neon lights','warm lighting','moonlight','dimly lit','soft lighting'],
+  env:['indoors','bedroom','hotel room','bathroom','classroom','night sky','cityscape','rain','window','bed','dark background'],
+  fx:['sweat','sweatdrop','steam','water droplets','glowing','sparkles','petals','raindrops','wet','glossy skin','heart','cum']
+ };
+ const REFINE_UC_COMMON=['lowres','bad anatomy','bad hands','blurry','extra digits','text','watermark','3d','worst quality','jpeg artifacts'];
+ const REFINE_UC_BY_CAT={
+  expr:['closed eyes','expressionless','blank eyes','asymmetric eyes'],
+  action:['stiff pose','extra arms','missing fingers','fused fingers'],
+  camFx:['motion blur','chromatic aberration','lens flare','cropped'],
+  light:['overexposed','underexposed','harsh shadows','flat lighting'],
+  env:['simple background','white background','cluttered background','crowd'],
+  fx:['sweat','cum','tears','saliva','blood','censored']
+ };
+
  function openNewChipModal(anchor,preset={},onDone,onBack){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
-  const ui=mb313Dialog('새 스튜디오 칩 추가',anchor);
+  const ui=mb313Dialog('새 다듬기 칩 추가',anchor);
   if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog');
   let backHandled=false,skipCloseBack=false;
@@ -9032,40 +9417,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   if(onBack)ui.d.addEventListener('close',()=>{if(!skipCloseBack)finishBack();},{once:true});
 
-  const initKind=()=>{
-   if(preset.kind==='style')return 'style';
-   if(preset.kind==='pose'||preset.cat==='pose')return 'pose';
-   if(preset.kind==='shot'||preset.cat==='shot')return 'shot';
-   return 'refine';
-  };
-  let kind=initKind();
-  const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
-  let selCount=preset.count||(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
-  if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
   const REFINE_SUBS=[['expr','표정'],['action','동작'],['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']];
-  let selRefineCat=REFINE_TAG_CATS.has(preset.cat)?preset.cat:'expr';
-
-  const kindRow=node('div',null,'mb401-seg');
-  kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','칩 저장 위치 선택');
-  const kindBtns=[];
-  for(const [k,l] of [['style','화풍'],['pose','포즈'],['shot','샷'],['refine','다듬기']]){
-   const kb=button(l,()=>{kind=k;syncKind();});
-   kb.dataset.k=k;kindBtns.push(kb);kindRow.append(kb);
-  }
-  ui.content.append(kindRow);
-
-  const countRow=node('div',null,'mb401-cats');
-  countRow.setAttribute('role','group');countRow.setAttribute('aria-label','체위 인원 선택');
-  for(const [cv,cl] of COUNT_OPTS){
-   const cb=button(cl,()=>{
-    selCount=cv;
-    for(const ch of countRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.cnt===selCount));
-   });
-   cb.dataset.cnt=cv;cb.className='mb401-cat-chip';
-   cb.setAttribute('aria-pressed',String(cv===selCount));
-   countRow.append(cb);
-  }
-  ui.content.append(countRow);
+  let selRefineCat=REFINE_TAG_CATS.has(preset.cat)?preset.cat:(REFINE_TAG_CATS.has(lastCodexRefineSub)?lastCodexRefineSub:'expr');
 
   const refSubRow=node('div',null,'mb401-cats');
   refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','다듬기 탭 선택');
@@ -9073,6 +9426,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const rb=button(rl,()=>{
     selRefineCat=rk;
     for(const ch of refSubRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.rc===selRefineCat));
+    paintRecTags();
+    paintUcRecs();
+    if(inp.value.trim())renderSug();
    });
    rb.dataset.rc=rk;rb.className='mb401-cat-chip';
    rb.setAttribute('aria-pressed',String(rk===selRefineCat));
@@ -9080,17 +9436,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   ui.content.append(refSubRow);
 
-  const syncKind=()=>{
-   for(const kb of kindBtns)kb.setAttribute('aria-pressed',String(kb.dataset.k===kind));
-   countRow.hidden=kind!=='pose';
-   refSubRow.hidden=kind!=='refine';
-   negWrap.hidden=false;
-  };
-
   const nameField=node('label',null,'mb401-field');
   nameField.append(node('span',null,null,'칩 이름'));
   const nameInput=node('input',null,'mb401-input');
-  nameInput.type='text';nameInput.placeholder='예: 역광 시네마틱, 벽 밀착 후배위';nameInput.maxLength=28;
+  nameInput.type='text';nameInput.placeholder='예: 몽환 홍조, 땀 맺힌 피부, 필름 그레인';nameInput.maxLength=28;
   nameInput.value=preset.name||'';
   nameField.append(nameInput);
   ui.content.append(nameField);
@@ -9099,36 +9448,74 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const tagCard=node('section',null,'mb401-ed-card');
   const tagTitle=node('h3',null,'mb401-ed-title','포함할 태그');
   const listEl=node('div',null,'mb401-tag-list');
+  const recWrap=node('div',null,'mb417-rec-wrap');
+
+  const paintRecTags=()=>{
+   recWrap.replaceChildren();
+   const catName=(REFINE_SUBS.find(([k])=>k===selRefineCat)||['','다듬기'])[1];
+   recWrap.append(node('div',null,'mb417-rec-title',catName+' 추천 태그 · 탭하여 추가/해제'));
+   const row=node('div',null,'mb417-rec-row');
+   const seen=new Set();
+   const pool=[];
+   const pushTag=t=>{
+    const clean=String(t||'').trim();
+    const nk=normKey(clean);
+    if(!clean||seen.has(nk))return;
+    seen.add(nk);pool.push(clean);
+   };
+   for(const t of (REFINE_QUICK_TAGS[selRefineCat]||[]))pushTag(t);
+   for(const it of (REFINE_TAG_CATALOG[selRefineCat]||[]).slice(0,8)){
+    for(const p of parseWeightedTags(it.tags||''))pushTag(p.tag);
+   }
+   for(const tag of pool.slice(0,18)){
+    const active=hasDuplicateTag(items,{tag,weight:1});
+    const m=lookupMeta(tag);
+    const lbl=m?.desc?(tag+' · '+m.desc.split(/[,.(]/)[0].trim().slice(0,10)):tag;
+    const cb=button(lbl,()=>{
+     const idx=items.findIndex(x=>normKey(x.tag)===normKey(tag));
+     if(idx>=0)items.splice(idx,1);
+     else items.push({tag,weight:1});
+     paintItems();
+    });
+    cb.className='mb417-rec-chip';
+    cb.setAttribute('aria-pressed',String(active));
+    row.append(cb);
+   }
+   recWrap.append(row);
+  };
+
   const paintItems=()=>{
    tagTitle.textContent='포함할 태그 ('+items.length+')';
    listEl.replaceChildren();
    if(!items.length){
-    listEl.append(node('p',null,'mb401-empty','아래 검색창에서 도감 태그를 고르거나 직접 입력하세요.'));
-    return;
+    listEl.append(node('p',null,'mb401-empty','아래 추천 태그를 탭하거나 도감 검색으로 추가해 보세요.'));
+   }else{
+    items.forEach((it,idx)=>{
+     const row=node('div',null,'mb401-tag-row');
+     const info=node('div',null,'mb401-tag-info');
+     info.append(node('strong',null,'mb401-tag-en',formatWeightedTag(it)));
+     const m=lookupMeta(it.tag);
+     if(m?.desc)info.append(node('small',null,'mb401-tag-ko',m.desc));
+     const ctrl=node('div',null,'mb401-wt-ctrl');
+     const dec=button('−',()=>{updateWeight(it,stepWeight(it,-0.05),info,val);});
+     dec.className='mb401-wt-btn';
+     const val=button(it.weight.toFixed(2),()=>{updateWeight(it,1,info,val);});
+     val.className='mb401-wt-val'+(Math.abs(it.weight-1)>=0.005?' is-weighted':'');
+     const inc=button('+',()=>{updateWeight(it,stepWeight(it,0.05),info,val);});
+     inc.className='mb401-wt-btn';
+     const del=button('×',()=>{items.splice(idx,1);paintItems();});
+     del.className='mb401-wt-del';
+     ctrl.append(dec,val,inc,del);
+     row.append(info,ctrl);
+     listEl.append(row);
+    });
    }
-   items.forEach((it,idx)=>{
-    const row=node('div',null,'mb401-tag-row');
-    const info=node('div',null,'mb401-tag-info');
-    info.append(node('strong',null,'mb401-tag-en',formatWeightedTag(it)));
-    const m=lookupMeta(it.tag);
-    if(m?.desc)info.append(node('small',null,'mb401-tag-ko',m.desc));
-    const ctrl=node('div',null,'mb401-wt-ctrl');
-    const dec=button('−',()=>{updateWeight(it,stepWeight(it,-0.05),info,val);});
-    dec.className='mb401-wt-btn';
-    const val=button(it.weight.toFixed(2),()=>{updateWeight(it,1,info,val);});
-    val.className='mb401-wt-val'+(Math.abs(it.weight-1)>=0.005?' is-weighted':'');
-    const inc=button('+',()=>{updateWeight(it,stepWeight(it,0.05),info,val);});
-    inc.className='mb401-wt-btn';
-    const del=button('×',()=>{items.splice(idx,1);paintItems();});
-    del.className='mb401-wt-del';
-    ctrl.append(dec,val,inc,del);
-    row.append(info,ctrl);
-    listEl.append(row);
-   });
+   paintRecTags();
   };
+
   const addRow=node('div',null,'mb401-add-row');
   const inp=node('input',null,'mb401-input');
-  inp.type='search';inp.placeholder='도감 검색(한글/영문) 또는 태그 입력';
+  inp.type='search';inp.placeholder='도감 검색(한글/영문) 또는 태그 직접 입력';
   const addBtn=button('+ 추가',()=>{
    const raw=inp.value.trim();if(!raw)return;
    let added=0,skipped=0;
@@ -9152,7 +9539,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     loadCodex().then(()=>{if(inp.isConnected&&inp.value.trim()){if(state.loaded)renderSug();else sug.textContent='도감 연결 실패 · 직접 추가할 수 있어요.';}});
     return;
    }
+   const prefCat=REFINE_CODEX_CAT[selRefineCat]||'all';
+   const picked=[];
+   const seenTag=new Set();
+   if(prefCat!=='all'){
+    for(const r of searchCodex(q,prefCat,5)){seenTag.add(r[0]);picked.push(r);}
+   }
    for(const r of searchCodex(q,'all',8)){
+    if(picked.length>=8)break;
+    if(seenTag.has(r[0]))continue;
+    seenTag.add(r[0]);picked.push(r);
+   }
+   for(const r of picked){
     const ft=r[10]?r[10]:dispTag(r[0]);
     const sb=button('',()=>{
      const cand={tag:ft,weight:1};
@@ -9168,19 +9566,50 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   inp.addEventListener('input',e=>{if(e.isComposing)return;clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
   inp.addEventListener('compositionend',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},40);});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();addBtn.click();}});
-  tagCard.append(tagTitle,listEl,addRow,sug);
+  tagCard.append(tagTitle,listEl,addRow,sug,recWrap);
   ui.content.append(tagCard);
 
-  const negWrap=node('label',null,'mb401-field');
+  const negWrap=node('div',null,'mb401-field');
   negWrap.append(node('span',null,null,'UC · 네거티브 태그 (선택)'));
   const negInput=node('input',null,'mb401-input');
-  negInput.type='text';negInput.placeholder='예: lowres, bad anatomy, 3d, realistic';
+  negInput.type='text';negInput.placeholder='예: lowres, bad anatomy, 3d, blurry';
   negInput.value=preset.neg||'';
-  negWrap.append(negInput);
+  negInput.setAttribute('aria-label','UC 네거티브 태그');
+  const ucRecWrap=node('div',null,'mb417-rec-wrap');
+  const parseUcList=()=>String(negInput.value||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const paintUcRecs=()=>{
+   ucRecWrap.replaceChildren();
+   ucRecWrap.append(node('div',null,'mb417-rec-title','추천 UC 태그 · 탭하여 추가/제거'));
+   const row=node('div',null,'mb417-rec-row');
+   const cur=parseUcList();
+   const curSet=new Set(cur.map(normKey));
+   const ucPool=[...(REFINE_UC_BY_CAT[selRefineCat]||[]),...REFINE_UC_COMMON];
+   const seen=new Set();
+   for(const u of ucPool){
+    const nk=normKey(u);
+    if(seen.has(nk))continue;
+    seen.add(nk);
+    const active=curSet.has(nk);
+    const ub=button(u,()=>{
+     const list=parseUcList();
+     const idx=list.findIndex(x=>normKey(x)===nk);
+     if(idx>=0)list.splice(idx,1);
+     else list.push(u);
+     negInput.value=list.join(', ');
+     paintUcRecs();
+    });
+    ub.className='mb417-rec-chip';
+    ub.setAttribute('aria-pressed',String(active));
+    row.append(ub);
+   }
+   ucRecWrap.append(row);
+  };
+  negInput.addEventListener('input',()=>paintUcRecs());
+  negWrap.append(negInput,ucRecWrap);
   ui.content.append(negWrap);
 
-  syncKind();
   paintItems();
+  paintUcRecs();
   if(!state.loaded)loadCodex().then(()=>{if(ui.d.open)paintItems();});
 
   const foot=node('div',null,'mb401-ed-foot');
@@ -9190,52 +9619,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const negStr=negInput.value.trim();
    if(!name){window.rdToast?.('칩 이름을 입력해 주세요','warn');nameInput.focus();return;}
    if(!tagStr&&!negStr){window.rdToast?.('태그 또는 UC를 1개 이상 입력해 주세요','warn');inp.focus();return;}
-   if(kind==='style'){
-    const arr=typeof readArtStyles==='function'?readArtStyles():[];
-    let sid='mb401_style_'+Date.now().toString(36);
-    while(arr.some(x=>x.id===sid))sid+='_';
-    const row={id:sid,name,pos:tagStr,neg:negStr,custom:true};
-    const next=[...arr,row];
-    if(!writeStorageWithUndo(ART_STYLES_KEY,next))return;
-    syncStyleUiAfterEdit();
-    lastCodexChipKind='style';
-    window.rdToast?.('새 화풍 "'+name+'"을 추가했어요','ok');
-   }else if(kind==='pose'){
-    const arr=listCustomChips();
-    let id='mb413_pose_'+Date.now().toString(36);
-    while(arr.some(x=>x.id===id))id+='_';
-    const maleTags=Array.isArray(preset.maleTags)?preset.maleTags:[];
-    const roles=Array.isArray(preset.roles)?preset.roles:[];
-    arr.push({id,name,cat:'pose',count:selCount,tags:tagStr,girlTags:'',maleTags,roles,neg:negStr});
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
-    lastCodexChipKind='pose';
-    const curCnt=typeof getActiveSingle==='function'?getActiveSingle('group-count'):'1:1';
-    if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?id:getActiveSingle('group-pose-preset'));
-    window.generate?.();
-    window.rdToast?.('새 체위 "'+name+'"을 '+selCount+' 탭에 추가했어요','ok');
-   }else if(kind==='shot'){
-    const arr=listCustomChips();
-    let id='mb413_shot_'+Date.now().toString(36);
-    while(arr.some(x=>x.id===id))id+='_';
-    arr.push({id,name,cat:'shot',tags:tagStr,neg:negStr});
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
-    lastCodexChipKind='shot';
-    if(typeof renderShots==='function')renderShots(id);
-    window.generate?.();
-    window.rdToast?.('새 공통 샷 "'+name+'"을 추가했어요','ok');
-   }else{
-    const arr=listCustomChips();
-    let id='mb401_chip_'+Date.now().toString(36);
-    while(arr.some(x=>x.id===id))id+='_';
-    arr.push({id,name,cat:selRefineCat,tags:tagStr,neg:negStr});
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
-    state.activeCustom.add(id);
-    saveActiveCustom();
-    lastCodexChipKind='refine';
-    window._mb409RefreshRefineCustom?.();
-    window.generate?.();
-    window.rdToast?.('새 다듬기 칩 "'+name+'"을 추가하고 켰어요','ok');
-   }
+   const arr=listCustomChips();
+   let id='mb401_chip_'+Date.now().toString(36);
+   while(arr.some(x=>x.id===id))id+='_';
+   arr.push({id,name,cat:selRefineCat,tags:tagStr,neg:negStr});
+   if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
+   state.activeCustom.add(id);
+   saveActiveCustom();
+   lastCodexChipKind='refine';
+   lastCodexRefineSub=selRefineCat;
+   window._mb409RefreshRefineCustom?.();
+   window.generate?.();
+   window.rdToast?.('새 다듬기 칩 "'+name+'"을 추가하고 켰어요','ok');
    skipCloseBack=Boolean(onDone);
    ui.d.close();
    if(onDone)onDone();
@@ -9412,8 +9807,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       cp.className='mb401-mini-btn';
       const mk=button('+칩',()=>{
        if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
-       lastCodexChipKind='custom';
-       openNewChipModal(anchor,{kind:'custom',name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
+       const guessCat=r[2]==='scenery'?'env':(r[2]==='pose'?'action':(r[2]==='appearance'?'expr':'fx'));
+       lastCodexChipKind='refine';
+       lastCodexRefineSub=guessCat;
+       openNewChipModal(anchor,{cat:guessCat,name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
       });
       mk.className='mb401-mini-btn mb401-primary';
       acts.append(cp,mk);
@@ -9486,7 +9883,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   const paintChips=()=>{
    stage.replaceChildren();
-   if(!['style','pose','shot','refine'].includes(chipKind))chipKind='style';
+   if(!['pose','shot','refine'].includes(chipKind))chipKind='pose';
    const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
    const REFINE_SUBS=[['expr','표정'],['action','동작'],['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']];
    let poseCountFilter=COUNT_OPTS.some(([v])=>v===lastCodexPoseCount)?lastCodexPoseCount:((typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1');
@@ -9497,7 +9894,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const kindRow=node('div',null,'mb401-cats');
    kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','스튜디오 칩 종류');
    const kindBtns=[];
-   for(const [k,l] of [['style','화풍'],['pose','포즈'],['shot','샷'],['refine','다듬기']]){
+   for(const [k,l] of [['pose','포즈'],['shot','샷'],['refine','다듬기']]){
     const kb=button(l,()=>{chipKind=k;lastCodexChipKind=k;syncKinds();renderChipList();});
     kb.dataset.kind=k;kb.className='mb401-cat-chip';
     kindBtns.push(kb);kindRow.append(kb);
@@ -9546,28 +9943,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const actRow=node('div',null,'mb408-codex-acts');
    const paintActs=()=>{
     actRow.replaceChildren();
-    if(chipKind==='style'){
-     const b=button('+ 새 화풍',()=>openNewChipModal(anchor,{kind:'style'},null,()=>openCodex(anchor,'chips')));
-     b.className='mb401-btn mb401-primary';actRow.append(b);
-    }else if(chipKind==='pose'){
+    if(chipKind==='pose'){
      const g=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='pose';lastCodexPoseCount=poseCountFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips'),poseCountFilter));
-     g.className='mb401-btn mb401-primary';
-     const b=button('+ 새 체위',()=>openNewChipModal(anchor,{kind:'pose',count:poseCountFilter},null,()=>openCodex(anchor,'chips')));
-     b.className='mb401-btn';actRow.append(g,b);
+     g.className='mb401-btn mb401-primary';actRow.append(g);
     }else if(chipKind==='shot'){
      const g=button('샷 가이드',()=>openPromptGuideModal('shot',anchor,()=>{lastCodexChipKind='shot';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
-     g.className='mb401-btn mb401-primary';
-     const b=button('+ 새 샷',()=>openNewChipModal(anchor,{kind:'shot'},null,()=>openCodex(anchor,'chips')));
-     b.className='mb401-btn';actRow.append(g,b);
+     g.className='mb401-btn mb401-primary';actRow.append(g);
     }else{
      if(refineSubFilter==='light'||refineSubFilter==='env'){
       const gLbl=refineSubFilter==='light'?'조명 가이드':'배경 가이드';
       const g=button(gLbl,()=>openPromptGuideModal(refineSubFilter,anchor,()=>{lastCodexChipKind='refine';lastCodexRefineSub=refineSubFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
-      g.className='mb401-btn mb401-primary';
-      const b=button('+ 새 칩',()=>openNewChipModal(anchor,{kind:'refine',cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
-      b.className='mb401-btn';actRow.append(g,b);
+      g.className='mb401-btn mb401-primary';actRow.append(g);
      }else{
-      const b=button('+ 새 다듬기 칩',()=>openNewChipModal(anchor,{kind:'refine',cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
+      const b=button('+ 새 다듬기 칩',()=>openNewChipModal(anchor,{cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
       b.className='mb401-btn mb401-primary';actRow.append(b);
      }
     }
@@ -9610,18 +9998,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const renderChipList=()=>{
     list.replaceChildren();
     let total=0,shown=0;
-    if(chipKind==='style'){
-     const styles=typeof readArtStyles==='function'?readArtStyles():[];
-     total=styles.length;
-     for(const st of styles){
-      const title=st.name||st.id,prev=st.pos||'(비어 있음)';
-      if(!matchesChipQuery(title,prev,st.id))continue;
-      shown++;
-      makeChipCard(title,prev,st.custom?'내 화풍':(isStyleModified(st.id)?'수정됨':''),()=>{
-       openChipEditor(buildStyleSpec(st.id,st.name),anchor,null,()=>openCodex(anchor,'chips'));
-      });
-     }
-    }else if(chipKind==='pose'){
+    if(chipKind==='pose'){
      const base5Order=Array.isArray(window.RD_POSE_BASE5_ORDER)?window.RD_POSE_BASE5_ORDER:['1v1-missionary','1v1-doggy','1v1-cowgirl','1v1-standing-sex','1v1-lotus'];
      const base5Set=new Set(base5Order);
      const builtinAll=(poseCountFilter==='1:1'&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT&&POSE_BY_COUNT['1:1'])?POSE_BY_COUNT['1:1']:[];

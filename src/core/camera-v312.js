@@ -322,9 +322,10 @@ function restoreRemovedCameraWideShotV3192(shots, pose, count, id) {
 }
 
 function preferredCameraShots(shots, selectedId) {
-  const cards=shots.filter(shot=>shot.cameraCard);
-  const selected=shots.find(shot=>shot.shotId===selectedId&&!shot.cameraCard);
-  return selected?[...cards,selected]:cards;
+  const cards=shots.filter(shot=>shot.cameraCard||shot.customShot);
+  const selected=shots.find(shot=>shot.shotId===selectedId&&!shot.cameraCard&&!shot.customShot);
+  if(selected)return [...cards,selected];
+  return cards.length?cards:shots;
 }
 
 const VERTICAL_ANGLE_RE=/\b(?:from (?:directly )?above|high angle|steep high angle|bird's-eye view|overhead shot|from (?:directly )?below|low angle|worm's-eye view)\b/i;

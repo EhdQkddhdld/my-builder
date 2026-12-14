@@ -2023,6 +2023,7 @@ function toFirstClassPoseObj(c){
     boy2Pose:maleTags[1]||"",
     maleTags,
     roles,
+    coords:Array.isArray(c.coords)&&c.coords.length?c.coords.slice():undefined,
     neg:String(c.neg||"").trim(),
     hasInsert:/\b(?:penetration|intercourse|vaginal|anal|mating press|doggystyle|missionary|cowgirl|standing sex|spooning|lotus|penis in pussy|penis in ass)\b/i.test(tags),
     hasOral:/\b(?:fellatio|irrumatio|penis in mouth|oral|deepthroat)\b/i.test(tags)
@@ -7983,6 +7984,9 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   const isSide = /\bfrom side\b/i.test(shotObj.angleTag || "");
   const isHorizontal=isSide||(count!=="1:1"&&/\bfrom above\b/i.test(shotObj.angleTag||""));
   const id = poseObj.id || "";
+  if(poseObj.customPose&&Array.isArray(poseObj.coords)&&poseObj.coords.length>=maleCount+1&&maleCount>=2){
+    return {mode:"grid",reason:"체위 설계소 5×5 공간 배치",coords:poseObj.coords.slice(0,maleCount+1)};
+  }
   if(count==="1:5"){
     const original=POSE_1V5_COORDS[id];
     const coords=shotObj.cameraCard&&original?["C3",...original.slice(1).map(cell=>cell==="C3"?original[0]:cell)]:original;
