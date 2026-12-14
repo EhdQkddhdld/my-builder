@@ -322,10 +322,12 @@ function restoreRemovedCameraWideShotV3192(shots, pose, count, id) {
 }
 
 function preferredCameraShots(shots, selectedId) {
-  const cards=shots.filter(shot=>shot.cameraCard||shot.customShot);
-  const selected=shots.find(shot=>shot.shotId===selectedId&&!shot.cameraCard&&!shot.customShot);
-  if(selected)return [...cards,selected];
-  return cards.length?cards:shots;
+  const cameraCards=shots.filter(shot=>shot.cameraCard);
+  const customShots=shots.filter(shot=>shot.customShot);
+  const base=cameraCards.length?cameraCards:shots.filter(shot=>!shot.customShot);
+  const result=[...base,...customShots];
+  const selected=shots.find(shot=>shot.shotId===selectedId&&!result.includes(shot));
+  return selected?[...result,selected]:result;
 }
 
 const VERTICAL_ANGLE_RE=/\b(?:from (?:directly )?above|high angle|steep high angle|bird's-eye view|overhead shot|from (?:directly )?below|low angle|worm's-eye view)\b/i;
@@ -356,8 +358,8 @@ function formatCameraCardAngle(angle,isDot) {
   }
   else if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.35::low angle, from below::, 1.15::three-quarter view::";
   else if(angle==="pov, from behind, from above")return "1.45::pov, pov hands, hands on her hips::, 1.3::from behind, from above::";
-  else if(angle.startsWith("pov, oral, "))return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, 1.2::"+angle.slice(11)+"::";
-  else if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
+  else if(angle.startsWith("pov, oral, ")){ const tail=angle.slice(11); return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, "+(tail.includes("::")?tail:"1.2::"+tail+"::"); }
+  else if(angle.startsWith("pov, ")){ const tail=angle.slice(5); return "1.45::pov::, "+(tail.includes("::")?tail:"1.25::"+tail+"::"); }
   else { const na=normSentinel(angle); base=na.includes("::")?na:"1.2::"+na+"::"; }
   const isSideAng=angle===CAMERA_DIRECTIONS_V312.S.tags;
   if(pitch==="high")return base+", 1.25::high angle, from above::, "+(isSideAng?"side profile view from a slightly elevated angle":"camera positioned above looking down");

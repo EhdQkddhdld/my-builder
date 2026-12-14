@@ -2011,6 +2011,9 @@ function toFirstClassPoseObj(c){
   const tags=String(c.tags||"").trim();
   const maleTags=Array.isArray(c.maleTags)?c.maleTags.map(x=>String(x||"").trim()):[];
   const roles=Array.isArray(c.roles)&&c.roles.length?c.roles.slice():undefined;
+  const validCoords=Array.isArray(c.coords)?c.coords.filter(v=>typeof v==="string"&&/^[A-E][1-5]$/.test(v)):[];
+  const b1Role=roles&&roles[0]&&ROLE_TAG_MAP[roles[0]]?ROLE_TAG_MAP[roles[0]].label:undefined;
+  const b2Role=roles&&roles[1]&&ROLE_TAG_MAP[roles[1]]?ROLE_TAG_MAP[roles[1]].label:undefined;
   return {
     id:String(c.id),
     label:String(c.name||c.id),
@@ -2021,9 +2024,11 @@ function toFirstClassPoseObj(c){
     girlPose:String(c.girlTags||"").trim()||(cnt==="solo"?tags:""),
     boy1Pose:maleTags[0]||"",
     boy2Pose:maleTags[1]||"",
+    boy1Role:b1Role,
+    boy2Role:b2Role,
     maleTags,
     roles,
-    coords:Array.isArray(c.coords)&&c.coords.length?c.coords.slice():undefined,
+    coords:validCoords.length?validCoords:undefined,
     neg:String(c.neg||"").trim(),
     hasInsert:/\b(?:penetration|intercourse|vaginal|anal|mating press|doggystyle|missionary|cowgirl|standing sex|spooning|lotus|penis in pussy|penis in ass)\b/i.test(tags),
     hasOral:/\b(?:fellatio|irrumatio|penis in mouth|oral|deepthroat)\b/i.test(tags)
@@ -3148,6 +3153,9 @@ function getShotsForPose(poseObj, count) {
     const baseCards = fallbackTpl.slice(0, 6).map(raw => ({
       ...raw,
       shotId: raw.shotId,
+      boy1PoseOverride: "",
+      boy2PoseOverride: "",
+      posePatch: "",
       maxHands: count === "solo" ? 0 : (typeof raw.maxHands === "number" ? raw.maxHands : { ...raw.maxHands }),
       allowedTouches: count === "solo" ? [] : (Array.isArray(raw.allowedTouches) ? raw.allowedTouches.slice() : { b1: [...(raw.allowedTouches?.b1 || [])], b2: [...(raw.allowedTouches?.b2 || [])] }),
       cameraCard: false
@@ -7977,6 +7985,9 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
     return {mode:"ai",reason:"1인칭 POV 구도는 전역 AI's choice 권장",coords:[]};
   }
   const maleCount = Math.max(0, parseInt(String(count).split(":")[1] || "0", 10));
+  if(poseObj.customPose&&Array.isArray(poseObj.coords)&&poseObj.coords.length>=maleCount+1&&maleCount>=2){
+    return {mode:"grid",reason:"체위 설계소 5×5 공간 배치",coords:poseObj.coords.slice(0,maleCount+1)};
+  }
   const isFullOrWide = /\b(?:full body|wide shot)\b/i.test(shotObj.distTag || "");
   if (!shotObj.cameraCard&&["1:3","1:4","1:5"].includes(count) && !isFullOrWide) {
     return { mode: "ai", reason: "다인원 근·반신 구도는 전역 AI's choice 권장", coords: [] };
@@ -7984,9 +7995,6 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   const isSide = /\bfrom side\b/i.test(shotObj.angleTag || "");
   const isHorizontal=isSide||(count!=="1:1"&&/\bfrom above\b/i.test(shotObj.angleTag||""));
   const id = poseObj.id || "";
-  if(poseObj.customPose&&Array.isArray(poseObj.coords)&&poseObj.coords.length>=maleCount+1&&maleCount>=2){
-    return {mode:"grid",reason:"체위 설계소 5×5 공간 배치",coords:poseObj.coords.slice(0,maleCount+1)};
-  }
   if(count==="1:5"){
     const original=POSE_1V5_COORDS[id];
     const coords=shotObj.cameraCard&&original?["C3",...original.slice(1).map(cell=>cell==="C3"?original[0]:cell)]:original;
@@ -9768,7 +9776,14 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
       const mIdx=Number(slotKey.slice(1))-1;
       const curP=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
       const extraM=curP?.customPose&&Array.isArray(curP.maleTags)?String(curP.maleTags[mIdx]||"").trim():"";
-      if(extraM){const ov=[cleanText,extraM].filter(Boolean).join(", ");cleanText=raw?ov:dedupePrompt(ov);}
+      if(extraM){
+        const rId=(Array.isArray(curP.roles)&&curP.roles[mIdx])||"observe";
+        const rPose=(ROLE_TAG_MAP[rId]||ROLE_TAG_MAP.observe)?.pose||"";
+        const dropSet=new Set(rPose.split(",").map(t=>t.trim().toLowerCase()).filter(Boolean));
+        const stripped=dropSet.size?cleanText.split(",").map(t=>t.trim()).filter(t=>t&&!dropSet.has(t.toLowerCase())).join(", "):cleanText;
+        const ov=[stripped,extraM].filter(Boolean).join(", ");
+        cleanText=raw?ov:dedupePrompt(ov);
+      }
     }catch(_){}
   }
   const editor=createPromptEditor(slotKey,cleanText,"복사",false,opts.isDot);

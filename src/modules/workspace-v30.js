@@ -8264,7 +8264,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   function collectAllCodexShots(){
    const byId=new Map();
-   const seenSig=new Set();
+   const bySig=new Map();
    for(const c of listCustomChips()){
     if(c&&c.cat==='shot'&&c.id&&!byId.has(c.id)){
      byId.set(c.id,{shotId:c.id,label:c.name,angleTag:c.tags||'',distTag:'',mainPatch:'',customShot:true,neg:c.neg||''});
@@ -8278,12 +8278,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(!p)continue;
       const list=getShotsForPose(p,'1:1').filter(s=>s&&s.cameraCard&&!s.customShot);
       for(const sh of list){
-       if(!sh.shotId||byId.has(sh.shotId))continue;
+       if(!sh.shotId)continue;
        const lbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||'';
        const sig=lbl.trim().toLowerCase()||shotBaseTags(sh).trim().toLowerCase();
-       if(seenSig.has(sig))continue;
-       seenSig.add(sig);
-       byId.set(sh.shotId,sh);
+       const rep=bySig.get(sig);
+       if(rep){
+        if(!rep._groupShotIds.includes(sh.shotId))rep._groupShotIds.push(sh.shotId);
+        continue;
+       }
+       const clone={...sh,_groupShotIds:[sh.shotId]};
+       bySig.set(sig,clone);
+       byId.set(sh.shotId,clone);
       }
      }catch(_){}
     }
@@ -8296,9 +8301,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return buildCustomChipSpec(sh.shotId);
    }
    const sid=sh.shotId;
+   const targetIds=Array.isArray(sh._groupShotIds)&&sh._groupShotIds.length?sh._groupShotIds:[sid];
    const baseCam=shotBaseTags(sh);
    const ovAll=readShotOverrides();
-   const ov=ovAll[sid];
+   const ov=ovAll[sid]||targetIds.map(id=>ovAll[id]).find(Boolean)||null;
    const effCam=ov?applyDiffTags(baseCam,ov.addTags,ov.removeTags):baseCam;
    const baseLbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||sid;
    const effLbl=(ov&&typeof ov.label==='string'&&ov.label.trim())||baseLbl;
@@ -8320,8 +8326,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(diff.addTags.length)nextEntry.addTags=diff.addTags;
      if(diff.removeTags.length)nextEntry.removeTags=diff.removeTags;
      if(nl&&nl!==baseLbl)nextEntry.label=nl;
-     if(Object.keys(nextEntry).length)all[sid]=nextEntry;
-     else delete all[sid];
+     const hasEntry=Object.keys(nextEntry).length>0;
+     for(const tid of targetIds){
+      if(hasEntry)all[tid]={...nextEntry};
+      else delete all[tid];
+     }
      if(!saveShotOverrides(all))return false;
      if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
      window.generate?.();
@@ -8329,7 +8338,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     },
     onReset:ov?()=>{
      const all=readShotOverrides();
-     delete all[sid];
+     for(const tid of targetIds)delete all[tid];
      if(!saveShotOverrides(all))return false;
      if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
      window.generate?.();
@@ -8349,9 +8358,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     {key:'tags',label:'장면(메인) 체위 태그',text:ch.tags||''},
     {key:'girlTags',label:'여캐 포즈 태그 (선택)',text:ch.girlTags||''}
    ];
-   if(mCnt>=1)secs.push({key:'m1',label:'남자 1 (주도) 태그 (선택)',text:mt[0]||''});
-   if(mCnt>=2)secs.push({key:'m2',label:'남자 2 (보조) 태그 (선택)',text:mt[1]||''});
-   if(mCnt>=3)secs.push({key:'m3',label:'남자 3+ 태그 (선택)',text:mt[2]||''});
+   for(let i=0;i<mCnt;i++){
+    const roleHint=i===0?' (주도)':i===1?' (보조)':'';
+    secs.push({key:'m'+(i+1),label:'남자 '+(i+1)+roleHint+' 태그 (선택)',text:mt[i]||''});
+   }
    secs.push({key:'neg',label:'UC · 네거티브 태그 (선택)',text:ch.neg||''});
    return {
     editable:true,
@@ -8365,12 +8375,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     sections:secs,
     onSave(nextMap,nextName){
      const nextMales=[];
-     if(mCnt>=1)nextMales.push((nextMap.m1||'').trim());
-     if(mCnt>=2)nextMales.push((nextMap.m2||'').trim());
-     if(mCnt>=3){
-      const m3=(nextMap.m3||'').trim();
-      for(let i=2;i<mCnt;i++)nextMales.push(m3);
-     }
+     for(let i=0;i<mCnt;i++)nextMales.push((nextMap['m'+(i+1)]||'').trim());
      const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',girlTags:nextMap.girlTags||'',maleTags:nextMales,neg:nextMap.neg||''}:x);
      if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
      if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
@@ -9046,17 +9051,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   const buildPoseOutput=()=>{
    const mCnt=maleCountOf(selCount);
-   const baseMain=[];
-   if(mCnt===2)baseMain.push('threesome','MFM threesome');
-   else if(mCnt>=3)baseMain.push('group sex','gangbang');
-   const hasVag=selActs.some(a=>a.id==='a_vag'||a.id==='a_deep');
-   const hasAnal=selActs.some(a=>a.id==='a_anal');
-   const hasOral=selActs.some(a=>a.id==='a_oral'||a.id==='a_deepthroat');
-   if(mCnt>=2&&hasVag&&hasAnal)baseMain.push('double penetration');
-   if(mCnt>=2&&(hasVag||hasAnal)&&hasOral)baseMain.push('spitroast');
-   if(selBody&&selBody.t)baseMain.push(selBody.t);
-   for(const a of selActs){if(a.t)baseMain.push(a.t);}
-
    const assigned=[];
    const watchDef=POSE_ARCH_ACTS.find(x=>x.id==='a_watch');
    const waitDef=POSE_ARCH_ACTS.find(x=>x.id==='a_wait');
@@ -9066,6 +9060,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const autoAct=selActs[i]||(i===mCnt-1?watchDef:waitDef);
     assigned.push(ovAct||autoAct||watchDef);
    }
+
+   const mainActs=[];
+   const seenActIds=new Set();
+   for(const a of [...selActs,...assigned]){
+    if(!a||seenActIds.has(a.id))continue;
+    seenActIds.add(a.id);mainActs.push(a);
+   }
+   const baseMain=[];
+   if(mCnt===2)baseMain.push('threesome','MFM threesome');
+   else if(mCnt>=3)baseMain.push('group sex','gangbang');
+   const hasVag=mainActs.some(a=>a.id==='a_vag'||a.id==='a_deep');
+   const hasAnal=mainActs.some(a=>a.id==='a_anal');
+   const hasOral=mainActs.some(a=>a.id==='a_oral'||a.id==='a_deepthroat');
+   if(mCnt>=2&&hasVag&&hasAnal)baseMain.push('double penetration');
+   if(mCnt>=2&&(hasVag||hasAnal)&&hasOral)baseMain.push('spitroast');
+   if(selBody&&selBody.t)baseMain.push(selBody.t);
+   for(const a of mainActs){if(a.t)baseMain.push(a.t);}
 
    const girlParts=[];
    if(selBody&&selBody.girl)girlParts.push(selBody.girl);
@@ -9106,14 +9117,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(removedBaseTags.has(k)||seen.has(k))continue;
     seen.add(k);
     const w=weightMap.has(k)?weightMap.get(k):p.weight;
-    out.push({tag:p.tag,weight:w,isExtra:false});
+    out.push({tag:p.tag,weight:w,originalWeight:p.originalWeight??p.weight,dotClose:Boolean(p.dotClose),isExtra:false});
    }
    for(const p of extraTags){
     const k=p.tag.toLowerCase();
     if(seen.has(k))continue;
     seen.add(k);
     const w=weightMap.has(k)?weightMap.get(k):p.weight;
-    out.push({tag:p.tag,weight:w,isExtra:true});
+    out.push({tag:p.tag,weight:w,originalWeight:p.originalWeight??p.weight,dotClose:Boolean(p.dotClose),isExtra:true});
    }
    return out;
   };
@@ -9217,10 +9228,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         selActs.push(a);
        }
       }
-      maleOverrideIds=[];removedBaseTags.clear();
+      if(maleOverrideIds.length>mCnt)maleOverrideIds.length=mCnt;
+      removedBaseTags.clear();
       renderPoseArchitect();
      });
      b.className='mb408-gchip'+(on?' active':'');
+     b.setAttribute('aria-pressed',String(on));
      b.append(node('span',null,'mb408-glbl',a.l),node('span',null,'mb408-gtag',a.t||a.role||'관전'));
      g.append(b);
     }
@@ -9249,6 +9262,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       renderPoseArchitect();
      });
      b.className='mb408-gchip'+(on?' active':'');
+     b.setAttribute('aria-pressed',String(Boolean(on)));
      b.append(node('span',null,'mb408-glbl',bd.l),node('span',null,'mb408-gtag',bd.t));
      g.append(b);
     }
@@ -9269,6 +9283,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      renderPoseArchitect();
     });
     b.className='mb408-gchip'+(on?' active':'');
+    b.setAttribute('aria-pressed',String(on));
     b.append(node('span',null,'mb408-glbl',dt.l),node('span',null,'mb408-gtag',dt.t));
     g3.append(b);
    }
@@ -9289,6 +9304,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(built.coords[i+1])head.append(node('span',null,'mb417-male-coord','좌표 '+built.coords[i+1]));
      const rRow=node('div',null,'mb417-male-roles');
      for(const qr of POSE_MALE_QUICK_ROLES){
+      const actDef=POSE_ARCH_ACTS.find(a=>a.id===qr.id);
+      if(actDef&&actDef.minM&&mCnt<actDef.minM)continue;
       const rb=button(qr.l,()=>{
        maleOverrideIds[i]=qr.id;
        renderPoseArchitect();
@@ -9320,12 +9337,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const idx=arr.indexOf(item);
       if(step.multi){if(idx>=0)arr.splice(idx,1);else arr.push(item);}
       else{if(idx>=0)arr.length=0;else{arr.length=0;arr.push(item);}}
-      for(const ch of grid.children)ch.classList.toggle('active',arr.includes(ch._item));
+      for(const ch of grid.children){const act=arr.includes(ch._item);ch.classList.toggle('active',act);ch.setAttribute('aria-pressed',String(act));}
       removedBaseTags.clear();
       syncPreview();
      });
      b._item=item;
      b.className='mb408-gchip';
+     b.setAttribute('aria-pressed','false');
      b.append(node('span',null,'mb408-glbl',item.l),node('span',null,'mb408-gtag',item.t));
      grid.append(b);
     }
