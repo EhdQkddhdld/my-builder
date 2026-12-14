@@ -7998,8 +7998,12 @@ function resolveSpatialCoords(count, poseObj, shotObj, cineKey="") {
   if(count==="1:5"){
     const original=POSE_1V5_COORDS[id];
     const coords=shotObj.cameraCard&&original?["C3",...original.slice(1).map(cell=>cell==="C3"?original[0]:cell)]:original;
-    return coords?{mode:"grid",reason:"빌더 내부 5×5 배치 가이드",coords:coords.slice()}:
-      {mode:"ai",reason:"구도 미확정",coords:[]};
+    if(coords)return {mode:"grid",reason:"빌더 내부 5×5 배치 가이드",coords:coords.slice()};
+    if(typeof window!=="undefined"&&window.rdSceneEngine?.computeAutoCoords&&window.rdSceneEngine?.coordsToGrid5x5){
+      const autoGrid=window.rdSceneEngine.coordsToGrid5x5(window.rdSceneEngine.computeAutoCoords(6,"nai-diffusion-4-5"));
+      if(autoGrid.length>=6)return {mode:"grid",reason:"자동 무충돌 5×5 배치",coords:autoGrid};
+    }
+    return {mode:"ai",reason:"구도 미확정",coords:[]};
   }
   if (count === "1:1") {
     return { mode: "ai", reason: "1:1 밀착 결합 구도는 전역 AI's choice 권장", coords: [] };
@@ -9770,6 +9774,14 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
   }
   if(slotKey==="여"&&typeof window.rdApplyCodexCharOverlay==="function"){
     try{const ov=window.rdApplyCodexCharOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
+  }
+  if((slotKey==="메인"||slotKey==="여")&&typeof window.rdSceneEngine?.getSuspendedTagSet==="function"){
+    try{
+      const dropSet=window.rdSceneEngine.getSuspendedTagSet();
+      if(dropSet&&dropSet.size>0){
+        cleanText=window.rdSceneEngine.filterNaiAst(cleanText,nd=>!dropSet.has(nd.canonKey));
+      }
+    }catch(_){}
   }
   if(typeof slotKey==="string"&&/^남([3-9])$/.test(slotKey)){
     try{

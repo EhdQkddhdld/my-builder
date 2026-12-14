@@ -525,6 +525,10 @@
   function defaultCharCenter(idx,total){
     const n=Math.max(1,Math.floor(Number(total)||1));
     const i=Math.max(0,Math.floor(Number(idx)||0));
+    if(typeof window!=="undefined"&&window.rdSceneEngine?.computeAutoCoords){
+      const pts=window.rdSceneEngine.computeAutoCoords(n,"nai-diffusion-5-full");
+      if(pts[i])return pts[i];
+    }
     if(n<=1)return {x:0.5,y:0.5};
     if(n===2)return {x:i===0?0.3:0.7,y:0.5};
     if(n===3)return {x:[0.2,0.5,0.8][i]??0.5,y:0.5};
@@ -647,11 +651,15 @@
     }
     let effectiveNeg=extraUc?(baseNeg?(baseNeg+", "+extraUc):extraUc):baseNeg;
     if(isV5Medium){
-      // V5 Medium Effort: 14 steps, k_euler_ancestral, no custom UC / CFG rescale; optionally convert custom UC into -3::tag::
-      if(o.v5mUcToNeg!==false&&extraUc){
-        const negTokens=extraUc.split(",").map(s=>s.trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean).slice(0,8);
-        if(negTokens.length){
-          const negBlock="-3::"+negTokens.join(", ")+"::";
+      // V5 Medium Effort: 14 steps, k_euler_ancestral, no custom UC / CFG rescale; preserve framing UC & custom UC as negative emphasis
+      if(o.v5mUcToNeg!==false){
+        const curShot=typeof window.getCurrentShot==="function"?window.getCurrentShot():null;
+        const framingTokens=(typeof window.rdSceneEngine?.extractV5mFramingUc==="function")?window.rdSceneEngine.extractV5mFramingUc(curShot):[];
+        const extraTokens=extraUc?extraUc.split(",").map(s=>s.trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean):[];
+        const merged=[...new Set([...extraTokens,...framingTokens])].slice(0,8);
+        if(merged.length){
+          const weightPrefix=extraTokens.length?"-3::":"-2::";
+          const negBlock=weightPrefix+merged.join(", ")+"::";
           effectivePos=effectivePos?(effectivePos+", "+negBlock):negBlock;
         }
       }
