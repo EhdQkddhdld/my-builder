@@ -26,10 +26,17 @@ body.rd-v27 #rd-left header #rd-menu-btn{display:none!important}body.rd-v27 #rd-
 /* v2.8: all new motion, dialogs, skeletons and optical adjustments */
 :root{--rd-v28-ease:cubic-bezier(.05,.7,.1,1);--rd-v28-spring:cubic-bezier(.22,1.12,.36,1)}
 #rd-v28-dialog{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(6,6,10,.66);animation:rd28Fade 180ms ease both}
+dialog#rd-v28-dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;color:inherit;background:transparent}
+dialog#rd-v28-dialog::backdrop{background:rgba(6,6,10,.66);animation:rd28Fade 180ms ease both}
+dialog#rd-v28-dialog:not([open]){display:none}
 #rd-v28-dialog .rd-v28-panel{width:min(100%,440px);max-height:calc(100dvh - 48px);overflow:auto;display:grid;gap:16px;border:1px solid var(--outline-hi);border-radius:28px;background:var(--surf-3);color:var(--text);padding:24px;box-shadow:0 20px 64px #0009;animation:rd28DialogIn 220ms var(--rd-v28-ease) both}
 #rd-v28-dialog h2{font-size:22px;line-height:1.3;overflow-wrap:anywhere}#rd-v28-dialog p{font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-sec)}
 .rd-v28-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}#rd-v28-dialog button{min-width:44px;min-height:44px;font-size:14px!important}
 #rd-v28-dialog .m3-btn-danger{background:#502b37!important;color:#ffb4ab!important}#rd-v28-dialog.rd-v28-closing{pointer-events:none;animation:rd28FadeOut 120ms ease both}#rd-v28-dialog.rd-v28-closing .rd-v28-panel{animation:rd28UpOut 120ms ease both}
+body.rd-v27 #rd-toasts[popover]{margin:0;padding:0;border:0;background:transparent;overflow:visible;inset:auto auto 16px 50%;transform:translateX(-50%);pointer-events:none}
+@media(max-width:839px){body.rd-v27 #rd-toasts[popover]{bottom:calc(var(--rd-nav) + 158px)}}
+body.rd-v27 #rd-toasts[popover]:popover-open{display:flex;flex-direction:column;gap:8px}
+body.rd-v27 #rd-toasts[popover] .rd-toast{pointer-events:auto}
 @keyframes rd28Fade{from{opacity:0}to{opacity:1}}@keyframes rd28FadeOut{to{opacity:0}}@keyframes rd28DialogIn{from{opacity:0;transform:translate3d(0,12px,0) scale(.96)}to{opacity:1;transform:none}}
 @keyframes rd28Left{from{opacity:.5;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes rd28Right{from{opacity:.5;transform:translate3d(-18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes rd28Up{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes rd28UpOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,12px,0)}}
 body.rd-v27 #rd-main>.section.rd-active{animation-name:initial}body.rd-v27 #rd-main>.section.rd-v28-enter-left{animation:rd28Left 220ms var(--rd-v28-ease) both}body.rd-v27 #rd-main>.section.rd-v28-enter-right{animation:rd28Right 220ms var(--rd-v28-ease) both}body.rd-v27 #rd-main>.section.rd-v28-enter-up,#rd-gal.rd-v28-enter-up{animation:rd28Up 220ms var(--rd-v28-ease) both}

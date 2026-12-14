@@ -29,9 +29,9 @@ window.rdHaptic=function(kind){
 };
 let dialog=null;
 function finishDialog(value,immediate=false){
- if(!dialog)return false;const d=dialog;if(d.finished){if(immediate)d.root.remove();return true;}d.finished=true;
+ if(!dialog)return false;const d=dialog;if(d.finished){if(immediate){clearTimeout(d.timer);if(d.cleanup)d.cleanup();else{if(d.root.open)try{d.root.close();}catch(_){}d.root.remove();}}return true;}d.finished=true;
  d.root.querySelectorAll("button").forEach(b=>b.disabled=true);
- const cleanup=()=>{if(dialog===d)dialog=null;d.root.remove();for(const [n,inert] of d.inert)n.inert=inert;if(d.focus?.isConnected)d.focus.focus({preventScroll:true});d.resolve(value);};
+ const cleanup=()=>{if(dialog===d)dialog=null;if(d.root.open)try{d.root.close();}catch(_){}d.root.remove();for(const [n,inert] of d.inert)n.inert=inert;if(d.focus?.isConnected)d.focus.focus({preventScroll:true});d.resolve(value);};
  // Resolve only after restoring background; this prevents a second action during exit.
  if(immediate||reduce()){cleanup();}else{d.root.classList.add("rd-v28-closing");d.timer=setTimeout(cleanup,125);d.cleanup=cleanup;}
  return true;
@@ -42,11 +42,21 @@ window.rdV28AfterDialog=function(fn){setTimeout(()=>{const d=dialog;if(d)d.promi
 function ask(options={},alertOnly=false){
  if(dialog)return Promise.resolve(false);
  const {title=alertOnly?"안내":"확인",body:message="",confirmText="확인",cancelText="취소",okText="확인",danger=false}=options;
- const root=make("div");root.id="rd-v28-dialog";root.setAttribute("data-rd-ephemeral","");root.setAttribute("role",alertOnly?"alertdialog":"dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","rd-v28-dialog-title");root.setAttribute("aria-describedby","rd-v28-dialog-body");
+ const useNative=typeof HTMLDialogElement==="function"&&typeof HTMLDialogElement.prototype.showModal==="function";
+ const root=make(useNative?"dialog":"div");root.id="rd-v28-dialog";root.setAttribute("data-rd-ephemeral","");if(alertOnly)root.setAttribute("role","alertdialog");else if(!useNative)root.setAttribute("role","dialog");if(!useNative)root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","rd-v28-dialog-title");root.setAttribute("aria-describedby","rd-v28-dialog-body");
  const panel=make("section","rd-v28-panel"),h=make("h2",null,title),p=make("p",null,message),row=make("div","rd-v28-dialog-actions");h.id="rd-v28-dialog-title";p.id="rd-v28-dialog-body";
  const ok=button(alertOnly?okText:confirmText,"m3-btn "+(danger?"m3-btn-danger":"m3-btn-filled"),()=>finishDialog(true));ok.id="rd-v28-dialog-ok";
  const cancel=alertOnly?null:button(cancelText,"m3-btn m3-btn-outlined",()=>finishDialog(false));if(cancel){cancel.id="rd-v28-dialog-cancel";row.append(cancel);}row.append(ok);panel.append(h,p,row);root.append(panel);
- const inert=[...body.children].filter(n=>!['SCRIPT','STYLE'].includes(n.tagName)).map(n=>[n,!!n.inert]);const focus=document.activeElement;inert.forEach(([n])=>n.inert=true);body.append(root);
+ const focus=document.activeElement;
+ let inert=[];
+ body.append(root);
+ if(useNative){
+  try{root.showModal();}catch(_){inert=[...body.children].filter(n=>n!==root&&!['SCRIPT','STYLE'].includes(n.tagName)).map(n=>[n,!!n.inert]);inert.forEach(([n])=>n.inert=true);}
+  root.addEventListener("cancel",e=>{e.preventDefault();finishDialog(false,true);});
+ }else{
+  inert=[...body.children].filter(n=>n!==root&&!['SCRIPT','STYLE'].includes(n.tagName)).map(n=>[n,!!n.inert]);
+  inert.forEach(([n])=>n.inert=true);
+ }
  let resolve;const promise=new Promise(r=>resolve=r);dialog={root,resolve,promise,inert,focus,finished:false};
  root.addEventListener("click",e=>{if(e.target===root)finishDialog(false);});
  (cancel||ok).focus({preventScroll:true});window.rdHaptic("heavy");return promise;
@@ -58,6 +68,18 @@ document.addEventListener("keydown",e=>{if(!dialog)return;if(e.key==="Escape"){e
 let undoAction=null;
 window.rdV28UndoChanged=function(){if(undoAction){undoAction.disabled=true;undoAction=null;}};
 window.rdV28OfferUndo=function(){};
+function promoteToastLayer(host){
+ if(!host||typeof host.showPopover!=="function")return;
+ try{
+  if(host.getAttribute("popover")!=="manual")host.setAttribute("popover","manual");
+  if(host.matches(":popover-open"))host.hidePopover();
+  host.showPopover();
+ }catch(_){}
+}
+function releaseToastLayer(host){
+ if(!host||typeof host.hidePopover!=="function"||host.children.length)return;
+ try{if(host.matches(":popover-open"))host.hidePopover();}catch(_){}
+}
 function showToast(msg,kind,option){
  const host=$("rd-toasts");if(!host)return;
  if(kind==="warn")window.rdHaptic("warn");
@@ -65,9 +87,9 @@ function showToast(msg,kind,option){
  const transient=kind==="warn"?"":option?(option.undo?"undo":""):"plain";
  if(transient){for(const old of host.querySelectorAll("[data-mb-toast-kind]"))if(old.dataset.mbToastKind==="plain"||transient==="undo")old.remove();}
  const t=make("div","rd-toast"+(kind?" "+kind:""));t.setAttribute("data-rd-ephemeral","");if(transient)t.dataset.mbToastKind=transient;const text=make("span",null,msg);t.append(text);
- let timer;const close=()=>{clearTimeout(timer);t.classList.add("out");setTimeout(()=>t.remove(),reduce()?0:260);};
+ let timer;const close=()=>{clearTimeout(timer);t.classList.add("out");setTimeout(()=>{t.remove();releaseToastLayer(host);},reduce()?0:260);};
  if(option?.action){const b=button(option.label||"확인","rd-v28-toast-action",()=>{if(b.disabled)return;b.disabled=true;close();option.action();});if(option.undo){window.rdV28UndoChanged();undoAction=b;}t.append(b);}
- host.append(t);while(host.children.length>3)(host.querySelector('[data-mb-toast-kind="plain"]')||host.querySelector('[data-mb-toast-kind="undo"]')||host.firstElementChild).remove();timer=setTimeout(close,transient==="plain"?1000:transient==="undo"?2000:option?6500:2200);
+ host.append(t);while(host.children.length>3)(host.querySelector('[data-mb-toast-kind="plain"]')||host.querySelector('[data-mb-toast-kind="undo"]')||host.firstElementChild).remove();promoteToastLayer(host);timer=setTimeout(close,transient==="plain"?1000:transient==="undo"?2000:option?6500:2200);
 }
 function openKey(){window.rdV27ClosePip?.();window.rdV27Menu?.(false);window.rdNai?.openModal();const d=$("rd-nai-settings");if(d){d.open=true;d.scrollIntoView({block:"nearest",behavior:"auto"});}$("rd-nai-key")?.focus({preventScroll:true});}
 window.rdV28GenerationError=function(msg,kind){

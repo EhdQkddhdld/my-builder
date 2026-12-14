@@ -1,9 +1,9 @@
 {
-  "web": "4.0.2",
+  "web": "4.0.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-13",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "태그 도감 카드를 줄이고 검색과 더 보기를 최적화했어요. 가중치를 조절하면 해당 태그만 갱신돼요."
+  "note": "태그 도감 샷 탭·프롬프트 오버레이·가중치 파서·인페인트 8×8 마스크·ZIP 메모 백업·Top-Layer 확인창/토스트·Fold8 레이아웃 정밀 QC 일괄 수정"
 }
