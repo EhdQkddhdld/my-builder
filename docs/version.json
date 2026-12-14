@@ -1,9 +1,9 @@
 {
-  "web": "4.0.15",
+  "web": "4.0.16",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.0.15 — 기본체위 5종·핵심 기본샷 외 비노출 + 스튜디오 인원(1:1~1:5/단독) 선택 개방 + 모든 기본 칩 이름 변경 + 조명·배경 가이드 추가 + 도감 편집창 닫기 복귀 및 커스텀 체위 방어 수정"
+  "note": "v4.0.16 — 기본 포즈 이름 변경 저장·복구 수정 + solo 드래프트·단독 인원 바·커스텀 체위 태그 복구 + Undo 크래시·T_DOGGY/undefined 폴백 제거 + 모바일 66px 패널 붕괴·이중 가중치·V5 Medium UC 파손·편집모드 누수·44px/13px 하한 수정"
 }

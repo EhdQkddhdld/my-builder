@@ -357,7 +357,7 @@ function formatCameraCardAngle(angle,isDot) {
   else if(angle==="pov, from behind, from above")return "1.45::pov, pov hands, hands on her hips::, 1.3::from behind, from above::";
   else if(angle.startsWith("pov, oral, "))return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, 1.2::"+angle.slice(11)+"::";
   else if(angle.startsWith("pov, "))return "1.45::pov::, 1.25::"+angle.slice(5)+"::";
-  else base="1.2::"+normSentinel(angle)+"::";
+  else { const na=normSentinel(angle); base=na.includes("::")?na:"1.2::"+na+"::"; }
   const isSideAng=angle===CAMERA_DIRECTIONS_V312.S.tags;
   if(pitch==="high")return base+", 1.25::high angle, from above::, "+(isSideAng?"side profile view from a slightly elevated angle":"camera positioned above looking down");
   if(pitch==="low")return base+", 1.25::low angle, from below::, "+(isSideAng?"side profile view from a low angle":"camera positioned low looking upward");

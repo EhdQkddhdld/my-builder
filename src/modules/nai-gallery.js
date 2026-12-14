@@ -649,7 +649,7 @@
     if(isV5Medium){
       // V5 Medium Effort: 14 steps, k_euler_ancestral, no custom UC / CFG rescale; optionally convert custom UC into -3::tag::
       if(o.v5mUcToNeg!==false&&extraUc){
-        const negTokens=extraUc.split(",").map(s=>s.replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean).slice(0,8);
+        const negTokens=extraUc.split(",").map(s=>s.trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean).slice(0,8);
         if(negTokens.length){
           const negBlock="-3::"+negTokens.join(", ")+"::";
           effectivePos=effectivePos?(effectivePos+", "+negBlock):negBlock;

@@ -776,11 +776,13 @@ function buildT5Anchor(shot,count,isAfterSex,hasEyeCover,cineKey="",place="",eff
   if(shot.cameraCard){
     const views={F:"front three-quarter",S:"side",R:"rear three-quarter",T:"overhead"};
     const view=views[shot.cameraDirection];
-    if(shot.cameraRange==="C"){
-      const subject={face:"her expression",action:"the central movement",feet:"her feet",mirror:"her reflection"};
-      return "A "+view+" close-up emphasizes "+subject[shot.cameraSubject]+".";
+    if(view){
+      if(shot.cameraRange==="C"){
+        const subject={face:"her expression",action:"the central movement",feet:"her feet",mirror:"her reflection"};
+        return "A "+view+" close-up emphasizes "+(subject[shot.cameraSubject]||"her expression")+".";
+      }
+      return "A "+view+" view centers on the girl and frames her "+(shot.cameraRange==="W"?"from head to toe":"from the thighs up")+".";
     }
-    return "A "+view+" view centers on the girl and frames her "+(shot.cameraRange==="W"?"from head to toe":"from the thighs up")+".";
   }
   const view=/\bfrom directly above|bird's-eye view\b/i.test(tag)?"steep bird's-eye overhead":
     /\bfrom directly below|worm's-eye view\b/i.test(tag)?"dramatic ground-level low-angle":
@@ -2016,7 +2018,7 @@ function toFirstClassPoseObj(c){
     customPose:true,
     count:cnt,
     mainDesc:tags,
-    girlPose:String(c.girlTags||"").trim(),
+    girlPose:String(c.girlTags||"").trim()||(cnt==="solo"?tags:""),
     boy1Pose:maleTags[0]||"",
     boy2Pose:maleTags[1]||"",
     maleTags,
@@ -2044,7 +2046,7 @@ function readFirstClassCustomShots(){
       mainPatch:"",
       maxHands:2,
       allowedTouches:[],
-      cameraCard:true,
+      cameraCard:false,
       customShot:true,
       neg:String(c.neg||"").trim()
     }));
@@ -3138,13 +3140,16 @@ function getShotsForPose(poseObj, count) {
   if (!poseObj) throw new Error("Missing pose");
   const customShots = readFirstClassCustomShots();
   if (poseObj.customPose) {
-    const fallbackTpl = SHOT_TEMPLATES.standing || SHOT_TEMPLATES.bed || Object.values(SHOT_TEMPLATES)[0] || [];
+    const multiCustom = ["1:2","1:3","1:4","1:5"].includes(count);
+    const tplKey = count === "solo" ? "T_SOLO_UPPER" : (multiCustom ? "T_MULTI_WIDE" : "T_MISSIONARY");
+    const fallbackTpl = (SHOT_TEMPLATES[tplKey] || Object.values(SHOT_TEMPLATES)[0] || [])
+      .filter(raw => !(multiCustom && /\bpov\b/i.test(raw.angleTag)));
     const baseCards = fallbackTpl.slice(0, 6).map(raw => ({
       ...raw,
       shotId: raw.shotId,
-      maxHands: typeof raw.maxHands === "number" ? raw.maxHands : { ...raw.maxHands },
-      allowedTouches: Array.isArray(raw.allowedTouches) ? raw.allowedTouches.slice() : { b1: [...(raw.allowedTouches?.b1 || [])], b2: [...(raw.allowedTouches?.b2 || [])] },
-      cameraCard: true
+      maxHands: count === "solo" ? 0 : (typeof raw.maxHands === "number" ? raw.maxHands : { ...raw.maxHands }),
+      allowedTouches: count === "solo" ? [] : (Array.isArray(raw.allowedTouches) ? raw.allowedTouches.slice() : { b1: [...(raw.allowedTouches?.b1 || [])], b2: [...(raw.allowedTouches?.b2 || [])] }),
+      cameraCard: false
     }));
     return [...baseCards, ...customShots];
   }
@@ -8051,7 +8056,7 @@ function formatWeighted(weight, body, isDot) {
       eff = Math.max(eff, 1.45);
     }
   }
-  if (eff === 1) return body;
+  if (eff === 1 || String(body).includes("::")) return body;
   return String(Number(eff.toFixed(2))) + "::" + body + "::";
 }
 
@@ -8453,6 +8458,13 @@ function normalizePromptOverrides(raw){
     let hasAny=false;
     for(const field of Object.getOwnPropertyNames(rule)){
       if(PROMPT_OVERRIDE_RESERVED_KEYS.has(field))throw new Error("예약된 키는 사용할 수 없습니다: "+field);
+      if(field==="label"){
+        const val=rule.label;
+        if(typeof val!=="string")throw new Error("문자열이 필요합니다: label");
+        const t=val.trim();
+        if(t){clean.label=t;hasAny=true;}
+        continue;
+      }
       if(!PROMPT_OVERRIDE_FIELD_SET.has(field))throw new Error("허용되지 않은 보정 필드: "+field);
       const val=rule[field];
       if(!Array.isArray(val)||!val.every(v=>typeof v==="string"))throw new Error("문자열 배열이 필요합니다: "+field);
@@ -10352,7 +10364,7 @@ window.undoLast=async function(){
     if(!restored)return;
     restoredKey=key;
     if(key==="mb_refine_overrides_v1")window.rdMb401Codex?.applyAllRefineOverrides();
-    if(key==="mb_custom_chips_v1"||key==="mb_shot_overrides_v1"||key==="mb_refine_tag_overrides_v1")window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
+    if(key==="mb_custom_chips_v1"||key==="mb_shot_overrides_v1"||key==="mb_refine_tag_overrides_v1"||key===PROMPT_OVERRIDES_KEY)window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
   }
   undoStack.pop();
   window.rdV28UndoChanged?.();
@@ -13369,7 +13381,7 @@ function resolveEffectiveFraming({
   const rawEffectiveDist=showFeet&&/\b(?:full body|wide shot)\b/i.test(baseDist)
     ?normalizedDist+", feet, toes":normalizedDist;
   let effectiveDist=rawEffectiveDist;
-  if(shot.cameraCard&&rawEffectiveDist&&!isDot){
+  if(shot.cameraCard&&rawEffectiveDist&&!isDot&&!rawEffectiveDist.includes("::")){
     effectiveDist=(shot.isCrop?"1.25":"1.2")+"::"+rawEffectiveDist+"::";
   }else if(!isDot&&!shot.isCrop&&rawEffectiveDist&&!rawEffectiveDist.includes("::")){
     const distW=/\bwide shot\b/i.test(baseDist)?1.35
