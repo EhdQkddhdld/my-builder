@@ -9663,13 +9663,10 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
   let cleanText=raw?text:dedupePrompt(text);
   const slotKey=opts.slotKey;
   if(slotKey==="메인"&&typeof window.rdApplyCodexMainOverlay==="function"){
-    try{cleanText=window.rdApplyCodexMainOverlay(cleanText);}catch(_){}
+    try{const ov=window.rdApplyCodexMainOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
   }
   if(slotKey==="여"&&typeof window.rdApplyCodexCharOverlay==="function"){
-    try{cleanText=window.rdApplyCodexCharOverlay(cleanText);}catch(_){}
-  }
-  if(slotKey==="UC"&&typeof window.rdApplyCodexUcOverlay==="function"){
-    try{cleanText=window.rdApplyCodexUcOverlay(cleanText);}catch(_){}
+    try{const ov=window.rdApplyCodexCharOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
   }
   const editor=createPromptEditor(slotKey,cleanText,"복사",false,opts.isDot);
   const box=document.createElement("div");
@@ -9999,7 +9996,11 @@ function negativeText(skinBal,framing,onDrop=null){
     else if(cineKey==="phone_rec"||cineKey==="cctv")add(["border","multiple views"]);
     else if(cineKey==="peeping")add(["border","negative space"]);
   }
-  return dedupeNegativePrompt(parts.filter(Boolean).join(", "),{
+  let rawNeg=parts.filter(Boolean).join(", ");
+  if(typeof window.rdApplyCodexUcOverlay==="function"){
+    try{rawNeg=window.rdApplyCodexUcOverlay(rawNeg);}catch(_){}
+  }
+  return dedupeNegativePrompt(rawNeg,{
     dropSpriteArt:isDot,dotDropKeys:isBaStyle?DOT_UC_DROP_LEGACY:DOT_UC_DROP_V211,
     dropOverlayCensors:isBaStyle&&(overlays.length>0||Boolean(cineSpec?.dropOverlayCensors)),
     dropHalo:hasVisibleHalo(shot),dropExtraKeys:extraDropKeys
@@ -10109,7 +10110,9 @@ function captureState(){
     tier:document.getElementById("rng-tier").value,fluidIdx:document.getElementById("rng-fluid").value,
     sweatIdx:document.getElementById("rng-sweat").value,motionIdx:document.getElementById("rng-motion").value,
     toneIdx:document.getElementById("rng-tone").value,
-    place:getActiveSingle("group-place"),light:getActiveSingle("group-light"),fluids:getActiveValues("group-fluids")
+    place:getActiveSingle("group-place"),light:getActiveSingle("group-light"),fluids:getActiveValues("group-fluids"),
+    activeRefineTags:window.rdMb401Codex?.getActiveRefineTagIds?.()||[],
+    activeCustom:window.rdMb401Codex?.getActiveCustomIds?.()||[]
   };
 }
 const PRESETS_KEY="nai_v5_gem_presets_v310";
@@ -10262,7 +10265,7 @@ window.undoLast=async function(){
     if(!restored)return;
     restoredKey=key;
     if(key==="mb_refine_overrides_v1")window.rdMb401Codex?.applyAllRefineOverrides();
-    if(key==="mb_custom_chips_v1"||key==="mb_shot_overrides_v1")window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
+    if(key==="mb_custom_chips_v1"||key==="mb_shot_overrides_v1"||key==="mb_refine_tag_overrides_v1")window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
   }
   undoStack.pop();
   window.rdV28UndoChanged?.();
@@ -10473,6 +10476,7 @@ function applyState(inputState,opts={}){
     setChipsMulti("group-extremity",Array.isArray(s.extremity)?s.extremity:[]);
     const retainedHelpless=helpless.filter(tag=>tag!=="looking away");
     setChipsMulti("group-helpless",retainedHelpless);
+    if(Array.isArray(s.activeRefineTags)||Array.isArray(s.activeCustom))window.rdMb401Codex?.restoreActiveSets?.(s.activeRefineTags,s.activeCustom);
     document.getElementById("helpless-fold").open=Boolean(retainedHelpless.length);
     setChipsMulti("group-bind",Array.isArray(s.bind)?s.bind:[]);
     setChip("group-light",typeof s.light==="string"?s.light:"");
@@ -11665,6 +11669,7 @@ window.resetAllSelections=function(options){
   updateOptionsByCount();
   syncFavButtons();
   window.rdMb401Codex?.clearActiveCustom?.();
+  window.rdMb401Codex?.clearAllRefineTags?.({silent:true});
   updateAllDynamicFilters();
   generate();
   for(const id of [...V356_NOTICE_IDS,...V3581_NOTICE_IDS,"cine-frame-notice","bg-enrich-notice"])paintUiNotice(id,"");
@@ -11934,9 +11939,9 @@ function restoreBackup(data,validateOnly=false){
         }
       }
       if(!ALLOW_EXTRAS.has(ek)||typeof ev!=="string"||ev.length>200000)continue;
-      if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"){
+      if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"||ek==="mb_refine_tags_active_v1"){
         try{if(!Array.isArray(JSON.parse(ev)))continue;}catch(_){continue;}
-      }else if(ek==="mb_shot_overrides_v1"){
+      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"){
         try{if(!record(JSON.parse(ev)))continue;}catch(_){continue;}
       }
       pending.push([ek,ev]);

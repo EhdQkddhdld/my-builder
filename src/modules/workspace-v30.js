@@ -4860,7 +4860,14 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     return Boolean(realCloth.length||activeVals('group-common-outfit').length||activeVals('group-outfit-addon').length);
    }
    if(key==='expr'||key==='action'||key==='camFx'||key==='light'||key==='env'||key==='fx'){
-    return Boolean(window.rdMb401Codex?.hasAnyRefineTagActive?.(key));
+    if(window.rdMb401Codex?.hasAnyRefineTagActive?.(key))return true;
+    const rngOn=id=>{const el=$(id);return Boolean(el&&el.value!==el.defaultValue);};
+    if(key==='expr')return Boolean(activeVals('group-expr-mode').length||rngOn('rng-expr')||activeVals('group-gaze').length||document.querySelector('#group-helpless > .cat-block:nth-child(2) .chip.active'));
+    if(key==='action')return Boolean(activeVals('group-female-hand').length||activeVals('group-touch-all').length||activeVals('group-tough').length||activeVals('group-extremity').length||activeVals('group-bind').length||document.querySelector('#group-helpless > .cat-block:nth-child(1) .chip.active'));
+    if(key==='camFx')return Boolean(activeVals('group-overlay').length||activeVals('group-lens').length||activeVals('group-cine-frame').length);
+    if(key==='light')return Boolean(activeVals('group-light').length||activeVals('group-mood-recipe').length);
+    if(key==='env'){const bge=$('bg-enrich-toggle');return Boolean(activeVals('group-place').length||(bge&&!bge.checked));}
+    if(key==='fx')return Boolean(activeVals('group-fluids').length||activeVals('group-skin-balance').length||rngOn('rng-tone')||rngOn('rng-sweat')||rngOn('rng-motion')||rngOn('rng-fluid')||rngOn('rng-tier'));
    }
    return false;
   }
@@ -4963,54 +4970,73 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        take($('wrap-cloth-state'));
        take($('wrap-common-outfit'));
        take($('wrap-outfit-addon'));
-      }else if(key==='expr'||key==='action'||key==='camFx'||key==='light'||key==='env'||key==='fx'){
-       const api401=window.rdMb401Codex;
-       if(api401){
-        const tagWrap=node('div',null,'mb409-tag-drawer');
-        const tagGrid=node('div',null,'mb409-refine-custom-grid');
-        tagWrap.append(tagGrid);
-        const renderTagDrawer=()=>{
-         const presets=api401.getRefineTagCatalog?.(key)||[];
-         const customs=api401.listCustomChips().filter(c=>c.cat===key);
-         tagGrid.replaceChildren();
-         for(const item of presets){
-          const on=api401.isRefineTagActive(item.id);
-          const p=button('',()=>{
-           if(batch()||busy())return;
-           api401.toggleRefineTag(item.id);
-           renderTagDrawer();
-           syncRefineMeta();
+       }else if(key==='expr'||key==='action'||key==='camFx'||key==='light'||key==='env'||key==='fx'){
+        const api401=window.rdMb401Codex;
+        if(api401){
+         const tagWrap=node('div',null,'mb409-tag-drawer');
+         const renderTagDrawer=()=>{
+          const presets=api401.getRefineTagCatalog?.(key)||[];
+          const customs=api401.listCustomChips().filter(c=>c.cat===key);
+          tagWrap.replaceChildren();
+          const groups=[];
+          const byGroup=new Map();
+          for(const item of presets){
+           const gk=item.g||'기본';
+           if(!byGroup.has(gk)){const arr=[];byGroup.set(gk,arr);groups.push([gk,arr]);}
+           byGroup.get(gk).push(item);
+          }
+          for(const [gk,arr] of groups){
+           const sec=node('section',null,'mb412-facet-sec');
+           if(groups.length>1||gk!=='기본'){
+            sec.append(node('div',null,'mb412-facet-lbl',gk));
+           }
+           const gGrid=node('div',null,'mb409-refine-custom-grid');
+           for(const item of arr){
+            const on=api401.isRefineTagActive(item.id);
+            const p=button('',()=>{
+             if(batch()||busy())return;
+             api401.toggleRefineTag(item.id);
+             renderTagDrawer();
+             syncRefineMeta();
+            });
+            p.append(node('span',null,'mb333-qpill-txt',item.label));
+            p.className='mb332-qpill mb409-preset-pill'+(on?' active':'')+(api401.isRefineTagModified(item.id)?' mb401-edited':'');
+            p.setAttribute('aria-pressed',String(on));
+            api401.bindSpecLongPress?.(p,()=>api401.buildRefineTagSpec(item.id));
+            gGrid.append(p);
+           }
+           sec.append(gGrid);
+           tagWrap.append(sec);
+          }
+          const customSec=node('section',null,'mb412-facet-sec mb412-facet-custom');
+          if(customs.length)customSec.append(node('div',null,'mb412-facet-lbl','내 프리셋 · 커스텀 칩'));
+          const cGrid=node('div',null,'mb409-refine-custom-grid');
+          for(const ch of customs){
+           const on=api401.isCustomChipActive(ch.id);
+           const p=button('',()=>{
+            if(batch()||busy())return;
+            api401.toggleCustomChip(ch.id);
+            renderTagDrawer();
+            syncRefineMeta();
+           });
+           p.append(node('span',null,'mb333-qpill-txt',ch.name));
+           p.className='mb332-qpill mb401-custom-pill'+(on?' active':'');
+           p.setAttribute('aria-pressed',String(on));
+           api401.bindSpecLongPress?.(p,()=>api401.buildCustomChipSpec(ch.id));
+           cGrid.append(p);
+          }
+          const addChip=button('+ 칩 추가',()=>{
+           api401.openNewChipModal(addChip,{kind:'custom',cat:key},()=>{renderTagDrawer();syncRefineMeta();});
           });
-          p.append(node('span',null,'mb333-qpill-txt',item.label));
-          p.className='mb332-qpill mb409-preset-pill'+(on?' active':'')+(api401.isRefineTagModified(item.id)?' mb401-edited':'');
-          p.setAttribute('aria-pressed',String(on));
-          api401.bindSpecLongPress?.(p,()=>api401.buildRefineTagSpec(item.id));
-          tagGrid.append(p);
-         }
-         for(const ch of customs){
-          const on=api401.isCustomChipActive(ch.id);
-          const p=button('',()=>{
-           if(batch()||busy())return;
-           api401.toggleCustomChip(ch.id);
-           renderTagDrawer();
-           syncRefineMeta();
-          });
-          p.append(node('span',null,'mb333-qpill-txt',ch.name));
-          p.className='mb332-qpill mb401-custom-pill'+(on?' active':'');
-          p.setAttribute('aria-pressed',String(on));
-          api401.bindSpecLongPress?.(p,()=>api401.buildCustomChipSpec(ch.id));
-          tagGrid.append(p);
-         }
-         const addChip=button('+ 칩 추가',()=>{
-          api401.openNewChipModal(addChip,{kind:'custom',cat:key},()=>{renderTagDrawer();syncRefineMeta();});
-         });
-         addChip.className='mb332-qpill mb409-refine-add-chip';
-         addChip.setAttribute('data-mb409-add-cat',key);
-         tagGrid.append(addChip);
-        };
-        renderTagDrawer();
-        drawer.append(tagWrap);
-        window._mb409RefreshRefineCustom=()=>{renderTagDrawer();syncRefineMeta();};
+          addChip.className='mb332-qpill mb409-refine-add-chip';
+          addChip.setAttribute('data-mb409-add-cat',key);
+          cGrid.append(addChip);
+          customSec.append(cGrid);
+          tagWrap.append(customSec);
+         };
+         renderTagDrawer();
+         drawer.append(tagWrap);
+        window._mb409RefreshRefineCustom=()=>{renderTagDrawer();syncRefineMeta();paintStudioPromptPreview();};
         cleanups.push(()=>{
          if(window._mb409RefreshRefineCustom)window._mb409RefreshRefineCustom=null;
          tagWrap.remove();
@@ -5102,7 +5128,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         if(c.classList.contains('active')){c.classList.remove('active');c.setAttribute('aria-pressed','false');}
        }
       }
-      window.rdMb401Codex?.clearAllRefineTags?.();
+      window.rdMb401Codex?.clearAllRefineTags?.({silent:true});
+      const bge=$('bg-enrich-toggle');
+      if(bge&&!bge.checked){bge.checked=true;bge.dispatchEvent(new Event('change',{bubbles:true}));}
       const bodyMed=document.querySelector('#group-body .chip[data-val="medium"]');
       if(bodyMed&&!bodyMed.classList.contains('active'))bodyMed.click();
       const maleQuick=getActiveSingle('group-male-quick'),maleBuild=getActiveSingle('group-male-build'),maleSize=getActiveSingle('group-male-size');
@@ -5172,9 +5200,30 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     const refCnt=node('span','mb315-refine-cnt','mb315-refine-cnt');refCnt.hidden=true;
     const refTitle=node('h2',null,'mb333-ref-title');refTitle.append(mb332Svg('refine',16),document.createTextNode(' 다듬기'));
     refHeadLeft.append(refTitle,refCnt);
+    window.rdMb411EditMode=false;
+    const syncEditModeBtns=()=>{
+     const on=Boolean(window.rdMb411EditMode);
+     document.body.classList.toggle('mb411-edit-mode',on);
+     for(const el of document.querySelectorAll('.mb411-edit-toggle')){
+      el.textContent=on?'편집 ON':'편집';
+      el.setAttribute('aria-pressed',String(on));
+      el.classList.toggle('active',on);
+     }
+    };
+    window.rdSetChipEditMode=(on,opts={})=>{
+     const next=Boolean(on);
+     if(window.rdMb411EditMode===next){syncEditModeBtns();return;}
+     window.rdMb411EditMode=next;
+     syncEditModeBtns();
+     if(next&&!opts.silent)window.rdToast?.('편집 모드 ON · 칩을 1탭하면 태그·가중치를 수정해요','ok');
+    };
+    const refEdit=button('편집',()=>window.rdSetChipEditMode(!window.rdMb411EditMode));
+    refEdit.className='mb332-qfull mb411-edit-toggle';
+    refEdit.setAttribute('aria-pressed','false');
+    refEdit.setAttribute('aria-label','칩 태그 편집 모드 전환');
     const refReset=button('',resetRefinementsOnly);refReset.id='mb315-refine-reset';refReset.className='mb315-refine-reset';refReset.disabled=true;refReset.append(mb332Svg('reset',14),document.createTextNode('초기화'));
-    const refClose=button('✕',()=>window.rdCloseCanvasRefine?.());refClose.className='mb332-qclose';refClose.setAttribute('aria-label','다듬기 닫기');
-    const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(refReset,refClose);
+    const refClose=button('✕',()=>{window.rdSetChipEditMode?.(false,{silent:true});window.rdCloseCanvasRefine?.();});refClose.className='mb332-qclose';refClose.setAttribute('aria-label','다듬기 닫기');
+    const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(refEdit,refReset,refClose);
     refHead.append(refHeadLeft,refHeadRight);
 
     const preview=node('div',null,'mb313-preview-row');
@@ -5323,7 +5372,11 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const paramLine=window.rdNai?.getStudioSummaryLine?.()||'';
      const refParts=[];
      for(const [rk,rl] of REFINE_CATS){
-      if(!grid.querySelector('.flow-refine-cat[data-refine-key="'+rk+'"] .flow-dot')?.hidden){const def=detailMap.get(rk)?.def;refParts.push(rl+': '+(def?currentSummary(def):'변경됨'));}
+      if(!grid.querySelector('.flow-refine-cat[data-refine-key="'+rk+'"] .flow-dot')?.hidden){
+       const tagSum=window.rdMb401Codex?.getRefineTagSummary?.(rk)||'';
+       const def=detailMap.get(rk)?.def;
+       refParts.push(rl+': '+(tagSum||(def?currentSummary(def):'변경됨')));
+      }
      }
      const refTxt=refParts.length?refParts.join(' / '):'기본값(변경 없음)';
      return {cnt,poseId,poseLbl,shotId,shotLbl,sizeTxt,seedVal,paramLine,refTxt};
@@ -5653,7 +5706,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        headBtns.append(boardHeadBtn);
       }
      }
-     const closeBtn=button('✕',()=>{mb332ActiveTool='';mb332RenderQuickSheet();});
+     const editOn=Boolean(window.rdMb411EditMode);
+     const editHeadBtn=button(editOn?'편집 ON':'편집',()=>window.rdSetChipEditMode?.(!window.rdMb411EditMode));
+     editHeadBtn.className='mb332-qfull mb411-edit-toggle'+(editOn?' active':'');
+     editHeadBtn.setAttribute('aria-pressed',String(editOn));
+     editHeadBtn.setAttribute('aria-label','칩 태그 편집 모드 전환');
+     headBtns.append(editHeadBtn);
+     const closeBtn=button('✕',()=>{window.rdSetChipEditMode?.(false,{silent:true});mb332ActiveTool='';mb332RenderQuickSheet();});
      closeBtn.className='mb332-qclose';closeBtn.setAttribute('aria-label','빠른 선택 닫기');
      headBtns.append(closeBtn);
      head.append(title,headBtns);
@@ -5710,7 +5769,11 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       el.addEventListener('pointercancel',release);
       el.addEventListener('pointerleave',release);
       el.addEventListener('click',e=>{
-       if(el._mb337LpFired){el._mb337LpFired=false;e.preventDefault();e.stopImmediatePropagation();}
+       if(el._mb337LpFired){el._mb337LpFired=false;e.preventDefault();e.stopImmediatePropagation();return;}
+       if(window.rdMb411EditMode){
+        const info=getInfo();
+        if(info){e.preventDefault();e.stopImmediatePropagation();openChipPromptModal(info,el);}
+       }
       },true);
       el.addEventListener('contextmenu',e=>{
        e.preventDefault();clear();
@@ -5787,6 +5850,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         const p=button('',()=>{
          if(batch()||busy())return;
          api401.toggleCustomChip(ch.id);
+         mb332AfterSelect();
          mb332RenderQuickSheet({keepScroll:true});
         });
         p.append(node('span',null,'mb333-qpill-txt',ch.name));
@@ -6997,80 +7061,89 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const REFINE_TAG_CATS=new Set(['expr','action','camFx','light','env','fx']);
  const REFINE_TAG_CATALOG={
   expr:[
-   {id:'rt_expr_shy',label:'수줍은 홍조',tags:'blush, shy, embarrassed'},
-   {id:'rt_expr_ecstasy',label:'황홀 · 쾌감',tags:'ahegao, parted lips, heavy breathing, blush'},
-   {id:'rt_expr_lust',label:'녹아내리는 눈빛',tags:'half-closed eyes, lust, hazy eyes, blush'},
-   {id:'rt_expr_tears',label:'눈물 · 글썽임',tags:'tears, watery eyes, trembling'},
-   {id:'rt_expr_bite',label:'입술 깨물기',tags:'biting lip, endured expression, blush'},
-   {id:'rt_expr_tongue',label:'혀 내밀기',tags:'tongue out, saliva, parted lips'},
-   {id:'rt_expr_smirk',label:'도발 · 여유',tags:'smirk, seductive smile, half-closed eyes'},
-   {id:'rt_expr_away',label:'부끄러워 외면',tags:'looking away, embarrassed, blush'},
-   {id:'rt_expr_viewer',label:'시선 마주침',tags:'looking at viewer, eye contact'},
-   {id:'rt_expr_up',label:'올려다보기',tags:'looking up, upturned eyes'},
-   {id:'rt_expr_back',label:'뒤돌아보기',tags:'looking back, looking over shoulder'},
-   {id:'rt_expr_closed',label:'눈 감고 느끼기',tags:'closed eyes, furrowed brow, open mouth'}
+   {id:'rt_expr_viewer',g:'시선',label:'시선 마주침',tags:'looking at viewer'},
+   {id:'rt_expr_away',g:'시선',label:'시선 회피',tags:'looking away'},
+   {id:'rt_expr_up',g:'시선',label:'올려다보기',tags:'looking up'},
+   {id:'rt_expr_back',g:'시선',label:'뒤돌아보기',tags:'looking back'},
+   {id:'rt_expr_lust',g:'눈',label:'반쯤 감은 눈',tags:'half-closed eyes'},
+   {id:'rt_expr_closed',g:'눈',label:'감은 눈',tags:'closed eyes'},
+   {id:'rt_expr_tears',g:'눈',label:'눈물 · 글썽임',tags:'tears, watery eyes'},
+   {id:'rt_expr_heart',g:'눈',label:'하트 눈',tags:'heart-shaped pupils'},
+   {id:'rt_expr_parted',g:'입',label:'살짝 벌린 입',tags:'parted lips'},
+   {id:'rt_expr_bite',g:'입',label:'입술 깨물기',tags:'biting lip'},
+   {id:'rt_expr_tongue',g:'입',label:'혀 내밀기',tags:'tongue out'},
+   {id:'rt_expr_smile',g:'입',label:'부드러운 미소',tags:'smile'},
+   {id:'rt_expr_smirk',g:'입',label:'도발 · 여유',tags:'smirk'},
+   {id:'rt_expr_shy',g:'볼 · 감정',label:'홍조',tags:'blush'},
+   {id:'rt_expr_emb',g:'볼 · 감정',label:'부끄러움',tags:'embarrassed'},
+   {id:'rt_expr_ecstasy',g:'볼 · 감정',label:'황홀 · 아헤가오',tags:'ahegao'},
+   {id:'rt_expr_fluster',g:'볼 · 감정',label:'당황 · 놀람',tags:'flustered, surprised'},
+   {id:'rt_expr_neutral',g:'볼 · 감정',label:'무표정 · 시크',tags:'expressionless'}
   ],
   action:[
-   {id:'rt_act_sheets',label:'시트 움켜쥐기',tags:'grabbing sheets, gripping'},
-   {id:'rt_act_hands',label:'손깍지 · 맞잡기',tags:'holding hands, interlocked fingers'},
-   {id:'rt_act_arch',label:'허리 젖히기',tags:'arched back'},
-   {id:'rt_act_armsup',label:'양손 머리 위',tags:'arms up, wrists held above head'},
-   {id:'rt_act_leglock',label:'다리 감싸기',tags:'leg lock, legs wrapped around waist'},
-   {id:'rt_act_legup',label:'한쪽 다리 들기',tags:'leg up, spread legs'},
-   {id:'rt_act_press',label:'가슴 밀착',tags:'pressed together, hug, intimate'},
-   {id:'rt_act_hugback',label:'뒤에서 안기',tags:'hug from behind, held from behind'},
-   {id:'rt_act_wall',label:'벽 · 유리 밀착',tags:'pressed against wall, hands on wall'},
-   {id:'rt_act_ribbon',label:'리본 결박',tags:'bound wrists, ribbon, soft bondage'}
+   {id:'rt_act_sheets',g:'손 · 팔',label:'시트 움켜쥐기',tags:'grabbing sheets'},
+   {id:'rt_act_hands',g:'손 · 팔',label:'손깍지 · 맞잡기',tags:'holding hands, interlocked fingers'},
+   {id:'rt_act_armsup',g:'손 · 팔',label:'양손 머리 위',tags:'arms up'},
+   {id:'rt_act_cover',g:'손 · 팔',label:'가슴 가리기',tags:'covering breasts'},
+   {id:'rt_act_finger',g:'손 · 팔',label:'입술에 손가락',tags:'finger to mouth'},
+   {id:'rt_act_clothes',g:'손 · 팔',label:'옷자락 잡기',tags:'grabbing own clothes'},
+   {id:'rt_act_arch',g:'몸 · 밀착',label:'허리 젖히기',tags:'arched back'},
+   {id:'rt_act_press',g:'몸 · 밀착',label:'가슴 밀착',tags:'breast press'},
+   {id:'rt_act_hugback',g:'몸 · 밀착',label:'뒤에서 안기',tags:'hug from behind'},
+   {id:'rt_act_wall',g:'몸 · 밀착',label:'벽 밀착',tags:'against wall'},
+   {id:'rt_act_ribbon',g:'구속',label:'손목 결박',tags:'bound wrists'},
+   {id:'rt_act_shibari',g:'구속',label:'로프 결박',tags:'shibari, tied up'}
   ],
   camFx:[
-   {id:'rt_cam_dof',label:'얕은 심도 (배경흐림)',tags:'depth of field, shallow depth of field, bokeh'},
-   {id:'rt_cam_soft',label:'소프트 포커스',tags:'soft focus, dreamy'},
-   {id:'rt_cam_motion',label:'역동적 모션블러',tags:'motion blur, dynamic'},
-   {id:'rt_cam_dutch',label:'더치 앵글 (기울임)',tags:'dutch angle'},
-   {id:'rt_cam_wide',label:'광각 원근감',tags:'wide-angle lens, foreshortening'},
-   {id:'rt_cam_tele',label:'망원 압축감',tags:'telephoto lens, depth of field'},
-   {id:'rt_cam_fish',label:'어안 렌즈',tags:'fisheye'},
-   {id:'rt_cam_flare',label:'렌즈 플레어',tags:'lens flare, chromatic aberration'},
-   {id:'rt_cam_cine',label:'시네마틱 와이드',tags:'cinematic lighting, widescreen, letterboxed'},
-   {id:'rt_cam_grain',label:'필름 그레인',tags:'film grain, analog style'}
+   {id:'rt_cam_dof',g:'초점 · 심도',label:'얕은 심도 (보케)',tags:'depth of field, bokeh'},
+   {id:'rt_cam_soft',g:'초점 · 심도',label:'소프트 포커스',tags:'soft focus'},
+   {id:'rt_cam_motion',g:'초점 · 심도',label:'모션블러',tags:'motion blur'},
+   {id:'rt_cam_dutch',g:'렌즈 · 질감',label:'더치 앵글 (기울임)',tags:'dutch angle'},
+   {id:'rt_cam_wide',g:'렌즈 · 질감',label:'광각 렌즈',tags:'wide-angle lens'},
+   {id:'rt_cam_tele',g:'렌즈 · 질감',label:'망원 압축감',tags:'telephoto lens'},
+   {id:'rt_cam_fish',g:'렌즈 · 질감',label:'어안 렌즈',tags:'fisheye'},
+   {id:'rt_cam_flare',g:'렌즈 · 질감',label:'렌즈 플레어',tags:'lens flare'},
+   {id:'rt_cam_grain',g:'렌즈 · 질감',label:'필름 그레인',tags:'film grain'}
   ],
   light:[
-   {id:'rt_lt_bright',label:'밝은 자연광',tags:'bright lighting, sunlight, natural light'},
-   {id:'rt_lt_dim',label:'어두운 실내 · 저조도',tags:'dim lighting, dark, dramatic shadows'},
-   {id:'rt_lt_window',label:'창가 역광',tags:'window lighting, backlighting, sunbeams'},
-   {id:'rt_lt_sunset',label:'노을 · 골든아워',tags:'sunset, golden hour, warm lighting'},
-   {id:'rt_lt_moon',label:'달빛 · 푸른 밤',tags:'moonlight, blue hour, cool lighting'},
-   {id:'rt_lt_neon',label:'네온 · 사이버광',tags:'neon lights, colorful lighting, rim lighting'},
-   {id:'rt_lt_candle',label:'촛불 · 따뜻한 간접등',tags:'candlelight, warm lighting, soft lighting'},
-   {id:'rt_lt_rim',label:'림 라이트 (윤곽광)',tags:'rim lighting, backlighting'},
-   {id:'rt_lt_vol',label:'볼류메트릭 빛줄기',tags:'volumetric lighting, light rays'},
-   {id:'rt_lt_spot',label:'스포트라이트',tags:'spotlight, dark background, dramatic shadows'}
+   {id:'rt_lt_bright',g:'광량',label:'밝은 자연광',tags:'sunlight, natural light'},
+   {id:'rt_lt_dim',g:'광량',label:'어두운 저조도',tags:'dim lighting, dark'},
+   {id:'rt_lt_window',g:'방향',label:'창가 빛',tags:'window lighting'},
+   {id:'rt_lt_rim',g:'방향',label:'역광 · 림 라이트',tags:'backlighting, rim lighting'},
+   {id:'rt_lt_vol',g:'방향',label:'빛줄기 (갓레이)',tags:'volumetric lighting, light rays'},
+   {id:'rt_lt_spot',g:'방향',label:'스포트라이트',tags:'spotlight, dramatic shadows'},
+   {id:'rt_lt_sunset',g:'광원 · 색감',label:'노을 · 골든아워',tags:'sunset, golden hour'},
+   {id:'rt_lt_moon',g:'광원 · 색감',label:'달빛 · 푸른 밤',tags:'moonlight, blue hour'},
+   {id:'rt_lt_candle',g:'광원 · 색감',label:'촛불 · 따뜻한 빛',tags:'candlelight, warm lighting'},
+   {id:'rt_lt_neon',g:'광원 · 색감',label:'네온 광원',tags:'neon lights'}
   ],
   env:[
-   {id:'rt_env_bed',label:'침실 · 침대',tags:'bedroom, bed, bed sheet, pillow'},
-   {id:'rt_env_hotel',label:'호텔 스위트룸',tags:'hotel room, luxury bedroom, warm lighting'},
-   {id:'rt_env_bath',label:'욕실 · 샤워실',tags:'bathroom, tiled wall, steam, wet'},
-   {id:'rt_env_onsen',label:'온천 · 노천탕',tags:'onsen, hot spring, steam, water'},
-   {id:'rt_env_class',label:'교실 · 방과 후',tags:'classroom, school desk, window'},
-   {id:'rt_env_sofa',label:'소파 · 거실',tags:'living room, couch, indoor'},
-   {id:'rt_env_office',label:'사무실 · 책상',tags:'office, desk, indoor'},
-   {id:'rt_env_curtain',label:'커튼 뒤 · 창가',tags:'curtains, by the window, indoor'},
-   {id:'rt_env_car',label:'차량 뒷좌석',tags:'car interior, backseat'},
-   {id:'rt_env_alley',label:'밤거리 · 골목',tags:'night, alley, city lights, outdoor'},
-   {id:'rt_env_beach',label:'해변 · 바닷가',tags:'beach, ocean, outdoor'},
-   {id:'rt_env_simple',label:'심플 단색 배경',tags:'simple background, solid background'}
+   {id:'rt_env_bed',g:'실내 · 휴식',label:'침실 · 침대',tags:'bedroom, bed'},
+   {id:'rt_env_hotel',g:'실내 · 휴식',label:'호텔 룸',tags:'hotel room, luxury bedroom'},
+   {id:'rt_env_sofa',g:'실내 · 휴식',label:'소파 · 거실',tags:'living room, couch'},
+   {id:'rt_env_curtain',g:'실내 · 휴식',label:'창가 · 커튼',tags:'window, curtains'},
+   {id:'rt_env_bath',g:'물가 · 일상',label:'욕실 · 샤워실',tags:'bathroom, tiled wall'},
+   {id:'rt_env_onsen',g:'물가 · 일상',label:'온천 · 노천탕',tags:'onsen, hot spring'},
+   {id:'rt_env_class',g:'물가 · 일상',label:'교실',tags:'classroom, school desk'},
+   {id:'rt_env_office',g:'물가 · 일상',label:'사무실 · 책상',tags:'office, desk'},
+   {id:'rt_env_car',g:'야외 · 심플',label:'차량 뒷좌석',tags:'car interior, backseat'},
+   {id:'rt_env_alley',g:'야외 · 심플',label:'밤거리 · 골목',tags:'night, alley'},
+   {id:'rt_env_beach',g:'야외 · 심플',label:'해변 · 바닷가',tags:'beach, ocean'},
+   {id:'rt_env_simple',g:'야외 · 심플',label:'심플 단색 배경',tags:'simple background'}
   ],
   fx:[
-   {id:'rt_fx_sweat',label:'땀방울 · 윤기',tags:'sweat, sweatdrop, shiny skin'},
-   {id:'rt_fx_drenched',label:'흥건한 땀 · 젖은 피부',tags:'heavy sweat, drenched, wet skin, glossy skin'},
-   {id:'rt_fx_tremble',label:'전율 · 떨림',tags:'trembling, twitching'},
-   {id:'rt_fx_breath',label:'거친 숨결 · 하얀 입김',tags:'heavy breathing, steam, breath'},
-   {id:'rt_fx_steam',label:'수증기 · 김 서림',tags:'steam, foggy, humid'},
-   {id:'rt_fx_wet',label:'물방울 · 젖은 머리카락',tags:'water drop, wet hair, wet'},
-   {id:'rt_fx_cum',label:'체액 · 정액 연출',tags:'cum, cumdrip, cum string'},
-   {id:'rt_fx_creampie',label:'질내 사정 · 넘침',tags:'cum in pussy, cum overflow, cumdrip'},
-   {id:'rt_fx_xray',label:'단면도 연출',tags:'cross-section, internal cumshot'},
-   {id:'rt_fx_sparkle',label:'꽃잎 · 반짝임 입자',tags:'sparkle, light particles, glowing'}
+   {id:'rt_fx_sweat',g:'피부 · 반응',label:'땀방울',tags:'sweat'},
+   {id:'rt_fx_drenched',g:'피부 · 반응',label:'젖은 · 윤기 피부',tags:'wet skin, shiny skin'},
+   {id:'rt_fx_tremble',g:'피부 · 반응',label:'전율 · 떨림',tags:'trembling'},
+   {id:'rt_fx_breath',g:'피부 · 반응',label:'하얀 입김 · 거친 숨',tags:'heavy breathing, visible breath'},
+   {id:'rt_fx_cum',g:'체액',label:'체액 · 정액',tags:'cum'},
+   {id:'rt_fx_drip',g:'체액',label:'흘러내림',tags:'cumdrip, cum string'},
+   {id:'rt_fx_creampie',g:'체액',label:'질내 사정 · 넘침',tags:'cum in pussy, cum overflow'},
+   {id:'rt_fx_xray',g:'체액',label:'단면도',tags:'cross-section'},
+   {id:'rt_fx_steam',g:'대기 · 입자',label:'수증기 · 김 서림',tags:'steam'},
+   {id:'rt_fx_wet',g:'대기 · 입자',label:'물방울 · 젖은 머리',tags:'water drop, wet hair'},
+   {id:'rt_fx_petals',g:'대기 · 입자',label:'꽃잎 흩날림',tags:'petals'},
+   {id:'rt_fx_sparkle',g:'대기 · 입자',label:'반짝임 입자',tags:'sparkle, light particles'}
   ]
  };
  const REFINE_TAG_BY_ID=new Map(Object.entries(REFINE_TAG_CATALOG).flatMap(([cat,arr])=>arr.map(x=>[x.id,{...x,cat}])));
@@ -7635,6 +7708,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function syncCustomChipsAfterUndo(){
   loadActiveCustom();
   saveActiveCustom();
+  loadActiveRefineTags();
+  saveActiveRefineTags();
+  window._mb409RefreshRefineCustom?.();
   window.rdRefreshCanvasQuickSheet?.();
   window.generate?.();
  }
@@ -7754,8 +7830,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const shotOvAll=readShotOverrides();
   const activeShotId=overrideShotId!==undefined?String(overrideShotId||''):(typeof getActiveSingle==='function'?(getActiveSingle('group-shot')||''):'');
   const shotOv=activeShotId&&Object.hasOwn(shotOvAll,activeShotId)?shotOvAll[activeShotId]:null;
-  const activeChips=listCustomChips().filter(c=>state.activeCustom.has(c.id)&&c.tags&&c.tags.trim());
-  const activeRefTags=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.tags&&x.tags.trim());
+  const activeChips=listCustomChips().filter(c=>c.cat!=='expr'&&state.activeCustom.has(c.id)&&c.tags&&c.tags.trim());
+  const activeRefTags=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.cat!=='expr'&&x.tags&&x.tags.trim());
   if(!shotOv&&!activeChips.length&&!activeRefTags.length)return base;
   let out=base;
   if(shotOv){
@@ -7834,7 +7910,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return out;
  }
  function applyCodexCharOverlay(txt){
-  return applySymbolicRefineOverrides(txt,'char');
+  let out=applySymbolicRefineOverrides(txt,'char');
+  const exprRef=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.cat==='expr'&&x.tags&&x.tags.trim()).map(x=>x.tags.trim());
+  const exprCustom=listCustomChips().filter(c=>c.cat==='expr'&&state.activeCustom.has(c.id)&&c.tags&&c.tags.trim()).map(c=>c.tags.trim());
+  const extras=[...exprRef,...exprCustom];
+  if(extras.length)out=[out,...extras].filter(Boolean).join(', ');
+  return out;
  }
  function applyCodexUcOverlay(txt){
   const base=String(txt||'');
@@ -7981,7 +8062,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   document.addEventListener('pointerleave',end);
   document.addEventListener('click',e=>{
    const chip=findEditableChip(e.target);
-   if(chip&&chip._mb406LpFired){chip._mb406LpFired=false;e.preventDefault();e.stopImmediatePropagation();}
+   if(!chip)return;
+   if(chip._mb406LpFired){chip._mb406LpFired=false;e.preventDefault();e.stopImmediatePropagation();return;}
+   if(window.rdMb411EditMode){
+    const spec=buildRefineChipSpec(chip);
+    if(spec){e.preventDefault();e.stopImmediatePropagation();openChipEditor(spec,chip,()=>applyAllRefineOverrides());}
+   }
   },true);
   document.addEventListener('contextmenu',e=>{
    const chip=findEditableChip(e.target);
@@ -8188,9 +8274,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window.rdToast?.('내 칩을 저장했어요','ok');
    },
    onDelete:()=>{
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==id)))return false;
     state.activeCustom.delete(id);
     saveActiveCustom();
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==id)))return false;
     window.generate?.();
     window.rdToast?.('내 칩을 삭제했어요','ok');
    }
@@ -8414,53 +8500,53 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
  /* ---- New Chip Creator Modal (Custom Chip or New Style Chip) ---- */
 
- /* v4.0.9: 체위·샷 전용 순서대로 생성 가이드 (각 단계별 실제 NAI V5 태그 표시) */
+ /* v4.0.12: 체위·샷 전용 패싯 기반 순서대로 생성 가이드 (정규 NAI V5 태그 · 수평/수직 축 분리) */
  const PROMPT_GUIDE_DEF={
   pose:{
    title:'체위 만들기 가이드',
-   sub:'인원·표정 없이 체위 본체 태그만 순서대로 골라 내 칩으로 만들어요.',
+   sub:'인원·표정·배경 없이 체위 본체 정규 태그만 골라 내 칩으로 만들어요. (기본 체위와 겹치지 않게 단독 사용 권장)',
    steps:[
     {k:'1. 결합 · 행위',multi:true,items:[
-     {l:'질내 결합',t:'hetero, vaginal penetration, sexual intercourse'},
-     {l:'깊은 삽입',t:'deep insertion, penis in pussy'},
-     {l:'애널 결합',t:'anal penetration, penis in ass'},
+     {l:'질내 결합',t:'hetero, vaginal'},
+     {l:'깊은 삽입',t:'deep penetration, penis in pussy'},
+     {l:'애널 결합',t:'anal, penis in ass'},
      {l:'구강 애무',t:'fellatio, penis in mouth'},
-     {l:'허벅지 밀착',t:'penis between thighs'},
-     {l:'전희 · 포옹',t:'intimate foreplay, close embrace'}
+     {l:'허벅지 밀착',t:'thigh sex, intercrural sex'},
+     {l:'전희 · 포옹',t:'foreplay, embrace'}
     ]},
     {k:'2. 체위 본체',multi:false,items:[
-     {l:'정상위',t:'missionary, lying on back'},
-     {l:'후배위',t:'doggystyle, on all fours'},
+     {l:'정상위',t:'missionary, on back'},
+     {l:'후배위',t:'doggystyle, all fours'},
      {l:'기승위',t:'cowgirl position, straddling'},
      {l:'배면 기승위',t:'reverse cowgirl position'},
-     {l:'프레스 체위',t:'mating press, folded legs'},
-     {l:'입위 후배위',t:'standing sex, from behind'},
-     {l:'측위 (스푸닝)',t:'spooning, lying on side'},
-     {l:'대면 좌위 · 연꽃',t:'sitting sex, facing each other'}
+     {l:'프레스 체위',t:'mating press'},
+     {l:'입위 결합',t:'standing sex'},
+     {l:'측위 (스푸닝)',t:'spooning, on side'},
+     {l:'대면 좌위 · 연꽃',t:'lotus position, sitting'}
     ]},
-    {k:'3. 다리 · 팔 · 밀착',multi:true,items:[
-     {l:'다리 들어올림',t:'raised legs'},
-     {l:'다리 허리 감싸기',t:'legs wrapped around waist'},
-     {l:'양 무릎 벌림',t:'knees apart'},
-     {l:'손목 제압',t:'wrists pinned'},
-     {l:'허리 붙잡기',t:'waist grab'},
-     {l:'벽 밀착',t:'pressed against wall'},
+    {k:'3. 다리 · 팔 · 상체',multi:true,items:[
+     {l:'다리 들어올림',t:'legs up'},
+     {l:'다리 접힘',t:'folded legs'},
+     {l:'다리 허리 감싸기',t:'leg lock'},
+     {l:'다리 벌림',t:'spread legs'},
+     {l:'손목 제압',t:'wrist grab, pinned'},
+     {l:'허리 붙잡기',t:"grabbing another's waist"},
      {l:'상체 숙임',t:'leaning forward'},
      {l:'고개 젖힘',t:'head back'}
     ]},
-    {k:'4. 구도 · 강도 디테일',multi:true,items:[
-     {l:'위에서 누름',t:'pinned down'},
-     {l:'번쩍 들어올림',t:'lifted up'},
-     {l:'뒤에서 안기',t:'held from behind'},
-     {l:'거울 앞',t:'facing mirror'},
-     {l:'좁은 공간 밀착',t:'cramped space'},
-     {l:'주도적 자세',t:'dominant'}
+    {k:'4. 밀착 · 힘 · 구속',multi:true,items:[
+     {l:'위에서 누름',t:'pinned, mounting'},
+     {l:'번쩍 들어올림',t:'suspended congress'},
+     {l:'뒤에서 안기',t:'hug from behind'},
+     {l:'벽 밀착',t:'against wall'},
+     {l:'여캐 주도',t:'female dominant, femdom'},
+     {l:'손목 결박',t:'bound wrists'}
     ]}
    ]
   },
   shot:{
    title:'샷 만들기 가이드',
-   sub:'조명·배경 없이 카메라 거리·앵글·구도 태그만 순서대로 골라요.',
+   sub:'거리 · 수평 방향 · 수직 높이를 독립적으로 조합해 내 샷 칩을 만들어요. (렌즈·보케는 다듬기 > 카메라 탭 사용)',
    steps:[
     {k:'1. 프레이밍 (거리)',multi:false,items:[
      {l:'익스트림 클로즈업',t:'extreme close-up'},
@@ -8470,29 +8556,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      {l:'전신',t:'full body'},
      {l:'와이드 샷',t:'wide shot'}
     ]},
-    {k:'2. 카메라 앵글',multi:false,items:[
-     {l:'눈높이 정면',t:'eye-level, from front'},
-     {l:'정면 사선',t:'three-quarter view'},
-     {l:'하이 앵글 (부감)',t:'from above, high angle'},
-     {l:'로우 앵글 (앙각)',t:'from below, low angle'},
+    {k:'2. 카메라 방향 (수평)',multi:false,items:[
+     {l:'정면',t:'straight-on, from front'},
+     {l:'정면 사선 (3/4)',t:'three-quarter view'},
      {l:'측면 (사이드)',t:'from side'},
-     {l:'백뷰 (뒤에서)',t:'from behind'},
-     {l:'더치 앵글 (사선)',t:'dutch angle'}
+     {l:'백뷰 (뒤에서)',t:'from behind'}
     ]},
-    {k:'3. 시점 · 초점',multi:true,items:[
+    {k:'3. 카메라 높이 (수직)',multi:false,items:[
+     {l:'눈높이',t:'eye-level'},
+     {l:'하이 앵글 (위에서)',t:'from above, high angle'},
+     {l:'로우 앵글 (아래서)',t:'from below, low angle'},
+     {l:'버드아이 (부감)',t:"bird's-eye view"}
+    ]},
+    {k:'4. 시점 · 구도 · 초점',multi:true,items:[
      {l:'1인칭 POV',t:'pov'},
+     {l:'더치 앵글 (기울임)',t:'dutch angle'},
+     {l:'강한 원근감',t:'foreshortening'},
+     {l:'타이트 크롭',t:'cropped'},
      {l:'얼굴 집중',t:'face focus'},
-     {l:'상반신 집중',t:'upper body focus'},
-     {l:'밀착 원근',t:'close perspective'},
-     {l:'강한 원근감',t:'dramatic foreshortening'},
-     {l:'타이트 크롭',t:'tight crop'}
-    ]},
-    {k:'4. 렌즈 · 심도',multi:true,items:[
-     {l:'아웃포커싱 · 보케',t:'depth of field, bokeh'},
-     {l:'얕은 심도',t:'shallow depth of field'},
-     {l:'광각 · 어안',t:'fisheye'},
-     {l:'시네마틱 구도',t:'cinematic composition'},
-     {l:'와이드스크린',t:'widescreen'}
+     {l:'가슴 집중',t:'breast focus'},
+     {l:'엉덩이 집중',t:'ass focus'},
+     {l:'시네마틱 구도',t:'cinematic composition'}
     ]}
    ]
   }
@@ -8591,6 +8675,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   });
   editBtn.className='mb401-btn';
   foot.append(saveBtn,editBtn);
+  if(onBack){
+   const b=button('도감으로',()=>{ui.d.close();onBack();});
+   b.className='mb401-btn';foot.append(b);
+  }
   ui.content.append(sub,stepsHost,nameRow,prevBox,foot);
   ui.show();
  }
@@ -8719,14 +8807,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!tagStr&&!negStr){window.rdToast?.('태그 또는 UC를 1개 이상 입력해 주세요','warn');inp.focus();return;}
    if(kind==='style'){
     const arr=typeof readArtStyles==='function'?readArtStyles():[];
-    const row={id:'mb401_style_'+Date.now().toString(36),name,pos:tagStr,neg:negStr,custom:true};
+    let sid='mb401_style_'+Date.now().toString(36);
+    while(arr.some(x=>x.id===sid))sid+='_';
+    const row={id:sid,name,pos:tagStr,neg:negStr,custom:true};
     const next=[...arr,row];
     if(!writeStorageWithUndo(ART_STYLES_KEY,next))return;
     syncStyleUiAfterEdit();
     window.rdToast?.('새 화풍 칩 "'+name+'"을 추가했어요','ok');
    }else{
     const arr=listCustomChips();
-    const id='mb401_chip_'+Date.now().toString(36);
+    let id='mb401_chip_'+Date.now().toString(36);
+    while(arr.some(x=>x.id===id))id+='_';
     arr.push({id,name,cat:preset.cat||'other',tags:tagStr,neg:negStr});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
     state.activeCustom.add(id);
@@ -8735,8 +8826,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window.rdToast?.('새 커스텀 칩 "'+name+'"을 추가하고 켰어요','ok');
    }
    ui.d.close();
-   onDone?.();
-   onBack?.();
+   if(onDone)onDone();
+   else if(onBack)onBack();
   });
   save.className='mb401-btn mb401-primary';
   foot.append(save);
@@ -9157,13 +9248,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(list.some(x=>state.activeRefineTags.has(x.id)))return true;
    return listCustomChips().some(c=>c.cat===cat&&state.activeCustom.has(c.id));
   },
-  clearAllRefineTags:()=>{
+  getRefineTagSummary:cat=>{
+   const names=[];
+   for(const item of (REFINE_TAG_CATALOG[cat]||[])){if(state.activeRefineTags.has(item.id))names.push(item.ko);}
+   for(const c of listCustomChips()){if(c.cat===cat&&state.activeCustom.has(c.id))names.push(c.name);}
+   return names.join(', ');
+  },
+  getActiveRefineTagIds:()=>[...state.activeRefineTags],
+  getActiveCustomIds:()=>[...state.activeCustom],
+  restoreActiveSets:(refineIds,customIds)=>{
+   if(Array.isArray(refineIds)){
+    state.activeRefineTags=new Set(refineIds.filter(id=>typeof id==='string'&&REFINE_TAG_BY_ID.has(id)));
+    saveActiveRefineTags();
+   }
+   if(Array.isArray(customIds)){
+    const valid=new Set(listCustomChips().map(c=>c.id));
+    state.activeCustom=new Set(customIds.filter(id=>typeof id==='string'&&valid.has(id)));
+    saveActiveCustom();
+   }
+   window._mb409RefreshRefineCustom?.();
+   window.rdRefreshCanvasQuickSheet?.();
+  },
+  clearAllRefineTags:(opts={})=>{
    let changed=false;
    if(state.activeRefineTags.size){state.activeRefineTags.clear();saveActiveRefineTags();changed=true;}
    for(const c of listCustomChips()){
     if(REFINE_TAG_CATS.has(c.cat)&&state.activeCustom.has(c.id)){state.activeCustom.delete(c.id);changed=true;}
    }
-   if(changed){saveActiveCustom();window.generate?.();}
+   if(changed){saveActiveCustom();if(!opts.silent)window.generate?.();}
   },
   buildRefineTagSpec,
   bindSpecLongPress:(el,getSpec)=>{
@@ -9176,18 +9288,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     el._mb409LpFired=true;
     if(navigator.userActivation?.hasBeenActive)try{navigator.vibrate?.(18);}catch(_){}
     openChipEditor(spec,el,()=>{window._mb409RefreshRefineCustom?.();});
-    armReset(600);
+    armReset(2500);
    };
    el.addEventListener('pointerdown',e=>{
-    if(e.button&&e.button!==0)return;
+    if(e.isPrimary===false||(e.button&&e.button!==0))return;
     el._mb409LpFired=false;sx=e.clientX;sy=e.clientY;clear();
     timer=setTimeout(()=>{timer=0;fire();},480);
    });
    el.addEventListener('pointermove',e=>{if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))clear();});
    el.addEventListener('pointerup',()=>{clear();if(el._mb409LpFired)armReset(350);});
    el.addEventListener('pointercancel',()=>{clear();if(el._mb409LpFired)armReset(350);});
-   el.addEventListener('contextmenu',e=>{e.preventDefault();clear();fire();});
-   el.addEventListener('click',e=>{if(el._mb409LpFired){el._mb409LpFired=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+   el.addEventListener('pointerleave',()=>{clear();});
+   el.addEventListener('contextmenu',e=>{e.preventDefault();clear();if(el._mb409LpFired)return;fire();});
+   el.addEventListener('click',e=>{
+    if(el._mb409LpFired){el._mb409LpFired=false;e.preventDefault();e.stopImmediatePropagation();return;}
+    if(window.rdMb411EditMode){
+     const spec=getSpec();
+     if(spec){e.preventDefault();e.stopImmediatePropagation();openChipEditor(spec,el,()=>{window._mb409RefreshRefineCustom?.();});}
+    }
+   },true);
   },
   listCustomChips,
   isCustomChipActive:id=>state.activeCustom.has(id),
