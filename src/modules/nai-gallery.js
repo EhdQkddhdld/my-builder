@@ -2019,7 +2019,8 @@
     if(!plan){
       const isRefine=Boolean(refineOpts&&refineOpts.refine);
       if(studioMode==="builder"||isRefine)syncAutoSize();
-      let p;try{const curShotSnap=typeof window.getCurrentShot==="function"?window.getCurrentShot():null;p=pair?pair.a:!isRefine&&studioMode==="manual"?{...readStudioPrompt(),_shotObj:null}:{...readPrompt(true),studio:true,_shotObj:curShotSnap};}catch(e){toast(e.message,"warn");return;}
+      const curShotSnap=typeof window.getCurrentShot==="function"?window.getCurrentShot():null;
+      let p;try{p=pair?{...pair.a,_shotObj:pair.a._shotObj!==undefined?pair.a._shotObj:curShotSnap}:!isRefine&&studioMode==="manual"?{...readStudioPrompt(),_shotObj:null}:{...readPrompt(true),studio:true,_shotObj:curShotSnap};}catch(e){toast(e.message,"warn");return;}
       if(!p?.pos?.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
       const o=readForm();
       if(isRefine&&!isFree(o)){toast(preciseRefs.length?"정밀 레퍼런스(+5 Anlas)가 켜져 있어 무료 다듬기를 실행할 수 없어요. 레퍼런스를 비운 뒤 시도해 주세요.":"다듬기 다시 뽑기는 Opus 무료 조건(1024×1024 이하·28스텝 이하)에서만 실행할 수 있어요.","warn");return;}
@@ -2044,7 +2045,7 @@
         saveOpts(o);
       }
       const activeGroupId=isRefine?(cur?.meta?.refineGroupId||newRefineGroup()):newRefineGroup();
-      let requests=pair?[p,pair.b].map(prompt=>({...prompt,studio:true})):Array.from({length:copies},()=>p);
+      let requests=pair?[p,pair.b].map(prompt=>({...prompt,studio:true,_shotObj:prompt._shotObj!==undefined?prompt._shotObj:curShotSnap})):Array.from({length:copies},()=>p);
       let finalSeeds=requestSeeds;
       const builderState=captureState();
       if(chosenShots){

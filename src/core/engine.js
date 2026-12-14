@@ -8688,6 +8688,21 @@ window.generate=(()=>{
     if(opts.slotKey==="여"&&baseText&&typeof window.rdApplyCodexCharOverlay==="function"){
       try{baseText=window.rdApplyCodexCharOverlay(baseText,true);}catch(_){}
     }
+    if(typeof opts.slotKey==="string"&&/^남([3-9])$/.test(opts.slotKey)){
+      try{
+        const mIdx=Number(opts.slotKey.slice(1))-1;
+        const curP=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
+        const extraM=curP?.customPose&&Array.isArray(curP.maleTags)?String(curP.maleTags[mIdx]||"").trim():"";
+        if(extraM){
+          const rId=(Array.isArray(curP.roles)&&curP.roles[mIdx])||"observe";
+          const rPose=(ROLE_TAG_MAP[rId]||ROLE_TAG_MAP.observe)?.pose||"";
+          const dropSet=new Set(rPose.split(",").map(t=>t.trim().toLowerCase()).filter(Boolean));
+          const stripped=dropSet.size?baseText.split(",").map(t=>t.trim()).filter(t=>t&&!dropSet.has(t.toLowerCase())).join(", "):baseText;
+          const ov=[stripped,extraM].filter(Boolean).join(", ");
+          baseText=raw?ov:dedupePrompt(ov);
+        }
+      }catch(_){}
+    }
     const value=poseShotABText(opts.slotKey,baseText);
     const cell=builderPromptCell(opts.coordBadge||"",true);
     poseShotABPass.slots.set(opts.slotKey,{text:value,uc:opts.charUC?poseShotABText(opts.slotKey+" UC",opts.charUC):"",cell});
@@ -9764,6 +9779,21 @@ function createPromptEditor(slotKey,baseText,copyLabel,isUC,isDot){
 }
 
 function renderBlock(title,text,raw,keepSlot,opts={}){
+  const slotKey=opts.slotKey;
+  if(typeof slotKey==="string"&&/^남([3-9])$/.test(slotKey)){
+    try{
+      const mIdx=Number(slotKey.slice(1))-1;
+      const curP=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
+      const extraM=curP?.customPose&&Array.isArray(curP.maleTags)?String(curP.maleTags[mIdx]||"").trim():"";
+      if(extraM){
+        const rId=(Array.isArray(curP.roles)&&curP.roles[mIdx])||"observe";
+        const rPose=(ROLE_TAG_MAP[rId]||ROLE_TAG_MAP.observe)?.pose||"";
+        const dropSet=new Set(rPose.split(",").map(t=>t.trim().toLowerCase()).filter(Boolean));
+        const stripped=dropSet.size?String(text||"").split(",").map(t=>t.trim()).filter(t=>t&&!dropSet.has(t.toLowerCase())).join(", "):text;
+        text=[stripped,extraM].filter(Boolean).join(", ");
+      }
+    }catch(_){}
+  }
   if(keepSlot&&isPulledOutFor()){
     const pose=getCurrentPoseObj();
       const type=POSE_SHOT_CONFIG[pose.id]?.insertType||"vaginal";
@@ -9777,7 +9807,6 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
     text=dedupePrompt(text);
   }
   let cleanText=raw?text:dedupePrompt(text);
-  const slotKey=opts.slotKey;
   if(slotKey==="메인"&&typeof window.rdApplyCodexMainOverlay==="function"){
     try{const ov=window.rdApplyCodexMainOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
   }
@@ -9785,21 +9814,6 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
     try{const ov=window.rdApplyCodexCharOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
   }
   /* Suspended refine/custom chips are skipped pre-merge inside workspace-v30 codex overlays (MB411-05) so base prompt tags are never collateral-stripped. */
-  if(typeof slotKey==="string"&&/^남([3-9])$/.test(slotKey)){
-    try{
-      const mIdx=Number(slotKey.slice(1))-1;
-      const curP=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
-      const extraM=curP?.customPose&&Array.isArray(curP.maleTags)?String(curP.maleTags[mIdx]||"").trim():"";
-      if(extraM){
-        const rId=(Array.isArray(curP.roles)&&curP.roles[mIdx])||"observe";
-        const rPose=(ROLE_TAG_MAP[rId]||ROLE_TAG_MAP.observe)?.pose||"";
-        const dropSet=new Set(rPose.split(",").map(t=>t.trim().toLowerCase()).filter(Boolean));
-        const stripped=dropSet.size?cleanText.split(",").map(t=>t.trim()).filter(t=>t&&!dropSet.has(t.toLowerCase())).join(", "):cleanText;
-        const ov=[stripped,extraM].filter(Boolean).join(", ");
-        cleanText=raw?ov:dedupePrompt(ov);
-      }
-    }catch(_){}
-  }
   const editor=createPromptEditor(slotKey,cleanText,"복사",false,opts.isDot);
   const box=document.createElement("div");
   box.className="output-box";

@@ -1,5 +1,5 @@
 /* ============================================================================
- * My Builder v4.2.1 — Non-Invasive 5-Element Scene Overlay Engine
+ * My Builder v4.2.2 — Non-Invasive 5-Element Scene Overlay Engine
  * Pure JS · Zero DOM · Zero innerHTML · Zero Math.random
  * Dual-format: Browser window.rdSceneEngine + Node CommonJS module.exports
  * ============================================================================ */
@@ -7,7 +7,7 @@
   "use strict";
 
   const WEIGHT_OPEN_RE = /(^|[\s,])([+-]?(?:\d+(?:\.\d+)?|\.\d+))::/g;
-  const NESTED_OPEN_TAIL_RE = /(^|,\s*)([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/;
+  const NESTED_OPEN_TAIL_RE = /(^|[\s,])([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/;
   const NS_PREFIX_RE = /^(artist:|style:|copyright:|character:|source#|target#|mutual#)(.+)$/i;
 
   function parsePlainItems(chunk) {
@@ -351,6 +351,7 @@
     const secondaryCatalog = cfg.secondaryCatalog || {};
     const bodyOccupiedHands = cfg.bodyOccupiedHands || {};
     const actorOverrides = cfg.actorOverrides || {};
+    const slotOverrides = cfg.slotOverrides || {};
     const model = cfg.model || "nai-diffusion-5-full";
     const count = Math.max(0, Math.min(5, Math.floor(Number(mCnt) || 0)));
 
@@ -367,13 +368,47 @@
       };
     });
 
+    const isMultiChannel = act => Boolean(act && (act.multiAllowed || act.channel === "bg1" || act.channel === "bg2"));
     const usedChannels = new Set();
     const girlTags = [];
     const rejected = [];
+    const seenSecondary = new Set();
+
+    for (let i = 0; i < count; i++) {
+      const ovId = slotOverrides[i] ?? slotOverrides[String(i)];
+      if (!ovId) continue;
+      const a = actors[i];
+      const pAct = primaryCatalog[ovId];
+      const sAct = !pAct ? secondaryCatalog[ovId] : null;
+      const act = pAct || sAct;
+      if (!act) continue;
+      const reqH = act.mHands || 0;
+      const reqM = act.mMouth || 0;
+      if (act.channel && !isMultiChannel(act) && usedChannels.has(act.channel)) {
+        rejected.push({ id: ovId, reason: "channel_conflict:" + act.channel });
+        continue;
+      }
+      if (a.remHands < reqH || a.remMouth < reqM) {
+        rejected.push({ id: ovId, reason: "insufficient_actor_budget" });
+        continue;
+      }
+      if (act.channel && !isMultiChannel(act)) usedChannels.add(act.channel);
+      a.primary = ovId;
+      if (!pAct) {
+        seenSecondary.add(ovId);
+        a.mods.push(ovId);
+      }
+      if (!actorOverrides[a.key] && act.role) a.role = act.role;
+      a.remHands -= reqH;
+      a.remMouth -= reqM;
+      if (act.tagM) a.tags.push(act.tagM);
+      if (act.tagF) girlTags.push(act.tagF);
+    }
+
     for (const pid of primaryIds || []) {
       const act = primaryCatalog[pid];
       if (!act) continue;
-      if (act.channel && usedChannels.has(act.channel)) {
+      if (act.channel && !isMultiChannel(act) && usedChannels.has(act.channel)) {
         rejected.push({ id: pid, reason: "channel_conflict:" + act.channel });
         continue;
       }
@@ -389,7 +424,7 @@
         rejected.push({ id: pid, reason: "insufficient_actor_budget" });
         continue;
       }
-      if (act.channel) usedChannels.add(act.channel);
+      if (act.channel && !isMultiChannel(act)) usedChannels.add(act.channel);
       a.primary = pid;
       if (!actorOverrides[a.key]) a.role = act.role || "lead";
       a.remHands -= reqH;
@@ -398,16 +433,20 @@
       if (act.tagF) girlTags.push(act.tagF);
     }
 
-    const seenSecondary = new Set();
     for (const mid of secondaryIds || []) {
       if (seenSecondary.has(mid)) continue;
       seenSecondary.add(mid);
       const mod = secondaryCatalog[mid];
       if (!mod) continue;
+      if (mod.channel && !isMultiChannel(mod) && usedChannels.has(mod.channel)) {
+        rejected.push({ id: mid, reason: "channel_conflict:" + mod.channel });
+        continue;
+      }
       const preferIdle = mod.group === "support";
+      const isIdleActor = x => x.primary === null || x.primary === "a_watch" || x.primary === "a_wait";
       const candidates = [...actors].sort((a, b) => {
-        const idleA = preferIdle && a.primary === null ? 0 : 1;
-        const idleB = preferIdle && b.primary === null ? 0 : 1;
+        const idleA = preferIdle && isIdleActor(a) ? 0 : 1;
+        const idleB = preferIdle && isIdleActor(b) ? 0 : 1;
         return idleA - idleB || b.remHands - a.remHands || a.key.localeCompare(b.key);
       });
       const picked = candidates.find(a => a.remHands >= (mod.mHands || 0) && a.remMouth >= (mod.mMouth || 0));
@@ -415,6 +454,7 @@
         rejected.push({ id: mid, reason: "insufficient_actor_budget" });
         continue;
       }
+      if (mod.channel && !isMultiChannel(mod)) usedChannels.add(mod.channel);
       picked.remHands -= mod.mHands || 0;
       picked.remMouth -= mod.mMouth || 0;
       picked.mods.push(mid);
@@ -448,10 +488,30 @@
     const pDist = String(prevShot.distTag || prevShot.dist || "").toLowerCase();
     const pAngle = String(prevShot.angleTag || prevShot.angle || "").toLowerCase();
     const pCrop = Boolean(prevShot.isCrop);
+    const angleTokens = str => String(str || "").toLowerCase().split(",").map(t => t.trim()).filter(Boolean);
+    const angleBucket = str => {
+      const s = String(str || "").toLowerCase();
+      if (/\bpov\b/.test(s)) return "pov";
+      if (/\b(rear|behind|back)\b/.test(s)) return "rear";
+      if (/\b(side|profile)\b/.test(s)) return "side";
+      if (/\b(above|high|bird)/.test(s)) return "above";
+      if (/\b(below|low|worm)/.test(s)) return "below";
+      if (/\bfront\b/.test(s)) return "front";
+      return "";
+    };
+    const pAngleToks = new Set(angleTokens(pAngle));
+    const pBucket = angleBucket(pAngle);
+    const angleScore = sAngle => {
+      if (!pAngle || !sAngle) return 0;
+      if (sAngle === pAngle) return 2;
+      if (angleTokens(sAngle).some(t => pAngleToks.has(t))) return 1.8;
+      const sb = angleBucket(sAngle);
+      return pBucket && sb === pBucket ? 1.5 : 0;
+    };
     const score = s => {
       const sDist = String(s.distTag || s.dist || "").toLowerCase();
       const sAngle = String(s.angleTag || s.angle || "").toLowerCase();
-      return (pDist && sDist === pDist ? 3 : 0) + (pAngle && sAngle === pAngle ? 2 : 0) + (Boolean(s.isCrop) === pCrop ? 1 : 0);
+      return (pDist && sDist === pDist ? 3 : 0) + angleScore(sAngle) + (Boolean(s.isCrop) === pCrop ? 1 : 0);
     };
     const sorted = [...availShots].sort((a, b) => score(b) - score(a));
     return { shot: sorted[0], action: score(sorted[0]) > 0 ? "SIMILAR_FALLBACK" : "TOP_FALLBACK" };
@@ -732,7 +792,7 @@
   }
 
   const api = {
-    version: "4.2.1",
+    version: "4.2.2",
     parseNaiAst,
     serializeNaiAst,
     filterNaiAst,

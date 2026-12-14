@@ -283,4 +283,55 @@ test("MB411-07/08/16: codex alias/r[10] index, dryRun, forced auto-clear & {} br
   eng.setCodexIndex(null);
 });
 
+/* 12. v4.2.2 Regression: whitespace nested AST, slotOverrides, bg1 multiAllowed, female mouth channel, preferIdle, pickSimilarShot token overlap */
+test("MB421-02/05/09/10: whitespace nested AST, slotOverrides, bg1 multiAllowed, mouth clash, preferIdle, angle overlap", () => {
+  // Whitespace-separated nested weight
+  const ws = eng.filterNaiAst("1.2::foo 1.5::bar::::", () => true);
+  assert.strictEqual(ws, "1.2::foo, 1.5::bar::::");
+
+  const primaryCatalog = {
+    a_vag: { channel: "pussy", role: "lead", mHands: 1, mMouth: 0, tagM: "source#vaginal", tagF: "target#vaginal" },
+    a_oral: { channel: "mouth", role: "oral_front", mHands: 0, mMouth: 0, tagM: "target#fellatio", tagF: "source#fellatio" },
+    a_wait: { channel: "bg1", multiAllowed: true, role: "queue_bg_l", mHands: 0, mMouth: 0, tagM: "waiting", tagF: "" },
+    a_watch: { channel: "bg2", multiAllowed: true, role: "observe", mHands: 0, mMouth: 0, tagM: "watching", tagF: "" },
+  };
+  const secondaryCatalog = {
+    a_grope: { group: "touch", channel: "", role: "grope_l", mHands: 1, mMouth: 0, tagM: "source#groping", tagF: "target#groping" },
+    a_kiss: { group: "touch", channel: "mouth", role: "support", mHands: 0, mMouth: 1, tagM: "mutual#kissing", tagF: "mutual#kissing" },
+    a_phone: { group: "support", channel: "", role: "film_phone", mHands: 1, mMouth: 0, tagM: "filming", tagF: "" },
+  };
+
+  // slotOverrides pins Layer 2 a_grope on b1 without shifting a_vag from b2, and preserves girlTags target#groping
+  const rOv = eng.allocatePoseArchitect(2, ["a_vag"], [], {
+    primaryCatalog,
+    secondaryCatalog,
+    slotOverrides: { 0: "a_grope" },
+    actorOverrides: { b1: "grope_l" },
+  });
+  assert.strictEqual(rOv.rejected.length, 0);
+  assert(rOv.maleTags[0].includes("source#groping"));
+  assert(rOv.maleTags[1].includes("source#vaginal"));
+  assert(rOv.girlTags.includes("target#groping") && rOv.girlTags.includes("target#vaginal"));
+
+  // Multi a_wait in 1:4 + preferIdle for a_phone on a_watch/a_wait actor
+  const rWait = eng.allocatePoseArchitect(4, ["a_vag", "a_wait", "a_wait", "a_watch"], ["a_phone"], { primaryCatalog, secondaryCatalog });
+  assert.strictEqual(rWait.rejected.length, 0);
+  assert(rWait.maleTags[1].includes("waiting") && rWait.maleTags[2].includes("waiting"));
+  assert(!rWait.maleTags[0].includes("filming"), "a_phone must prefer idle wait/watch actor over active b1");
+
+  // Female mouth channel collision: a_oral + a_kiss rejected
+  const rMouth = eng.allocatePoseArchitect(1, ["a_oral"], ["a_kiss"], { primaryCatalog, secondaryCatalog });
+  assert.strictEqual(rMouth.rejected.length, 1);
+  assert.strictEqual(rMouth.rejected[0].reason, "channel_conflict:mouth");
+
+  // pickSimilarShot angle token overlap: missionary-rh -> doggy-rh
+  const avail = [
+    { shotId: "doggy-fh", distTag: "cowboy shot", angleTag: "from front", isCrop: false },
+    { shotId: "doggy-rh", distTag: "cowboy shot", angleTag: "from behind, 3/4 rear view, three-quarter view", isCrop: false },
+  ];
+  const pick = eng.pickSimilarShot({ shotId: "missionary-rh", distTag: "cowboy shot", angleTag: "over-the-shoulder, 3/4 rear view", isCrop: false }, avail);
+  assert.strictEqual(pick.action, "SIMILAR_FALLBACK");
+  assert.strictEqual(pick.shot.shotId, "doggy-rh");
+});
+
 console.log("ALL SCENE ENGINE TESTS PASSED (" + passed + "/" + passed + ")");

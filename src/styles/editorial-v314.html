@@ -3427,7 +3427,7 @@ body.rd-v30 .mb408-guide-dialog .mb401-ed-foot .mb401-btn{white-space:nowrap}
   --mb-pri-border: #7C8BFF;
   --mb-pri-text: #9BA7FF;
   --mb-sec-fill: #222738;
-  --mb-sec-border: #5D6682;
+  --mb-sec-border: #6E7896;
   --mb-sec-text: #D5DCF0;
   --mb-sus-bg: #241E14;
   --mb-sus-border: #D69E36;
@@ -3473,7 +3473,7 @@ body.rd-theme-light {
   --mb-sec-text: #1E2433;
   --mb-sus-bg: #FFF6E0;
   --mb-sus-border: #A86C00;
-  --mb-forced-border: #FFD54F;
+  --mb-forced-border: #A86C00;
   --mb-sus-text: #7D4E00;
   --mb-sus-badge-bg: #FDE7B0;
   --mb-err-bg: #FFEBEF;
@@ -3703,7 +3703,7 @@ body.rd-v27 #mb418-refine-status-strip .mb418-st-pill,
   font-weight: 700;
   cursor: pointer;
 }
-.mb418-reason-force { background: var(--mb-pri-fill); border: 1px solid var(--mb-sus-border); color: #FFFFFF; }
+.mb418-reason-force { background: var(--mb-pri-fill); border: 2px solid var(--mb-forced-border); color: #FFFFFF; }
 .mb418-reason-remove { background: var(--mb-err-bg); border: 1px solid var(--mb-err-border); color: var(--mb-err-text); }
 .mb418-arch-sticky {
   position: sticky;
@@ -3790,6 +3790,10 @@ body.rd-v27 #mb418-refine-status-strip .mb418-st-pill,
   }
 }
 @media (min-width: 840px) {
+  dialog.mb408-guide-dialog {
+    width: min(94vw, 880px);
+    max-width: 880px;
+  }
   dialog.mb408-guide-dialog .mb408-chip-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
