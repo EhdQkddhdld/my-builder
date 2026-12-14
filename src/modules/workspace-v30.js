@@ -5827,15 +5827,19 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const appendCustomChipBar=()=>{
       const api401=window.rdMb401Codex;
       if(!api401)return;
-      const list=api401.listCustomChips();
+      const tool=mb332ActiveTool;
+      const legacyOthers=api401.listCustomChips().filter(c=>!c.cat||c.cat==='other');
       const wrap=node('div',null,'mb401-studio-bar');
       const head=node('div',null,'mb401-studio-bar-head');
-      head.append(node('span',null,'mb401-studio-bar-title','내 커스텀 칩'+(list.length?' ('+list.length+')':'')));
-      const addBtn=button('+ 칩 추가',()=>api401.openNewChipModal(addBtn,{kind:mb332ActiveTool==='style'?'style':'custom'},()=>mb332RenderQuickSheet({keepScroll:true})));
+      const titleMap={style:'화풍 추가',pose:'체위 추가',shot:'샷 추가'};
+      head.append(node('span',null,'mb401-studio-bar-title',titleMap[tool]||'칩 추가'));
+      const presetKind=tool==='style'?'style':tool==='pose'?'pose':tool==='shot'?'shot':'refine';
+      const addLabel=tool==='style'?'+ 새 화풍':tool==='pose'?'+ 새 체위':tool==='shot'?'+ 새 샷':'+ 칩 추가';
+      const addBtn=button(addLabel,()=>api401.openNewChipModal(addBtn,{kind:presetKind,count:getActiveSingle('group-count')||'1:1'},()=>mb332RenderQuickSheet({keepScroll:true})));
       addBtn.className='mb401-add-pill';
       const acts=node('div',null,'mb408-bar-acts');
-      if(mb332ActiveTool==='pose'||mb332ActiveTool==='shot'){
-       const gMode=mb332ActiveTool==='shot'?'shot':'pose';
+      if(tool==='pose'||tool==='shot'){
+       const gMode=tool==='shot'?'shot':'pose';
        const gBtn=button(gMode==='shot'?'+ 샷 가이드':'+ 체위 가이드',()=>api401.openPromptGuideModal?.(gMode,gBtn,()=>mb332RenderQuickSheet({keepScroll:true})));
        gBtn.className='mb401-add-pill mb408-guide-pill';
        acts.append(gBtn);
@@ -5843,9 +5847,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       acts.append(addBtn);
       head.append(acts);
       wrap.append(head);
-      if(list.length){
+      if(legacyOthers.length&&tool==='style'){
        const row=node('div',null,'mb332-qgrid mb401-custom-grid');
-       for(const ch of list){
+       for(const ch of legacyOthers){
         const on=api401.isCustomChipActive(ch.id);
         const p=button('',()=>{
          if(batch()||busy())return;
@@ -6018,7 +6022,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const g=node('div',null,'mb332-qgrid');
        for(const sh of shots){
         const isOn=sh.shotId===curShotId;
-        const shCode=(sh.shotId||'').split('-').pop().toUpperCase().slice(0,3);
+        const shCode=sh.customShot?'내샷':(sh.shotId||'').split('-').pop().toUpperCase().slice(0,3);
         const pill=button('',()=>{
          if(batch()||busy())return;
          selectPoseAndShotAtomic(poseObj.id,sh.shotId);
@@ -7830,7 +7834,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const shotOvAll=readShotOverrides();
   const activeShotId=overrideShotId!==undefined?String(overrideShotId||''):(typeof getActiveSingle==='function'?(getActiveSingle('group-shot')||''):'');
   const shotOv=activeShotId&&Object.hasOwn(shotOvAll,activeShotId)?shotOvAll[activeShotId]:null;
-  const activeChips=listCustomChips().filter(c=>c.cat!=='expr'&&state.activeCustom.has(c.id)&&c.tags&&c.tags.trim());
+  const activeChips=listCustomChips().filter(c=>c.cat!=='expr'&&c.cat!=='pose'&&c.cat!=='shot'&&state.activeCustom.has(c.id)&&c.tags&&c.tags.trim());
   const activeRefTags=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.cat!=='expr'&&x.tags&&x.tags.trim());
   if(!shotOv&&!activeChips.length&&!activeRefTags.length)return base;
   let out=base;
@@ -7919,8 +7923,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  function applyCodexUcOverlay(txt){
   const base=String(txt||'');
+  const allCustom=listCustomChips();
+  const curPid=typeof getActiveSingle==='function'?(getActiveSingle('group-pose-preset')||''):'';
+  const curSid=typeof getActiveSingle==='function'?(getActiveSingle('group-shot')||''):'';
+  const fcUc=[];
+  for(const c of allCustom){
+   if(!c||!c.neg||!c.neg.trim())continue;
+   if((c.cat==='pose'&&c.id===curPid)||(c.cat==='shot'&&c.id===curSid))fcUc.push(c.neg.trim());
+  }
   const refUc=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.neg&&x.neg.trim()).map(x=>x.neg.trim());
-  const activeUc=[...refUc,...listCustomChips().filter(c=>state.activeCustom.has(c.id)&&c.neg&&c.neg.trim()).map(c=>c.neg.trim())];
+  const activeUc=[...fcUc,...refUc,...allCustom.filter(c=>c.cat!=='pose'&&c.cat!=='shot'&&state.activeCustom.has(c.id)&&c.neg&&c.neg.trim()).map(c=>c.neg.trim())];
   if(!activeUc.length)return base;
   return [base,...activeUc].filter(Boolean).join(', ');
  }
@@ -8142,8 +8154,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return {removeTags,addTags};
  }
 
- function buildPoseSpec(pid,lbl){
-  const pose=(typeof getPoseList==='function'?getPoseList():[]).find(p=>p.id===pid);
+ function buildPoseSpec(pid,lbl,countHint){
+  const customPose=listCustomChips().find(x=>x.id===pid&&x.cat==='pose');
+  if(customPose)return buildCustomChipSpec(pid);
+  const allPoses=(typeof getPoseList==='function'?getPoseList():[]);
+  let pose=allPoses.find(p=>p.id===pid);
+  if(!pose&&countHint&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT){
+   const grp=(countHint==='1:3'||countHint==='1:4'||countHint==='1:5')?countHint:countHint;
+   pose=(POSE_BY_COUNT[grp]||[]).find(p=>p.id===pid)||Object.values(POSE_BY_COUNT).flat().find(p=>p&&p.id===pid);
+  }
   const ovAll=typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
   const rule=ovAll.poses?.[pid]||{};
   const baseMain=String(pose?.mainDesc||'').trim();
@@ -8212,10 +8231,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(sh&&id&&!byId.has(id))byId.set(id,{...sh,shotId:id});
    }
   }
+  for(const c of listCustomChips()){
+   if(c&&c.cat==='shot'&&c.id&&!byId.has(c.id)){
+    byId.set(c.id,{shotId:c.id,label:c.name,angleTag:c.tags||'',distTag:'',mainPatch:'',customShot:true,neg:c.neg||''});
+   }
+  }
   return [...byId.values()];
  }
 
  function buildShotSpec(sh){
+  if(sh?.customShot||listCustomChips().some(x=>x.id===sh?.shotId&&x.cat==='shot')){
+   return buildCustomChipSpec(sh.shotId);
+  }
   const sid=sh.shotId;
   const baseCam=shotBaseTags(sh);
   const ovAll=readShotOverrides();
@@ -8254,6 +8281,83 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function buildCustomChipSpec(id){
   const ch=listCustomChips().find(x=>x.id===id);
   if(!ch)return null;
+  if(ch.cat==='pose'){
+   const cnt=String(ch.count||'1:1');
+   const mCnt=cnt==='solo'?0:cnt==='1:2'?2:cnt==='1:3'?3:cnt==='1:4'?4:cnt==='1:5'?5:1;
+   const mt=Array.isArray(ch.maleTags)?ch.maleTags:[];
+   const secs=[
+    {key:'tags',label:'장면(메인) 체위 태그',text:ch.tags||''},
+    {key:'girlTags',label:'여캐 포즈 태그 (선택)',text:ch.girlTags||''}
+   ];
+   if(mCnt>=1)secs.push({key:'m1',label:'남자 1 (주도) 태그 (선택)',text:mt[0]||''});
+   if(mCnt>=2)secs.push({key:'m2',label:'남자 2 (보조) 태그 (선택)',text:mt[1]||''});
+   if(mCnt>=3)secs.push({key:'m3',label:'남자 3+ 태그 (선택)',text:mt[2]||''});
+   secs.push({key:'neg',label:'UC · 네거티브 태그 (선택)',text:ch.neg||''});
+   return {
+    editable:true,
+    kind:'pose',
+    id:ch.id,
+    name:ch.name,
+    isDefault:false,
+    modified:false,
+    title:ch.name+' ('+cnt+') · 체위 편집',
+    sub:cnt+' 인원 전용 1급 체위 · 남캐 슬롯 자동 배분',
+    sections:secs,
+    onSave(nextMap,nextName){
+     const nextMales=[];
+     if(mCnt>=1)nextMales.push((nextMap.m1||'').trim());
+     if(mCnt>=2)nextMales.push((nextMap.m2||'').trim());
+     if(mCnt>=3){
+      const m3=(nextMap.m3||'').trim();
+      for(let i=2;i<mCnt;i++)nextMales.push(m3);
+     }
+     const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',girlTags:nextMap.girlTags||'',maleTags:nextMales,neg:nextMap.neg||''}:x);
+     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
+     if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
+     window.generate?.();
+     window.rdToast?.('체위 칩을 저장했어요','ok');
+    },
+    onDelete:()=>{
+     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==id)))return false;
+     state.activeCustom.delete(id);
+     saveActiveCustom();
+     if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset')===id?'':getActiveSingle('group-pose-preset'));
+     window.generate?.();
+     window.rdToast?.('체위 칩을 삭제했어요','ok');
+    }
+   };
+  }
+  if(ch.cat==='shot'){
+   return {
+    editable:true,
+    kind:'shot',
+    id:ch.id,
+    name:ch.name,
+    isDefault:false,
+    modified:false,
+    title:ch.name+' (공통) · 샷 편집',
+    sub:'전 인원 공통 1급 샷 · 카메라 태그 및 UC 조절',
+    sections:[
+     {key:'tags',label:'카메라 · 샷 태그',text:ch.tags||''},
+     {key:'neg',label:'UC · 네거티브 태그 (선택)',text:ch.neg||''}
+    ],
+    onSave(nextMap,nextName){
+     const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',neg:nextMap.neg||''}:x);
+     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
+     if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
+     window.generate?.();
+     window.rdToast?.('샷 칩을 저장했어요','ok');
+    },
+    onDelete:()=>{
+     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==id)))return false;
+     state.activeCustom.delete(id);
+     saveActiveCustom();
+     if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot')===id?'':getActiveSingle('group-shot'));
+     window.generate?.();
+     window.rdToast?.('샷 칩을 삭제했어요','ok');
+    }
+   };
+  }
   return {
    editable:true,
    kind:'custom',
@@ -8261,8 +8365,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    name:ch.name,
    isDefault:false,
    modified:false,
-   title:ch.name+' · 내 커스텀 칩 편집',
-   sub:'스튜디오에서 1탭 켜기/끄기 · 꾹탭으로 바로 수정',
+   title:ch.name+' · 내 칩 편집',
+   sub:'다듬기 탭 1탭 켜기/끄기 · 꾹탭으로 바로 수정',
    sections:[
     {key:'tags',label:'적용 태그 목록',text:ch.tags||''},
     {key:'neg',label:'UC · 네거티브 태그 (선택)',text:ch.neg||''}
@@ -8270,6 +8374,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    onSave(nextMap,nextName){
     const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',neg:nextMap.neg||''}:x);
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
+    window._mb409RefreshRefineCustom?.();
     window.generate?.();
     window.rdToast?.('내 칩을 저장했어요','ok');
    },
@@ -8277,6 +8382,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==id)))return false;
     state.activeCustom.delete(id);
     saveActiveCustom();
+    window._mb409RefreshRefineCustom?.();
     window.generate?.();
     window.rdToast?.('내 칩을 삭제했어요','ok');
    }
@@ -8581,7 +8687,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ]
   }
  };
- function openPromptGuideModal(mode,anchor,onDone,onBack){
+ function openPromptGuideModal(mode,anchor,onDone,onBack,presetCount){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
   const catMode=mode==='shot'?'shot':'pose';
@@ -8590,6 +8696,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   ui.d.classList.add('mb401-ed-dialog','mb408-guide-dialog');
   const picks=def.steps.map(()=>[]);
   const sub=node('p',null,'mb401-ed-sub',def.sub);
+
+  const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
+  let selCount=presetCount||(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
+  if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
+
+  const countSec=node('section',null,'mb408-step');
+  if(catMode==='pose'){
+   const cHead=node('div',null,'mb408-step-head');
+   cHead.append(node('strong',null,null,'0. 적용 인원 (인원별 저장)'),node('span',null,'mb408-step-hint','선택한 인원 탭에만 표시'));
+   const cRow=node('div',null,'mb401-cats');
+   cRow.setAttribute('role','group');cRow.setAttribute('aria-label','체위 인원 선택');
+   for(const [cv,cl] of COUNT_OPTS){
+    const cb=button(cl,()=>{
+     selCount=cv;
+     for(const ch of cRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.cnt===selCount));
+     syncPreview();
+    });
+    cb.dataset.cnt=cv;cb.className='mb401-cat-chip';
+    cb.setAttribute('aria-pressed',String(cv===selCount));
+    cRow.append(cb);
+   }
+   countSec.append(cHead,cRow);
+  }
+
   const stepsHost=node('div',null,'mb408-steps');
   const nameRow=node('label',null,'mb401-name-row');
   nameRow.append(node('span',null,null,'칩 이름'));
@@ -8600,8 +8730,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const prevLbl=node('span',null,'mb408-preview-lbl','순서대로 조합된 NAI V5 태그');
   const prevTxt=node('code',null,'mb408-preview-code','위 단계에서 칩을 누르면 들어갈 태그가 여기 모입니다');
   prevBox.append(prevLbl,prevTxt);
+
+  const malePrevBox=node('div',null,'mb408-preview mb413-male-prev');
+  malePrevBox.hidden=true;
+  const malePrevLbl=node('span',null,'mb408-preview-lbl','인원별 남캐 슬롯 자동 배분 (저장 후 편집 가능)');
+  const malePrevTxt=node('code',null,'mb408-preview-code','');
+  malePrevBox.append(malePrevLbl,malePrevTxt);
+
   let manualName=false;
   nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
+
+  const suggestMaleAllocation=(cnt,tagsStr)=>{
+   const mCnt=cnt==='solo'?0:cnt==='1:2'?2:cnt==='1:3'?3:cnt==='1:4'?4:cnt==='1:5'?5:1;
+   if(!mCnt)return {maleTags:[],roles:[]};
+   const low=String(tagsStr||'').toLowerCase();
+   const hasOral=/\b(?:fellatio|penis in mouth|oral)\b/.test(low);
+   const hasAnal=/\b(?:anal|penis in ass)\b/.test(low);
+   const hasVag=/\b(?:vaginal|penis in pussy|missionary|doggystyle|cowgirl|mating press|standing sex|spooning|lotus)\b/.test(low);
+   const isBehind=/\b(?:doggystyle|spooning|hug from behind)\b/.test(low);
+   const m1=hasVag?(isBehind?'behind her, penetrating':'penetrating'):hasAnal?'behind her, anal penetration':hasOral?'standing in front, receiving fellatio':'close to her, intimate';
+   const maleTags=[m1];
+   const roles=['lead'];
+   if(mCnt>=2){
+    const m2=hasOral&&hasVag?'standing in front, receiving fellatio':hasAnal&&hasVag?'behind her, anal penetration':'from side, fondling breasts, assisting';
+    maleTags.push(m2);
+    roles.push('support');
+   }
+   for(let i=2;i<mCnt;i++){
+    maleTags.push('surrounding, observing, waiting turn');
+    roles.push('observe');
+   }
+   return {maleTags,roles};
+  };
 
   const assemble=()=>{
    const seen=new Set(),tags=[],lbls=[];
@@ -8614,11 +8774,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      }
     }
    }
-   return {tags:tags.join(', '),autoName:lbls.slice(0,2).join(' · ')};
+   const tagStr=tags.join(', ');
+   const alloc=catMode==='pose'?suggestMaleAllocation(selCount,tagStr):{maleTags:[],roles:[]};
+   return {tags:tagStr,autoName:lbls.slice(0,2).join(' · '),...alloc};
   };
   const syncPreview=()=>{
-   const {tags,autoName}=assemble();
+   const {tags,autoName,maleTags}=assemble();
    prevTxt.textContent=tags||'위 단계에서 칩을 누르면 들어갈 태그가 여기 모입니다';
+   if(catMode==='pose'&&maleTags.length&&tags){
+    malePrevBox.hidden=false;
+    malePrevTxt.textContent=maleTags.map((t,i)=>'남'+(i+1)+': '+t).join('  |  ');
+   }else{
+    malePrevBox.hidden=true;
+   }
    if(!manualName)nameInp.value=autoName.slice(0,24);
   };
 
@@ -8649,29 +8817,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   });
 
   const foot=node('div',null,'mb401-ed-foot');
-  const saveBtn=button('바로 내 칩으로 저장·켜기',()=>{
-   const {tags,autoName}=assemble();
+  const saveBtn=button(catMode==='shot'?'공통 샷으로 저장·적용':'체위 저장·적용',()=>{
+   const {tags,autoName,maleTags,roles}=assemble();
    if(!tags){window.rdToast?.('최소 1개 이상 단계를 선택해 주세요','warn');return;}
-   const name=(nameInp.value.trim()||autoName||(catMode==='shot'?'내 샷 칩':'내 체위 칩')).slice(0,24);
+   const name=(nameInp.value.trim()||autoName||(catMode==='shot'?'내 샷':'내 체위')).slice(0,24);
    const list=listCustomChips();
-   let id='mb409_chip_'+Date.now().toString(36);
+   let id=(catMode==='shot'?'mb413_shot_':'mb413_pose_')+Date.now().toString(36);
    while(list.some(x=>x.id===id))id+='_';
-   list.push({id,name,cat:catMode,tags});
-   if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
-   state.activeCustom.add(id);
-   saveActiveCustom();
-   window.generate?.();
-   window.rdToast?.('"'+name+'" 칩을 만들고 바로 켰어요','ok');
+   if(catMode==='pose'){
+    list.push({id,name,cat:'pose',count:selCount,tags,girlTags:'',maleTags,roles,neg:''});
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
+    const curCnt=typeof getActiveSingle==='function'?getActiveSingle('group-count'):'1:1';
+    if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?id:getActiveSingle('group-pose-preset'));
+    window.generate?.();
+    window.rdToast?.('"'+name+'" 체위를 '+selCount+' 탭에 저장했어요','ok');
+   }else{
+    list.push({id,name,cat:'shot',tags,neg:''});
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
+    if(typeof renderShots==='function')renderShots(id);
+    window.generate?.();
+    window.rdToast?.('"'+name+'" 공통 샷을 저장하고 적용했어요','ok');
+   }
    ui.d.close();
    onDone?.();
   });
   saveBtn.className='mb401-btn mb401-primary';
   const editBtn=button('세부 가중치 편집',()=>{
-   const {tags,autoName}=assemble();
+   const {tags,autoName,maleTags,roles}=assemble();
    if(!tags){window.rdToast?.('먼저 칩을 1개 이상 골라 주세요','warn');return;}
    const name=(nameInp.value.trim()||autoName).slice(0,24);
    ui.d.close();
-   openNewChipModal(anchor,{kind:'custom',cat:catMode,name,tags},onDone,onBack);
+   openNewChipModal(anchor,{kind:catMode,cat:catMode,count:selCount,name,tags,maleTags,roles},onDone,onBack);
   });
   editBtn.className='mb401-btn';
   foot.append(saveBtn,editBtn);
@@ -8679,7 +8855,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const b=button('도감으로',()=>{ui.d.close();onBack();});
    b.className='mb401-btn';foot.append(b);
   }
-  ui.content.append(sub,stepsHost,nameRow,prevBox,foot);
+  if(catMode==='pose')ui.content.append(sub,countSec,stepsHost,nameRow,prevBox,malePrevBox,foot);
+  else ui.content.append(sub,stepsHost,nameRow,prevBox,foot);
   ui.show();
  }
  function openNewChipModal(anchor,preset={},onDone,onBack){
@@ -8689,23 +8866,65 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog');
 
-  let kind=preset.kind==='style'?'style':'custom';
+  const initKind=()=>{
+   if(preset.kind==='style')return 'style';
+   if(preset.kind==='pose'||preset.cat==='pose')return 'pose';
+   if(preset.kind==='shot'||preset.cat==='shot')return 'shot';
+   return 'refine';
+  };
+  let kind=initKind();
+  const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
+  let selCount=preset.count||(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
+  if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
+  const REFINE_SUBS=[['expr','표정'],['action','동작'],['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']];
+  let selRefineCat=REFINE_TAG_CATS.has(preset.cat)?preset.cat:'expr';
+
   const kindRow=node('div',null,'mb401-seg');
-  kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','칩 종류 선택');
-  const kCustom=button('내 커스텀 칩 (ON/OFF)',()=>{kind='custom';syncKind();});
-  const kStyle=button('새 화풍 칩',()=>{kind='style';syncKind();});
+  kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','칩 저장 위치 선택');
+  const kindBtns=[];
+  for(const [k,l] of [['style','화풍'],['pose','포즈'],['shot','샷'],['refine','다듬기']]){
+   const kb=button(l,()=>{kind=k;syncKind();});
+   kb.dataset.k=k;kindBtns.push(kb);kindRow.append(kb);
+  }
+  ui.content.append(kindRow);
+
+  const countRow=node('div',null,'mb401-cats');
+  countRow.setAttribute('role','group');countRow.setAttribute('aria-label','체위 인원 선택');
+  for(const [cv,cl] of COUNT_OPTS){
+   const cb=button(cl,()=>{
+    selCount=cv;
+    for(const ch of countRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.cnt===selCount));
+   });
+   cb.dataset.cnt=cv;cb.className='mb401-cat-chip';
+   cb.setAttribute('aria-pressed',String(cv===selCount));
+   countRow.append(cb);
+  }
+  ui.content.append(countRow);
+
+  const refSubRow=node('div',null,'mb401-cats');
+  refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','다듬기 탭 선택');
+  for(const [rk,rl] of REFINE_SUBS){
+   const rb=button(rl,()=>{
+    selRefineCat=rk;
+    for(const ch of refSubRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.rc===selRefineCat));
+   });
+   rb.dataset.rc=rk;rb.className='mb401-cat-chip';
+   rb.setAttribute('aria-pressed',String(rk===selRefineCat));
+   refSubRow.append(rb);
+  }
+  ui.content.append(refSubRow);
+
   const syncKind=()=>{
-   kCustom.setAttribute('aria-pressed',String(kind==='custom'));
-   kStyle.setAttribute('aria-pressed',String(kind==='style'));
+   for(const kb of kindBtns)kb.setAttribute('aria-pressed',String(kb.dataset.k===kind));
+   countRow.hidden=kind!=='pose';
+   refSubRow.hidden=kind!=='refine';
    negWrap.hidden=false;
   };
-  kindRow.append(kCustom,kStyle);
-  ui.content.append(kindRow);
 
   const nameField=node('label',null,'mb401-field');
   nameField.append(node('span',null,null,'칩 이름'));
   const nameInput=node('input',null,'mb401-input');
-  nameInput.type='text';nameInput.placeholder='예: 역광 시네마틱, 메이드 풀세트';nameInput.maxLength=28;
+  nameInput.type='text';nameInput.placeholder='예: 역광 시네마틱, 벽 밀착 후배위';nameInput.maxLength=28;
   nameInput.value=preset.name||'';
   nameField.append(nameInput);
   ui.content.append(nameField);
@@ -8813,17 +9032,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const next=[...arr,row];
     if(!writeStorageWithUndo(ART_STYLES_KEY,next))return;
     syncStyleUiAfterEdit();
-    window.rdToast?.('새 화풍 칩 "'+name+'"을 추가했어요','ok');
+    lastCodexChipKind='style';
+    window.rdToast?.('새 화풍 "'+name+'"을 추가했어요','ok');
+   }else if(kind==='pose'){
+    const arr=listCustomChips();
+    let id='mb413_pose_'+Date.now().toString(36);
+    while(arr.some(x=>x.id===id))id+='_';
+    const maleTags=Array.isArray(preset.maleTags)?preset.maleTags:[];
+    const roles=Array.isArray(preset.roles)?preset.roles:[];
+    arr.push({id,name,cat:'pose',count:selCount,tags:tagStr,girlTags:'',maleTags,roles,neg:negStr});
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
+    lastCodexChipKind='pose';
+    const curCnt=typeof getActiveSingle==='function'?getActiveSingle('group-count'):'1:1';
+    if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?id:getActiveSingle('group-pose-preset'));
+    window.generate?.();
+    window.rdToast?.('새 체위 "'+name+'"을 '+selCount+' 탭에 추가했어요','ok');
+   }else if(kind==='shot'){
+    const arr=listCustomChips();
+    let id='mb413_shot_'+Date.now().toString(36);
+    while(arr.some(x=>x.id===id))id+='_';
+    arr.push({id,name,cat:'shot',tags:tagStr,neg:negStr});
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
+    lastCodexChipKind='shot';
+    if(typeof renderShots==='function')renderShots(id);
+    window.generate?.();
+    window.rdToast?.('새 공통 샷 "'+name+'"을 추가했어요','ok');
    }else{
     const arr=listCustomChips();
     let id='mb401_chip_'+Date.now().toString(36);
     while(arr.some(x=>x.id===id))id+='_';
-    arr.push({id,name,cat:preset.cat||'other',tags:tagStr,neg:negStr});
+    arr.push({id,name,cat:selRefineCat,tags:tagStr,neg:negStr});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
     state.activeCustom.add(id);
     saveActiveCustom();
+    lastCodexChipKind='refine';
+    window._mb409RefreshRefineCustom?.();
     window.generate?.();
-    window.rdToast?.('새 커스텀 칩 "'+name+'"을 추가하고 켰어요','ok');
+    window.rdToast?.('새 다듬기 칩 "'+name+'"을 추가하고 켰어요','ok');
    }
    ui.d.close();
    if(onDone)onDone();
@@ -9074,18 +9319,49 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   const paintChips=()=>{
    stage.replaceChildren();
+   if(!['style','pose','shot','refine'].includes(chipKind))chipKind='style';
+   const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
+   const REFINE_SUBS=[['expr','표정'],['action','동작'],['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']];
+   let poseCountFilter=(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
+   if(!COUNT_OPTS.some(([v])=>v===poseCountFilter))poseCountFilter='1:1';
+   let refineSubFilter='expr';
+
    const topBar=node('div',null,'mb401-chips-top');
    const kindRow=node('div',null,'mb401-cats');
    kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','스튜디오 칩 종류');
    const kindBtns=[];
-   for(const [k,l] of [['style','화풍'],['pose','포즈'],['shot','샷'],['custom','내 칩']]){
+   for(const [k,l] of [['style','화풍'],['pose','포즈'],['shot','샷'],['refine','다듬기']]){
     const kb=button(l,()=>{chipKind=k;lastCodexChipKind=k;syncKinds();renderChipList();});
     kb.dataset.kind=k;kb.className='mb401-cat-chip';
     kindBtns.push(kb);kindRow.append(kb);
    }
-   const syncKinds=()=>{
-    for(const kb of kindBtns)kb.setAttribute('aria-pressed',String(kb.dataset.kind===chipKind));
-   };
+
+   const poseCntRow=node('div',null,'mb401-cats');
+   poseCntRow.setAttribute('role','group');poseCntRow.setAttribute('aria-label','포즈 인원 필터');
+   for(const [cv,cl] of COUNT_OPTS){
+    const cb=button(cl,()=>{
+     poseCountFilter=cv;
+     for(const ch of poseCntRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.cnt===poseCountFilter));
+     renderChipList();
+    });
+    cb.dataset.cnt=cv;cb.className='mb401-cat-chip';
+    cb.setAttribute('aria-pressed',String(cv===poseCountFilter));
+    poseCntRow.append(cb);
+   }
+
+   const refSubRow=node('div',null,'mb401-cats');
+   refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','다듬기 탭 필터');
+   for(const [rk,rl] of REFINE_SUBS){
+    const rb=button(rl,()=>{
+     refineSubFilter=rk;
+     for(const ch of refSubRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.rc===refineSubFilter));
+     renderChipList();
+    });
+    rb.dataset.rc=rk;rb.className='mb401-cat-chip';
+    rb.setAttribute('aria-pressed',String(rk===refineSubFilter));
+    refSubRow.append(rb);
+   }
+
    const sRow=node('div',null,'mb401-add-row');
    const cinp=node('input',null,'mb401-input');
    cinp.type='search';cinp.value=chipQuery;
@@ -9099,16 +9375,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    sRow.append(cinp,cClr);
    syncCClr();
 
-   const newBtn=button('+ 새 칩 추가',()=>{
-    openNewChipModal(anchor,{kind:chipKind==='style'?'style':'custom'},null,()=>openCodex(anchor,'chips'));
-   });
-   newBtn.className='mb401-btn mb401-primary';
-   const gPoseBtn=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='custom';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
-   gPoseBtn.className='mb401-btn';
-   const gShotBtn=button('샷 가이드',()=>openPromptGuideModal('shot',anchor,()=>{lastCodexChipKind='custom';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
-   gShotBtn.className='mb401-btn';
-   const actRow=node('div',null,'mb408-codex-acts');actRow.append(newBtn,gPoseBtn,gShotBtn);
-   topBar.append(kindRow,sRow,actRow);
+   const actRow=node('div',null,'mb408-codex-acts');
+   const paintActs=()=>{
+    actRow.replaceChildren();
+    if(chipKind==='style'){
+     const b=button('+ 새 화풍',()=>openNewChipModal(anchor,{kind:'style'},null,()=>openCodex(anchor,'chips')));
+     b.className='mb401-btn mb401-primary';actRow.append(b);
+    }else if(chipKind==='pose'){
+     const g=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='pose';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips'),poseCountFilter));
+     g.className='mb401-btn mb401-primary';
+     const b=button('+ 새 체위',()=>openNewChipModal(anchor,{kind:'pose',count:poseCountFilter},null,()=>openCodex(anchor,'chips')));
+     b.className='mb401-btn';actRow.append(g,b);
+    }else if(chipKind==='shot'){
+     const g=button('샷 가이드',()=>openPromptGuideModal('shot',anchor,()=>{lastCodexChipKind='shot';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
+     g.className='mb401-btn mb401-primary';
+     const b=button('+ 새 샷',()=>openNewChipModal(anchor,{kind:'shot'},null,()=>openCodex(anchor,'chips')));
+     b.className='mb401-btn';actRow.append(g,b);
+    }else{
+     const b=button('+ 새 다듬기 칩',()=>openNewChipModal(anchor,{kind:'refine',cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
+     b.className='mb401-btn mb401-primary';actRow.append(b);
+    }
+   };
+   const syncKinds=()=>{
+    for(const kb of kindBtns)kb.setAttribute('aria-pressed',String(kb.dataset.kind===chipKind));
+    poseCntRow.hidden=chipKind!=='pose';
+    refSubRow.hidden=chipKind!=='refine';
+    paintActs();
+   };
+   topBar.append(kindRow,poseCntRow,refSubRow,sRow,actRow);
    stage.append(topBar);
 
    const stat=node('p',null,'mb401-stat');
@@ -9147,19 +9441,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const title=st.name||st.id,prev=st.pos||'(비어 있음)';
       if(!matchesChipQuery(title,prev,st.id))continue;
       shown++;
-      makeChipCard(title,prev,isStyleModified(st.id)?'수정됨':'',()=>{
+      makeChipCard(title,prev,st.custom?'내 화풍':(isStyleModified(st.id)?'수정됨':''),()=>{
        openChipEditor(buildStyleSpec(st.id,st.name),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }else if(chipKind==='pose'){
-     const poses=typeof getPoseList==='function'?getPoseList():[];
-     total=poses.length;
-     for(const p of poses){
+     const builtin=(typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT&&POSE_BY_COUNT[poseCountFilter])?POSE_BY_COUNT[poseCountFilter]:[];
+     const customs=listCustomChips().filter(c=>c&&c.cat==='pose'&&String(c.count||'1:1')===poseCountFilter);
+     const merged=[
+      ...customs.map(c=>({id:c.id,label:c.name,mainDesc:c.tags||'',girlPose:c.girlTags||'',customPose:true})),
+      ...builtin
+     ];
+     total=merged.length;
+     for(const p of merged){
       const title=p.label||p.id,prev=[p.mainDesc,p.girlPose].filter(Boolean).join(' · ');
       if(!matchesChipQuery(title,prev,p.id))continue;
       shown++;
-      makeChipCard(title,prev,isPoseModified(p.id)?'수정됨':'',()=>{
-       openChipEditor(buildPoseSpec(p.id,p.label),anchor,null,()=>openCodex(anchor,'chips'));
+      makeChipCard(title,prev,p.customPose?'내 체위':(isPoseModified(p.id)?'수정됨':''),()=>{
+       openChipEditor(buildPoseSpec(p.id,p.label,poseCountFilter),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }else if(chipKind==='shot'){
@@ -9169,23 +9468,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const title=sh.label||sh.shotId,cam=shotBaseTags(sh);
       if(!matchesChipQuery(title,cam,sh.shotId))continue;
       shown++;
-      makeChipCard(title,cam,isShotModified(sh.shotId)?'수정됨':'',()=>{
+      makeChipCard(title,cam,sh.customShot?'내 샷':(isShotModified(sh.shotId)?'수정됨':''),()=>{
        openChipEditor(buildShotSpec(sh),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }else{
-     const customs=listCustomChips();
-     total=customs.length;
-     if(!customs.length){
-      stat.textContent='내 커스텀 칩 0건';
-      list.append(node('p',null,'mb401-empty','아직 만든 내 커스텀 칩이 없어요. 위 [+ 새 칩 추가]로 나만의 태그 세트를 만들어 보세요.'));
-      return;
-     }
-     for(const ch of customs){
+     const baseList=REFINE_TAG_CATALOG[refineSubFilter]||[];
+     const customList=listCustomChips().filter(c=>c&&c.cat===refineSubFilter);
+     total=baseList.length+customList.length;
+     for(const ch of customList){
       if(!matchesChipQuery(ch.name,ch.tags,ch.id))continue;
       shown++;
       makeChipCard(ch.name,ch.tags,state.activeCustom.has(ch.id)?'적용 중':'내 칩',()=>{
        openChipEditor(buildCustomChipSpec(ch.id),anchor,null,()=>openCodex(anchor,'chips'));
+      });
+     }
+     for(const it of baseList){
+      const eff=getEffectiveRefineTag(it.id)||it;
+      const lbl=(it.g?('['+it.g+'] '):'')+it.label;
+      if(!matchesChipQuery(lbl,eff.tags,it.id))continue;
+      shown++;
+      const badge=state.activeRefineTags.has(it.id)?'적용 중':(eff.modified?'수정됨':'');
+      makeChipCard(lbl,eff.tags,badge,()=>{
+       openChipEditor(buildRefineTagSpec(it.id),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }

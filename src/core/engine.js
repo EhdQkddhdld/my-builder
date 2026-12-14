@@ -1997,6 +1997,59 @@ function resolveRetunedPose(pose,count){
   return next;
 }
 
+function readFirstClassCustomChipsRaw(){
+  try{
+    const arr=JSON.parse(localStorage.getItem("mb_custom_chips_v1")||"[]");
+    return Array.isArray(arr)?arr:[];
+  }catch(_){return [];}
+}
+function toFirstClassPoseObj(c){
+  if(!c||c.cat!=="pose"||!c.id)return null;
+  const cnt=String(c.count||"1:1");
+  const tags=String(c.tags||"").trim();
+  const maleTags=Array.isArray(c.maleTags)?c.maleTags.map(x=>String(x||"").trim()):[];
+  const roles=Array.isArray(c.roles)&&c.roles.length?c.roles.slice():undefined;
+  return {
+    id:String(c.id),
+    label:String(c.name||c.id),
+    type:"custom",
+    customPose:true,
+    count:cnt,
+    mainDesc:tags,
+    girlPose:String(c.girlTags||"").trim(),
+    boy1Pose:maleTags[0]||"",
+    boy2Pose:maleTags[1]||"",
+    maleTags,
+    roles,
+    neg:String(c.neg||"").trim(),
+    hasInsert:/\b(?:penetration|intercourse|vaginal|anal|mating press|doggystyle|missionary|cowgirl|standing sex|spooning|lotus|penis in pussy|penis in ass)\b/i.test(tags),
+    hasOral:/\b(?:fellatio|irrumatio|penis in mouth|oral|deepthroat)\b/i.test(tags)
+  };
+}
+function readFirstClassCustomPoses(count){
+  const target=String(count||"1:1");
+  return readFirstClassCustomChipsRaw()
+    .filter(c=>c&&c.cat==="pose"&&String(c.count||"1:1")===target)
+    .map(toFirstClassPoseObj)
+    .filter(Boolean);
+}
+function readFirstClassCustomShots(){
+  return readFirstClassCustomChipsRaw()
+    .filter(c=>c&&c.cat==="shot"&&c.id)
+    .map(c=>({
+      shotId:String(c.id),
+      label:String(c.name||c.id),
+      angleTag:String(c.tags||"").trim(),
+      distTag:"",
+      mainPatch:"",
+      maxHands:2,
+      allowedTouches:[],
+      cameraCard:true,
+      customShot:true,
+      neg:String(c.neg||"").trim()
+    }));
+}
+
 function findPoseById(id,count,phase){
   const table=phase==="aftersex" ? POSE_AFTER_BY_COUNT : POSE_BY_COUNT;
   const group=sequencePoseGroup(count,phase);
@@ -2004,6 +2057,10 @@ function findPoseById(id,count,phase){
   if(pose)return resolveRetunedPose(pose,count);
   if(table===POSE_BY_COUNT&&(group==="1:3"||group==="multi")&&LEGACY_SHARED_MULTI_IDS.has(id)){
     return resolveRetunedPose(POSE_BY_COUNT["1:4"].find(candidate=>candidate.id===id)||null,count);
+  }
+  if(phase!=="aftersex"){
+    const custom=readFirstClassCustomPoses(count).find(candidate=>candidate.id===id);
+    if(custom)return custom;
   }
   return null;
 }
@@ -2325,13 +2382,14 @@ function getPoseList(preferredId=getActiveSingle('group-pose-preset')){
   if(!phase)return [];
   const table=phase==='aftersex'?POSE_AFTER_BY_COUNT:POSE_BY_COUNT;
   const poses=table[sequencePoseGroup(count,phase)]||[];
+  const customPoses=phase==='active'?readFirstClassCustomPoses(count):[];
   if(count==='1:3'&&phase==='active'){
     const shared=[...LEGACY_SHARED_MULTI_IDS]
       .filter(id=>(ARCHIVED_POSE_IDS.has(id)||id===preferredId)&&!poses.some(pose=>pose.id===id))
       .map(id=>POSE_BY_COUNT["1:4"].find(pose=>pose.id===id)).filter(Boolean);
-    return [...poses,...shared];
+    return [...poses,...shared,...customPoses];
   }
-  return poses;
+  return [...poses,...customPoses];
 }
 function getCurrentPoseObj(){
   if(poseShotABPass)return poseShotABPass.pose;
@@ -3078,6 +3136,18 @@ function expandPoseDirectionsV391(shots, poseObj, count, cfg) {
 
 function getShotsForPose(poseObj, count) {
   if (!poseObj) throw new Error("Missing pose");
+  const customShots = readFirstClassCustomShots();
+  if (poseObj.customPose) {
+    const fallbackTpl = SHOT_TEMPLATES.standing || SHOT_TEMPLATES.bed || Object.values(SHOT_TEMPLATES)[0] || [];
+    const baseCards = fallbackTpl.slice(0, 6).map(raw => ({
+      ...raw,
+      shotId: raw.shotId,
+      maxHands: typeof raw.maxHands === "number" ? raw.maxHands : { ...raw.maxHands },
+      allowedTouches: Array.isArray(raw.allowedTouches) ? raw.allowedTouches.slice() : { b1: [...(raw.allowedTouches?.b1 || [])], b2: [...(raw.allowedTouches?.b2 || [])] },
+      cameraCard: true
+    }));
+    return [...baseCards, ...customShots];
+  }
   const cfg = POSE_SHOT_CONFIG[poseObj.id];
   if (!cfg || !SHOT_TEMPLATES[cfg.tpl]) throw new Error("Missing shot configuration for " + poseObj.id);
   const extra = (cfg.extraShots || []).map(id => {
@@ -3124,7 +3194,7 @@ function getShotsForPose(poseObj, count) {
       return shot;
     });
   const legacy=expandPoseDirectionsV391(mapped,poseObj,count,cfg);
-  return [...buildCameraCardsV312(poseObj,count,cfg,legacy),...legacy];
+  return [...buildCameraCardsV312(poseObj,count,cfg,legacy),...customShots,...legacy];
 }
 
 function validateShotRegistry() {
@@ -5270,12 +5340,15 @@ function updateOptionsByCount(
   const isLegacy=pose=>ARCHIVED_POSE_IDS.has(pose.id)||(count==="1:3"&&LEGACY_SHARED_MULTI_IDS.has(pose.id));
   let poses;
   if(POSE_BASE5_TEST_MODE){
-    poses=getPoseList(preferredPose)
+    const allForCount=getPoseList(preferredPose);
+    const base5=allForCount
       .filter(pose=>POSE_BASE5_IDS.has(pose.id))
       .sort((a,b)=>POSE_BASE5_ORDER.indexOf(a.id)-POSE_BASE5_ORDER.indexOf(b.id));
-    if(!POSE_BASE5_IDS.has(preferredPose))preferredPose="";
+    const customs=allForCount.filter(pose=>pose.customPose);
+    poses=[...base5,...customs];
+    if(!poses.some(p=>p.id===preferredPose))preferredPose="";
   }else{
-    poses=getPoseList(preferredPose).filter(pose=>ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
+    poses=getPoseList(preferredPose).filter(pose=>pose.customPose||ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
       (pose.id===preferredPose&&isLegacy(pose))).sort((a,b)=>
       (typeOrder[a.type]??3)-(typeOrder[b.type]??3));
   }
@@ -9667,6 +9740,14 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
   }
   if(slotKey==="여"&&typeof window.rdApplyCodexCharOverlay==="function"){
     try{const ov=window.rdApplyCodexCharOverlay(cleanText);cleanText=raw?ov:dedupePrompt(ov);}catch(_){}
+  }
+  if(typeof slotKey==="string"&&/^남([3-9])$/.test(slotKey)){
+    try{
+      const mIdx=Number(slotKey.slice(1))-1;
+      const curP=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
+      const extraM=curP?.customPose&&Array.isArray(curP.maleTags)?String(curP.maleTags[mIdx]||"").trim():"";
+      if(extraM){const ov=[cleanText,extraM].filter(Boolean).join(", ");cleanText=raw?ov:dedupePrompt(ov);}
+    }catch(_){}
   }
   const editor=createPromptEditor(slotKey,cleanText,"복사",false,opts.isDot);
   const box=document.createElement("div");
