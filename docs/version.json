@@ -1,9 +1,9 @@
 {
-  "web": "4.0.13",
+  "web": "4.0.14",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.0.13 — 체위(인원별 1:1~1:5 + 남캐 슬롯 자동 배분)·샷(전 인원 공통) 1급 단일 구조 통합 + 태그 도감 스튜디오 칩 구성 4탭(화풍·포즈·샷·다듬기) 개편 및 내 칩 창고 폐지"
+  "note": "v4.0.14 — 태그 도감 스튜디오 칩 구성에서 포즈 인원수·다듬기 6탭 필터가 해당 탭 선택 시에만 표시되도록 hidden CSS 수정"
 }
