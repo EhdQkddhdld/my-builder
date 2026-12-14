@@ -155,7 +155,6 @@ function v29EnsurePill(box){
  pill.setAttribute("data-rd-ephemeral","");
  pill.setAttribute("aria-hidden","true");
  if(box.matches(".mb313-stage-nav"))pill.classList.add("rd-v29-pill-line");
- else if(box.matches(".mb328-pitch-bar"))pill.classList.add("rd-v29-pill-cream");
  box.classList.add("rd-v29-has-pill");
  box.prepend(pill);
  st={pill,x:0,w:0,vx:0,vw:0,tx:0,tw:0,raf:0,last:0,ready:false};
@@ -216,7 +215,7 @@ function v29SyncBox(box,snap){
  st.raf=requestAnimationFrame(step);
 }
 function v29SyncAllPills(snap){
- const sel="#rd-v27-appbar #r25-tabs,.mb328-pitch-bar,.mb313-stage-nav";
+ const sel="#rd-v27-appbar #r25-tabs,.mb313-stage-nav";
  for(const box of document.querySelectorAll(sel))v29SyncBox(box,!!snap);
  for(const box of [...v29ActiveBoxes]){if(!box.isConnected){v29StopBox(box);v29ActiveBoxes.delete(box);}}
 }
@@ -245,7 +244,7 @@ function v29Teardown(){
 }
 function initV29Motion(){
  v29SyncAllPills(true);
- const pressSel=".chip:not(.locked):not(.dimmed),.d32-facet,.flow-refine-cat,.mb326-dot-btn,.mb326-audit-actions button,.mb328-pitch-bar button,.d3-foot button,#r25-tabs button,.mb314-glass-btn,.rd-v30-launch button,.mb313-design-cta,.mb314-side-go,#mb315-batch-go";
+ const pressSel=".chip:not(.locked):not(.dimmed),.d32-facet,.flow-refine-cat,.d3-foot button,#r25-tabs button,.mb314-glass-btn,.rd-v30-launch button,.mb313-design-cta,.mb314-side-go,#mb315-batch-go";
  document.addEventListener("pointerdown",e=>{
   if(reduce()||e.button>0||dialog)return;
   const t=e.target?.closest?.(pressSel);
@@ -259,17 +258,17 @@ function initV29Motion(){
  window.addEventListener("blur",v29ClearPressed,{passive:true});
  window.addEventListener("resize",()=>v29ScheduleSync(true),{passive:true});
  document.addEventListener("click",e=>{
-  if(e.target?.closest?.("#r25-tabs,.mb328-pitch-bar,.mb313-stage-nav,.rd-v30-launch,.mb312-poses,.mb312-shot-cards"))v29ScheduleSync(false);
+  if(e.target?.closest?.("#r25-tabs,.mb313-stage-nav,.rd-v30-launch,.mb312-poses,.mb312-shot-cards"))v29ScheduleSync(false);
  },{passive:true});
  v29Ob=new MutationObserver(records=>{
   for(const r of records){
    if(r.target.classList?.contains("rd-v29-pill"))continue;
    if(r.type==="attributes"){
     if(r.target===body){v29ScheduleSync(true);return;}
-    if(r.target.closest?.("#r25-tabs,.mb328-pitch-bar,.mb313-stage-nav")){v29ScheduleSync(false);return;}
+    if(r.target.closest?.("#r25-tabs,.mb313-stage-nav")){v29ScheduleSync(false);return;}
    }else if(r.addedNodes.length){
     for(const n of r.addedNodes){
-     if(n.nodeType===1&&!n.classList?.contains("rd-v29-pill")&&(n.matches?.("#r25-tabs,.mb328-pitch-bar,.mb313-stage-nav")||n.querySelector?.(".mb328-pitch-bar,.mb313-stage-nav"))){
+     if(n.nodeType===1&&!n.classList?.contains("rd-v29-pill")&&(n.matches?.("#r25-tabs,.mb313-stage-nav")||n.querySelector?.(".mb313-stage-nav"))){
       v29ScheduleSync(true);return;
      }
     }

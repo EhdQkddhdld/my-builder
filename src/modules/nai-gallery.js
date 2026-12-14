@@ -1766,7 +1766,7 @@
       ["char","캐릭터",["char","body","maleBuild","maleSize","maleQuick"]],
       ["cloth","의상",["skin","commonOutfit","cloth","outfitAddons"]],
       ["pose","포즈",["count","phase","pose","insertState"]],
-      ["shot","샷",["shot","cameraPitch","closeupScope","shotVariation","femaleFocusCrop"]],
+      ["shot","샷",["shot","closeupScope","shotVariation","femaleFocusCrop"]],
       ["expr","표정",["exprMode","exprIdx","gaze","helpless"]],
       ["action","동작",["femaleHand","tough","touchAssignments","bind","extremity"]],
       ["camera","카메라",["overlay","lens","cineFrame"]],

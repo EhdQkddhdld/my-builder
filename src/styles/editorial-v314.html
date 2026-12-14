@@ -586,27 +586,6 @@ body.rd-v30:has(.mb313-design) .mb313-stage-nav button{
   z-index:1;transition:color .2s var(--v29-ease);
 }
 
-/* 3-Way Vertical Pitch Toggle (hidden on 1st-person POV) */
-.mb328-pitch-bar[hidden]{display:none!important}
-body.rd-v30 .mb328-pitch-bar{
-  position:relative;isolation:isolate;
-  background:rgba(255,255,255,.055)!important;
-  border:1px solid var(--v29-rim)!important;
-  border-radius:14px!important;
-  box-shadow:var(--v29-spec),0 6px 18px rgba(0,0,0,.22);
-}
-body.rd-v30 .mb328-pitch-bar button{
-  position:relative;z-index:1;border-radius:10px!important;
-  color:#B6BAC9!important;
-  transition:color .18s var(--v29-ease),transform .18s var(--v29-ease);
-}
-body.rd-v30 .mb328-pitch-bar button[aria-pressed="true"]{
-  color:var(--v29-ink)!important;font-weight:800!important;
-}
-body.rd-v30 .mb328-pitch-bar.rd-v29-has-pill button[aria-pressed="true"]{
-  background:transparent!important;border-color:transparent!important;
-}
-
 /* Frosted Liquid Glass Cards, Chips & Pose/Shot Facets */
 body.rd-v30 .chip:not(.active):not(.locked):not(.dimmed){
   background:var(--v29-glass)!important;
@@ -655,13 +634,11 @@ body.rd302 #rd-v30-detail .mb312-shot-cards .d32-facet[data-hotfixed="true"]{
 
 /* Spatial Glass Surfaces: Side Panel, Studio Stage, Audit Bar, Refine, Home, Settings, Lab */
 body.rd-v30 .mb314-design-side,
-body.rd-v30 .mb326-audit-bar,
 body.rd-v30 .flow-refine-drawer,
 body.rd-v30 .mb314-studio-size-block,
 body.rd-v30 #rd-v30-settings :is(.r25-settings-group,.r25-settings-status,.r25-settings-adv),
 body.rd-v30 #rd-v30-lab .vault-tabs,
-body.rd-v30 #rd-v30-lab .cat-tabs,
-body.rd-v30 .mb326-board-card{
+body.rd-v30 #rd-v30-lab .cat-tabs{
   background:var(--v29-glass)!important;
   border:1px solid var(--v29-rim)!important;
   box-shadow:var(--v29-spec),0 10px 28px rgba(0,0,0,.30)!important;
@@ -689,33 +666,6 @@ body.rd-v30 .rd-v30-launch button[data-space=builder]{
   background:linear-gradient(145deg,rgba(247,244,238,.16) 0%,rgba(126,158,255,.10) 55%,rgba(255,255,255,.04) 100%)!important;
   border:1px solid rgba(247,244,238,.28)!important;
 }
-body.rd-v30 .mb326-dot-btn,
-body.rd-v30 .mb326-audit-actions button,
-body.rd-v30 .mb326-audit-save-stay{
-  background:rgba(255,255,255,.07)!important;
-  border-color:var(--v29-rim)!important;
-  box-shadow:var(--v29-spec);
-  transition:transform .16s var(--v29-ease),border-color .18s var(--v29-ease);
-}
-body.rd-v30 .mb326-dot-btn[data-status="pass"]{
-  border-color:rgba(110,231,183,.58)!important;background:rgba(110,231,183,.13)!important;
-}
-body.rd-v30 .mb326-dot-btn[data-status="fix"]{
-  border-color:rgba(251,191,36,.62)!important;background:rgba(251,191,36,.14)!important;
-}
-body.rd-v30 .mb326-dot-btn[aria-current="true"]{
-  border-color:#F4EFE6!important;
-  box-shadow:0 0 0 2px #F4EFE6!important;
-}
-body.rd-v30 .mb326-dot-btn[data-hotfixed="true"]{
-  border:2px solid #6EE7B7!important;
-  box-shadow:0 0 0 1px rgba(110,231,183,.32),inset 0 0 0 1px rgba(110,231,183,.18)!important;
-}
-body.rd-v30 .mb326-dot-btn[data-hotfixed="true"][aria-current="true"]{
-  border:2px solid #6EE7B7!important;
-  box-shadow:0 0 0 2px #F4EFE6!important;
-}
-
 /* Floating Glass Bottom Docks & Liquid Cream Primary CTAs */
 body.rd-v30 .d3-foot,
 body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-foot{
@@ -730,7 +680,7 @@ body.rd-v30 .d3-foot .mb-flow-prev{
   border:1px solid var(--v29-rim)!important;
   color:#E4E7F2!important;
 }
-body.rd-v30 :is(.d3-foot .d3-primary,.mb313-design-cta,.mb314-side-go,.mb326-audit-save-next):not(:disabled){
+body.rd-v30 :is(.d3-foot .d3-primary,.mb313-design-cta,.mb314-side-go):not(:disabled){
   transition:transform .18s var(--v29-ease),box-shadow .2s var(--v29-ease);
 }
 
@@ -764,7 +714,7 @@ body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
 /* Full Reduced-Motion Instant Fallback (OS + in-app toggle) */
 html[data-ob-reduced] .rd-v29-pill,html[data-ob-reduced] .rd-v29-pressed,
 html[data-ob-reduced] body.rd-v30 .chip,html[data-ob-reduced] body.rd302 #rd-v30-detail .d32-facet,
-html[data-ob-reduced] body.rd-v30 .mb328-pitch-bar button,html[data-ob-reduced] body.rd-v30 #rd-v27-appbar #r25-tabs button,
+html[data-ob-reduced] body.rd-v30 #rd-v27-appbar #r25-tabs button,
 html[data-ob-reduced] body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
   transition:none!important;animation:none!important;
 }
@@ -772,7 +722,7 @@ html[data-ob-reduced] .rd-v29-pressed{transform:none!important}
 @media(prefers-reduced-motion:reduce){
   .rd-v29-pill,.rd-v29-pressed,
   body.rd-v30 .chip,body.rd302 #rd-v30-detail .d32-facet,
-  body.rd-v30 .mb328-pitch-bar button,body.rd-v30 #rd-v27-appbar #r25-tabs button,
+  body.rd-v30 #rd-v27-appbar #r25-tabs button,
   body.rd-v30 #rd-nai-stage img.rd-v28-image-ready{
     transition:none!important;animation:none!important;
   }
@@ -955,12 +905,9 @@ body.rd-v30 #mb313-prompt-preview{
 
 /* v3.30.4 QC: Fold8 overlap, 13px floor, 44px touch, textarea audit-note */
 .mb315-ab-badge{font-size:13px!important;line-height:1.1}
-#mb326-audit-note{resize:vertical;min-height:56px;line-height:1.45;font-size:14px;font-family:inherit;user-select:text;-webkit-user-select:text}
 body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-view{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
-body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #mb326-audit-bar{margin-bottom:12px}
 body.rd-v30 #mb331-cover-bar{margin:0 0 8px!important}
 body.rd-v30 :is(#mb313-pose,#rd-main) #group-scene-phase .chip:is(.hidden,[hidden]),body.rd-v30 :is(#mb313-style,#rd-main) #group-count .chip:is(.hidden,[hidden]){display:none!important}
-@media (max-width:600px){body.rd-v30 .mb326-audit-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}body.rd-v30 .mb326-audit-actions button{white-space:nowrap!important;min-height:44px!important}}
 body.rd-v30 .rd-v30-setting input[type=checkbox]{min-height:44px}
 
 /* === v3.32.0: Canvas-First Studio + Obsidian Indigo (#6E7BF2) + UI Diet === */
@@ -1000,8 +947,7 @@ body.rd-v30 #rd-nai-modal .rd-st-foot{
 
 /* 2. UI Diet: hide duplicate cover bar, quick jump, and duplicate audit board button */
 body.rd-v30 #mb331-cover-bar,
-body.rd-v30 #mb315-quick-jump,
-body.rd-v30 #mb326-audit-board-btn{
+body.rd-v30 #mb315-quick-jump{
   display:none!important;
 }
 
@@ -1080,8 +1026,7 @@ body.rd-v30 #dot-toggle[aria-pressed="true"]::after{
 body.rd-v30 #mb315-batch-go,
 body.rd-v30 .mb313-design-cta,
 body.rd-v30 #mb315-shot-cta-go,
-body.rd-v30 .mb330-gacha-cta,
-body.rd-v30 #mb326-audit-save-next{
+body.rd-v30 .mb330-gacha-cta{
   background:var(--mb332-accent)!important;
   border:1px solid rgba(255,255,255,.16)!important;
   color:#FFFFFF!important;
@@ -1233,16 +1178,12 @@ body.rd-v30 #mb315-batch-go{
   box-shadow:0 6px 20px rgba(110,123,242,.32)!important;
 }
 body.rd-v30 #rd-nai-modal .mb315-batch-btn[aria-pressed="true"],
-body.rd-v30 #rd-nai-modal .mb315-batch-btn.on,
-body.rd-v30 .mb326-pitch-btn[aria-pressed="true"],
-body.rd-v30 .mb326-pitch-btn.on,
-body.rd-v30 #mb326-audit-toggle[aria-pressed="true"]{
+body.rd-v30 #rd-nai-modal .mb315-batch-btn.on{
   background:rgba(110,123,242,.22)!important;
   border:1.5px solid #6E7BF2!important;
   color:#D4DAFF!important;
   box-shadow:none!important;
 }
-body.rd-v30 .mb326-pitch-btn:not([aria-pressed="true"]),
 body.rd-v30 #rd-nai-modal .mb315-batch-btn:not([aria-pressed="true"]){
   background:#181A22!important;
   border:1px solid rgba(255,255,255,.08)!important;
@@ -1298,9 +1239,6 @@ body.rd-v30 #rd-nai-modal .mb315-batch-btn:not([aria-pressed="true"]){
   body.rd-v30[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
     height:clamp(260px,54dvh,390px)!important;
   }
-  body.rd-v30[data-studio-tab=image] #mb326-audit-bar{
-    grid-column:1!important;grid-row:3!important;align-self:start!important;
-  }
   body.rd-v30[data-studio-tab=image] #mb332-dock-wrap{
     grid-column:2!important;grid-row:1!important;align-self:start!important;margin-bottom:0!important;
   }
@@ -1347,7 +1285,6 @@ body.rd-v30 #mb332-home-hero,
 body.rd-v30 #rd-nai-modal .mb315-batch-row #mb315-batch-go,
 body.rd-v30 #rd-shell #rd-v30-detail .mb313-design-cta,
 body.rd-v30 #rd-shell #mb315-shot-cta .mb313-design-cta,
-body.rd-v30 #rd-nai-modal #mb326-audit-bar #mb326-audit-save-next,
 body.rd-v30 #rd-nai-modal #rd-flow-regen,
 body.rd-v30 .mb330-gacha-cta,
 body.rd-v30 #mb314-design-side .mb314-side-go,
@@ -1361,7 +1298,6 @@ body.rd-v30 #mb332-home-hero:active,
 body.rd-v30 #rd-nai-modal .mb315-batch-row #mb315-batch-go:active,
 body.rd-v30 #rd-shell #rd-v30-detail .mb313-design-cta:active,
 body.rd-v30 #rd-shell #mb315-shot-cta .mb313-design-cta:active,
-body.rd-v30 #rd-nai-modal #mb326-audit-bar #mb326-audit-save-next:active,
 body.rd-v30 #rd-nai-modal #rd-flow-regen:active,
 body.rd-v30 .mb330-gacha-cta:active,
 body.rd-v30 #mb314-design-side .mb314-side-go:active,
@@ -1378,7 +1314,6 @@ body.rd-v30 .mb332-hero-sub{
 /* 3. Zero Cream (#F7F4EE/#F4EFE6) & Zero Legacy Lavender (#B58CF4) Leaks */
 body.rd-v30 #rd-nai-modal .mb315-batch-row button.mb315-batch-btn[aria-pressed="true"],
 body.rd-v30 #rd-nai-modal .mb315-batch-row button.mb315-batch-btn.on,
-body.rd-v30 .mb328-pitch-bar button[aria-pressed="true"],
 body.rd-v30 #rd-v30-detail .chip.active:not(.locked):not(.dimmed),
 body.rd-v30 #rd-v30-detail :is(#group-style,#group-char,#group-place,#group-light,#group-pose-preset) .chip.active:not(.locked):not(.dimmed),
 body.rd-v30 #rd-nai-modal .flow-refine-drawer .chip.active:not(.locked):not(.dimmed),
@@ -1401,11 +1336,6 @@ body.rd-v30 #rd-v30-detail :is(#group-style,#group-char,#group-place,#group-ligh
   background:var(--mb332-chip,#181A22)!important;
   border:1.5px solid transparent!important;
   color:var(--mb332-text,#ECEEF2)!important;
-  box-shadow:none!important;
-}
-body.rd-v30 .mb328-pitch-bar .rd-v29-pill.rd-v29-pill-cream{
-  background:rgba(110,123,242,.24)!important;
-  border:1.5px solid #6E7BF2!important;
   box-shadow:none!important;
 }
 body.rd-v30 #rd-v30-detail .chip.active .ko,
@@ -1596,9 +1526,6 @@ body.rd-v30 #mb315-seed-badge{font-size:13px!important}
   body.rd-v30[data-studio-tab=image] .mb313-media{
     position:sticky!important;top:8px!important;grid-column:1!important;grid-row:1 / span 2!important;align-self:start!important;
   }
-  body.rd-v30[data-studio-tab=image]:has(#mb326-audit-bar:not([hidden])) #rd-nai-modal #rd-nai-stage{
-    height:clamp(200px,38dvh,270px)!important;
-  }
   body.rd-v30[data-studio-tab=image] .flow-refine-actions{
     grid-column:2!important;
   }
@@ -1695,29 +1622,8 @@ body.rd-v30 #mb315-stage-badges > button{
   color:#ECEEF2!important;white-space:nowrap!important;flex:0 1 auto;
 }
 body.rd-v30 #mb315-stage-badges #mb315-size-badge{margin-right:auto!important}
-body.rd-v30 #mb315-stage-badges #rd-flow-seedlock:is([aria-pressed="true"],.on,.active),
-body.rd-v30 #mb315-stage-badges #mb326-audit-toggle[aria-pressed="true"]{
+body.rd-v30 #mb315-stage-badges #rd-flow-seedlock:is([aria-pressed="true"],.on,.active){
   background:rgba(110,123,242,.20)!important;border:1.5px solid #6E7BF2!important;color:#D4DAFF!important;
-}
-
-/* 3. Unified 12px Shape Language & Calm Obsidian Audit Dots (No jarring neon green border) */
-body.rd-v30 #mb326-audit-bar{
-  background:#111218!important;border:1px solid rgba(255,255,255,.08)!important;
-  border-radius:16px!important;backdrop-filter:none!important;
-}
-body.rd-v30 .mb326-dot-btn{
-  border-radius:12px!important;background:#181A22!important;
-  border:1.5px solid transparent!important;color:#ECEEF2!important;
-}
-body.rd-v30 .mb326-dot-btn.current,
-body.rd-v30 .mb326-dot-btn[aria-current="true"]{
-  background:rgba(110,123,242,.20)!important;border-color:#6E7BF2!important;color:#D4DAFF!important;
-}
-body.rd-v30 .mb326-dot-btn[data-status="pass"]{
-  border-color:rgba(52,211,153,.45)!important;background:rgba(52,211,153,.10)!important;color:#A7F3D0!important;
-}
-body.rd-v30 .mb326-audit-actions button{
-  border-radius:12px!important;background:#181A22!important;border:1px solid rgba(255,255,255,.08)!important;
 }
 
 /* 4. Calm Empty Canvas Viewfinder (Zero duplicate buttons) */
@@ -1822,7 +1728,6 @@ body.rd-v30 #rd-v30-settings select{
   color:#ECEEF2!important;font-size:13.5px!important;font-weight:700!important;
 }
 @media(max-width:839px){
-  body.rd-v30[data-studio-tab=image]:has(.flow-refine-options:not(.mb332-refine-collapsed)) #mb326-audit-bar,
   body.rd-v30[data-studio-tab=image]:has(.flow-refine-options:not(.mb332-refine-collapsed)) #rd-nai-modal :is(.rd-nai-hist,#mb315-hist-bar,.mb313-imghint){
     display:none!important;
   }
@@ -1853,7 +1758,6 @@ body.rd-v30 #rd-nai-modal .mb313-media:has(> #mb315-stage-badges:not([hidden])) 
 /* Unfold (min-width: 840px): prevent left stage & audit bar overlap when refine drawer is open */
 @media(min-width:840px){
   body.rd-v30[data-studio-tab=image] .mb313-media{grid-row:1!important}
-  body.rd-v30[data-studio-tab=image]:has(#mb326-audit-bar:not([hidden])) #rd-nai-modal #rd-nai-stage{height:clamp(165px,30dvh,220px)!important;min-height:165px!important}
 }
 
 /* Bottom bar: single full-width generate CTA */
@@ -2157,8 +2061,6 @@ body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar{
 body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges{
   justify-content:flex-start!important;gap:6px!important;overflow:hidden!important
 }
-body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb326-audit-toggle,
-body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb326-audit-board-btn{display:none!important}
 body.rd-v30[data-rd-workspace=studio] #rd-v27-appbar #mb315-stage-badges #mb315-size-badge{
   flex:0 1 auto!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important
 }
@@ -2292,9 +2194,6 @@ body.rd-v30[data-rd-workspace=lab] #mb330-gacha .mb335-gacha-cta-row{
   }
   body.rd-v30[data-studio-tab=image] .mb313-media{
     grid-column:1!important;grid-row:1 / span 2!important;align-self:start!important;
-  }
-  body.rd-v30[data-studio-tab=image] #mb326-audit-bar{
-    grid-column:1!important;grid-row:3!important;align-self:start!important;
   }
   body.rd-v30[data-studio-tab=image] #mb332-dock-wrap{
     grid-column:2!important;grid-row:1!important;align-self:start!important;
@@ -2801,7 +2700,6 @@ body.rd-v30 #rd-nai-modal .mb340-size{display:none!important}
       position:sticky!important;top:0!important;z-index:5!important;background:#111218!important;
       padding:4px 0!important;margin:0!important;flex:none!important;min-height:52px!important;
     }
-    & #mb326-audit-bar:not([hidden]){max-height:114px!important;overflow-y:auto!important}
     & #mb315-refine-reset>.hf015-icon{display:none!important}
     @media(min-width:840px){
       & .mb313-media:not(:has(.mb315-ab-pill,#pose-ab-results:not([hidden]),#mb3372-sub-bar:not([hidden]))){
@@ -3098,7 +2996,7 @@ body.rd-v30 #rd-nai-modal .flow-refine-drawer #bg-enrich-toggle[aria-pressed="tr
     display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;
     height:100%!important;max-height:100%!important;min-height:0!important;padding:6px 0 0!important;gap:6px!important;overflow:hidden!important
   }
-  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) :is(.mb313-media,#mb315-offline-bar,#mb326-audit-bar){
+  body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) :is(.mb313-media,#mb315-offline-bar){
     display:none!important
   }
   body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) :is(#mb332-dock-wrap,.flow-refine-wrap){
@@ -3317,18 +3215,6 @@ body.rd-v30 #rd-nai-modal :is(.mb332-qpill,.chip).mb401-edited::after{
 }
 
 /* v4.0.11: 패널 헤더 칩 편집 모드 토글(1탭 편집) */
-body.rd-v30 .mb411-edit-toggle{
-  min-height:44px!important;padding:0 12px!important;border-radius:12px!important;
-  border:1px solid rgba(255,255,255,.14)!important;background:#1a1e2e!important;color:#dfe4ff!important;
-  font-size:13px!important;font-weight:700!important;white-space:nowrap!important;
-}
-body.rd-v30 .mb411-edit-toggle[aria-pressed="true"],
-body.rd-v30 .mb411-edit-toggle.active{
-  background:#505dc9!important;border-color:#7c8cf8!important;color:#ffffff!important;
-}
-body.rd-v30.mb411-edit-mode #rd-nai-modal :is(#mb332-quick-sheet .mb332-qpill,.flow-refine-drawer .mb332-qpill:not(.mb409-refine-add-chip),.flow-refine-drawer .chip){
-  border:1.5px dashed #8b98ff!important;
-}
 /* v4.0.17~v4.0.18: #1 메인 1화면 맞춤 + 가이드 인라인 가중치 · 남캐 카드 · 추천 태그/UC */
 @media(max-width:839px),(max-height:700px){
   body.rd-v30 #rd-v30-home{
@@ -3491,7 +3377,7 @@ body.rd-theme-light {
     outline: 2px solid var(--mb-focus-ring) !important;
     outline-offset: 2px !important;
   }
-  :is(#mb315-batch-go, .mb313-design-cta, .mb314-side-go, .d3-foot .d3-primary, #mb326-audit-save-next):not(:disabled) {
+  :is(#mb315-batch-go, .mb313-design-cta, .mb314-side-go, .d3-foot .d3-primary):not(:disabled) {
     background: var(--mb-pri-cta) !important;
     color: #FFFFFF !important;
     border: 1px solid var(--mb-pri-border) !important;
@@ -3500,7 +3386,7 @@ body.rd-theme-light {
     font-size: 14px !important;
     font-weight: 700 !important;
   }
-  :is(#mb315-batch-go, .mb313-design-cta, .mb314-side-go, .d3-foot .d3-primary, #mb326-audit-save-next):not(:disabled):active {
+  :is(#mb315-batch-go, .mb313-design-cta, .mb314-side-go, .d3-foot .d3-primary):not(:disabled):active {
     background: var(--mb-pri-hover) !important;
     transform: scale(0.985) !important;
   }
@@ -3617,10 +3503,6 @@ body.rd-theme-light {
     background: var(--mb-err-bg) !important;
     border: 1.5px solid var(--mb-err-border) !important;
     color: var(--mb-err-text) !important;
-  }
-  body.mb411-edit-mode .chip {
-    background: var(--mb-edit-bg) !important;
-    border: 2px dashed var(--mb-edit-border) !important;
   }
   :is(dialog.mb334-set-dialog .mb313-close, #mb315-stage-badges > button, .mb335-basic-acts button, #mb335-start-mode, .mb335-style-edit-btn, #rd-v301-native-settings .rd-v30-setting, .mb417-male-rbtn) {
     min-height: var(--mb-touch-min) !important;
@@ -3845,4 +3727,37 @@ body.rd-v30 .mb500-empty-reset {
   border-radius: var(--mb-r-chip, 10px) !important;
   max-width: 100%;
 }
+/* Wave 1 */
+body.rd-v30 #rd-v30-home #mb400-home{margin-bottom:12px!important}
+body.rd-v30 #mb332-quick-sheet .wave-char-grid{grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))!important;grid-auto-rows:48px}
+body.rd-v30 #mb332-quick-sheet .mb344-char{display:flex;min-width:0;height:48px}
+body.rd-v30 #mb332-quick-sheet .mb344-char .mb332-qpill{width:100%;height:48px!important;min-width:0!important;padding:6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;border-radius:12px!important}
+body.rd-v30 #mb332-quick-sheet .mb344-tools{grid-template-columns:minmax(0,1fr) auto!important}
+body.rd-v30 .wave-hidden,body.rd-v30 .wave-more[hidden]{display:none!important}
+body.rd-v30 .wave-split{display:flex;min-width:0;width:100%;max-width:100%;align-items:stretch;overflow:hidden;border-radius:12px}
+body.rd-v30 #rd-nai-modal .wave-split>:is(.chip,.mb332-qpill){min-width:0!important;flex:1 1 0!important;overflow:hidden!important;border-radius:12px 0 0 12px!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-height:44px!important}
+body.rd-v30 #rd-nai-modal .wave-split .mb333-qpill-txt{min-width:0;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;display:block!important}
+body.rd-v30 #rd-nai-modal .wave-pencil{flex:0 0 44px;min-width:44px!important;min-height:44px!important;padding:0!important;border-radius:0 12px 12px 0!important;border:0;border-left:1px solid currentColor;background:var(--ed-accent,#505dc9);color:#fff;font-size:18px}
+.wave-browse,.wave-results{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:6px}
+.wave-browse{font-size:13px}
+.wave-results{max-height:38vh;overflow:auto}
+.wave-results button{white-space:normal;overflow-wrap:anywhere}
+.wave-results [aria-pressed=true]{outline:1px solid currentColor;outline-offset:-2px}
+.wave-undo{position:fixed;z-index:2147483647;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:95%;padding:6px 12px;background:#151a28;color:white;border-radius:14px;font-size:14px}
+.wave-undo button,body.rd-v30 .wave-restore{min-height:44px;min-width:44px;font-size:14px}
+body.rd-v30 #mb332-quick-sheet .mb332-qtabs{flex-wrap:wrap;overflow:visible}
+body.rd-v30 #mb332-quick-sheet .mb332-qtab{min-width:44px!important;padding-inline:9px!important;font-size:13px!important}
+body.rd-v30 #mb332-quick-sheet .mb332-qtabs[aria-label="인원 선택"]{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:2px}
+body.rd-v30 #mb332-quick-sheet .mb332-qtabs[aria-label="인원 선택"] button{padding-inline:0!important}
+body.rd-v30 .wave-browse :is(button,input){min-width:44px;min-height:44px;font-size:13px}
+body.rd-v30 .wave-browse small{font-size:13px}
+body.rd-v30 #mb332-quick-sheet .mb332-qpill:not(.active) .mb333-qpill-txt,
+body.rd-v30 .flow-refine-drawer .mb332-qpill:not(.active) .mb333-qpill-txt{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+body.rd-v30 #mb332-quick-sheet .mb332-qpill:has(.mb333-qpill-svg){height:auto!important}
+@layer mb-v41-override {
+ body.rd-v30 .mb401-ed-dialog .mb417-rec-chip{min-width:44px!important;max-width:100%;overflow-wrap:anywhere}
+ body.rd-v30 #mb332-quick-sheet .mb344-char>.mb332-qpill{border-radius:12px!important;display:block!important}
+ body.rd-v30 .wave-split>.mb332-qpill{border-radius:12px 0 0 12px!important;padding-inline:7px!important}
+}
+
 </style>

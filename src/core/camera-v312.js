@@ -191,21 +191,9 @@ function cameraLegacyDirection(shot) {
   return "F";
 }
 
-let cameraPitchV328 = "";
-function getCameraPitchV328() { return cameraPitchV328; }
-function setCameraPitchV328(val) {
-  const next = val === "high" || val === "low" ? val : "";
-  if (next === cameraPitchV328) return false;
-  cameraPitchV328 = next;
-  return true;
-}
-if (typeof window !== "undefined") {
-  window.rdGetCameraPitch = getCameraPitchV328;
-  window.rdSetCameraPitch = setCameraPitchV328;
-}
 
 function buildCameraCardsV312(pose,count,cfg,legacy) {
-  const plan=CAMERA_CARDS_V312[pose.id];
+  const plan=CAMERA_CARDS_V312[pose.id]||(cfg&&cfg.cardPlan)||"";
   if(!plan)throw new Error("Missing v3.12 camera plan for "+pose.id);
   const multi=["1:2","1:3","1:4","1:5"].includes(count);
   const poseBlob=(pose.mainDesc||"")+" "+(pose.girlPose||"");
@@ -221,17 +209,18 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     if(ad!==bd)return (ad<0?99:ad)-(bd<0?99:bd);
     return rangeOrder.indexOf(a[1])-rangeOrder.indexOf(b[1]);
   });
+  const DIR_STD={F:"from front",S:"from side",R:"from behind",T:"from above, high angle",L:"from below, low angle",P:"pov, from above"};
+  const CLOSEUP_STD={face:"face focus",action:"close-up, crotch focus, lower body",feet:"feet focus",mirror:"mirror reflection, face focus"};
   const activeCineKey=typeof getActiveSingle==="function"?getActiveSingle("group-cine-frame"):"";
   const cineOverridesAngle=Boolean(activeCineKey&&typeof CINE_FRAME_PRESETS!=="undefined"&&CINE_FRAME_PRESETS[activeCineKey]?.overrideAngle?.length);
-  const pitch=cineOverridesAngle?"":cameraPitchV328;
   return codes.map(code=>{
     const [dir,range]=code;
     const direction=CAMERA_DIRECTIONS_V312[dir];
-    const subject=CAMERA_CLOSEUP_V312[code.slice(2)];
+    const subjKey=code.slice(2);
+    const subject=CAMERA_CLOSEUP_V312[subjKey];
     const closeup=range==="C";
     const full=range==="W";
-    const fullDistance=multi?"full body":"full body, tight framing";
-    const distance=full?fullDistance:closeup?"close-up":"medium close-up, thighs up, knees out of frame";
+    const distance=full?"full body":closeup?"close-up":"cowboy shot";
     const otsRearEarly=dir==="R"&&otsRearPose&&!closeup;
     const label=(otsRearEarly&&pose.id==="1v1-missionary"?"어깨너머 후방":direction.label)+" "+(full?"전신":closeup?subject[0]+" 초근접":"반신");
     const backbone=legacy.find(shot=>cameraLegacyDirection(shot)===dir&&!shot.isCrop&&
@@ -243,11 +232,9 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const standingRearPov=dir==="P"&&pose.id==="1v1-standing-sex";
     const lotusFemaleRear=!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-lotus";
     const standingRear=!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-standing-sex";
-    const angleTag=standingRearPov?"pov, from behind, from above":dir==="P"?(oralPovPose?"pov, oral, "+safePovDir:"pov, "+safePovDir):
-      otsRear?"over-the-shoulder, 3/4 rear view":lotusFemaleRear?"lotus female rear view":standingRear?"standing rear view":direction.tags;
+    const angleTag=standingRearPov?"pov, from behind":dir==="P"?(oralPovPose?"pov, oral, "+safePovDir:"pov, "+safePovDir):
+      otsRear?"over-the-shoulder, from behind":(DIR_STD[dir]||"from front");
     const pitchUc=(dir==="P"||closeup||cineOverridesAngle)?[]:
-      pitch==="high"?["from below","low angle","eye-level"]:
-      pitch==="low"?["from above","high angle","eye-level","bird's-eye view"]:
       dir==="T"||dir==="L"?[]:["from above","from below"];
     const shotAddUc=dir==="F"?[...(isRearSexPose?[]:["from behind"]),"from side",...pitchUc]:
       dir==="R"?(otsRear?["from front","straight-on","from side","side view","profile",...pitchUc]:["from front","straight-on",...pitchUc]):
@@ -267,9 +254,10 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     const frame={...backbone,hideFace,hideChest,hideHip};
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
       Object.fromEntries(Object.entries(backbone.allowedTouches).map(([role,pool])=>[role,patchPool(pool,cfg,frame)]));
-    const focus=closeup&&subject[1]!=="close-up"?", "+subject[1].replace(/^close-up,\s*/i,""):"";
+    const stdSubjTag=CLOSEUP_STD[subjKey]||(subject?subject[1]:"");
+    const focus=closeup&&stdSubjTag&&stdSubjTag!=="close-up"?", "+stdSubjTag.replace(/^close-up,\s*/i,""):"";
     const actionCloseup=closeup&&code.endsWith("action");
-    const distOut=closeup&&code.endsWith("face")?CROP.FACE:actionCloseup?subject[1]:distance+focus;
+    const distOut=closeup&&code.endsWith("face")?CROP.FACE:actionCloseup?stdSubjTag:distance+focus;
     let cleanGirlPatch=(dir==="L"||pose.id==="1v1-standing-sex")&&typeof backbone.girlPatchAdd==="string"
       ?backbone.girlPatchAdd.replace(/\bbetween legs perspective\b/gi,"").replace(/,\s*,+/g,",").replace(/^\s*,\s*|\s*,\s*$/g,"")
       :backbone.girlPatchAdd;
@@ -330,41 +318,55 @@ function preferredCameraShots(shots, selectedId) {
   return selected?[...result,selected]:result;
 }
 
+const POSE_PROSE_DROP_RE=/^(?:1girl\s+\S+|viewed\s+from\s+behind\b|female\s+pinning\s+male\b|soft\s+morning\s+or\s+dim\b|one\s+man\s+beside\s+another$)/i;
+const POSE_PROSE_CONTAINS_RE=/\b(?:with\s+a\s+(?:standing\s+|lying\s+|sitting\s+)?man|with\s+(?:two|three|four|five)\s+men|while\s+(?:another\s+)?m[ae]n|in\s+the\s+foreground|in\s+the\s+background)\b/i;
+
+function stripPoseProseV502(text) {
+  if(!text)return "";
+  const keep=tok=>{
+    const clean=String(tok||"").trim();
+    if(!clean)return false;
+    if(POSE_PROSE_DROP_RE.test(clean)||POSE_PROSE_CONTAINS_RE.test(clean))return false;
+    return true;
+  };
+  if(typeof window!=="undefined"&&window.rdSceneEngine?.filterNaiAst){
+    return window.rdSceneEngine.filterNaiAst(text,nd=>keep(nd.norm||nd.raw));
+  }
+  return String(text).split(",").map(s=>s.trim()).filter(keep).join(", ");
+}
+
+function unwrapWeightTagsV502(text) {
+  if(!text)return "";
+  return String(text)
+    .replace(/(^|[\s,])[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/g,"$1")
+    .replace(/::/g,"")
+    .split(",").map(s=>s.trim()).filter(Boolean).join(", ");
+}
+
 const VERTICAL_ANGLE_RE=/\b(?:from (?:directly )?above|high angle|steep high angle|bird's-eye view|overhead shot|from (?:directly )?below|low angle|worm's-eye view)\b/i;
 function formatCameraCardAngle(angle,isDot) {
   if(!angle)return angle;
-  const curShot=typeof getCurrentShot==="function"?getCurrentShot():null;
-  const cineKey=typeof getActiveSingle==="function"?getActiveSingle("group-cine-frame"):"";
-  const cineOverrides=Boolean(cineKey&&typeof CINE_FRAME_PRESETS!=="undefined"&&CINE_FRAME_PRESETS[cineKey]?.overrideAngle?.length);
-  const pitch=(angle.startsWith("pov, ")||curShot?.isCrop||cineOverrides||VERTICAL_ANGLE_RE.test(angle)||angle===CAMERA_DIRECTIONS_V312.T.tags||angle===CAMERA_DIRECTIONS_V312.L.tags)?"":cameraPitchV328;
   const curPose=typeof getCurrentPoseObj==="function"?getCurrentPoseObj():null;
-  const normSentinel=a=>String(a||"").replace(/\b(?:lotus female rear view|standing rear view)\b/gi,"from behind, 3/4 rear view");
-  if(isDot){
-    const dotBase=(angle.startsWith("pov, oral, ")&&curPose?.id==="1v1-paizuri")?"pov, "+angle.slice(11):normSentinel(angle);
-    if(pitch==="high")return dotBase+", high angle, from above";
-    if(pitch==="low")return dotBase+", low angle, from below";
-    return dotBase;
+  const raw=String(angle||"").trim();
+  if(raw===CAMERA_DIRECTIONS_V312.F.tags||/^from front\b/i.test(raw))return "from front";
+  if(raw===CAMERA_DIRECTIONS_V312.S.tags||/^from side\b/i.test(raw))return "from side";
+  if(raw==="over-the-shoulder, 3/4 rear view"||raw==="over-the-shoulder, from behind")return "over-the-shoulder, from behind";
+  if(raw===CAMERA_DIRECTIONS_V312.R.tags||raw==="lotus female rear view"||raw==="standing rear view"||/^from behind\b/i.test(raw))return "from behind";
+  if(raw===CAMERA_DIRECTIONS_V312.T.tags||/^from above\b/i.test(raw))return "from above, high angle";
+  if(raw===CAMERA_DIRECTIONS_V312.L.tags||/^from below\b/i.test(raw))return "from below, low angle";
+  if(raw==="pov, from behind, from above"||raw==="pov, from behind")return "pov, from behind";
+  if(raw.startsWith("pov, oral, ")){
+    const tail=unwrapWeightTagsV502(raw.slice(11));
+    if(curPose?.id==="1v1-paizuri")return ["pov",tail].filter(Boolean).join(", ");
+    return ["pov","oral",tail].filter(Boolean).join(", ");
   }
-  let base;
-  if(angle===CAMERA_DIRECTIONS_V312.F.tags)base="1.35::from front, three-quarter view::, 1.1::dynamic angle::";
-  else if(angle===CAMERA_DIRECTIONS_V312.S.tags)base="1.25::from side, side view, profile::";
-  else if(angle==="lotus female rear view")base="1.25::from behind, three-quarter rear view::, viewed from behind the woman's back looking past her toward the man's front";
-  else if(angle==="standing rear view")base="1.25::from behind, three-quarter rear view::";
-  else if(angle===CAMERA_DIRECTIONS_V312.R.tags)base="1.25::from behind, 3/4 rear view::, 1.15::three-quarter view, diagonal angle::";
-  else if(angle==="over-the-shoulder, 3/4 rear view")base="1.45::over-the-shoulder, behind male, male back in foreground::, 1.25::from behind male, 3/4 rear view::";
-  else if(angle===CAMERA_DIRECTIONS_V312.T.tags){
-    const w=curShot?.cameraRange==="W"?"1.6":"1.55";
-    return w+"::high angle, from above::, 1.25::looking down, foreshortening::";
+  if(raw.startsWith("pov, ")){
+    const tail=unwrapWeightTagsV502(raw.slice(5));
+    return ["pov",tail].filter(Boolean).join(", ");
   }
-  else if(angle===CAMERA_DIRECTIONS_V312.L.tags)return "1.35::low angle, from below::, 1.15::three-quarter view::";
-  else if(angle==="pov, from behind, from above")return "1.45::pov, pov hands, hands on her hips::, 1.3::from behind, from above::";
-  else if(angle.startsWith("pov, oral, ")){ const tail=angle.slice(11); return "1.45::pov, pov crotch::, 1.3::penis, erect penis::, "+(tail.includes("::")?tail:"1.2::"+tail+"::"); }
-  else if(angle.startsWith("pov, ")){ const tail=angle.slice(5); return "1.45::pov::, "+(tail.includes("::")?tail:"1.25::"+tail+"::"); }
-  else { const na=normSentinel(angle); base=na.includes("::")?na:"1.2::"+na+"::"; }
-  const isSideAng=angle===CAMERA_DIRECTIONS_V312.S.tags;
-  if(pitch==="high")return base+", 1.25::high angle, from above::, "+(isSideAng?"side profile view from a slightly elevated angle":"camera positioned above looking down");
-  if(pitch==="low")return base+", 1.25::low angle, from below::, "+(isSideAng?"side profile view from a low angle":"camera positioned low looking upward");
-  return base;
+  return unwrapWeightTagsV502(raw)
+    .replace(/\b(?:lotus female rear view|standing rear view|3\/4 rear view|three-quarter rear view|three-quarter view|diagonal angle|dynamic angle)\b/gi,"")
+    .split(",").map(s=>s.trim()).filter(Boolean).join(", ")||"from front";
 }
 
 const CAMERA_POSE_PATCH_V312 = {
@@ -389,16 +391,23 @@ function retuneCameraPoseV312(pose) {
   const activeTwo=POSE_BY_COUNT["1:2"].some(item=>item.id===pose.id)&&!ARCHIVED_POSE_IDS.has(pose.id);
   const crowd=Object.keys(POSE_BY_COUNT).some(count=>["1:3","1:4","1:5"].includes(count)&&
     POSE_BY_COUNT[count].some(item=>item.id===pose.id));
-  const extra={...(CAMERA_POSE_PATCH_V312[pose.id]||{})};
+  const rawPatch=CAMERA_POSE_PATCH_V312[pose.id]||{};
+  const extra={};
+  for(const [k,v] of Object.entries(rawPatch)){
+    const cleaned=stripPoseProseV502(unwrapWeightTagsV502(v));
+    if(cleaned)extra[k]=cleaned;
+  }
   const main=[extra.mainDesc,activeTwo?"mmf threesome":"",CAMERA_SANDWICH_V312.has(pose.id)?"boy sandwich":"",
     crowd&&!ARCHIVED_POSE_IDS.has(pose.id)?"surrounded":"",
     crowd&&POSE_SHOT_CONFIG[pose.id]?.insertType==="dp"?"double penetration, simultaneous vaginal and anal penetration":""]
     .filter(Boolean);
   if(main.length)extra.mainDesc=main.join(", ");
-  if(!Object.keys(extra).length)return pose;
   const next={...pose};
+  if(!pose.customPose&&typeof next.mainDesc==="string"){
+    next.mainDesc=stripPoseProseV502(next.mainDesc);
+  }
   for(const [key,addition] of Object.entries(extra)){
-    next[key]=dedupePrompt([pose[key],addition].filter(Boolean).join(", "));
+    next[key]=dedupePrompt([next[key],addition].filter(Boolean).join(", "));
   }
   return next;
 }
