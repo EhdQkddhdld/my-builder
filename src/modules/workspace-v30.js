@@ -2337,7 +2337,7 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.3'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.9'));
  appPane.append(verFooter);
 
  ui.show();
@@ -2925,7 +2925,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.8'),APP_DATE='2026-12-14';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.9'),APP_DATE='2026-12-14';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -4859,22 +4859,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     const realCloth=activeVals('group-cloth-state').filter(v=>v&&v!=='__default__');
     return Boolean(realCloth.length||activeVals('group-common-outfit').length||activeVals('group-outfit-addon').length);
    }
-   if(key==='expr'){
-    const h0=document.querySelector('#group-helpless > .cat-block:nth-child(1) .chip.active');
-    const rng=($('rng-expr')?.value||'0')!=='0';
-    return Boolean(h0||rng||activeVals('group-expr-mode').length||activeVals('group-gaze').length);
-   }
-   if(key==='action'){
-    return Boolean(activeVals('group-female-hand').length||activeVals('group-tough').length||activeVals('group-bind').length);
-   }
-   if(key==='camFx')return ['group-overlay','group-lens','group-cine-frame'].some(id=>activeVals(id).length>0);
-   if(key==='light')return activeVals('group-light').length>0;
-   if(key==='env')return $('bg-enrich-toggle')?.getAttribute('aria-pressed')==='false';
-   if(key==='fx'){
-    const motionDefault=getActiveSingle('group-scene-phase')==='aftersex'?'0':'2';
-    const sliderChanged=($('rng-tone')?.value||'2')!=='2'||
-     ($('rng-sweat')?.value||'0')!=='0'||($('rng-motion')?.value||motionDefault)!==motionDefault||($('rng-fluid')?.value||'0')!=='0';
-    return Boolean(sliderChanged||activeVals('group-fluids').length);
+   if(key==='expr'||key==='action'||key==='camFx'||key==='light'||key==='env'||key==='fx'){
+    return Boolean(window.rdMb401Codex?.hasAnyRefineTagActive?.(key));
    }
    return false;
   }
@@ -4977,116 +4963,65 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        take($('wrap-cloth-state'));
        take($('wrap-common-outfit'));
        take($('wrap-outfit-addon'));
-      }else if(key==='expr'){
-       const hf=$('helpless-fold');
-       const wr=$('wrap-react');
-       const exprMode=$('group-expr-mode');
-       const exprSliderCard=$('rng-expr')?.closest('.slider-card');
-       const hideInExpr=['wrap-extremity','extremity-limit-notice','wrap-female-hand','female-hand-limit-notice'].map($).filter(Boolean);
-       hideInExpr.forEach(n=>n.setAttribute('data-d3-inactive',''));
-       cleanups.push(()=>hideInExpr.forEach(n=>n.removeAttribute('data-d3-inactive')));
-       const gf=$('gaze-fold');
-       if(gf){const oldGf=gf.open;gf.open=false;cleanups.push(()=>{gf.open=oldGf;});}
-       const hasMode=record(exprMode);
-       const hasSlider=record(exprSliderCard);
-       let hasHf=false;
-       if(hf){
-        const rc=mountHelplessBlock(0);if(rc)cleanups.push(rc);
-        const detLbl=makeFlowSecLabel('세부 표정 · 감정 반응','flow-expr-detail-tip','(선택한 표정 모드 결에 맞는 칩만 표시)');
-        hf.insertBefore(detLbl,$('group-helpless'));
-        cleanups.push(()=>detLbl.remove());
-        hasHf=record(hf);
-       }
-       const hasWr=record(wr);
-       if(hasMode){
-        const modeLbl=makeFlowSecLabel('표정 모드','flow-expr-mode-tip','(쾌락·함락 / 당황·저항 / 여유·도발 · 가중치 및 세부 표정 연동)');
-        drawer.append(modeLbl,exprMode);
-       }
-       if(hasSlider)drawer.append(exprSliderCard);
-       if(hasHf)drawer.append(hf);
-       if(hasWr)drawer.append(wr);
-       const EXPR_MODE_CHIPS={
-        pleasure:new Set(['blush','half-closed eyes','torogao','ahegao','fucked silly','rolling eyes','heart-shaped pupils']),
-        resist:new Set(['embarrassed','blush','nose blush','glaring','closed eyes','crying','streaming tears']),
-        tease:new Set(['blush','half-closed eyes','heart-shaped pupils','ahegao'])
-       };
-       const syncExprFilter=()=>{
-        const mode=document.querySelector('#group-expr-mode .chip.active')?.dataset.val||'';
-        const allow=EXPR_MODE_CHIPS[mode]||null;
-        const blk=document.querySelector('#group-helpless > .cat-block:nth-child(1)');
-        const hasActive=Boolean(blk&&blk.querySelector('.chip.active'));
-        if(hf)hf.toggleAttribute('data-d3-inactive',!allow&&!hasActive);
-        if(blk){
-         for(const ch of blk.querySelectorAll('.chip')){
-          ch.toggleAttribute('data-d3-inactive',(!allow||!allow.has(ch.dataset.val||''))&&!ch.classList.contains('active'));
+      }else if(key==='expr'||key==='action'||key==='camFx'||key==='light'||key==='env'||key==='fx'){
+       const api401=window.rdMb401Codex;
+       if(api401){
+        const tagWrap=node('div',null,'mb409-tag-drawer');
+        const tagGrid=node('div',null,'mb409-refine-custom-grid');
+        tagWrap.append(tagGrid);
+        const renderTagDrawer=()=>{
+         const presets=api401.getRefineTagCatalog?.(key)||[];
+         const customs=api401.listCustomChips().filter(c=>c.cat===key);
+         tagGrid.replaceChildren();
+         for(const item of presets){
+          const on=api401.isRefineTagActive(item.id);
+          const p=button('',()=>{
+           if(batch()||busy())return;
+           api401.toggleRefineTag(item.id);
+           renderTagDrawer();
+           syncRefineMeta();
+          });
+          p.append(node('span',null,'mb333-qpill-txt',item.label));
+          p.className='mb332-qpill mb409-preset-pill'+(on?' active':'')+(api401.isRefineTagModified(item.id)?' mb401-edited':'');
+          p.setAttribute('aria-pressed',String(on));
+          api401.bindSpecLongPress?.(p,()=>api401.buildRefineTagSpec(item.id));
+          tagGrid.append(p);
          }
-        }
-       };
-       syncExprFilter();
-       // Slider changes and restored settings can switch modes without a click.
-       const modeObserver=new MutationObserver(syncExprFilter);
-       if(exprMode)modeObserver.observe(exprMode,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
-       cleanups.push(()=>{
-        modeObserver.disconnect();
-        hf?.removeAttribute('data-d3-inactive');
-        document.querySelectorAll('#group-helpless > .cat-block:nth-child(1) .chip').forEach(ch=>ch.removeAttribute('data-d3-inactive'));
-       });
-      }else if(key==='action'){
-       const wFh=$('wrap-female-hand'), nFh=$('female-hand-limit-notice');
-       const wTough=$('wrap-tough'), wBind=$('wrap-bind');
-       const bf=$('bind-fold');
-       if(bf){const oldBf=bf.open;bf.open=false;cleanups.push(()=>{bf.open=oldBf;});}
-       const hasFh=record(wFh), hasFhN=record(nFh);
-       const hasTough=record(wTough), hasBind=record(wBind);
-       if(hasFh)drawer.append(wFh);
-       if(hasFhN)drawer.append(nFh);
-       if(hasTough)drawer.append(wTough);
-       if(hasBind)drawer.append(wBind);
-      }else if(key==='camFx'){
-       take($('group-overlay')?.parentElement);
-      }else if(key==='light'){
-       take($('group-light')?.closest('.sub-group'));
-      }else if(key==='env'){
-       const lightSub=$('group-light')?.closest('.sub-group');
-       if(lightSub){lightSub.setAttribute('data-d3-inactive','');cleanups.push(()=>lightSub.removeAttribute('data-d3-inactive'));}
-       const placeBox=$('group-place');
-       const placeSub=placeBox?.closest('.sub-group');
-       if(placeSub){
-        const hidePlaceEls=[placeBox,placeSub.querySelector(':scope > .sub-body > .row-head'),$('place-limit-notice')].filter(Boolean);
-        hidePlaceEls.forEach(n=>n.setAttribute('data-d3-inactive',''));
-        cleanups.push(()=>hidePlaceEls.forEach(n=>n.removeAttribute('data-d3-inactive')));
+         for(const ch of customs){
+          const on=api401.isCustomChipActive(ch.id);
+          const p=button('',()=>{
+           if(batch()||busy())return;
+           api401.toggleCustomChip(ch.id);
+           renderTagDrawer();
+           syncRefineMeta();
+          });
+          p.append(node('span',null,'mb333-qpill-txt',ch.name));
+          p.className='mb332-qpill mb401-custom-pill'+(on?' active':'');
+          p.setAttribute('aria-pressed',String(on));
+          api401.bindSpecLongPress?.(p,()=>api401.buildCustomChipSpec(ch.id));
+          tagGrid.append(p);
+         }
+         const addChip=button('+ 칩 추가',()=>{
+          api401.openNewChipModal(addChip,{kind:'custom',cat:key},()=>{renderTagDrawer();syncRefineMeta();});
+         });
+         addChip.className='mb332-qpill mb409-refine-add-chip';
+         addChip.setAttribute('data-mb409-add-cat',key);
+         tagGrid.append(addChip);
+        };
+        renderTagDrawer();
+        drawer.append(tagWrap);
+        window._mb409RefreshRefineCustom=()=>{renderTagDrawer();syncRefineMeta();};
+        cleanups.push(()=>{
+         if(window._mb409RefreshRefineCustom)window._mb409RefreshRefineCustom=null;
+         tagWrap.remove();
+        });
        }
-       const bg=$('wrap-bg-enrich');
-       if(bg){
-        const bgLbl=makeFlowSecLabel('배경 보강 설정','flow-bg-enrich-tip','(장소별 배경 소품 자동 보강 on/off)');
-        bg.prepend(bgLbl);
-        cleanups.push(()=>bgLbl.remove());
-       }
-       take($('wrap-env'));
-      }else if(key==='fx'){
-       for(const sid of ['rng-tone','rng-sweat','rng-motion']){
-        const card=$(sid)?.closest('.slider-card');
-        if(card)take(card);
-       }
-       const fdf=$('fluids-detail-fold');
-       if(fdf){const oldFdf=fdf.open;fdf.open=false;cleanups.push(()=>{fdf.open=oldFdf;});}
-       take($('wrap-fluids'));
       }
 
-      if(!moved.length){drawer.replaceChildren();drawer.hidden=true;return;}
+      const isTagDrawer=(key==='expr'||key==='action'||key==='camFx'||key==='light'||key==='env'||key==='fx');
+      if(!moved.length&&!isTagDrawer){drawer.replaceChildren();drawer.hidden=true;return;}
       const conflictHint=node('div',null,'mb315-conflict-hint');conflictHint.hidden=true;
-      const syncConflict=()=>{
-       if(key!=='light'&&key!=='env'&&key!=='fx'){conflictHint.hidden=true;return;}
-       const lights=[...document.querySelectorAll('#group-light .chip.active')].map(c=>c.dataset.val||'');
-       const moods=[...document.querySelectorAll('#group-mood-recipe button.active,#group-mood-recipe .chip.active')].map(c=>c.dataset.val||'');
-       const hasBright=lights.some(v=>/bright|window|dappled/.test(v));
-       const hasDark=lights.some(v=>/dark|dim|blue hour|neon|spotlight|candlelight/.test(v))||moods.some(v=>/dark|night|neon/.test(v));
-       const hasSunset=lights.some(v=>/sunset/.test(v))||moods.some(v=>/sunset/.test(v));
-       if(hasBright&&hasDark){conflictHint.textContent='힌트 · 밝은 조명과 어두운 조명/분위기가 함께 켜져 있어요. 한쪽만 켜면 의도가 더 또렷해져요.';conflictHint.hidden=false;}
-       else if(hasSunset&&hasDark){conflictHint.textContent='힌트 · 노을빛과 어두운/야간 분위기가 겹쳐 있어요. 원하는 시간대 하나를 고르면 색감이 안정돼요.';conflictHint.hidden=false;}
-       else{conflictHint.hidden=true;}
-      };
-      syncConflict();
+      const syncConflict=()=>{conflictHint.hidden=true;};
       drawer.prepend(conflictHint);
       const onDrawerMut=()=>queueMicrotask(syncConflict);
       drawer.addEventListener('click',onDrawerMut);drawer.addEventListener('change',onDrawerMut);
@@ -5146,14 +5081,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       if(on)changed++;
       const dot=b.querySelector('.flow-dot');if(dot)dot.hidden=!on;
       const sub=b.querySelector('.mb315-cat-sub');
-      if(sub){
-       if(on){
-        const def=detailMap.get(k)?.def;
-        const txt=def?currentSummary(def):'';
-        const shortTxt=(txt&&txt!=='기본'&&txt!=='미선택')?txt.split(',')[0].trim().slice(0,10):'변경됨';
-        sub.textContent=shortTxt;sub.hidden=false;
-       }else{sub.textContent='';sub.hidden=true;}
-      }
+      if(sub){sub.textContent='';sub.hidden=true;}
      }
      const cntEl=wrap.querySelector('#mb315-refine-cnt');
      if(cntEl){cntEl.textContent='변경 '+changed+'개';cntEl.hidden=changed===0;}
@@ -5174,6 +5102,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         if(c.classList.contains('active')){c.classList.remove('active');c.setAttribute('aria-pressed','false');}
        }
       }
+      window.rdMb401Codex?.clearAllRefineTags?.();
       const bodyMed=document.querySelector('#group-body .chip[data-val="medium"]');
       if(bodyMed&&!bodyMed.classList.contains('active'))bodyMed.click();
       const maleQuick=getActiveSingle('group-male-quick'),maleBuild=getActiveSingle('group-male-build'),maleSize=getActiveSingle('group-male-size');
@@ -5245,7 +5174,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     refHeadLeft.append(refTitle,refCnt);
     const refReset=button('',resetRefinementsOnly);refReset.id='mb315-refine-reset';refReset.className='mb315-refine-reset';refReset.disabled=true;refReset.append(mb332Svg('reset',14),document.createTextNode('초기화'));
     const refClose=button('✕',()=>window.rdCloseCanvasRefine?.());refClose.className='mb332-qclose';refClose.setAttribute('aria-label','다듬기 닫기');
-    const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(panelControl(),refReset,refClose);
+    const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(refReset,refClose);
     refHead.append(refHeadLeft,refHeadRight);
 
     const preview=node('div',null,'mb313-preview-row');
@@ -5726,7 +5655,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      }
      const closeBtn=button('✕',()=>{mb332ActiveTool='';mb332RenderQuickSheet();});
      closeBtn.className='mb332-qclose';closeBtn.setAttribute('aria-label','빠른 선택 닫기');
-     headBtns.append(panelControl(),closeBtn);
+     headBtns.append(closeBtn);
      head.append(title,headBtns);
      mb332Sheet.append(head);
 
@@ -5770,7 +5699,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        timer=setTimeout(()=>{
         timer=0;el._mb337LpFired=true;
         armReset(2500);
-        try{navigator.vibrate?.(15);}catch(_){}
+        try{if(navigator.userActivation?.hasBeenActive!==false)navigator.vibrate?.(15);}catch(_){}
         openChipPromptModal(getInfo(),el);
        },420);
       });
@@ -6089,6 +6018,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     mb332DockWrap.append(mb332Dock,mb332Sheet);
     refinements.classList.add('mb332-refine-collapsed');
     window.rdCloseCanvasQuickSheet=()=>{if(!mb332ActiveTool)return false;mb332ActiveTool='';mb332RenderQuickSheet();return true;};
+    window.rdRefreshCanvasQuickSheet=()=>{if(mb332ActiveTool)mb332RenderQuickSheet({keepScroll:true});};
     window.rdCloseCanvasRefine=mb332CloseRefine;
     window.rdSyncCanvasDock=mb332SyncDockLabels;
     refinements.append(refHead,grid,drawer);
@@ -6406,14 +6336,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      if(on)changed++;
      const dot=b.querySelector('.flow-dot');if(dot)dot.hidden=!on;
      const sub=b.querySelector('.mb315-cat-sub');
-     if(sub){
-      if(on){
-       const def=detailMap.get(k)?.def;
-       const txt=def?currentSummary(def):'';
-       sub.textContent=(txt&&txt!=='기본'&&txt!=='미선택')?txt.split(',')[0].trim().slice(0,10):'변경됨';
-       sub.hidden=false;
-      }else{sub.textContent='';sub.hidden=true;}
-     }
+     if(sub){sub.textContent='';sub.hidden=true;}
     }
     const cntEl=wrap.querySelector('#mb315-refine-cnt');
     if(cntEl){cntEl.textContent='변경 '+changed+'개';cntEl.hidden=changed===0;}
@@ -7069,6 +6992,88 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const CODEX_KEY='core_general_meta_v1';
  const CUSTOM_CHIPS_KEY='mb_custom_chips_v1';
  const CUSTOM_ACTIVE_KEY='mb_custom_chips_active_v1';
+ const REFINE_TAGS_ACTIVE_KEY='mb_refine_tags_active_v1';
+ const REFINE_TAGS_OV_KEY='mb_refine_tag_overrides_v1';
+ const REFINE_TAG_CATS=new Set(['expr','action','camFx','light','env','fx']);
+ const REFINE_TAG_CATALOG={
+  expr:[
+   {id:'rt_expr_shy',label:'수줍은 홍조',tags:'blush, shy, embarrassed'},
+   {id:'rt_expr_ecstasy',label:'황홀 · 쾌감',tags:'ahegao, parted lips, heavy breathing, blush'},
+   {id:'rt_expr_lust',label:'녹아내리는 눈빛',tags:'half-closed eyes, lust, hazy eyes, blush'},
+   {id:'rt_expr_tears',label:'눈물 · 글썽임',tags:'tears, watery eyes, trembling'},
+   {id:'rt_expr_bite',label:'입술 깨물기',tags:'biting lip, endured expression, blush'},
+   {id:'rt_expr_tongue',label:'혀 내밀기',tags:'tongue out, saliva, parted lips'},
+   {id:'rt_expr_smirk',label:'도발 · 여유',tags:'smirk, seductive smile, half-closed eyes'},
+   {id:'rt_expr_away',label:'부끄러워 외면',tags:'looking away, embarrassed, blush'},
+   {id:'rt_expr_viewer',label:'시선 마주침',tags:'looking at viewer, eye contact'},
+   {id:'rt_expr_up',label:'올려다보기',tags:'looking up, upturned eyes'},
+   {id:'rt_expr_back',label:'뒤돌아보기',tags:'looking back, looking over shoulder'},
+   {id:'rt_expr_closed',label:'눈 감고 느끼기',tags:'closed eyes, furrowed brow, open mouth'}
+  ],
+  action:[
+   {id:'rt_act_sheets',label:'시트 움켜쥐기',tags:'grabbing sheets, gripping'},
+   {id:'rt_act_hands',label:'손깍지 · 맞잡기',tags:'holding hands, interlocked fingers'},
+   {id:'rt_act_arch',label:'허리 젖히기',tags:'arched back'},
+   {id:'rt_act_armsup',label:'양손 머리 위',tags:'arms up, wrists held above head'},
+   {id:'rt_act_leglock',label:'다리 감싸기',tags:'leg lock, legs wrapped around waist'},
+   {id:'rt_act_legup',label:'한쪽 다리 들기',tags:'leg up, spread legs'},
+   {id:'rt_act_press',label:'가슴 밀착',tags:'pressed together, hug, intimate'},
+   {id:'rt_act_hugback',label:'뒤에서 안기',tags:'hug from behind, held from behind'},
+   {id:'rt_act_wall',label:'벽 · 유리 밀착',tags:'pressed against wall, hands on wall'},
+   {id:'rt_act_ribbon',label:'리본 결박',tags:'bound wrists, ribbon, soft bondage'}
+  ],
+  camFx:[
+   {id:'rt_cam_dof',label:'얕은 심도 (배경흐림)',tags:'depth of field, shallow depth of field, bokeh'},
+   {id:'rt_cam_soft',label:'소프트 포커스',tags:'soft focus, dreamy'},
+   {id:'rt_cam_motion',label:'역동적 모션블러',tags:'motion blur, dynamic'},
+   {id:'rt_cam_dutch',label:'더치 앵글 (기울임)',tags:'dutch angle'},
+   {id:'rt_cam_wide',label:'광각 원근감',tags:'wide-angle lens, foreshortening'},
+   {id:'rt_cam_tele',label:'망원 압축감',tags:'telephoto lens, depth of field'},
+   {id:'rt_cam_fish',label:'어안 렌즈',tags:'fisheye'},
+   {id:'rt_cam_flare',label:'렌즈 플레어',tags:'lens flare, chromatic aberration'},
+   {id:'rt_cam_cine',label:'시네마틱 와이드',tags:'cinematic lighting, widescreen, letterboxed'},
+   {id:'rt_cam_grain',label:'필름 그레인',tags:'film grain, analog style'}
+  ],
+  light:[
+   {id:'rt_lt_bright',label:'밝은 자연광',tags:'bright lighting, sunlight, natural light'},
+   {id:'rt_lt_dim',label:'어두운 실내 · 저조도',tags:'dim lighting, dark, dramatic shadows'},
+   {id:'rt_lt_window',label:'창가 역광',tags:'window lighting, backlighting, sunbeams'},
+   {id:'rt_lt_sunset',label:'노을 · 골든아워',tags:'sunset, golden hour, warm lighting'},
+   {id:'rt_lt_moon',label:'달빛 · 푸른 밤',tags:'moonlight, blue hour, cool lighting'},
+   {id:'rt_lt_neon',label:'네온 · 사이버광',tags:'neon lights, colorful lighting, rim lighting'},
+   {id:'rt_lt_candle',label:'촛불 · 따뜻한 간접등',tags:'candlelight, warm lighting, soft lighting'},
+   {id:'rt_lt_rim',label:'림 라이트 (윤곽광)',tags:'rim lighting, backlighting'},
+   {id:'rt_lt_vol',label:'볼류메트릭 빛줄기',tags:'volumetric lighting, light rays'},
+   {id:'rt_lt_spot',label:'스포트라이트',tags:'spotlight, dark background, dramatic shadows'}
+  ],
+  env:[
+   {id:'rt_env_bed',label:'침실 · 침대',tags:'bedroom, bed, bed sheet, pillow'},
+   {id:'rt_env_hotel',label:'호텔 스위트룸',tags:'hotel room, luxury bedroom, warm lighting'},
+   {id:'rt_env_bath',label:'욕실 · 샤워실',tags:'bathroom, tiled wall, steam, wet'},
+   {id:'rt_env_onsen',label:'온천 · 노천탕',tags:'onsen, hot spring, steam, water'},
+   {id:'rt_env_class',label:'교실 · 방과 후',tags:'classroom, school desk, window'},
+   {id:'rt_env_sofa',label:'소파 · 거실',tags:'living room, couch, indoor'},
+   {id:'rt_env_office',label:'사무실 · 책상',tags:'office, desk, indoor'},
+   {id:'rt_env_curtain',label:'커튼 뒤 · 창가',tags:'curtains, by the window, indoor'},
+   {id:'rt_env_car',label:'차량 뒷좌석',tags:'car interior, backseat'},
+   {id:'rt_env_alley',label:'밤거리 · 골목',tags:'night, alley, city lights, outdoor'},
+   {id:'rt_env_beach',label:'해변 · 바닷가',tags:'beach, ocean, outdoor'},
+   {id:'rt_env_simple',label:'심플 단색 배경',tags:'simple background, solid background'}
+  ],
+  fx:[
+   {id:'rt_fx_sweat',label:'땀방울 · 윤기',tags:'sweat, sweatdrop, shiny skin'},
+   {id:'rt_fx_drenched',label:'흥건한 땀 · 젖은 피부',tags:'heavy sweat, drenched, wet skin, glossy skin'},
+   {id:'rt_fx_tremble',label:'전율 · 떨림',tags:'trembling, twitching'},
+   {id:'rt_fx_breath',label:'거친 숨결 · 하얀 입김',tags:'heavy breathing, steam, breath'},
+   {id:'rt_fx_steam',label:'수증기 · 김 서림',tags:'steam, foggy, humid'},
+   {id:'rt_fx_wet',label:'물방울 · 젖은 머리카락',tags:'water drop, wet hair, wet'},
+   {id:'rt_fx_cum',label:'체액 · 정액 연출',tags:'cum, cumdrip, cum string'},
+   {id:'rt_fx_creampie',label:'질내 사정 · 넘침',tags:'cum in pussy, cum overflow, cumdrip'},
+   {id:'rt_fx_xray',label:'단면도 연출',tags:'cross-section, internal cumshot'},
+   {id:'rt_fx_sparkle',label:'꽃잎 · 반짝임 입자',tags:'sparkle, light particles, glowing'}
+  ]
+ };
+ const REFINE_TAG_BY_ID=new Map(Object.entries(REFINE_TAG_CATALOG).flatMap(([cat,arr])=>arr.map(x=>[x.id,{...x,cat}])));
  const SHOT_OV_KEY='mb_shot_overrides_v1';
  const REFINE_OV_KEY='mb_refine_overrides_v1';
  const SYMBOLIC_REFINE_MAP={
@@ -7196,10 +7201,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const prev=pos>0?hay[pos-1]:'';
    const next=pos+tok.length<hay.length?hay[pos+tok.length]:'';
    const next2=pos+tok.length+1<hay.length?hay[pos+tok.length+1]:'';
+   const next3=pos+tok.length+2<hay.length?hay[pos+tok.length+2]:'';
+   const next12=hay.slice(pos+tok.length,pos+tok.length+2);
    if(!isHangulCh(prev)){
     if(tok.length>=2)return true;
     if(!isHangulCh(next))return true;
     if(KO_PARTICLE_RE.test(next)&&!isHangulCh(next2))return true;
+    if(next12.length===2&&KO_PARTICLE_RE.test(next12)&&!isHangulCh(next3))return true;
    }
    pos=hay.indexOf(tok,pos+1);
   }
@@ -7245,7 +7253,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   byAlias:new Map(),
   idx:[],
   error:'',
-  activeCustom:new Set()
+  activeCustom:new Set(),
+  activeRefineTags:new Set()
  };
  let lastCodexChipKind='style';
 
@@ -7432,7 +7441,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return state.loading;
  }
 
- const STUDIO_TAG_KO={"anal_penetration":"애널 삽입 묘사","complementary_colors":"보색 대비 컬러 배색","cool_colors":"차가운 한색 계열 색감","game_asset":"게임 리소스·에셋 스타일","holding_penis":"손으로 성기를 쥐고 있는 동작","missing_limb":"팔다리 누락(오류 방지용)","muted_color":"채도를 낮춘 차분한 색감","muted_colors":"채도를 낮춘 차분한 색감","pale_colors":"연하고 옅은 파스텔 톤 색감","warm_colors":"따뜻한 난색 계열 색감","masterpiece":"걸작·최상급 퀄리티(NAI 품질 태그)","best_quality":"최고 품질(NAI 품질 태그)","amazing_quality":"매우 뛰어난 품질(NAI V4/V5 품질 태그)","very_aesthetic":"매우 미적이고 세련된 작화(NAI 미학 태그)","newest":"최신 작화 스타일(NAI V4/V5 연도 태그)","no_text":"이미지 내 텍스트·글자 제거","worst_quality":"최악의 저품질(네거티브용)","bad_quality":"낮은 품질(네거티브용)","low_quality":"저품질(네거티브용)","normal_quality":"평범한 품질(네거티브용)","displeasing":"불쾌하거나 어색한 작화(네거티브용)","very_displeasing":"매우 어색하고 거친 작화(네거티브용)","amateur":"아마추어·미숙한 그림체(네거티브용)","bad_illustration":"완성도가 떨어지는 일러스트(네거티브용)","best_illustration":"완성도 높은 일러스트","bad_eyes":"어색하거나 뭉개진 눈(네거티브용)","bad_fingers":"어색하거나 뒤틀린 손가락(네거티브용)","bad_hand_structure":"손 구조 오류(네거티브용)","bad_hands":"어색한 손 묘사(네거티브용)","bad_legs":"어색한 다리 묘사(네거티브용)","bad_limb":"어색한 팔다리(네거티브용)","bad_limbs":"어색한 팔다리(네거티브용)","bad_portrait":"어색한 인물화 구도(네거티브용)","bad_posture":"어색한 자세(네거티브용)","anatomical_structure_error":"인체 해부학 구조 오류(네거티브용)","animation_error":"작화 붕괴·애니메이션 오류(네거티브용)","asymmetrical_face":"좌우 비대칭 얼굴(네거티브용)","cloned_face":"복제된 듯 똑같은 얼굴(네거티브용)","deformed_feet":"기형적인 발 묘사(네거티브용)","malformed_feet":"뒤틀린 발 묘사(네거티브용)","distorted":"왜곡된 형태(네거티브용)","distorted_anatomy":"왜곡된 인체 비율(네거티브용)","distorted_body":"왜곡된 신체(네거티브용)","distorted_composition":"무너진 화면 구도(네거티브용)","distorted_face":"왜곡된 얼굴(네거티브용)","extra_feet":"발 개수가 많음(네거티브용)","extra_leg":"다리 개수가 많음(네거티브용)","extra_limbs":"팔다리 개수가 많음(네거티브용)","extra_toes":"발가락 개수가 많음(네거티브용)","fused_toes":"붙어버린 발가락(네거티브용)","missing_limbs":"팔다리 누락(네거티브용)","missing_toes":"발가락 누락(네거티브용)","imperfect_fingers":"불완전한 손가락(네거티브용)","mutated":"기형·변형(네거티브용)","poorly_drawn_face":"어설프게 그려진 얼굴(네거티브용)","wrong_body_proportions":"어색한 신체 비율(네거티브용)","wrong_head_size":"어색한 머리 크기(네거티브용)","ugly":"추하거나 망가진 외형(네거티브용)","deficient":"완성도 부족(네거티브용)","inadequate":"품질 미달(네거티브용)","incomplete":"미완성 작화(네거티브용)","subpar":"수준 미달(네거티브용)","unsatisfactory":"만족스럽지 못한 품질(네거티브용)","cheesy":"촌스럽거나 유치한 연출(네거티브용)","blotches":"얼룩·번짐 노이즈(네거티브용)","captions":"자막·캡션 텍스트(네거티브용)","disorganized_colors":"정리되지 않은 산만한 색감(네거티브용)","dull_colors":"칙칙하고 탁한 색감(네거티브용)","uneven_coloring":"고르지 못한 채색(네거티브용)","unnatural_hair":"부자연스러운 머리카락(네거티브용)","unrealistic_colors":"부자연스러운 색감(네거티브용)","unrealistic_proportions":"부자연스러운 인체 비율(네거티브용)","overexposed":"노출 과다·하얗게 날아간 화면(네거티브용)","washed_out":"색이 바래고 흐릿한 화면(네거티브용)","white_blank_page":"빈 흰 종이·여백(네거티브용)","white_haze":"하얀 안개·뿌연 막(네거티브용)","yellow_tint":"누런 색감 끼임(네거티브용)","yellow_tone":"누런 톤 치우침(네거티브용)","vertical_banding":"세로 줄무늬 노이즈(네거티브용)","vertical_lines":"세로선 노이즈(네거티브용)","fewer_details":"디테일 부족(네거티브용)","low_detail":"낮은 디테일(네거티브용)","messy_details":"지저분하고 뭉개진 디테일(네거티브용)","sketchy":"거친 스케치 느낌","screentone":"만화 스크린톤 질감","western_comics":"서양 코믹스 화풍","simple_illustration":"단순한 일러스트 스타일","simple_shading":"단순한 명암 채색","semi-realistic":"반실사 화풍","clean_lineart":"깔끔하고 정돈된 선화","bright_color":"밝고 화사한 색감","vibrant_colors":"선명하고 생동감 있는 색감","cool_tone":"차가운 톤 색감","hot_coloring":"강렬하고 따뜻한 채색","color_shadow":"컬러가 감도는 그림자 명암","dim_shadow":"은은하고 어두운 그림자","deep_shadows":"깊고 진한 그림자","depthness":"명암과 입체감 깊이 강화(NAI V5 전용)","soft_lighting":"부드럽고 은은한 조명","volumetric_lighting":"공기 중 빛줄기가 느껴지는 볼류메트릭 조명","night_window_backlighting":"밤 창가에서 들어오는 역광 조명","enhanced_body_contours_through_light_and_shadow":"빛과 그림자로 신체 윤곽 강조","realistic_skin_textures":"사실적인 피부 질감 묘사","high_detail":"높은 디테일 묘사","highly_detailed":"매우 세밀한 묘사","ultra_detailed":"초고밀도 디테일 묘사","detailed_eyes":"세밀하게 묘사된 눈동자","detailed_face":"세밀한 얼굴 묘사","detailed_hair":"세밀한 머리카락 묘사","detailed_nose":"세밀한 코 묘사","detailed_pupils":"세밀한 동공 묘사","shiny_hair":"윤기 흐르는 머리카락","colored_lips":"혈색·색조가 들어간 입술","reddish_lips":"붉은빛이 감도는 입술","flushed_cheeks":"붉게 달아오른 뺨","rosy_cheeks":"장밋빛 뺨","soft_blush":"은은한 홍조","cheek_blush_lines":"뺨 위 홍조 사선","striped_blush":"줄무늬 홍조 표현","red_ears":"붉어진 귀","cloudy_eyes":"초점 없이 흐려진 눈빛","cel_rendering":"셀 애니메이션식 채색","thick_outlines":"굵고 또렷한 외곽선","pastel_colors":"부드러운 파스텔 톤 색감","no_lineart":"외곽선 없는 무테 채색","blue_archive":"블루 아카이브 스타일","blue_archive_style":"블루 아카이브 공식 화풍","official_art":"공식 일러스트 느낌","official_style":"공식 원화 스타일","reference":"레퍼런스 시트·설정화(네거티브용)","sequence":"연속 컷·시퀀스(네거티브용)","ych_(character)":"YCH 템플릿 캐릭터(네거티브용)","high_angle":"위에서 내려다보는 하이 앵글","extreme_close-up":"극도로 가까이 당긴 익스트림 클로즈업","close_perspective":"가까운 원근감·밀착 시점","close-up_expression":"표정을 가까이 담은 클로즈업","close-up_intimacy":"밀착된 친밀한 클로즈업 구도","face_focus":"얼굴에 초점을 맞춘 구도","upper_body_focus":"상반신에 초점을 맞춘 구도","from_front":"정면에서 바라본 구도","dramatic_foreshortening":"강렬한 원근 단축법 구도","dynamic_silhouette":"역동적인 실루엣 강조","widescreen":"와이드스크린 시네마 비율","looking_back_over_shoulder":"어깨 너머로 뒤돌아보는 시선","looking_down_at_viewer":"보는 이를 내려다보는 시선","looking_up_at_viewer":"보는 이를 올려다보는 시선","peeking_upward":"위로 슬쩍 올려다보는 시선","teasing_gaze":"장난스럽고 도발적인 시선","upside-down_face":"거꾸로 뒤집힌 얼굴 구도","looming":"위에서 덮치듯 다가오는 압박감","mirror_reflection":"거울에 비친 반사 모습","facing_mirror":"거울을 마주 보고 있는 구도","in_front_of_mirror":"거울 앞 배치","sexual_intercourse":"성교·결합 장면 묘사","anal_intercourse":"애널 성교 묘사","deep_insertion":"깊은 삽입 묘사","penetration":"삽입 묘사","oral":"구강 애무 묘사","hug":"포옹 동작","about_to_penetrate":"삽입 직전의 긴장감 있는 순간","penis_in_pussy":"질 내 결합·삽입 묘사","penis_in_ass":"애널 결합·삽입 묘사","penis_in_mouth":"구강 내 삽입·펠라치오 묘사","penis_between_thighs":"허벅지 사이에 끼운 대퇴 성교 묘사","piledriver_position":"파일드라이버(다리 접어 올린) 체위","sitting_sex":"앉은 자세로 결합하는 체위","standing_sex_from_behind":"서서 뒤에서 결합하는 후배위","woman_on_top":"여성이 위에 올라탄 기승위 계열","on_top":"상대 위에 올라탄 자세","straddling_on_top":"상대 위에 걸터앉은 자세","weight_on_female":"여성 쪽에 무게 중심이 실린 자세","dominant":"주도적이고 압도하는 분위기","dominant_female":"여성이 주도권을 쥔 구도","confident_posture":"자신감 넘치는 당당한 자세","deep_kiss":"깊고 진한 키스","intimate":"친밀하고 밀착된 분위기","close_embrace":"몸을 바짝 밀착한 포옹","intimate_embrace":"친밀하게 껴안은 자세","intimate_foreplay":"친밀한 애무·전희 장면","romantic_mood":"로맨틱하고 감성적인 분위기","romantic_tension":"설레고 긴장감 감도는 로맨틱 무드","heightened_tension":"고조된 긴장감","hushed_tension":"숨 죽인 듯 조용한 긴장감","muffled_tension":"억눌린 숨결과 긴장감","secret":"은밀하고 비밀스러운 분위기","sensitive_reaction":"민감하게 반응하는 표정·몸짓","back_against_wall":"등을 벽에 기댄 자세","backseat":"차량 뒷좌석 공간","behind_curtain":"커튼 뒤 은밀한 공간","cramped_space":"좁고 밀착된 공간감","cornered":"구석에 몰린 구도","bent_over_sofa_armrest":"소파 팔걸이에 상체를 숙인 자세","closed_legs":"두 다리를 모은 자세","folded_legs":"다리를 접어 올린 자세","knees_apart":"양 무릎을 벌린 자세","raised_legs":"다리를 위로 들어 올린 자세","one_leg_held_up":"한쪽 다리를 들고 있는 자세","one_leg_lifted_high":"한쪽 다리를 높이 들어 올린 자세","one_leg_lifted_high_over_his_arm":"한쪽 다리를 상대 팔 위로 높이 올린 자세","other_leg_lifted_high":"반대쪽 다리를 높이 들어 올린 자세","leg_over_his_hip":"다리를 상대 허리에 걸친 자세","legs_wrapped_around_waist":"두 다리로 허리를 감싼 자세","legs_wrapped_around_his_waist":"두 다리로 상대 허리를 감싼 자세","holding_thigh":"허벅지를 붙잡은 손동작","gripping_curtain_fabric":"커튼 천을 꽉 쥔 손","gripping_cushion":"쿠션을 꽉 쥔 손","gripping_handrail":"난간을 꽉 쥔 손","hair_cascading_down":"머리카락이 아래로 흘러내리는 묘사","hair_falling_forward":"머리카락이 앞으로 쏟아져 내리는 묘사","hand_on_his_chin":"상대 턱에 손을 올린 동작","hands_guiding":"손으로 이끌어주는 동작","hands_on_counter":"카운터·선반에 양손을 짚은 자세","hands_on_mirror":"거울 표면에 손을 짚은 자세","hands_pinning_wrists":"손으로 상대 손목을 제압해 누른 동작","hands_resting_on_his_arms":"상대 팔 위에 손을 얹은 자세","palms_on_glass":"유리창에 손바닥을 댄 자세","head_hanging_off_bed_edge":"침대 끝으로 머리가 젖혀져 늘어진 자세","head_hanging_off_edge_of_bed":"침대 끝으로 머리가 늘어진 자세","head_tilted_to_side":"고개를 옆으로 기울인 자세","head_tilted_up":"고개를 위로 젖힌 자세","held_from_behind":"뒤에서 안겨 붙잡힌 자세","lifted":"몸이 번쩍 들어 올려진 자세","lifted_up":"위로 들어 올려진 자세","pinned_against_wall":"벽에 밀착되어 제압된 자세","pinned_down":"아래로 눌려 제압된 자세","pinned_male":"남성이 눌려 제압된 구도","pinning":"상대를 눌러 제압하는 동작","pinning_his_wrists_down":"상대의 양 손목을 눌러 제압한 동작","female_pinning_male_wrists_down_on_bed":"여성이 침대 위에서 남성의 손목을 누른 구도","pressed_against_glass":"유리벽에 몸이 밀착된 자세","pressed_against_wall":"벽에 몸이 밀착된 자세","pressed_against_wall_behind_curtain":"커튼 뒤 벽에 밀착된 자세","wrists_held_above_head":"양 손목이 머리 위로 붙잡힌 자세","wrists_pinned":"손목이 제압된 자세","ribbon_bound_wrists":"리본으로 손목이 묶인 연출","wrists_tied_with_silk_ribbon":"실크 리본으로 손목이 묶인 연출","silk_ribbon":"부드러운 실크 리본","soft_bondage":"부드러운 결박 연출","wearing_blindfold":"안대를 착용한 상태","kneeling_under_desk":"책상 아래 무릎 꿇은 자세","kneeling_under_table":"테이블 아래 무릎 꿇은 자세","leaning_against_window":"창가에 기댄 자세","leaning_close":"얼굴·몸을 가까이 숙인 자세","leaning_close_to_his_face":"상대 얼굴 가까이 다가간 자세","leaning_forward_on_railing":"난간에 상체를 기대어 숙인 자세","leaning_forward_on_wet_rock":"젖은 바위에 상체를 기대어 숙인 자세","leaning_into_him":"상대 품에 기대어 밀착한 자세","leaning_on_railing":"난간에 기댄 자세","leaning_on_wet_rock":"젖은 바위에 기댄 자세","sitting_close":"바짝 붙어 앉은 자세","sitting_on_bed_edge":"침대 가장자리에 걸터앉은 자세","sitting_on_edge_of_bed":"침대 가장자리에 걸터앉은 자세","sitting_on_chair":"의자에 앉은 자세","sitting_on_counter":"카운터·식탁 위에 올라앉은 자세","standing_close":"바짝 붙어 서 있는 자세","standing_male":"서 있는 남성","standing_on_stairs":"계단 위에 서 있는 자세","in_hot_spring_water":"온천수 안에 몸을 담근 장면","outdoor_onsen":"야외 노천 온천 배경","rising_steam":"피어오르는 수증기·김","water_ripples":"수면에 번지는 물결 파문","1girl_embraced_from_behind_by_a_man_sliding_his_hand_under_her_clothes":"뒤에서 남성이 여성을 안고 옷 안으로 손을 넣는 장면","1girl_facing_away":"여성이 뒤돌아 등지고 있는 구도","1girl_kneeling_and_performing_fellatio_on_a_standing_man":"무릎 꿇은 여성이 서 있는 남성에게 구강 애무하는 구도","1girl_kneeling_and_stroking_a_standing_man":"무릎 꿇은 여성이 서 있는 남성을 손으로 애무하는 구도","1girl_kneeling_in_front_of_a_standing_man":"서 있는 남성 앞에 여성이 무릎 꿇은 구도","1girl_leaning_over_and_pinning_down_a_lying_man_on_bed":"여성이 침대에 누운 남성 위로 올라타 제압하는 구도","1girl_lifted_facing_a_man":"여성이 남성과 마주 본 채 들어 올려진 구도(대면좌위)","1girl_lying_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 있는 정상위 구도","1girl_lying_on_back_with_a_man_thrusting_between_her_closed_thighs":"누운 여성의 모은 허벅지 사이로 남성이 밀착하는 구도","1girl_lying_on_side_with_a_man_lying_behind_her":"옆으로 누운 여성의 뒤에서 남성이 밀착해 누운 측위 구도","1girl_lying_prone_with_a_man_on_top":"엎드린 여성 위에 남성이 올라탄 엎드린 후배위 구도","1girl_on_all_fours_with_a_man_kneeling_behind":"네 발로 엎드린 여성 뒤에 남성이 무릎 꿇은 후배위 구도","1girl_on_back_with_a_butt_plug_and_a_man_between_her_legs":"누운 여성 다리 사이에 남성이 자리한 토이 연출 구도","1girl_on_back_with_a_man_kneeling_between_her_legs":"누운 여성의 다리 사이에 남성이 무릎 꿇고 마주한 구도","1girl_on_back_with_a_man_kneeling_between_her_legs_using_a_dildo":"누운 여성 다리 사이에서 남성이 토이를 사용하는 구도","1girl_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 올라탄 정상위 구도","1girl_on_back_with_legs_folded_to_chest_and_a_man_pressing_down_on_top":"누운 여성의 다리를 가슴 쪽으로 접고 남성이 위에서 누른 구도","1girl_on_back_with_legs_pushed_back":"등을 대고 누운 여성의 다리가 뒤로 밀려 올라간 구도","1girl_pressed_against_wall_by_a_man":"남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_against_wall_by_a_standing_man":"서 있는 남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_front-first_against_a_glass_wall_by_a_man_behind_her":"뒤의 남성에 의해 여성 앞면이 유리벽에 밀착된 구도","1girl_sitting_and_using_her_feet_on_a_standing_man":"앉은 여성이 발로 서 있는 남성을 애무하는 구도","1girl_sitting_on_desk_leaning_back_with_a_man_standing_between_legs":"책상 위에 앉아 뒤로 기댄 여성 다리 사이에 남성이 선 구도","1girl_sitting_while_a_man_kneels_between_her_legs_holding_a_vibrator":"앉은 여성 다리 사이에 남성이 무릎 꿇고 바이브레이터를 든 구도","1girl_standing_bent_over_with_a_man_standing_behind_her":"서서 상체를 숙인 여성 뒤에 남성이 선 입위 후배위 구도","1girl_standing_pressed_facing_a_large_mirror_with_a_man_penetrating_her_from_behind":"큰 거울을 마주 보고 선 여성 뒤에서 남성이 결합하는 구도","1girl_standing_with_a_man_behind_her":"서 있는 여성 뒤에 남성이 밀착해 선 구도","1girl_straddling_a_man":"남성 위에 여성이 걸터앉은 기승위 구도","1girl_straddling_a_man_facing_away":"남성 위에 여성이 뒤돌아 걸터앉은 배면 기승위 구도","1girl_straddling_a_man_in_the_cramped_backseat_of_a_car":"좁은 차 뒷좌석에서 여성이 남성 위에 걸터앉은 구도","1girl_straddling_a_man_on_bed":"침대 위에서 여성이 남성 위에 걸터앉은 기승위 구도","1girl_straddling_a_sitting_man_without_penetration":"앉은 남성 위에 삽입 없이 밀착해 걸터앉은 구도","1girl_straddling_and_sitting_on_a_lying_man's_face":"누운 남성의 얼굴 위에 여성이 걸터앉은 구도","from_above":"위에서 내려다보는 부감 구도","from_below":"아래에서 올려다보는 로우 앵글","from_behind":"등 뒤에서 바라본 백뷰 구도","from_side":"측면에서 바라본 사이드 뷰","dutch_angle":"기울어진 사선 더치 앵글","wide_shot":"배경까지 넓게 담은 와이드 샷","cowboy_shot":"무릎 위 허벅지까지 담은 카우보이 샷","full_body":"머리부터 발끝까지 전신 구도","upper_body":"허리 위 상반신 구도","portrait":"얼굴·어깨 중심 인물 포트레이트","rim_lighting":"윤곽선을 따라 빛나는 림 라이트","backlighting":"뒤에서 비추는 역광 조명","dramatic_shadows":"명암 대비가 강한 드라마틱 그림자","bokeh":"배경이 몽환적으로 흐려지는 보케 효과","depth_of_field":"피사계 심도·원근 아웃포커싱","motion_blur":"역동적인 움직임 모션 블러","lens_flare":"렌즈에 번지는 빛 반사 플레어","sweat":"피부 위 땀방울 묘사","tears":"눈가에 맺힌 눈물 묘사","steam":"따뜻하게 피어오르는 김·수증기"};
+ const STUDIO_TAG_KO={"anal_penetration":"애널 삽입 묘사","complementary_colors":"보색 대비 컬러 배색","cool_colors":"차가운 한색 계열 색감","game_asset":"게임 리소스·에셋 스타일","holding_penis":"손으로 성기를 쥐고 있는 동작","missing_limb":"팔다리 누락(오류 방지용)","muted_color":"채도를 낮춘 차분한 색감","muted_colors":"채도를 낮춘 차분한 색감","pale_colors":"연하고 옅은 파스텔 톤 색감","warm_colors":"따뜻한 난색 계열 색감","masterpiece":"걸작·최상급 퀄리티(NAI 품질 태그)","best_quality":"최고 품질(NAI 품질 태그)","amazing_quality":"매우 뛰어난 품질(NAI V4/V5 품질 태그)","very_aesthetic":"매우 미적이고 세련된 작화(NAI 미학 태그)","newest":"최신 작화 스타일(NAI V4/V5 연도 태그)","no_text":"이미지 내 텍스트·글자 제거","worst_quality":"최악의 저품질(네거티브용)","bad_quality":"낮은 품질(네거티브용)","low_quality":"저품질(네거티브용)","normal_quality":"평범한 품질(네거티브용)","displeasing":"불쾌하거나 어색한 작화(네거티브용)","very_displeasing":"매우 어색하고 거친 작화(네거티브용)","amateur":"아마추어·미숙한 그림체(네거티브용)","bad_illustration":"완성도가 떨어지는 일러스트(네거티브용)","best_illustration":"완성도 높은 일러스트","bad_eyes":"어색하거나 뭉개진 눈(네거티브용)","bad_fingers":"어색하거나 뒤틀린 손가락(네거티브용)","bad_hand_structure":"손 구조 오류(네거티브용)","bad_hands":"어색한 손 묘사(네거티브용)","bad_legs":"어색한 다리 묘사(네거티브용)","bad_limb":"어색한 팔다리(네거티브용)","bad_limbs":"어색한 팔다리(네거티브용)","bad_portrait":"어색한 인물화 구도(네거티브용)","bad_posture":"어색한 자세(네거티브용)","anatomical_structure_error":"인체 해부학 구조 오류(네거티브용)","animation_error":"작화 붕괴·애니메이션 오류(네거티브용)","asymmetrical_face":"좌우 비대칭 얼굴(네거티브용)","cloned_face":"복제된 듯 똑같은 얼굴(네거티브용)","deformed_feet":"기형적인 발 묘사(네거티브용)","malformed_feet":"뒤틀린 발 묘사(네거티브용)","distorted":"왜곡된 형태(네거티브용)","distorted_anatomy":"왜곡된 인체 비율(네거티브용)","distorted_body":"왜곡된 신체(네거티브용)","distorted_composition":"무너진 화면 구도(네거티브용)","distorted_face":"왜곡된 얼굴(네거티브용)","extra_feet":"발 개수가 많음(네거티브용)","extra_leg":"다리 개수가 많음(네거티브용)","extra_limbs":"팔다리 개수가 많음(네거티브용)","extra_toes":"발가락 개수가 많음(네거티브용)","fused_toes":"붙어버린 발가락(네거티브용)","missing_limbs":"팔다리 누락(네거티브용)","missing_toes":"발가락 누락(네거티브용)","imperfect_fingers":"불완전한 손가락(네거티브용)","mutated":"기형·변형(네거티브용)","poorly_drawn_face":"어설프게 그려진 얼굴(네거티브용)","wrong_body_proportions":"어색한 신체 비율(네거티브용)","wrong_head_size":"어색한 머리 크기(네거티브용)","ugly":"추하거나 망가진 외형(네거티브용)","deficient":"완성도 부족(네거티브용)","inadequate":"품질 미달(네거티브용)","incomplete":"미완성 작화(네거티브용)","subpar":"수준 미달(네거티브용)","unsatisfactory":"만족스럽지 못한 품질(네거티브용)","cheesy":"촌스럽거나 유치한 연출(네거티브용)","blotches":"얼룩·번짐 노이즈(네거티브용)","captions":"자막·캡션 텍스트(네거티브용)","disorganized_colors":"정리되지 않은 산만한 색감(네거티브용)","dull_colors":"칙칙하고 탁한 색감(네거티브용)","uneven_coloring":"고르지 못한 채색(네거티브용)","unnatural_hair":"부자연스러운 머리카락(네거티브용)","unrealistic_colors":"부자연스러운 색감(네거티브용)","unrealistic_proportions":"부자연스러운 인체 비율(네거티브용)","overexposed":"노출 과다·하얗게 날아간 화면(네거티브용)","washed_out":"색이 바래고 흐릿한 화면(네거티브용)","white_blank_page":"빈 흰 종이·여백(네거티브용)","white_haze":"하얀 안개·뿌연 막(네거티브용)","yellow_tint":"누런 색감 끼임(네거티브용)","yellow_tone":"누런 톤 치우침(네거티브용)","vertical_banding":"세로 줄무늬 노이즈(네거티브용)","vertical_lines":"세로선 노이즈(네거티브용)","fewer_details":"디테일 부족(네거티브용)","low_detail":"낮은 디테일(네거티브용)","messy_details":"지저분하고 뭉개진 디테일(네거티브용)","sketchy":"거친 스케치 느낌","screentone":"만화 스크린톤 질감","western_comics":"서양 코믹스 화풍","simple_illustration":"단순한 일러스트 스타일","simple_shading":"단순한 명암 채색","semi-realistic":"반실사 화풍","clean_lineart":"깔끔하고 정돈된 선화","bright_color":"밝고 화사한 색감","vibrant_colors":"선명하고 생동감 있는 색감","cool_tone":"차가운 톤 색감","hot_coloring":"강렬하고 따뜻한 채색","color_shadow":"컬러가 감도는 그림자 명암","dim_shadow":"은은하고 어두운 그림자","deep_shadows":"깊고 진한 그림자","depthness":"명암과 입체감 깊이 강화(NAI V5 전용)","soft_lighting":"부드럽고 은은한 조명","volumetric_lighting":"공기 중 빛줄기가 느껴지는 볼류메트릭 조명","night_window_backlighting":"밤 창가에서 들어오는 역광 조명","enhanced_body_contours_through_light_and_shadow":"빛과 그림자로 신체 윤곽 강조","realistic_skin_textures":"사실적인 피부 질감 묘사","high_detail":"높은 디테일 묘사","highly_detailed":"매우 세밀한 묘사","ultra_detailed":"초고밀도 디테일 묘사","detailed_eyes":"세밀하게 묘사된 눈동자","detailed_face":"세밀한 얼굴 묘사","detailed_hair":"세밀한 머리카락 묘사","detailed_nose":"세밀한 코 묘사","detailed_pupils":"세밀한 동공 묘사","shiny_hair":"윤기 흐르는 머리카락","colored_lips":"혈색·색조가 들어간 입술","reddish_lips":"붉은빛이 감도는 입술","flushed_cheeks":"붉게 달아오른 뺨","rosy_cheeks":"장밋빛 뺨","soft_blush":"은은한 홍조","cheek_blush_lines":"뺨 위 홍조 사선","striped_blush":"줄무늬 홍조 표현","red_ears":"붉어진 귀","cloudy_eyes":"초점 없이 흐려진 눈빛","cel_rendering":"셀 애니메이션식 채색","thick_outlines":"굵고 또렷한 외곽선","pastel_colors":"부드러운 파스텔 톤 색감","no_lineart":"외곽선 없는 무테 채색","blue_archive":"블루 아카이브 스타일","blue_archive_style":"블루 아카이브 공식 화풍","official_art":"공식 일러스트 느낌","official_style":"공식 원화 스타일","reference":"레퍼런스 시트·설정화(네거티브용)","sequence":"연속 컷·시퀀스(네거티브용)","ych_(character)":"YCH 템플릿 캐릭터(네거티브용)","high_angle":"위에서 내려다보는 하이 앵글","extreme_close-up":"극도로 가까이 당긴 익스트림 클로즈업","close_perspective":"가까운 원근감·밀착 시점","close-up_expression":"표정을 가까이 담은 클로즈업","close-up_intimacy":"밀착된 친밀한 클로즈업 구도","face_focus":"얼굴에 초점을 맞춘 구도","upper_body_focus":"상반신에 초점을 맞춘 구도","from_front":"정면에서 바라본 구도","dramatic_foreshortening":"강렬한 원근 단축법 구도","dynamic_silhouette":"역동적인 실루엣 강조","widescreen":"와이드스크린 시네마 비율","looking_back_over_shoulder":"어깨 너머로 뒤돌아보는 시선","looking_down_at_viewer":"보는 이를 내려다보는 시선","looking_up_at_viewer":"보는 이를 올려다보는 시선","peeking_upward":"위로 슬쩍 올려다보는 시선","teasing_gaze":"장난스럽고 도발적인 시선","upside-down_face":"거꾸로 뒤집힌 얼굴 구도","looming":"위에서 덮치듯 다가오는 압박감","mirror_reflection":"거울에 비친 반사 모습","facing_mirror":"거울을 마주 보고 있는 구도","in_front_of_mirror":"거울 앞 배치","sexual_intercourse":"성교·결합 장면 묘사","anal_intercourse":"애널 성교 묘사","deep_insertion":"깊은 삽입 묘사","penetration":"삽입 묘사","oral":"구강 애무 묘사","hug":"포옹 동작","about_to_penetrate":"삽입 직전의 긴장감 있는 순간","penis_in_pussy":"질 내 결합·삽입 묘사","penis_in_ass":"애널 결합·삽입 묘사","penis_in_mouth":"구강 내 삽입·펠라치오 묘사","penis_between_thighs":"허벅지 사이에 끼운 대퇴 성교 묘사","piledriver_position":"파일드라이버(다리 접어 올린) 체위","sitting_sex":"앉은 자세로 결합하는 체위","standing_sex_from_behind":"서서 뒤에서 결합하는 후배위","woman_on_top":"여성이 위에 올라탄 기승위 계열","on_top":"상대 위에 올라탄 자세","straddling_on_top":"상대 위에 걸터앉은 자세","weight_on_female":"여성 쪽에 무게 중심이 실린 자세","dominant":"주도적이고 압도하는 분위기","dominant_female":"여성이 주도권을 쥔 구도","confident_posture":"자신감 넘치는 당당한 자세","deep_kiss":"깊고 진한 키스","intimate":"친밀하고 밀착된 분위기","close_embrace":"몸을 바짝 밀착한 포옹","intimate_embrace":"친밀하게 껴안은 자세","intimate_foreplay":"친밀한 애무·전희 장면","romantic_mood":"로맨틱하고 감성적인 분위기","romantic_tension":"설레고 긴장감 감도는 로맨틱 무드","heightened_tension":"고조된 긴장감","hushed_tension":"숨 죽인 듯 조용한 긴장감","muffled_tension":"억눌린 숨결과 긴장감","secret":"은밀하고 비밀스러운 분위기","sensitive_reaction":"민감하게 반응하는 표정·몸짓","back_against_wall":"등을 벽에 기댄 자세","backseat":"차량 뒷좌석 공간","behind_curtain":"커튼 뒤 은밀한 공간","cramped_space":"좁고 밀착된 공간감","cornered":"구석에 몰린 구도","bent_over_sofa_armrest":"소파 팔걸이에 상체를 숙인 자세","closed_legs":"두 다리를 모은 자세","folded_legs":"다리를 접어 올린 자세","knees_apart":"양 무릎을 벌린 자세","raised_legs":"다리를 위로 들어 올린 자세","one_leg_held_up":"한쪽 다리를 들고 있는 자세","one_leg_lifted_high":"한쪽 다리를 높이 들어 올린 자세","one_leg_lifted_high_over_his_arm":"한쪽 다리를 상대 팔 위로 높이 올린 자세","other_leg_lifted_high":"반대쪽 다리를 높이 들어 올린 자세","leg_over_his_hip":"다리를 상대 허리에 걸친 자세","legs_wrapped_around_waist":"두 다리로 허리를 감싼 자세","legs_wrapped_around_his_waist":"두 다리로 상대 허리를 감싼 자세","holding_thigh":"허벅지를 붙잡은 손동작","gripping_curtain_fabric":"커튼 천을 꽉 쥔 손","gripping_cushion":"쿠션을 꽉 쥔 손","gripping_handrail":"난간을 꽉 쥔 손","hair_cascading_down":"머리카락이 아래로 흘러내리는 묘사","hair_falling_forward":"머리카락이 앞으로 쏟아져 내리는 묘사","hand_on_his_chin":"상대 턱에 손을 올린 동작","hands_guiding":"손으로 이끌어주는 동작","hands_on_counter":"카운터·선반에 양손을 짚은 자세","hands_on_mirror":"거울 표면에 손을 짚은 자세","hands_pinning_wrists":"손으로 상대 손목을 제압해 누른 동작","hands_resting_on_his_arms":"상대 팔 위에 손을 얹은 자세","palms_on_glass":"유리창에 손바닥을 댄 자세","head_hanging_off_bed_edge":"침대 끝으로 머리가 젖혀져 늘어진 자세","head_hanging_off_edge_of_bed":"침대 끝으로 머리가 늘어진 자세","head_tilted_to_side":"고개를 옆으로 기울인 자세","head_tilted_up":"고개를 위로 젖힌 자세","held_from_behind":"뒤에서 안겨 붙잡힌 자세","lifted":"몸이 번쩍 들어 올려진 자세","lifted_up":"위로 들어 올려진 자세","pinned_against_wall":"벽에 밀착되어 제압된 자세","pinned_down":"아래로 눌려 제압된 자세","pinned_male":"남성이 눌려 제압된 구도","pinning":"상대를 눌러 제압하는 동작","pinning_his_wrists_down":"상대의 양 손목을 눌러 제압한 동작","female_pinning_male_wrists_down_on_bed":"여성이 침대 위에서 남성의 손목을 누른 구도","pressed_against_glass":"유리벽에 몸이 밀착된 자세","pressed_against_wall":"벽에 몸이 밀착된 자세","pressed_against_wall_behind_curtain":"커튼 뒤 벽에 밀착된 자세","wrists_held_above_head":"양 손목이 머리 위로 붙잡힌 자세","wrists_pinned":"손목이 제압된 자세","ribbon_bound_wrists":"리본으로 손목이 묶인 연출","wrists_tied_with_silk_ribbon":"실크 리본으로 손목이 묶인 연출","silk_ribbon":"부드러운 실크 리본","soft_bondage":"부드러운 결박 연출","wearing_blindfold":"안대를 착용한 상태","kneeling_under_desk":"책상 아래 무릎 꿇은 자세","kneeling_under_table":"테이블 아래 무릎 꿇은 자세","leaning_against_window":"창가에 기댄 자세","leaning_close":"얼굴·몸을 가까이 숙인 자세","leaning_close_to_his_face":"상대 얼굴 가까이 다가간 자세","leaning_forward_on_railing":"난간에 상체를 기대어 숙인 자세","leaning_forward_on_wet_rock":"젖은 바위에 상체를 기대어 숙인 자세","leaning_into_him":"상대 품에 기대어 밀착한 자세","leaning_on_railing":"난간에 기댄 자세","leaning_on_wet_rock":"젖은 바위에 기댄 자세","sitting_close":"바짝 붙어 앉은 자세","sitting_on_bed_edge":"침대 가장자리에 걸터앉은 자세","sitting_on_edge_of_bed":"침대 가장자리에 걸터앉은 자세","sitting_on_chair":"의자에 앉은 자세","sitting_on_counter":"카운터·식탁 위에 올라앉은 자세","standing_close":"바짝 붙어 서 있는 자세","standing_male":"서 있는 남성","standing_on_stairs":"계단 위에 서 있는 자세","in_hot_spring_water":"온천수 안에 몸을 담근 장면","outdoor_onsen":"야외 노천 온천 배경","rising_steam":"피어오르는 수증기·김","water_ripples":"수면에 번지는 물결 파문","1girl_embraced_from_behind_by_a_man_sliding_his_hand_under_her_clothes":"뒤에서 남성이 여성을 안고 옷 안으로 손을 넣는 장면","1girl_facing_away":"여성이 뒤돌아 등지고 있는 구도","1girl_kneeling_and_performing_fellatio_on_a_standing_man":"무릎 꿇은 여성이 서 있는 남성에게 구강 애무하는 구도","1girl_kneeling_and_stroking_a_standing_man":"무릎 꿇은 여성이 서 있는 남성을 손으로 애무하는 구도","1girl_kneeling_in_front_of_a_standing_man":"서 있는 남성 앞에 여성이 무릎 꿇은 구도","1girl_leaning_over_and_pinning_down_a_lying_man_on_bed":"여성이 침대에 누운 남성 위로 올라타 제압하는 구도","1girl_lifted_facing_a_man":"여성이 남성과 마주 본 채 들어 올려진 구도(대면좌위)","1girl_lying_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 있는 정상위 구도","1girl_lying_on_back_with_a_man_thrusting_between_her_closed_thighs":"누운 여성의 모은 허벅지 사이로 남성이 밀착하는 구도","1girl_lying_on_side_with_a_man_lying_behind_her":"옆으로 누운 여성의 뒤에서 남성이 밀착해 누운 측위 구도","1girl_lying_prone_with_a_man_on_top":"엎드린 여성 위에 남성이 올라탄 엎드린 후배위 구도","1girl_on_all_fours_with_a_man_kneeling_behind":"네 발로 엎드린 여성 뒤에 남성이 무릎 꿇은 후배위 구도","1girl_on_back_with_a_butt_plug_and_a_man_between_her_legs":"누운 여성 다리 사이에 남성이 자리한 토이 연출 구도","1girl_on_back_with_a_man_kneeling_between_her_legs":"누운 여성의 다리 사이에 남성이 무릎 꿇고 마주한 구도","1girl_on_back_with_a_man_kneeling_between_her_legs_using_a_dildo":"누운 여성 다리 사이에서 남성이 토이를 사용하는 구도","1girl_on_back_with_a_man_on_top":"여성이 등을 대고 눕고 남성이 위에 올라탄 정상위 구도","1girl_on_back_with_legs_folded_to_chest_and_a_man_pressing_down_on_top":"누운 여성의 다리를 가슴 쪽으로 접고 남성이 위에서 누른 구도","1girl_on_back_with_legs_pushed_back":"등을 대고 누운 여성의 다리가 뒤로 밀려 올라간 구도","1girl_pressed_against_wall_by_a_man":"남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_against_wall_by_a_standing_man":"서 있는 남성에 의해 벽에 밀착된 여성 구도","1girl_pressed_front-first_against_a_glass_wall_by_a_man_behind_her":"뒤의 남성에 의해 여성 앞면이 유리벽에 밀착된 구도","1girl_sitting_and_using_her_feet_on_a_standing_man":"앉은 여성이 발로 서 있는 남성을 애무하는 구도","1girl_sitting_on_desk_leaning_back_with_a_man_standing_between_legs":"책상 위에 앉아 뒤로 기댄 여성 다리 사이에 남성이 선 구도","1girl_sitting_while_a_man_kneels_between_her_legs_holding_a_vibrator":"앉은 여성 다리 사이에 남성이 무릎 꿇고 바이브레이터를 든 구도","1girl_standing_bent_over_with_a_man_standing_behind_her":"서서 상체를 숙인 여성 뒤에 남성이 선 입위 후배위 구도","1girl_standing_pressed_facing_a_large_mirror_with_a_man_penetrating_her_from_behind":"큰 거울을 마주 보고 선 여성 뒤에서 남성이 결합하는 구도","1girl_standing_with_a_man_behind_her":"서 있는 여성 뒤에 남성이 밀착해 선 구도","1girl_straddling_a_man":"남성 위에 여성이 걸터앉은 기승위 구도","1girl_straddling_a_man_facing_away":"남성 위에 여성이 뒤돌아 걸터앉은 배면 기승위 구도","1girl_straddling_a_man_in_the_cramped_backseat_of_a_car":"좁은 차 뒷좌석에서 여성이 남성 위에 걸터앉은 구도","1girl_straddling_a_man_on_bed":"침대 위에서 여성이 남성 위에 걸터앉은 기승위 구도","1girl_straddling_a_sitting_man_without_penetration":"앉은 남성 위에 삽입 없이 밀착해 걸터앉은 구도","1girl_straddling_and_sitting_on_a_lying_man's_face":"누운 남성의 얼굴 위에 여성이 걸터앉은 구도","from_above":"위에서 내려다보는 부감 구도","from_below":"아래에서 올려다보는 로우 앵글","from_behind":"등 뒤에서 바라본 백뷰 구도","from_side":"측면에서 바라본 사이드 뷰","dutch_angle":"기울어진 사선 더치 앵글","wide_shot":"배경까지 넓게 담은 와이드 샷","cowboy_shot":"무릎 위 허벅지까지 담은 카우보이 샷","full_body":"머리부터 발끝까지 전신 구도","upper_body":"허리 위 상반신 구도","portrait":"얼굴·어깨 중심 인물 포트레이트","rim_lighting":"윤곽선을 따라 빛나는 림 라이트","backlighting":"뒤에서 비추는 역광 조명","dramatic_shadows":"명암 대비가 강한 드라마틱 그림자","bokeh":"배경이 몽환적으로 흐려지는 보케 효과","depth_of_field":"피사계 심도·원근 아웃포커싱","motion_blur":"역동적인 움직임 모션 블러","lens_flare":"렌즈에 번지는 빛 반사 플레어","sweat":"피부 위 땀방울 묘사","tears":"눈가에 맺힌 눈물 묘사","steam":"따뜻하게 피어오르는 김·수증기","medium_close-up":"허벅지·상반신 중심 미디엄 클로즈업","thighs_up":"허벅지 위부터 담는 반신 구도","tight_close-up":"아주 가까이 밀착한 타이트 클로즈업","tight_framing":"피사체에 꽉 차게 잡은 타이트 프레이밍","eye-level":"눈높이에서 수평으로 보는 아이레벨","top-down":"정수리 위에서 수직으로 내려다보는 탑다운","overhead_shot":"머리 위에서 내려다보는 오버헤드 샷","low_angle":"아래에서 올려다보는 로우 앵글","diagonal_angle":"사선으로 기울어진 다이애거널 앵글","dynamic_angle":"역동적인 원근의 다이내믹 앵글","side_view":"측면에서 바라본 사이드 뷰","side_profile_view_from_a_low_angle":"로우 앵글 측면 프로필 뷰","three-quarter_view":"약간 비스듬한 45도 사선 뷰","three-quarter_rear_view":"뒤쪽 45도 사선에서 바라본 후면 뷰","standing_rear_view":"서 있는 뒷모습 후면 뷰","lotus_female_rear_view":"연꽃 자세 여성 뒷모습 뷰","over-the-shoulder":"어깨 너머로 바라보는 숄더 샷","from_behind_male":"남성 등 뒤 너머로 보는 시점","behind_male":"남성 뒤쪽에서 바라본 구도","male_back_in_foreground":"전경에 남성의 등을 배치한 구도","viewed_from_behind_the_woman":"여성 뒤쪽에서 바라본 구도","far_away":"멀리서 넓게 잡은 원거리 샷","feet_focus":"발·다리 끝에 초점을 맞춘 구도","face_to_face":"서로 마주 보는 대면 구도","lying_on_back":"등을 대고 누운 자세","hands_on_her_hips":"여성의 허리·골반을 잡은 손","erect_penis":"발기한 남성 성기 묘사","two_men":"남성 2명 구도","three_men":"남성 3명 구도","two_penises":"성기 2개 동시 구도","extra_people":"배경·추가 인원 제외용(네거티브)","beside_her":"여성 옆에 자리한 배치","in_front_of_her_face":"여성 얼굴 바로 앞 배치","one_man_beside_another":"남성 둘이 나란히 선 배치","spit_roast":"앞뒤 동시 결합(스핏로스트)","simultaneous_vaginal_and_anal_penetration":"질·애널 동시 삽입(DP)","medium_shot":"허리~허벅지 기준 미디엄 샷","close-up":"얼굴·상체 중심 클로즈업","bird's-eye_view":"높은 곳에서 내려다보는 버즈아이 뷰","worm's-eye_view":"바닥 가까이서 올려다보는 로우 앵글","shallow_depth_of_field":"배경 흐림이 강한 얕은 심도","soft_focus":"부드럽게 번지는 소프트 포커스","fisheye":"강한 왜곡의 어안 렌즈 구도","telephoto_lens":"압축감이 느껴지는 망원 렌즈","wide-angle_lens":"시원한 원근감의 광각 렌즈","doggystyle":"네 발로 엎드린 후배위 체위","cowgirl_position":"여성이 위에 올라탄 기승위 체위","reverse_cowgirl_position":"등을 돌리고 올라탄 배면 기승위","mating_press":"다리를 접어 누른 프레스 체위","standing_sex":"서서 결합하는 입위 체위","spooning":"옆으로 누워 뒤에서 밀착한 측위","lotus_position":"마주 보고 안겨 앉은 대면 좌위","suspended_congress":"안아 들어 올린 대면 좌위","reverse_suspended_congress":"뒤에서 들어 올린 배면 대면 좌위","missionary":"등을 대고 누운 정상위 체위","pov_hands":"1인칭 시점의 손이 보이는 구도","pov_crotch":"1인칭 시점 하체 밀착 구도","vaginal":"질 내 결합·삽입 묘사","anal":"애널 결합·삽입 묘사","paizuri":"가슴 사이로 애무하는 파이즈리","handjob":"손으로 애무하는 핸드잡","fellatio":"구강 애무(펠라치오)","footjob":"발로 애무하는 풋잡","cunnilingus":"여성기 구강 애무","fingering":"손가락 애무","thigh_sex":"허벅지 사이 대퇴 애무","facesitting":"얼굴 위에 앉은 페이스시팅","on_back":"등을 대고 누운 자세","on_stomach":"배를 대고 엎드린 자세","on_side":"옆으로 누운 자세","all_fours":"네 발로 엎드린 자세","bent_over":"상체를 앞으로 숙인 자세","straddling":"상대 위에 걸터앉은 자세","kneeling":"무릎을 꿇은 자세","squatting":"쪼그려 앉은 자세","spread_legs":"양 다리를 벌린 자세","leg_up":"한쪽 다리를 들어 올린 자세","legs_up":"양 다리를 위로 들어 올린 자세","leg_lock":"다리로 상대 허리를 감싸 잠근 자세","arched_back":"허리를 활처럼 휘게 젖힌 자세","arm_grab":"팔을 붙잡은 동작","wrist_grab":"손목을 붙잡은 동작","hip_grab":"골반·허리를 붙잡은 동작","hands_on_bed":"침대 시트에 손을 짚은 자세","hand_on_hip":"허리에 손을 얹은 동작","arms_up":"양팔을 위로 들어 올린 자세","grabbing_sheets":"침대 시트를 꽉 움켜쥔 손","holding_hands":"서로 손을 맞잡은 동작","interlocked_fingers":"손가락을 깍지 껴 맞잡은 동작","hug_from_behind":"뒤에서 꼭 껴안은 자세","butt_focus":"엉덩이에 초점을 맞춘 구도","hip_focus":"골반·허리 라인에 초점을 맞춘 구도","breast_focus":"가슴에 초점을 맞춘 구도","pussy_focus":"하체 결합부에 초점을 맞춘 구도","crotch_focus":"하체 중심에 초점을 맞춘 구도","back_focus":"등·뒷모습에 초점을 맞춘 구도","cross-section":"내부 단면도 연출","internal_cumshot":"질내 사정 단면·연출","cum_in_pussy":"질내 사정 묘사","cum_drip":"흘러내리는 체액 묘사","heavy_breathing":"거친 숨결·헐떡임 묘사","trembling":"몸이 떨리는 전율 묘사","blush":"뺨이 붉게 달아오른 홍조"};
  function lookupSingleDesc(cleaned){
   const k=normKey(cleaned);
   if(!k)return null;
@@ -7623,9 +7632,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return Array.isArray(arr)?arr.filter(x=>x&&x.id&&x.name):[];
   }catch(_){return [];}
  }
- function saveCustomChips(arr){
-  try{localStorage.setItem(CUSTOM_CHIPS_KEY,JSON.stringify(arr));return true;}
-  catch(_){window.rdToast?.('저장 공간이 부족해요','warn');return false;}
+ function syncCustomChipsAfterUndo(){
+  loadActiveCustom();
+  saveActiveCustom();
+  window.rdRefreshCanvasQuickSheet?.();
+  window.generate?.();
  }
  function loadActiveCustom(){
   try{
@@ -7640,6 +7651,66 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!arr.length)localStorage.removeItem(CUSTOM_ACTIVE_KEY);
    else localStorage.setItem(CUSTOM_ACTIVE_KEY,JSON.stringify(arr));
   }catch(_){}
+ }
+ function readRefineTagOverrides(){
+  try{const o=JSON.parse(localStorage.getItem(REFINE_TAGS_OV_KEY)||'{}');return (o&&typeof o==='object'&&!Array.isArray(o))?o:{};}catch(_){return {};}
+ }
+ function saveRefineTagOverrides(o){
+  return writeStorageWithUndo(REFINE_TAGS_OV_KEY,o,{remove:!Object.keys(o).length});
+ }
+ function syncActiveRefineTagsFromStorage(){
+  try{
+   const raw=JSON.parse(localStorage.getItem(REFINE_TAGS_ACTIVE_KEY)||'[]');
+   state.activeRefineTags=new Set((Array.isArray(raw)?raw:[]).filter(id=>typeof id==='string'&&REFINE_TAG_BY_ID.has(id)));
+  }catch(_){state.activeRefineTags=new Set();}
+ }
+ function saveActiveRefineTags(){
+  const arr=[...state.activeRefineTags];
+  try{if(arr.length)localStorage.setItem(REFINE_TAGS_ACTIVE_KEY,JSON.stringify(arr));else localStorage.removeItem(REFINE_TAGS_ACTIVE_KEY);}catch(_){}
+ }
+ syncActiveRefineTagsFromStorage();
+ function getEffectiveRefineTag(id){
+  const def=REFINE_TAG_BY_ID.get(id);if(!def)return null;
+  const ovAll=readRefineTagOverrides();
+  const ov=Object.hasOwn(ovAll,id)?ovAll[id]:null;
+  return {id:def.id,cat:def.cat,label:def.label,tags:ov&&typeof ov.tags==='string'?ov.tags:def.tags,neg:ov&&typeof ov.neg==='string'?ov.neg:(def.neg||''),modified:Boolean(ov)};
+ }
+ function buildRefineTagSpec(id){
+  const eff=getEffectiveRefineTag(id);
+  const def=REFINE_TAG_BY_ID.get(id);
+  if(!eff||!def)return null;
+  return {
+   editable:true,
+   kind:'refineTag',
+   id:eff.id,
+   name:eff.label,
+   isDefault:true,
+   modified:eff.modified,
+   title:eff.label+' · 다듬기 태그 칩 편집',
+   sub:'내부 NAI V5 태그·가중치·UC(네거티브)를 자유롭게 수정하세요',
+   sections:[
+    {key:'tags',label:'적용 태그 목록',text:eff.tags||''},
+    {key:'neg',label:'UC · 네거티브 태그 (선택)',text:eff.neg||''}
+   ],
+   onSave(nextMap){
+    const ovAll=readRefineTagOverrides();
+    const nt=(nextMap.tags||'').trim(), nn=(nextMap.neg||'').trim();
+    if(nt===def.tags.trim()&&nn===(def.neg||''))delete ovAll[id];
+    else ovAll[id]={tags:nt,neg:nn};
+    if(!saveRefineTagOverrides(ovAll))return false;
+    window.generate?.();
+    window._mb409RefreshRefineCustom?.();
+    window.rdToast?.('다듬기 태그 칩을 저장했어요','ok');
+   },
+   onReset(){
+    const ovAll=readRefineTagOverrides();
+    delete ovAll[id];
+    if(!saveRefineTagOverrides(ovAll))return false;
+    window.generate?.();
+    window._mb409RefreshRefineCustom?.();
+    window.rdToast?.('기본 태그로 복원했어요','ok');
+   }
+  };
  }
  loadActiveCustom();
 
@@ -7657,7 +7728,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const cur=readArtStyles().find(x=>x.id===id);
   const def=DEFAULT_ART_STYLES.find(x=>x.id===id);
   if(!cur)return false;
-  if(!def)return true;
+  if(!def)return false;
   return (cur.pos||'').trim()!==(def.pos||'').trim()||(cur.neg||'').trim()!==(def.neg||'').trim();
  }
  function isPoseModified(pid){
@@ -7684,7 +7755,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const activeShotId=overrideShotId!==undefined?String(overrideShotId||''):(typeof getActiveSingle==='function'?(getActiveSingle('group-shot')||''):'');
   const shotOv=activeShotId&&Object.hasOwn(shotOvAll,activeShotId)?shotOvAll[activeShotId]:null;
   const activeChips=listCustomChips().filter(c=>state.activeCustom.has(c.id)&&c.tags&&c.tags.trim());
-  if(!shotOv&&!activeChips.length)return base;
+  const activeRefTags=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.tags&&x.tags.trim());
+  if(!shotOv&&!activeChips.length&&!activeRefTags.length)return base;
   let out=base;
   if(shotOv){
    const drop=new Set((shotOv.removeTags||[]).map(t=>t.toLowerCase()));
@@ -7695,6 +7767,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(Array.isArray(shotOv.addTags)&&shotOv.addTags.length){
     out=[out,...shotOv.addTags].filter(Boolean).join(', ');
    }
+  }
+  if(activeRefTags.length){
+   const rExtras=activeRefTags.map(c=>c.tags.trim()).filter(Boolean);
+   if(rExtras.length)out=[out,...rExtras].filter(Boolean).join(', ');
   }
   if(activeChips.length){
    const extras=activeChips.map(c=>c.tags.trim()).filter(Boolean);
@@ -7760,7 +7836,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function applyCodexCharOverlay(txt){
   return applySymbolicRefineOverrides(txt,'char');
  }
+ function applyCodexUcOverlay(txt){
+  const base=String(txt||'');
+  const refUc=[...state.activeRefineTags].map(getEffectiveRefineTag).filter(x=>x&&x.neg&&x.neg.trim()).map(x=>x.neg.trim());
+  const activeUc=[...refUc,...listCustomChips().filter(c=>state.activeCustom.has(c.id)&&c.neg&&c.neg.trim()).map(c=>c.neg.trim())];
+  if(!activeUc.length)return base;
+  return [base,...activeUc].filter(Boolean).join(', ');
+ }
  window.rdApplyCodexCharOverlay=applyCodexCharOverlay;
+ window.rdApplyCodexUcOverlay=applyCodexUcOverlay;
  window.rdApplyCodexMainOverlay=function(txt,overrideShotId){
   const base=applyCodexMainOverlay(txt,overrideShotId);
   return applySymbolicRefineOverrides(base,'main');
@@ -7863,7 +7947,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
  }
  (function installRefineChipLongPress(){
-  const SKIP_GROUPS=new Set(['group-style','group-char','group-pose-preset','group-shot','group-count','group-scene-phase','group-skin','group-skin-balance','group-cloth-state','group-common-outfit','group-outfit-addon','group-tough','group-male-quick','group-male-build','group-male-size','group-expr-mode','group-female-hand','group-cine-frame','group-mood-recipe','group-extremity','group-gaze','group-helpless']);
+  const SKIP_GROUPS=new Set(['group-style','group-char','group-pose-preset','group-shot','group-count','group-scene-phase','group-skin','group-skin-balance','group-cloth-state','group-common-outfit','group-outfit-addon','group-tough','group-male-quick','group-male-build','group-male-size','group-expr-mode','group-female-hand','group-mood-recipe','group-extremity','group-gaze','group-helpless']);
   const findEditableChip=target=>{
    const chip=target?.closest?.('.flow-refine-drawer .chip[data-val], #rd-main .chip[data-val]');
    if(!chip)return null;
@@ -7872,9 +7956,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if((chip.dataset.mb406OrigVal||chip.dataset.val)==='none')return null;
    return chip;
   };
-  let timer=0,resetTimer=0,safetyTimer=0,activeChip=null,sx=0,sy=0;
+  let timer=0,activeChip=null,sx=0,sy=0;
   const clear=()=>{if(timer){clearTimeout(timer);timer=0;}};
-  const armReset=(chip,ms=350)=>{if(resetTimer)clearTimeout(resetTimer);resetTimer=setTimeout(()=>{resetTimer=0;if(chip)chip._mb406LpFired=false;},ms);};
+  const armReset=(chip,ms=350)=>{if(!chip)return;if(chip._mb406LpTimer)clearTimeout(chip._mb406LpTimer);chip._mb406LpTimer=setTimeout(()=>{chip._mb406LpTimer=0;chip._mb406LpFired=false;},ms);};
   document.addEventListener('pointerdown',e=>{
    if(e.isPrimary===false||(e.button&&e.button!==0))return;
    const chip=findEditableChip(e.target);
@@ -7882,8 +7966,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    activeChip=chip;chip._mb406LpFired=false;sx=e.clientX;sy=e.clientY;clear();
    timer=setTimeout(()=>{
     timer=0;chip._mb406LpFired=true;
-    if(safetyTimer)clearTimeout(safetyTimer);
-    safetyTimer=setTimeout(()=>{safetyTimer=0;if(chip)chip._mb406LpFired=false;},2500);
+    armReset(chip,2500);
     try{if(navigator.userActivation?.hasBeenActive!==false)navigator.vibrate?.(15);}catch(_){}
     const spec=buildRefineChipSpec(chip);
     if(spec)openChipEditor(spec,chip,()=>applyAllRefineOverrides());
@@ -8094,9 +8177,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    modified:false,
    title:ch.name+' · 내 커스텀 칩 편집',
    sub:'스튜디오에서 1탭 켜기/끄기 · 꾹탭으로 바로 수정',
-   sections:[{key:'tags',label:'적용 태그 목록',text:ch.tags||''}],
+   sections:[
+    {key:'tags',label:'적용 태그 목록',text:ch.tags||''},
+    {key:'neg',label:'UC · 네거티브 태그 (선택)',text:ch.neg||''}
+   ],
    onSave(nextMap,nextName){
-    const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||''}:x);
+    const arr=listCustomChips().map(x=>x.id===id?{...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',neg:nextMap.neg||''}:x);
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
     window.generate?.();
     window.rdToast?.('내 칩을 저장했어요','ok');
@@ -8328,67 +8414,94 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
  /* ---- New Chip Creator Modal (Custom Chip or New Style Chip) ---- */
 
- /* v4.0.8: 생성 가이드 칩 (체위·샷 순서대로 조합) */
+ /* v4.0.9: 체위·샷 전용 순서대로 생성 가이드 (각 단계별 실제 NAI V5 태그 표시) */
  const PROMPT_GUIDE_DEF={
   pose:{
-   title:'체위 프롬프트 만들기',
-   sub:'순서대로 칩을 고르면 NAI V5 체위 프롬프트가 자동 조합돼요.',
+   title:'체위 만들기 가이드',
+   sub:'인원·표정 없이 체위 본체 태그만 순서대로 골라 내 칩으로 만들어요.',
    steps:[
-    {k:'1. 구도 · 인원',multi:false,items:[
-     {l:'1녀 1남',t:'1girl, 1boy'},{l:'솔로 (1녀)',t:'1girl, solo'},{l:'2녀 1남',t:'2girls, 1boy'},
-     {l:'1인칭 POV',t:'1girl, 1boy, pov'},{l:'뒤에서 본 구도',t:'1girl, 1boy, from behind'}
+    {k:'1. 결합 · 행위',multi:true,items:[
+     {l:'질내 결합',t:'hetero, vaginal penetration, sexual intercourse'},
+     {l:'깊은 삽입',t:'deep insertion, penis in pussy'},
+     {l:'애널 결합',t:'anal penetration, penis in ass'},
+     {l:'구강 애무',t:'fellatio, penis in mouth'},
+     {l:'허벅지 밀착',t:'penis between thighs'},
+     {l:'전희 · 포옹',t:'intimate foreplay, close embrace'}
     ]},
-    {k:'2. 기본 체위',multi:false,items:[
-     {l:'정상위',t:'missionary, lying on back'},{l:'후배위',t:'doggy style, on all fours'},
-     {l:'기승위',t:'cowgirl position, straddling'},{l:'배면 기승위',t:'reverse cowgirl position'},
-     {l:'프레스 체위',t:'mating press, folded legs'},{l:'입위 후배위',t:'standing sex, from behind'},
-     {l:'측위 (스푸닝)',t:'spooning, lying on side'},{l:'대면 좌위',t:'sitting on lap, facing each other'},
-     {l:'구강 애무',t:'fellatio, kneeling'}
+    {k:'2. 체위 본체',multi:false,items:[
+     {l:'정상위',t:'missionary, lying on back'},
+     {l:'후배위',t:'doggystyle, on all fours'},
+     {l:'기승위',t:'cowgirl position, straddling'},
+     {l:'배면 기승위',t:'reverse cowgirl position'},
+     {l:'프레스 체위',t:'mating press, folded legs'},
+     {l:'입위 후배위',t:'standing sex, from behind'},
+     {l:'측위 (스푸닝)',t:'spooning, lying on side'},
+     {l:'대면 좌위 · 연꽃',t:'sitting sex, facing each other'}
     ]},
-    {k:'3. 손 · 다리 · 밀착',multi:true,items:[
-     {l:'다리 들어올림',t:'legs up'},{l:'다리 벌림',t:'spread legs'},{l:'손목 제압',t:'arms pinned'},
-     {l:'손 맞잡기',t:'holding hands'},{l:'허리 감싸기',t:'waist grab'},{l:'벽 밀착',t:'pressed against wall'},
-     {l:'상체 숙임',t:'leaning forward'},{l:'고개 젖힘',t:'head back'}
+    {k:'3. 다리 · 팔 · 밀착',multi:true,items:[
+     {l:'다리 들어올림',t:'raised legs'},
+     {l:'다리 허리 감싸기',t:'legs wrapped around waist'},
+     {l:'양 무릎 벌림',t:'knees apart'},
+     {l:'손목 제압',t:'wrists pinned'},
+     {l:'허리 붙잡기',t:'waist grab'},
+     {l:'벽 밀착',t:'pressed against wall'},
+     {l:'상체 숙임',t:'leaning forward'},
+     {l:'고개 젖힘',t:'head back'}
     ]},
-    {k:'4. 표정 · 시선',multi:true,items:[
-     {l:'정면 시선',t:'looking at viewer'},{l:'뒤돌아보기',t:'looking back'},
-     {l:'홍조 · 입 벌림',t:'blush, parted lips'},{l:'반쯤 감은 눈 · 땀',t:'half-closed eyes, sweat'},
-     {l:'황홀 표정',t:'ahegao, rolling eyes'},{l:'눈물 · 수줍음',t:'tears, shy'},
-     {l:'여유 · 도발',t:'smug, smirk'}
+    {k:'4. 구도 · 강도 디테일',multi:true,items:[
+     {l:'위에서 누름',t:'pinned down'},
+     {l:'번쩍 들어올림',t:'lifted up'},
+     {l:'뒤에서 안기',t:'held from behind'},
+     {l:'거울 앞',t:'facing mirror'},
+     {l:'좁은 공간 밀착',t:'cramped space'},
+     {l:'주도적 자세',t:'dominant'}
     ]}
    ]
   },
   shot:{
-   title:'샷 프롬프트 만들기',
-   sub:'프레이밍·앵글·렌즈·조명을 순서대로 골라 나만의 샷 칩을 만들어요.',
+   title:'샷 만들기 가이드',
+   sub:'조명·배경 없이 카메라 거리·앵글·구도 태그만 순서대로 골라요.',
    steps:[
     {k:'1. 프레이밍 (거리)',multi:false,items:[
-     {l:'클로즈업',t:'close-up'},{l:'인물 포트레이트',t:'portrait'},
-     {l:'상반신',t:'upper body'},{l:'카우보이 샷',t:'cowboy shot'},
-     {l:'전신',t:'full body'},{l:'와이드 샷',t:'wide shot'}
+     {l:'익스트림 클로즈업',t:'extreme close-up'},
+     {l:'클로즈업',t:'close-up'},
+     {l:'상반신',t:'upper body'},
+     {l:'카우보이 샷',t:'cowboy shot'},
+     {l:'전신',t:'full body'},
+     {l:'와이드 샷',t:'wide shot'}
     ]},
     {k:'2. 카메라 앵글',multi:false,items:[
-     {l:'아이레벨 정면',t:'eye-level, from front'},{l:'하이 앵글 (부감)',t:'from above, high angle'},
-     {l:'로우 앵글 (앙각)',t:'from below, low angle'},{l:'측면 (사이드)',t:'from side'},
-     {l:'백뷰 (뒤에서)',t:'from behind'},{l:'더치 앵글 (사선)',t:'dutch angle'}
+     {l:'눈높이 정면',t:'eye-level, from front'},
+     {l:'정면 사선',t:'three-quarter view'},
+     {l:'하이 앵글 (부감)',t:'from above, high angle'},
+     {l:'로우 앵글 (앙각)',t:'from below, low angle'},
+     {l:'측면 (사이드)',t:'from side'},
+     {l:'백뷰 (뒤에서)',t:'from behind'},
+     {l:'더치 앵글 (사선)',t:'dutch angle'}
     ]},
-    {k:'3. 렌즈 · 구도',multi:true,items:[
-     {l:'아웃포커싱 · 보케',t:'depth of field, bokeh'},{l:'얕은 심도',t:'shallow depth of field'},
-     {l:'원근 강조',t:'foreshortening'},{l:'광각 · 어안',t:'fisheye'},
-     {l:'시네마틱 구도',t:'cinematic composition'},{l:'타이트 크롭',t:'tight crop'}
+    {k:'3. 시점 · 초점',multi:true,items:[
+     {l:'1인칭 POV',t:'pov'},
+     {l:'얼굴 집중',t:'face focus'},
+     {l:'상반신 집중',t:'upper body focus'},
+     {l:'밀착 원근',t:'close perspective'},
+     {l:'강한 원근감',t:'dramatic foreshortening'},
+     {l:'타이트 크롭',t:'tight crop'}
     ]},
-    {k:'4. 조명 · 분위기',multi:true,items:[
-     {l:'부드러운 조명',t:'soft lighting'},{l:'시네마틱 라이트',t:'cinematic lighting'},
-     {l:'역광 · 림 라이트',t:'rim lighting, backlighting'},{l:'강한 명암',t:'dramatic shadows'},
-     {l:'따뜻한 빛',t:'warm lighting'},{l:'달빛 · 야간',t:'moonlight, night'}
+    {k:'4. 렌즈 · 심도',multi:true,items:[
+     {l:'아웃포커싱 · 보케',t:'depth of field, bokeh'},
+     {l:'얕은 심도',t:'shallow depth of field'},
+     {l:'광각 · 어안',t:'fisheye'},
+     {l:'시네마틱 구도',t:'cinematic composition'},
+     {l:'와이드스크린',t:'widescreen'}
     ]}
    ]
   }
  };
- function openPromptGuideModal(mode,anchor,onDone){
+ function openPromptGuideModal(mode,anchor,onDone,onBack){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
-  const def=PROMPT_GUIDE_DEF[mode==='shot'?'shot':'pose'];
+  const catMode=mode==='shot'?'shot':'pose';
+  const def=PROMPT_GUIDE_DEF[catMode];
   const ui=mb313Dialog(def.title,anchor);if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog','mb408-guide-dialog');
   const picks=def.steps.map(()=>[]);
@@ -8396,11 +8509,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const stepsHost=node('div',null,'mb408-steps');
   const nameRow=node('label',null,'mb401-name-row');
   nameRow.append(node('span',null,null,'칩 이름'));
-  const nameInp=node('input');nameInp.type='text';nameInp.placeholder=mode==='shot'?'예: 로우앵글 역광 샷':'예: 벽 밀착 후배위';
+  const nameInp=node('input');nameInp.type='text';nameInp.maxLength=24;
+  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':'예: 벽 밀착 후배위';
   nameRow.append(nameInp);
   const prevBox=node('div',null,'mb408-preview');
-  const prevLbl=node('span',null,'mb408-preview-lbl','조합된 NAI V5 프롬프트');
-  const prevTxt=node('code',null,'mb408-preview-code','위 단계에서 칩을 선택해 보세요');
+  const prevLbl=node('span',null,'mb408-preview-lbl','순서대로 조합된 NAI V5 태그');
+  const prevTxt=node('code',null,'mb408-preview-code','위 단계에서 칩을 누르면 들어갈 태그가 여기 모입니다');
   prevBox.append(prevLbl,prevTxt);
   let manualName=false;
   nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
@@ -8420,8 +8534,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   const syncPreview=()=>{
    const {tags,autoName}=assemble();
-   prevTxt.textContent=tags||'위 단계에서 칩을 선택해 보세요';
-   if(!manualName)nameInp.value=autoName;
+   prevTxt.textContent=tags||'위 단계에서 칩을 누르면 들어갈 태그가 여기 모입니다';
+   if(!manualName)nameInp.value=autoName.slice(0,24);
   };
 
   def.steps.forEach((step,si)=>{
@@ -8430,7 +8544,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    head.append(node('strong',null,null,step.k),node('span',null,'mb408-step-hint',step.multi?'복수 선택':'1개 선택'));
    const grid=node('div',null,'mb408-chip-grid');
    for(const item of step.items){
-    const b=button(item.l,()=>{
+    const b=button('',()=>{
      const arr=picks[si];
      const idx=arr.indexOf(item);
      if(step.multi){
@@ -8443,6 +8557,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     b._item=item;
     b.className='mb408-gchip';
+    b.append(node('span',null,'mb408-glbl',item.l),node('span',null,'mb408-gtag',item.t));
     grid.append(b);
    }
    sec.append(head,grid);
@@ -8453,10 +8568,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const saveBtn=button('바로 내 칩으로 저장·켜기',()=>{
    const {tags,autoName}=assemble();
    if(!tags){window.rdToast?.('최소 1개 이상 단계를 선택해 주세요','warn');return;}
-   const name=(nameInp.value.trim()||autoName||(mode==='shot'?'내 샷 칩':'내 체위 칩')).slice(0,24);
+   const name=(nameInp.value.trim()||autoName||(catMode==='shot'?'내 샷 칩':'내 체위 칩')).slice(0,24);
    const list=listCustomChips();
-   const id='mb408_chip_'+Date.now().toString(36);
-   list.push({id,name,cat:mode==='shot'?'shot':'pose',tags});
+   let id='mb409_chip_'+Date.now().toString(36);
+   while(list.some(x=>x.id===id))id+='_';
+   list.push({id,name,cat:catMode,tags});
    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
    state.activeCustom.add(id);
    saveActiveCustom();
@@ -8471,14 +8587,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!tags){window.rdToast?.('먼저 칩을 1개 이상 골라 주세요','warn');return;}
    const name=(nameInp.value.trim()||autoName).slice(0,24);
    ui.d.close();
-   openNewChipModal(anchor,{kind:'custom',name,tags},onDone);
+   openNewChipModal(anchor,{kind:'custom',cat:catMode,name,tags},onDone,onBack);
   });
   editBtn.className='mb401-btn';
   foot.append(saveBtn,editBtn);
   ui.content.append(sub,stepsHost,nameRow,prevBox,foot);
   ui.show();
  }
-
  function openNewChipModal(anchor,preset={},onDone,onBack){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
@@ -8494,7 +8609,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const syncKind=()=>{
    kCustom.setAttribute('aria-pressed',String(kind==='custom'));
    kStyle.setAttribute('aria-pressed',String(kind==='style'));
-   negWrap.hidden=kind!=='style';
+   negWrap.hidden=false;
   };
   kindRow.append(kCustom,kStyle);
   ui.content.append(kindRow);
@@ -8577,15 +8692,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     sug.append(sb);
    }
   };
-  inp.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
+  inp.addEventListener('input',e=>{if(e.isComposing)return;clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
+  inp.addEventListener('compositionend',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},40);});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();addBtn.click();}});
   tagCard.append(tagTitle,listEl,addRow,sug);
   ui.content.append(tagCard);
 
   const negWrap=node('label',null,'mb401-field');
-  negWrap.append(node('span',null,null,'화풍 전용 네거티브 (선택)'));
+  negWrap.append(node('span',null,null,'UC · 네거티브 태그 (선택)'));
   const negInput=node('input',null,'mb401-input');
-  negInput.type='text';negInput.placeholder='예: 3d, realistic, photo';
+  negInput.type='text';negInput.placeholder='예: lowres, bad anatomy, 3d, realistic';
+  negInput.value=preset.neg||'';
   negWrap.append(negInput);
   ui.content.append(negWrap);
 
@@ -8597,11 +8714,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const save=button('칩 만들기',()=>{
    const name=nameInput.value.trim();
    const tagStr=serializeWeightedTags(items);
+   const negStr=negInput.value.trim();
    if(!name){window.rdToast?.('칩 이름을 입력해 주세요','warn');nameInput.focus();return;}
-   if(!tagStr){window.rdToast?.('태그를 1개 이상 추가해 주세요','warn');inp.focus();return;}
+   if(!tagStr&&!negStr){window.rdToast?.('태그 또는 UC를 1개 이상 입력해 주세요','warn');inp.focus();return;}
    if(kind==='style'){
     const arr=typeof readArtStyles==='function'?readArtStyles():[];
-    const row={id:'mb401_style_'+Date.now().toString(36),name,pos:tagStr,neg:negInput.value.trim(),custom:true};
+    const row={id:'mb401_style_'+Date.now().toString(36),name,pos:tagStr,neg:negStr,custom:true};
     const next=[...arr,row];
     if(!writeStorageWithUndo(ART_STYLES_KEY,next))return;
     syncStyleUiAfterEdit();
@@ -8609,7 +8727,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }else{
     const arr=listCustomChips();
     const id='mb401_chip_'+Date.now().toString(36);
-    arr.push({id,name,cat:'other',tags:tagStr});
+    arr.push({id,name,cat:preset.cat||'other',tags:tagStr,neg:negStr});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return;
     state.activeCustom.add(id);
     saveActiveCustom();
@@ -8783,15 +8901,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       titleWrap.append(node('strong',null,null,finalTag));
       if(r[10])titleWrap.append(node('span',null,'mb401-badge','NAI 치환 ← '+dispTag(r[0])));
       else if(r[1]===9)titleWrap.append(node('span',null,'mb401-badge','V5 전용'));
+      const acts=node('div',null,'mb401-card-acts');
+      const cp=button('복사',()=>{
+       if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
+       navigator.clipboard?.writeText(finalTag).then(()=>window.rdToast?.('"'+finalTag+'" 복사했어요','ok')).catch(()=>window.rdToast?.('복사 실패','warn'));
+      });
+      cp.className='mb401-mini-btn';
+      const mk=button('+칩',()=>{
+       if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
+       lastCodexChipKind='custom';
+       openNewChipModal(anchor,{kind:'custom',name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
+      });
+      mk.className='mb401-mini-btn mb401-primary';
+      acts.append(cp,mk);
+      top.append(titleWrap,acts);
       const metaLine=node('span',null,'mb401-meta',(CAT_LABEL[r[2]]||r[2])+(r[3]&&r[3]!=='unclassified'?' · '+r[3]:'')+' · '+fmtCount(r[4]));
-      top.append(titleWrap,metaLine);
       card.append(top);
       if(r[5])card.append(node('p',null,'mb401-desc',r[5]));
+      card.append(metaLine);
       if(r[8]){
        const relTags=String(r[8]).split(',').map(x=>x.trim()).filter(Boolean).slice(0,4);
        if(relTags.length){
         const relRow=node('div',null,'mb401-rel-row');
-        relRow.append(node('span',null,'mb401-req-lbl','연관:'));
+        relRow.append(node('span',null,'mb401-req-lbl','연관'));
         for(const relTag of relTags){
          const lb=dispTag(relTag);
          const rb=button(lb,()=>runTagJump(lb));
@@ -8803,7 +8935,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       if(Array.isArray(r[9])&&r[9].length){
        const reqRow=node('div',null,'mb401-req-row');
-       reqRow.append(node('span',null,'mb401-req-lbl','선행 의상:'));
+       reqRow.append(node('span',null,'mb401-req-lbl','선행 의상'));
        for(const reqTag of r[9].slice(0,5)){
         const rb=button('+ '+dispTag(reqTag),()=>{
          navigator.clipboard?.writeText(dispTag(reqTag)).then(()=>window.rdToast?.('선행 의상 "'+dispTag(reqTag)+'" 복사됨','ok')).catch(()=>{});
@@ -8813,20 +8945,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        }
        card.append(reqRow);
       }
-      const acts=node('div',null,'mb401-card-acts');
-      const cp=button('복사',()=>{
-       if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
-       navigator.clipboard?.writeText(finalTag).then(()=>window.rdToast?.('"'+finalTag+'" 복사했어요','ok')).catch(()=>window.rdToast?.('복사 실패','warn'));
-      });
-      cp.className='mb401-mini-btn';
-      const mk=button('+ 칩 만들기',()=>{
-       if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
-       lastCodexChipKind='custom';
-       openNewChipModal(anchor,{kind:'custom',name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
-      });
-      mk.className='mb401-mini-btn mb401-primary';
-      acts.append(cp,mk);
-      card.append(acts);
       if(!firstNewCard)firstNewCard=card;
       fragment.append(card);
      }
@@ -8894,9 +9012,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     openNewChipModal(anchor,{kind:chipKind==='style'?'style':'custom'},null,()=>openCodex(anchor,'chips'));
    });
    newBtn.className='mb401-btn mb401-primary';
-   const gPoseBtn=button('체위 가이드',()=>openPromptGuideModal('pose',gPoseBtn,()=>openCodex(anchor,'chips')));
+   const gPoseBtn=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='custom';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
    gPoseBtn.className='mb401-btn';
-   const gShotBtn=button('샷 가이드',()=>openPromptGuideModal('shot',gShotBtn,()=>openCodex(anchor,'chips')));
+   const gShotBtn=button('샷 가이드',()=>openPromptGuideModal('shot',anchor,()=>{lastCodexChipKind='custom';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
    gShotBtn.className='mb401-btn';
    const actRow=node('div',null,'mb408-codex-acts');actRow.append(newBtn,gPoseBtn,gShotBtn);
    topBar.append(kindRow,sRow,actRow);
@@ -9014,6 +9132,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   openChipEditor,
   openNewChipModal,
   openPromptGuideModal,
+  syncCustomChipsAfterUndo,
   buildStyleSpec,
   buildCharSpec,
   buildPoseSpec,
@@ -9023,6 +9142,53 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   applyAllRefineOverrides,
   buildShotSpec,
   buildCustomChipSpec,
+  getRefineTagCatalog:cat=>REFINE_TAG_CATALOG[cat]||[],
+  isRefineTagActive:id=>state.activeRefineTags.has(id),
+  isRefineTagModified:id=>Object.hasOwn(readRefineTagOverrides(),id),
+  toggleRefineTag:id=>{
+   if(!REFINE_TAG_BY_ID.has(id))return;
+   if(state.activeRefineTags.has(id))state.activeRefineTags.delete(id);
+   else state.activeRefineTags.add(id);
+   saveActiveRefineTags();
+   window.generate?.();
+  },
+  hasAnyRefineTagActive:cat=>{
+   const list=REFINE_TAG_CATALOG[cat]||[];
+   if(list.some(x=>state.activeRefineTags.has(x.id)))return true;
+   return listCustomChips().some(c=>c.cat===cat&&state.activeCustom.has(c.id));
+  },
+  clearAllRefineTags:()=>{
+   let changed=false;
+   if(state.activeRefineTags.size){state.activeRefineTags.clear();saveActiveRefineTags();changed=true;}
+   for(const c of listCustomChips()){
+    if(REFINE_TAG_CATS.has(c.cat)&&state.activeCustom.has(c.id)){state.activeCustom.delete(c.id);changed=true;}
+   }
+   if(changed){saveActiveCustom();window.generate?.();}
+  },
+  buildRefineTagSpec,
+  bindSpecLongPress:(el,getSpec)=>{
+   let timer=0,resetTimer=0,sx=0,sy=0;
+   const clear=()=>{if(timer){clearTimeout(timer);timer=0;}};
+   const armReset=(ms)=>{if(resetTimer)clearTimeout(resetTimer);resetTimer=setTimeout(()=>{resetTimer=0;el._mb409LpFired=false;},ms);};
+   const fire=()=>{
+    const spec=getSpec();
+    if(!spec)return;
+    el._mb409LpFired=true;
+    if(navigator.userActivation?.hasBeenActive)try{navigator.vibrate?.(18);}catch(_){}
+    openChipEditor(spec,el,()=>{window._mb409RefreshRefineCustom?.();});
+    armReset(600);
+   };
+   el.addEventListener('pointerdown',e=>{
+    if(e.button&&e.button!==0)return;
+    el._mb409LpFired=false;sx=e.clientX;sy=e.clientY;clear();
+    timer=setTimeout(()=>{timer=0;fire();},480);
+   });
+   el.addEventListener('pointermove',e=>{if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))clear();});
+   el.addEventListener('pointerup',()=>{clear();if(el._mb409LpFired)armReset(350);});
+   el.addEventListener('pointercancel',()=>{clear();if(el._mb409LpFired)armReset(350);});
+   el.addEventListener('contextmenu',e=>{e.preventDefault();clear();fire();});
+   el.addEventListener('click',e=>{if(el._mb409LpFired){el._mb409LpFired=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+  },
   listCustomChips,
   isCustomChipActive:id=>state.activeCustom.has(id),
   toggleCustomChip(id){

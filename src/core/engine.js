@@ -9668,6 +9668,9 @@ function renderBlock(title,text,raw,keepSlot,opts={}){
   if(slotKey==="여"&&typeof window.rdApplyCodexCharOverlay==="function"){
     try{cleanText=window.rdApplyCodexCharOverlay(cleanText);}catch(_){}
   }
+  if(slotKey==="UC"&&typeof window.rdApplyCodexUcOverlay==="function"){
+    try{cleanText=window.rdApplyCodexUcOverlay(cleanText);}catch(_){}
+  }
   const editor=createPromptEditor(slotKey,cleanText,"복사",false,opts.isDot);
   const box=document.createElement("div");
   box.className="output-box";
@@ -10259,6 +10262,7 @@ window.undoLast=async function(){
     if(!restored)return;
     restoredKey=key;
     if(key==="mb_refine_overrides_v1")window.rdMb401Codex?.applyAllRefineOverrides();
+    if(key==="mb_custom_chips_v1"||key==="mb_shot_overrides_v1")window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
   }
   undoStack.pop();
   window.rdV28UndoChanged?.();
@@ -11350,7 +11354,7 @@ function clearChips(selector){document.querySelectorAll(selector).forEach(c=>c.c
 function finishRoll(){updateAllDynamicFilters();generate();}
 function chipByVal(selector,val){
   const nodes=document.querySelectorAll(selector);
-  for(let i=0;i<nodes.length;i++){if(nodes[i].getAttribute('data-val')===val)return nodes[i];}
+  for(let i=0;i<nodes.length;i++){if(nodes[i].getAttribute('data-val')===val||nodes[i].getAttribute('data-mb406-orig-val')===val)return nodes[i];}
   return null;
 }
 
@@ -11743,11 +11747,11 @@ function projectRows(){
 async function collectBackupSettings(){
   const artistThumbs=await rd210ExportThumbs();
   const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
-  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1"];
+  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1"];
   const appExtras={};
   for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
-  appExtras.mb_refine_overrides_v1??=localStorage.getItem("mb_refine_overrides_v1")??"{}";
-  const data={version:(document.querySelector("meta[name=rd-version]")?.content||"4.0.3"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
+  try{appExtras.mb_refine_overrides_v1??=localStorage.getItem("mb_refine_overrides_v1")??"{}";}catch(_){appExtras.mb_refine_overrides_v1??="{}";}
+  const data={version:(document.querySelector("meta[name=rd-version]")?.content||"4.0.9"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
   data.projects=projectRows();
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
   return data;
@@ -11915,7 +11919,7 @@ function restoreBackup(data,validateOnly=false){
     pending.push([SEQUENCE_KEY,JSON.stringify(sequenceBackupPayload(data.sequence))]);
   }
   if(record(data.appExtras)){
-    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1"]);
+    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1"]);
     for(const [ek,ev] of Object.entries(data.appExtras)){
       if(ek==="mb_refine_overrides_v1"){
         if(typeof ev!=="string"||ev.length>200000)reject();
