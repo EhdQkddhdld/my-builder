@@ -4730,6 +4730,8 @@ function renderShots(preferredId) {
   const preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
   const selected=id===""?"":(preferred&&(preferred.cameraCard||cameraLegacyDirection(preferred)!=="L")?preferred:currentShots[0])?.shotId;
   const ordered=preferredCameraShots(currentShots,selected);
+  let shotOvLabels={};
+  try{shotOvLabels=JSON.parse(localStorage.getItem("mb_shot_overrides_v1")||"{}")||{};}catch(_){}
   for (const shot of ordered) {
     const chip = document.createElement("div");
     chip.className = shot.shotId === selected ? "chip active" : "chip";
@@ -4739,7 +4741,8 @@ function renderShots(preferredId) {
     const cine=currentCineFrame({shot,pose,count,isDot:effectiveIsDot()});
     const framing=resolveEffectiveFraming({shot,cine,count,isDot:effectiveIsDot(),pose,
       cropOn:femaleFocusCrop,touches:touchAssignments});
-    chip.textContent = shot.cameraCard ? shot.label : shot.label + " (" + ([formatAngleKo(shot.angleTag, shot.isLookback), shot.isCrop ? "초근접" : formatDistKo(framing?.baseDist || shot.distTag, shot), handLabel].filter(Boolean).join(" · ")) + ")";
+    const effLabel=(shotOvLabels[shot.shotId]&&typeof shotOvLabels[shot.shotId].label==="string"&&shotOvLabels[shot.shotId].label.trim())||shot.label;
+    chip.textContent = shot.cameraCard ? effLabel : effLabel + " (" + ([formatAngleKo(shot.angleTag, shot.isLookback), shot.isCrop ? "초근접" : formatDistKo(framing?.baseDist || shot.distTag, shot), handLabel].filter(Boolean).join(" · ")) + ")";
     box.appendChild(chip);
     paintChip(chip);
   }
@@ -5299,12 +5302,13 @@ function updateOptionsByCount(
   preferredPose=getActiveSingle("group-pose-preset"),preferredShot=getActiveSingle("group-shot")
 ){
   if(POSE_BASE5_TEST_MODE){
+    const allowedCounts=new Set(["solo","1:1","1:2","1:3","1:4","1:5"]);
     document.querySelectorAll("#group-count .chip").forEach(c=>{
-      const is1v1=c.dataset.val==="1:1";
-      c.classList.toggle("hidden",!is1v1);c.hidden=!is1v1;
-      if(!is1v1)c.classList.remove("active");
+      const ok=allowedCounts.has(c.dataset.val);
+      c.classList.toggle("hidden",!ok);c.hidden=!ok;
+      if(!ok)c.classList.remove("active");
     });
-    if(getActiveSingle("group-count")!=="1:1"){
+    if(!allowedCounts.has(getActiveSingle("group-count"))){
       chipByVal("#group-count .chip","1:1")?.classList.add("active");
     }
     document.querySelectorAll("#group-scene-phase .chip").forEach(c=>{
@@ -5319,7 +5323,7 @@ function updateOptionsByCount(
   const count=getActiveSingle("group-count");
   const phase=getActiveSingle("group-scene-phase");
   const badgeMap={tentacles:"촉수 · 1girl",solo:"1girl 단독 모드","1:1":"1:1 커플 모드","1:2":"1:2 (3인) 모드","1:3":"1:3 (4인) 다인원 모드","1:4":"1:4 (5인) 다인원 모드","1:5":"1:5 (6인) 최대 구도"};
-  document.getElementById("badge-step2").textContent=POSE_BASE5_TEST_MODE?"1:1 베이스 5종 테스트":(badgeMap[count]||"인원 미선택");
+  document.getElementById("badge-step2").textContent=badgeMap[count]||"인원 미선택";
   const poseContainer=document.getElementById("group-pose-preset");
   paintPoseVariationToggle(document,showPoseVariations,!POSE_BASE5_TEST_MODE&&count==="1:1"&&phase==="active");
   poseContainer.replaceChildren();
@@ -5341,9 +5345,9 @@ function updateOptionsByCount(
   let poses;
   if(POSE_BASE5_TEST_MODE){
     const allForCount=getPoseList(preferredPose);
-    const base5=allForCount
+    const base5=count==="1:1"?allForCount
       .filter(pose=>POSE_BASE5_IDS.has(pose.id))
-      .sort((a,b)=>POSE_BASE5_ORDER.indexOf(a.id)-POSE_BASE5_ORDER.indexOf(b.id));
+      .sort((a,b)=>POSE_BASE5_ORDER.indexOf(a.id)-POSE_BASE5_ORDER.indexOf(b.id)):[];
     const customs=allForCount.filter(pose=>pose.customPose);
     poses=[...base5,...customs];
     if(!poses.some(p=>p.id===preferredPose))preferredPose="";
@@ -5355,12 +5359,14 @@ function updateOptionsByCount(
   const favorites=new Set(readFavorites().poses);
   const ordered=POSE_BASE5_TEST_MODE?poses:[...poses.filter(p=>favorites.has(p.id)),...poses.filter(p=>!favorites.has(p.id))];
   const hasPreferred=poses.some(p=>p.id===preferredPose);
+  const poseOvAll=(typeof readPromptOverrides==="function"?readPromptOverrides()?.poses:null)||{};
   for(const pose of ordered){
+    const effLabel=(poseOvAll[pose.id]&&typeof poseOvAll[pose.id].label==="string"&&poseOvAll[pose.id].label.trim())||pose.label;
     const chip=document.createElement("div");
     chip.className="chip"+(pose.id===preferredPose?" active":"")+(favorites.has(pose.id)?" is-fav":"");
     chip.dataset.val=pose.id;
-    chip.dataset.label=pose.label;
-    chip.textContent=pose.label;
+    chip.dataset.label=effLabel;
+    chip.textContent=effLabel;
     poseContainer.appendChild(chip);
     paintChip(chip);
     if(isLegacy(pose)){
@@ -9723,7 +9729,7 @@ function createPromptEditor(slotKey,baseText,copyLabel,isUC,isDot){
 function renderBlock(title,text,raw,keepSlot,opts={}){
   if(keepSlot&&isPulledOutFor()){
     const pose=getCurrentPoseObj();
-    const type=POSE_SHOT_CONFIG[pose.id].insertType;
+      const type=POSE_SHOT_CONFIG[pose.id]?.insertType||"vaginal";
     const noMale=!hasMalePartner(getActiveSingle("group-count"));
     text=stripInsertionForPulledOut(text);
     if(noMale)text=filterPromptTags(text,tag=>!(/^(?:penis out|penis near pussy|penis near ass|anal gaping)$/i.test(normalizeFeatureTag(tag))));

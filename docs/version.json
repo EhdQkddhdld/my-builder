@@ -1,9 +1,9 @@
 {
-  "web": "4.0.14",
+  "web": "4.0.15",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-14",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.0.14 — 태그 도감 스튜디오 칩 구성에서 포즈 인원수·다듬기 6탭 필터가 해당 탭 선택 시에만 표시되도록 hidden CSS 수정"
+  "note": "v4.0.15 — 기본체위 5종·핵심 기본샷 외 비노출 + 스튜디오 인원(1:1~1:5/단독) 선택 개방 + 모든 기본 칩 이름 변경 + 조명·배경 가이드 추가 + 도감 편집창 닫기 복귀 및 커스텀 체위 방어 수정"
 }

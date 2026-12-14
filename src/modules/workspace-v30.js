@@ -4992,6 +4992,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
            }
            const gGrid=node('div',null,'mb409-refine-custom-grid');
            for(const item of arr){
+            const eff=api401.getEffectiveRefineTag?.(item.id)||item;
             const on=api401.isRefineTagActive(item.id);
             const p=button('',()=>{
              if(batch()||busy())return;
@@ -4999,7 +5000,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
              renderTagDrawer();
              syncRefineMeta();
             });
-            p.append(node('span',null,'mb333-qpill-txt',item.label));
+            p.append(node('span',null,'mb333-qpill-txt',eff.label||item.label));
             p.className='mb332-qpill mb409-preset-pill'+(on?' active':'')+(api401.isRefineTagModified(item.id)?' mb401-edited':'');
             p.setAttribute('aria-pressed',String(on));
             api401.bindSpecLongPress?.(p,()=>api401.buildRefineTagSpec(item.id));
@@ -5025,8 +5026,15 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
            api401.bindSpecLongPress?.(p,()=>api401.buildCustomChipSpec(ch.id));
            cGrid.append(p);
           }
+          if(key==='light'||key==='env'){
+           const gBtn=button(key==='light'?'+ 조명 가이드':'+ 배경 가이드',()=>{
+            api401.openPromptGuideModal?.(key,gBtn,()=>{renderTagDrawer();syncRefineMeta();});
+           });
+           gBtn.className='mb332-qpill mb409-refine-add-chip';
+           cGrid.append(gBtn);
+          }
           const addChip=button('+ 칩 추가',()=>{
-           api401.openNewChipModal(addChip,{kind:'custom',cat:key},()=>{renderTagDrawer();syncRefineMeta();});
+           api401.openNewChipModal(addChip,{kind:'refine',cat:key},()=>{renderTagDrawer();syncRefineMeta();});
           });
           addChip.className='mb332-qpill mb409-refine-add-chip';
           addChip.setAttribute('data-mb409-add-cat',key);
@@ -6007,7 +6015,27 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       charWatcher.observe($('group-char'),{childList:true});
       paintCharGrid();
      }else if(mb332ActiveTool==='pose'){
-      addChipGrid('group-pose-preset','먼저 인원/장면을 선택해 주세요',true);
+      const curCnt=getActiveSingle('group-count')||'1:1';
+      const cntRow=node('div',null,'mb332-qtabs');
+      cntRow.setAttribute('role','group');cntRow.setAttribute('aria-label','인원 선택');
+      for(const [cv,cl] of [['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']]){
+       const srcC=chipByVal('#group-count .chip',cv);
+       if(!srcC||srcC.hidden||srcC.classList.contains('hidden'))continue;
+       const tb=button(cl,()=>{
+        if(batch()||busy())return;
+        if(getActiveSingle('group-count')===cv)return;
+        srcC.click();
+        queueMicrotask(()=>{
+         mb332AfterSelect();
+         mb332RenderQuickSheet({keepScroll:false});
+        });
+       });
+       tb.className='mb332-qtab'+(curCnt===cv?' active':'');
+       tb.setAttribute('aria-pressed',String(curCnt===cv));
+       cntRow.append(tb);
+      }
+      if(cntRow.children.length>1)body.append(cntRow);
+      addChipGrid('group-pose-preset','이 인원에 저장된 체위가 아직 없어요. 아래 [+ 체위 가이드]로 만들어 보세요.',true);
       appendCustomChipBar();
      }else if(mb332ActiveTool==='shot'){
       const pitchWrap=makePitchToggleBar();
@@ -6020,9 +6048,12 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        body.append(node('p',null,'mb332-qempty','먼저 포즈에서 체위를 선택해 주세요'));
       }else{
        const g=node('div',null,'mb332-qgrid');
+       let shotOvLabels={};
+       try{shotOvLabels=JSON.parse(localStorage.getItem('mb_shot_overrides_v1')||'{}')||{};}catch(_){}
        for(const sh of shots){
         const isOn=sh.shotId===curShotId;
         const shCode=sh.customShot?'내샷':(sh.shotId||'').split('-').pop().toUpperCase().slice(0,3);
+        const effShotLbl=(shotOvLabels[sh.shotId]&&typeof shotOvLabels[sh.shotId].label==='string'&&shotOvLabels[sh.shotId].label.trim())||(shortShotLabel(sh.label)||sh.label);
         const pill=button('',()=>{
          if(batch()||busy())return;
          selectPoseAndShotAtomic(poseObj.id,sh.shotId);
@@ -6032,7 +6063,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
          });
         });
         if(shCode)pill.append(node('span',null,'mb333-shot-code',shCode));
-        pill.append(node('span',null,'mb333-qpill-txt',shortShotLabel(sh.label)||sh.label));
+        pill.append(node('span',null,'mb333-qpill-txt',effShotLbl));
         pill.className='mb332-qpill'+(isOn?' active':'');
         pill.setAttribute('aria-pressed',String(isOn));
         if(window.rdMb401Codex?.isShotModified?.(sh.shotId))pill.classList.add('mb401-edited');
@@ -7334,6 +7365,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   activeRefineTags:new Set()
  };
  let lastCodexChipKind='style';
+ let lastCodexPoseCount='1:1';
+ let lastCodexRefineSub='expr';
 
  const normKey=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'_');
  const dispTag=s=>String(s||'').trim().replace(/_/g,' ');
@@ -7753,7 +7786,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const def=REFINE_TAG_BY_ID.get(id);if(!def)return null;
   const ovAll=readRefineTagOverrides();
   const ov=Object.hasOwn(ovAll,id)?ovAll[id]:null;
-  return {id:def.id,cat:def.cat,label:def.label,tags:ov&&typeof ov.tags==='string'?ov.tags:def.tags,neg:ov&&typeof ov.neg==='string'?ov.neg:(def.neg||''),modified:Boolean(ov)};
+  const lbl=(ov&&typeof ov.label==='string'&&ov.label.trim())||def.label;
+  return {id:def.id,cat:def.cat,label:lbl,tags:ov&&typeof ov.tags==='string'?ov.tags:def.tags,neg:ov&&typeof ov.neg==='string'?ov.neg:(def.neg||''),modified:Boolean(ov)};
  }
  function buildRefineTagSpec(id){
   const eff=getEffectiveRefineTag(id);
@@ -7767,16 +7801,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    isDefault:true,
    modified:eff.modified,
    title:eff.label+' · 다듬기 태그 칩 편집',
-   sub:'내부 NAI V5 태그·가중치·UC(네거티브)를 자유롭게 수정하세요',
+   sub:'칩 이름 · 내부 NAI V5 태그 · 가중치 · UC를 자유롭게 수정하세요',
    sections:[
     {key:'tags',label:'적용 태그 목록',text:eff.tags||''},
     {key:'neg',label:'UC · 네거티브 태그 (선택)',text:eff.neg||''}
    ],
-   onSave(nextMap){
+   onSave(nextMap,nextName){
     const ovAll=readRefineTagOverrides();
     const nt=(nextMap.tags||'').trim(), nn=(nextMap.neg||'').trim();
-    if(nt===def.tags.trim()&&nn===(def.neg||''))delete ovAll[id];
-    else ovAll[id]={tags:nt,neg:nn};
+    const nl=(typeof nextName==='string'?nextName.trim():'')||eff.label;
+    if(nt===def.tags.trim()&&nn===(def.neg||'')&&nl===def.label)delete ovAll[id];
+    else ovAll[id]={tags:nt,neg:nn,...(nl!==def.label?{label:nl}:{})};
     if(!saveRefineTagOverrides(ovAll))return false;
     window.generate?.();
     window._mb409RefreshRefineCustom?.();
@@ -7788,7 +7823,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!saveRefineTagOverrides(ovAll))return false;
     window.generate?.();
     window._mb409RefreshRefineCustom?.();
-    window.rdToast?.('기본 태그로 복원했어요','ok');
+    window.rdToast?.('기본 이름과 태그로 복원했어요','ok');
    }
   };
  }
@@ -8093,190 +8128,203 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  })();
 
  /* ---- Spec builders for Style / Pose / Shot / Custom ---- */
- function buildStyleSpec(id,lbl){
-  const list=typeof readArtStyles==='function'?readArtStyles():[];
-  const item=list.find(x=>x.id===id);
-  const def=(typeof DEFAULT_ART_STYLES!=='undefined')?DEFAULT_ART_STYLES.find(x=>x.id===id):null;
-  return {
-   editable:true,
-   kind:'style',
-   id,
-   name:item?.name||lbl||id,
-   isDefault:Boolean(def),
-   modified:isStyleModified(id),
-   title:(item?.name||lbl||'화풍')+' · 화풍 칩 편집',
-   sub:'태그 추가·삭제 및 NAI V5 가중치 조절 (기본 1.00)',
-   sections:[
-    {key:'pos',label:'화풍 · 퀄리티 태그',text:item?.pos||''},
-    {key:'neg',label:'화풍 전용 네거티브 (UC)',text:item?.neg||''}
-   ],
-   onSave(nextMap){
-    const arr=readArtStyles().map(s=>s.id===id?{...s,pos:nextMap.pos||'',neg:nextMap.neg||''}:s);
-    if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
-    syncStyleUiAfterEdit();
-    window.rdToast?.('화풍 칩 변경사항을 저장했어요','ok');
-   },
-   onReset:def?()=>{
-    const arr=readArtStyles().map(s=>s.id===id?{...def}:s);
-    if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
-    syncStyleUiAfterEdit();
-    window.rdToast?.('화풍 칩을 기본값으로 복원했어요','ok');
-   }:null,
-   onDelete:!def?()=>{
-    const arr=readArtStyles().filter(s=>s.id!==id);
-    if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
-    if(typeof selectedArtId!=='undefined'&&selectedArtId===id)selectedArtId='';
-    syncStyleUiAfterEdit();
-    window.rdToast?.('커스텀 화풍 칩을 삭제했어요','ok');
-   }:null
-  };
- }
-
- function applyDiffTags(baseText,addTags,removeTags){
-  let items=parseWeightedTags(baseText);
-  if(Array.isArray(removeTags)&&removeTags.length){
-   const drop=new Set(removeTags.map(t=>t.toLowerCase()));
-   items=items.filter(x=>!drop.has(formatWeightedTag(x).toLowerCase())&&!drop.has(x.tag.toLowerCase()));
+  function buildStyleSpec(id,lbl){
+   const list=typeof readArtStyles==='function'?readArtStyles():[];
+   const item=list.find(x=>x.id===id);
+   const def=(typeof DEFAULT_ART_STYLES!=='undefined')?DEFAULT_ART_STYLES.find(x=>x.id===id):null;
+   return {
+    editable:true,
+    kind:'style',
+    id,
+    name:item?.name||lbl||id,
+    isDefault:Boolean(def),
+    modified:isStyleModified(id),
+    title:(item?.name||lbl||'화풍')+' · 화풍 칩 편집',
+    sub:'화풍 이름 · 태그 추가·삭제 및 NAI V5 가중치 조절 (기본 1.00)',
+    sections:[
+     {key:'pos',label:'화풍 · 퀄리티 태그',text:item?.pos||''},
+     {key:'neg',label:'화풍 전용 네거티브 (UC)',text:item?.neg||''}
+    ],
+    onSave(nextMap,nextName){
+     const nn=(typeof nextName==='string'?nextName.trim():'')||(item?.name||lbl||id);
+     const arr=readArtStyles().map(s=>s.id===id?{...s,name:nn,pos:nextMap.pos||'',neg:nextMap.neg||''}:s);
+     if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
+     syncStyleUiAfterEdit();
+     window.rdToast?.('화풍 칩 변경사항을 저장했어요','ok');
+    },
+    onReset:def?()=>{
+     const arr=readArtStyles().map(s=>s.id===id?{...def}:s);
+     if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
+     syncStyleUiAfterEdit();
+     window.rdToast?.('화풍 칩을 기본값으로 복원했어요','ok');
+    }:null,
+    onDelete:!def?()=>{
+     const arr=readArtStyles().filter(s=>s.id!==id);
+     if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
+     if(typeof selectedArtId!=='undefined'&&selectedArtId===id)selectedArtId='';
+     syncStyleUiAfterEdit();
+     window.rdToast?.('커스텀 화풍 칩을 삭제했어요','ok');
+    }:null
+   };
   }
-  if(Array.isArray(addTags)&&addTags.length){
-   items=items.concat(parseWeightedTags(addTags.join(', ')));
+
+  function applyDiffTags(baseText,addTags,removeTags){
+   let items=parseWeightedTags(baseText);
+   if(Array.isArray(removeTags)&&removeTags.length){
+    const drop=new Set(removeTags.map(t=>t.toLowerCase()));
+    items=items.filter(x=>!drop.has(formatWeightedTag(x).toLowerCase())&&!drop.has(x.tag.toLowerCase()));
+   }
+   if(Array.isArray(addTags)&&addTags.length){
+    items=items.concat(parseWeightedTags(addTags.join(', ')));
+   }
+   return serializeWeightedTags(items);
   }
-  return serializeWeightedTags(items);
- }
 
- function computeTagDiff(baseText,editedText){
-  const baseArr=parseWeightedTags(baseText).map(formatWeightedTag);
-  const editArr=parseWeightedTags(editedText).map(formatWeightedTag);
-  const baseSet=new Set(baseArr.map(x=>x.toLowerCase()));
-  const editSet=new Set(editArr.map(x=>x.toLowerCase()));
-  const removeTags=baseArr.filter(x=>!editSet.has(x.toLowerCase()));
-  const addTags=editArr.filter(x=>!baseSet.has(x.toLowerCase()));
-  return {removeTags,addTags};
- }
-
- function buildPoseSpec(pid,lbl,countHint){
-  const customPose=listCustomChips().find(x=>x.id===pid&&x.cat==='pose');
-  if(customPose)return buildCustomChipSpec(pid);
-  const allPoses=(typeof getPoseList==='function'?getPoseList():[]);
-  let pose=allPoses.find(p=>p.id===pid);
-  if(!pose&&countHint&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT){
-   const grp=(countHint==='1:3'||countHint==='1:4'||countHint==='1:5')?countHint:countHint;
-   pose=(POSE_BY_COUNT[grp]||[]).find(p=>p.id===pid)||Object.values(POSE_BY_COUNT).flat().find(p=>p&&p.id===pid);
+  function computeTagDiff(baseText,editedText){
+   const baseArr=parseWeightedTags(baseText).map(formatWeightedTag);
+   const editArr=parseWeightedTags(editedText).map(formatWeightedTag);
+   const baseSet=new Set(baseArr.map(x=>x.toLowerCase()));
+   const editSet=new Set(editArr.map(x=>x.toLowerCase()));
+   const removeTags=baseArr.filter(x=>!editSet.has(x.toLowerCase()));
+   const addTags=editArr.filter(x=>!baseSet.has(x.toLowerCase()));
+   return {removeTags,addTags};
   }
-  const ovAll=typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
-  const rule=ovAll.poses?.[pid]||{};
-  const baseMain=String(pose?.mainDesc||'').trim();
-  const baseGirl=String(pose?.girlPose||'').trim();
-  const effMain=applyDiffTags(baseMain,rule.addMain,rule.removeMain);
-  const effGirl=applyDiffTags(baseGirl,rule.addGirl,rule.removeGirl);
-  return {
-   editable:true,
-   kind:'pose',
-   id:pid,
-   name:lbl||pose?.label||pid,
-   isDefault:true,
-   modified:isPoseModified(pid),
-   title:(lbl||pose?.label||pid)+' · 포즈 칩 편집',
-   sub:'포즈 내부 태그 변경 · 가중치 조절 (보호 코어 무손상 보정)',
-   sections:[
-    {key:'main',label:'장면(메인) 프롬프트',text:effMain},
-    {key:'girl',label:'포즈 프롬프트',text:effGirl}
-   ],
-   onSave(nextMap){
-    const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
-    const nextPoses={...(cur.poses||{})};
-    const dMain=computeTagDiff(baseMain,nextMap.main||'');
-    const dGirl=computeTagDiff(baseGirl,nextMap.girl||'');
-    const entry={...(nextPoses[pid]||{})};
-    delete entry.addMain;delete entry.removeMain;delete entry.addGirl;delete entry.removeGirl;
-    if(dMain.addTags.length)entry.addMain=dMain.addTags;
-    if(dMain.removeTags.length)entry.removeMain=dMain.removeTags;
-    if(dGirl.addTags.length)entry.addGirl=dGirl.addTags;
-    if(dGirl.removeTags.length)entry.removeGirl=dGirl.removeTags;
-    if(Object.keys(entry).length)nextPoses[pid]=entry;
-    else delete nextPoses[pid];
-    if(!window.rdSavePoseChipEdits(nextPoses))return false;
-    window.generate?.();
-    window.rdToast?.('포즈 칩 변경사항을 저장했어요','ok');
-   },
-   onReset:isPoseModified(pid)?()=>{
-    const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
-    const nextPoses={...(cur.poses||{})};
-    delete nextPoses[pid];
-    if(!window.rdSavePoseChipEdits(nextPoses))return false;
-    window.generate?.();
-    window.rdToast?.('포즈 칩을 기본값으로 복원했어요','ok');
-   }:null
-  };
- }
 
- function shotBaseTags(sh){
-  return [sh?.distTag,sh?.angleTag,sh?.mainPatch,...(Array.isArray(sh?.extraTags)?sh.extraTags:[])].filter(Boolean).join(', ');
- }
+  function buildPoseSpec(pid,lbl,countHint){
+   const customPose=listCustomChips().find(x=>x.id===pid&&x.cat==='pose');
+   if(customPose)return buildCustomChipSpec(pid);
+   const allPoses=(typeof getPoseList==='function'?getPoseList():[]);
+   let pose=allPoses.find(p=>p.id===pid);
+   if(!pose&&countHint&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT){
+    const grp=(countHint==='1:3'||countHint==='1:4'||countHint==='1:5')?countHint:countHint;
+    pose=(POSE_BY_COUNT[grp]||[]).find(p=>p.id===pid)||Object.values(POSE_BY_COUNT).flat().find(p=>p&&p.id===pid);
+   }
+   const ovAll=typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
+   const rule=ovAll.poses?.[pid]||{};
+   const baseMain=String(pose?.mainDesc||'').trim();
+   const baseGirl=String(pose?.girlPose||'').trim();
+   const baseLabel=String(pose?.label||lbl||pid).trim();
+   const effLabel=(typeof rule.label==='string'&&rule.label.trim())||baseLabel;
+   const effMain=applyDiffTags(baseMain,rule.addMain,rule.removeMain);
+   const effGirl=applyDiffTags(baseGirl,rule.addGirl,rule.removeGirl);
+   return {
+    editable:true,
+    kind:'pose',
+    id:pid,
+    name:effLabel,
+    isDefault:true,
+    modified:isPoseModified(pid),
+    title:effLabel+' · 포즈 칩 편집',
+    sub:'포즈 이름 · 내부 태그 변경 · 가중치 조절 (보호 코어 무손상 보정)',
+    sections:[
+     {key:'main',label:'장면(메인) 프롬프트',text:effMain},
+     {key:'girl',label:'포즈 프롬프트',text:effGirl}
+    ],
+    onSave(nextMap,nextName){
+     const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
+     const nextPoses={...(cur.poses||{})};
+     const dMain=computeTagDiff(baseMain,nextMap.main||'');
+     const dGirl=computeTagDiff(baseGirl,nextMap.girl||'');
+     const nl=(typeof nextName==='string'?nextName.trim():'')||effLabel;
+     const entry={...(nextPoses[pid]||{})};
+     delete entry.addMain;delete entry.removeMain;delete entry.addGirl;delete entry.removeGirl;delete entry.label;
+     if(dMain.addTags.length)entry.addMain=dMain.addTags;
+     if(dMain.removeTags.length)entry.removeMain=dMain.removeTags;
+     if(dGirl.addTags.length)entry.addGirl=dGirl.addTags;
+     if(dGirl.removeTags.length)entry.removeGirl=dGirl.removeTags;
+     if(nl&&nl!==baseLabel)entry.label=nl;
+     if(Object.keys(entry).length)nextPoses[pid]=entry;
+     else delete nextPoses[pid];
+     if(!window.rdSavePoseChipEdits(nextPoses))return false;
+     if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
+     window.generate?.();
+     window.rdToast?.('포즈 칩 변경사항을 저장했어요','ok');
+    },
+    onReset:isPoseModified(pid)?()=>{
+     const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
+     const nextPoses={...(cur.poses||{})};
+     delete nextPoses[pid];
+     if(!window.rdSavePoseChipEdits(nextPoses))return false;
+     if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
+     window.generate?.();
+     window.rdToast?.('포즈 칩을 기본값으로 복원했어요','ok');
+    }:null
+   };
+  }
 
- function collectAllCodexShots(){
-  const byId=new Map();
-  if(typeof SHOT_TEMPLATES!=='undefined'&&SHOT_TEMPLATES){
-   for(const list of Object.values(SHOT_TEMPLATES)){
-    if(Array.isArray(list)){
-     for(const sh of list){
-      if(sh&&sh.shotId&&!byId.has(sh.shotId))byId.set(sh.shotId,sh);
-     }
+  function shotBaseTags(sh){
+   return [sh?.distTag,sh?.angleTag,sh?.mainPatch,...(Array.isArray(sh?.extraTags)?sh.extraTags:[])].filter(Boolean).join(', ');
+  }
+
+  function collectAllCodexShots(){
+   const byId=new Map();
+   for(const c of listCustomChips()){
+    if(c&&c.cat==='shot'&&c.id&&!byId.has(c.id)){
+     byId.set(c.id,{shotId:c.id,label:c.name,angleTag:c.tags||'',distTag:'',mainPatch:'',customShot:true,neg:c.neg||''});
     }
    }
-  }
-  if(typeof EXTRA_SHOT_DEFS!=='undefined'&&EXTRA_SHOT_DEFS){
-   for(const [sid,sh] of Object.entries(EXTRA_SHOT_DEFS)){
-    const id=sh?.shotId||sid;
-    if(sh&&id&&!byId.has(id))byId.set(id,{...sh,shotId:id});
+   const baseIds=typeof window.RD_POSE_BASE5_ORDER!=='undefined'&&Array.isArray(window.RD_POSE_BASE5_ORDER)?window.RD_POSE_BASE5_ORDER:['1v1-missionary','1v1-doggy','1v1-cowgirl','1v1-standing-sex','1v1-lotus'];
+   if(typeof findPoseById==='function'&&typeof getShotsForPose==='function'){
+    for(const pid of baseIds){
+     try{
+      const p=findPoseById(pid,'1:1','active');
+      if(!p)continue;
+      const list=getShotsForPose(p,'1:1').filter(s=>s&&s.cameraCard&&!s.customShot);
+      for(const sh of list){
+       if(sh.shotId&&!byId.has(sh.shotId))byId.set(sh.shotId,sh);
+      }
+     }catch(_){}
+    }
    }
+   return [...byId.values()];
   }
-  for(const c of listCustomChips()){
-   if(c&&c.cat==='shot'&&c.id&&!byId.has(c.id)){
-    byId.set(c.id,{shotId:c.id,label:c.name,angleTag:c.tags||'',distTag:'',mainPatch:'',customShot:true,neg:c.neg||''});
-   }
-  }
-  return [...byId.values()];
- }
 
- function buildShotSpec(sh){
-  if(sh?.customShot||listCustomChips().some(x=>x.id===sh?.shotId&&x.cat==='shot')){
-   return buildCustomChipSpec(sh.shotId);
+  function buildShotSpec(sh){
+   if(sh?.customShot||listCustomChips().some(x=>x.id===sh?.shotId&&x.cat==='shot')){
+    return buildCustomChipSpec(sh.shotId);
+   }
+   const sid=sh.shotId;
+   const baseCam=shotBaseTags(sh);
+   const ovAll=readShotOverrides();
+   const ov=ovAll[sid];
+   const effCam=ov?applyDiffTags(baseCam,ov.addTags,ov.removeTags):baseCam;
+   const baseLbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||sid;
+   const effLbl=(ov&&typeof ov.label==='string'&&ov.label.trim())||baseLbl;
+   return {
+    editable:true,
+    kind:'shot',
+    id:sid,
+    name:effLbl,
+    isDefault:true,
+    modified:Boolean(ov),
+    title:effLbl+' · 샷 칩 편집',
+    sub:'샷 이름 · 카메라 태그 변경 및 NAI V5 가중치 조절',
+    sections:[{key:'cam',label:'카메라 · 샷 태그',text:effCam}],
+    onSave(nextMap,nextName){
+     const all=readShotOverrides();
+     const diff=computeTagDiff(baseCam,nextMap.cam||'');
+     const nl=(typeof nextName==='string'?nextName.trim():'')||effLbl;
+     const nextEntry={};
+     if(diff.addTags.length)nextEntry.addTags=diff.addTags;
+     if(diff.removeTags.length)nextEntry.removeTags=diff.removeTags;
+     if(nl&&nl!==baseLbl)nextEntry.label=nl;
+     if(Object.keys(nextEntry).length)all[sid]=nextEntry;
+     else delete all[sid];
+     if(!saveShotOverrides(all))return false;
+     if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
+     window.generate?.();
+     window.rdToast?.('샷 칩 변경사항을 저장했어요','ok');
+    },
+    onReset:ov?()=>{
+     const all=readShotOverrides();
+     delete all[sid];
+     if(!saveShotOverrides(all))return false;
+     if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
+     window.generate?.();
+     window.rdToast?.('샷 칩을 기본값으로 복원했어요','ok');
+    }:null
+   };
   }
-  const sid=sh.shotId;
-  const baseCam=shotBaseTags(sh);
-  const ovAll=readShotOverrides();
-  const ov=ovAll[sid];
-  const effCam=ov?applyDiffTags(baseCam,ov.addTags,ov.removeTags):baseCam;
-  const shortLbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||sid;
-  return {
-   editable:true,
-   kind:'shot',
-   id:sid,
-   name:shortLbl,
-   isDefault:true,
-   modified:Boolean(ov),
-   title:shortLbl+' · 샷 칩 편집',
-   sub:'카메라·샷 태그 변경 및 NAI V5 가중치 조절',
-   sections:[{key:'cam',label:'카메라 · 샷 태그',text:effCam}],
-   onSave(nextMap){
-    const all=readShotOverrides();
-    const diff=computeTagDiff(baseCam,nextMap.cam||'');
-    if(diff.addTags.length||diff.removeTags.length)all[sid]=diff;
-    else delete all[sid];
-    if(!saveShotOverrides(all))return false;
-    window.generate?.();
-    window.rdToast?.('샷 칩 변경사항을 저장했어요','ok');
-   },
-   onReset:ov?()=>{
-    const all=readShotOverrides();
-    delete all[sid];
-    if(!saveShotOverrides(all))return false;
-    window.generate?.();
-    window.rdToast?.('샷 칩을 기본값으로 복원했어요','ok');
-   }:null
-  };
- }
 
  function buildCustomChipSpec(id){
   const ch=listCustomChips().find(x=>x.id===id);
@@ -8399,7 +8447,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(spec.sub)ui.content.append(node('p',null,'mb401-sub',spec.sub));
 
   let nameInput=null;
-  if(spec.kind==='custom'){
+  if(spec.kind!=='char'){
    const nw=node('label',null,'mb401-field');
    nw.append(node('span',null,null,'칩 이름'));
    nameInput=node('input',null,'mb401-input');
@@ -8557,6 +8605,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   paintSections();
   if(!state.loaded)loadCodex();
 
+  let backHandled=false;
+  const finishBack=()=>{
+   if(backHandled||!onBack)return;
+   backHandled=true;
+   queueMicrotask(()=>onBack());
+  };
+  if(onBack)ui.d.addEventListener('close',()=>{finishBack();},{once:true});
+
   const foot=node('div',null,'mb401-ed-foot');
   const saveBtn=button('저장 및 적용',()=>{
    const nextMap={};
@@ -8569,7 +8625,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(changed&&spec.onSave?.(nextMap,nameInput?nameInput.value:'')===false)return;
    ui.d.close();
    onDone?.();
-   onBack?.();
+   finishBack();
   });
   saveBtn.className='mb401-btn mb401-primary';
   foot.append(saveBtn);
@@ -8579,7 +8635,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(spec.onReset()===false)return;
     ui.d.close();
     onDone?.();
-    onBack?.();
+    finishBack();
    });
    resetBtn.className='mb401-btn';
    foot.append(resetBtn);
@@ -8590,13 +8646,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(spec.onDelete()===false)return;
     ui.d.close();
     onDone?.();
-    onBack?.();
+    finishBack();
    });
    delBtn.className='mb401-btn mb401-danger';
    foot.append(delBtn);
   }
   if(onBack){
-   const backBtn=button('도감으로',()=>{ui.d.close();onBack();});
+   const backBtn=button('도감으로',()=>{ui.d.close();finishBack();});
    backBtn.className='mb401-btn';
    foot.append(backBtn);
   }
@@ -8685,15 +8741,103 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      {l:'시네마틱 구도',t:'cinematic composition'}
     ]}
    ]
+  },
+  light:{
+   title:'조명 만들기 가이드',
+   sub:'광량 · 방향 · 색온도 · 대비를 패싯별로 조합해 나만의 조명 칩을 만들어요.',
+   steps:[
+    {k:'1. 광량 · 시간대',multi:false,items:[
+     {l:'밝은 자연광',t:'sunlight, natural light'},
+     {l:'노을 · 골든아워',t:'sunset, golden hour'},
+     {l:'어두운 저조도',t:'dim lighting, dark'},
+     {l:'밤 · 어둠',t:'night, dark'},
+     {l:'강한 역광 실루엣',t:'backlighting, silhouette'}
+    ]},
+    {k:'2. 빛 방향 · 형태',multi:true,items:[
+     {l:'창가 빛',t:'window lighting'},
+     {l:'림 라이트 (윤곽광)',t:'rim lighting'},
+     {l:'빛줄기 (갓레이)',t:'volumetric lighting, light rays'},
+     {l:'스포트라이트',t:'spotlight'},
+     {l:'위에서 내리는 빛',t:'top-down lighting'},
+     {l:'측면광',t:'side lighting'}
+    ]},
+    {k:'3. 색온도 · 광원',multi:true,items:[
+     {l:'따뜻한 빛',t:'warm lighting'},
+     {l:'차가운 푸른 빛',t:'cool lighting, blue hour'},
+     {l:'달빛',t:'moonlight'},
+     {l:'촛불 · 간접등',t:'candlelight'},
+     {l:'네온 광원',t:'neon lights'},
+     {l:'형광등',t:'fluorescent lighting'}
+    ]},
+    {k:'4. 그림자 · 분위기',multi:true,items:[
+     {l:'부드러운 빛',t:'soft lighting'},
+     {l:'강한 명암 대비',t:'dramatic shadows, chiaroscuro'},
+     {l:'렌즈 플레어',t:'lens flare'},
+     {l:'은은한 글로우',t:'glowing'}
+    ]}
+   ]
+  },
+  env:{
+   title:'배경 만들기 가이드',
+   sub:'공간 · 가구 · 날씨 · 배경 밀도를 순서대로 골라 나만의 장소 칩을 만들어요.',
+   steps:[
+    {k:'1. 공간 종류',multi:false,items:[
+     {l:'침실',t:'bedroom'},
+     {l:'호텔 룸',t:'hotel room'},
+     {l:'욕실 · 샤워실',t:'bathroom'},
+     {l:'온천 · 노천탕',t:'onsen, hot spring'},
+     {l:'교실',t:'classroom'},
+     {l:'거실',t:'living room'},
+     {l:'사무실',t:'office'},
+     {l:'차량 내부',t:'car interior'},
+     {l:'밤거리 · 골목',t:'alley, street'},
+     {l:'해변 · 바닷가',t:'beach, ocean'},
+     {l:'숲 · 공원',t:'forest'},
+     {l:'심플 단색 배경',t:'simple background'}
+    ]},
+    {k:'2. 핵심 가구 · 소품',multi:true,items:[
+     {l:'침대 · 시트',t:'bed, bed sheet, pillow'},
+     {l:'소파',t:'couch'},
+     {l:'책상 · 테이블',t:'desk'},
+     {l:'창가 · 커튼',t:'window, curtains'},
+     {l:'거울',t:'mirror'},
+     {l:'타일 벽',t:'tiled wall'},
+     {l:'욕조 · 물',t:'bathtub, water'},
+     {l:'벽 · 문',t:'against wall, door'}
+    ]},
+    {k:'3. 시간 · 날씨',multi:false,items:[
+     {l:'낮',t:'day'},
+     {l:'석양',t:'sunset'},
+     {l:'밤',t:'night'},
+     {l:'비 오는 날',t:'rain, wet'},
+     {l:'눈 오는 날',t:'snow'},
+     {l:'안개 · 수증기',t:'steam, mist'}
+    ]},
+    {k:'4. 실내외 · 배경 밀도',multi:true,items:[
+     {l:'실내',t:'indoors'},
+     {l:'실외',t:'outdoors'},
+     {l:'정교한 배경',t:'detailed background'},
+     {l:'흐린 배경',t:'blurry background'},
+     {l:'어두운 배경',t:'dark background'},
+     {l:'단색 배경',t:'solid background'}
+    ]}
+   ]
   }
  };
  function openPromptGuideModal(mode,anchor,onDone,onBack,presetCount){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
-  const catMode=mode==='shot'?'shot':'pose';
+  const catMode=['shot','light','env'].includes(mode)?mode:'pose';
   const def=PROMPT_GUIDE_DEF[catMode];
   const ui=mb313Dialog(def.title,anchor);if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog','mb408-guide-dialog');
+  let backHandled=false,skipCloseBack=false;
+  const finishBack=()=>{
+   if(backHandled||!onBack)return;
+   backHandled=true;
+   queueMicrotask(()=>onBack());
+  };
+  if(onBack)ui.d.addEventListener('close',()=>{if(!skipCloseBack)finishBack();},{once:true});
   const picks=def.steps.map(()=>[]);
   const sub=node('p',null,'mb401-ed-sub',def.sub);
 
@@ -8724,7 +8868,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const nameRow=node('label',null,'mb401-name-row');
   nameRow.append(node('span',null,null,'칩 이름'));
   const nameInp=node('input');nameInp.type='text';nameInp.maxLength=24;
-  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':'예: 벽 밀착 후배위';
+  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':catMode==='light'?'예: 노을 창가 역광':catMode==='env'?'예: 비 오는 호텔 창가':'예: 벽 밀착 후배위';
   nameRow.append(nameInp);
   const prevBox=node('div',null,'mb408-preview');
   const prevLbl=node('span',null,'mb408-preview-lbl','순서대로 조합된 NAI V5 태그');
@@ -8817,12 +8961,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   });
 
   const foot=node('div',null,'mb401-ed-foot');
-  const saveBtn=button(catMode==='shot'?'공통 샷으로 저장·적용':'체위 저장·적용',()=>{
+  const saveLbl=catMode==='shot'?'공통 샷으로 저장·적용':catMode==='light'?'조명 칩으로 저장·켜기':catMode==='env'?'배경 칩으로 저장·켜기':'체위 저장·적용';
+  const saveBtn=button(saveLbl,()=>{
    const {tags,autoName,maleTags,roles}=assemble();
    if(!tags){window.rdToast?.('최소 1개 이상 단계를 선택해 주세요','warn');return;}
-   const name=(nameInp.value.trim()||autoName||(catMode==='shot'?'내 샷':'내 체위')).slice(0,24);
+   const defName=catMode==='shot'?'내 샷':catMode==='light'?'내 조명':catMode==='env'?'내 배경':'내 체위';
+   const name=(nameInp.value.trim()||autoName||defName).slice(0,24);
    const list=listCustomChips();
-   let id=(catMode==='shot'?'mb413_shot_':'mb413_pose_')+Date.now().toString(36);
+   let id='mb415_'+catMode+'_'+Date.now().toString(36);
    while(list.some(x=>x.id===id))id+='_';
    if(catMode==='pose'){
     list.push({id,name,cat:'pose',count:selCount,tags,girlTags:'',maleTags,roles,neg:''});
@@ -8831,28 +8977,39 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?id:getActiveSingle('group-pose-preset'));
     window.generate?.();
     window.rdToast?.('"'+name+'" 체위를 '+selCount+' 탭에 저장했어요','ok');
-   }else{
+   }else if(catMode==='shot'){
     list.push({id,name,cat:'shot',tags,neg:''});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
     if(typeof renderShots==='function')renderShots(id);
     window.generate?.();
     window.rdToast?.('"'+name+'" 공통 샷을 저장하고 적용했어요','ok');
+   }else{
+    list.push({id,name,cat:catMode,tags,neg:''});
+    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
+    state.activeCustom.add(id);
+    saveActiveCustom();
+    window._mb409RefreshRefineCustom?.();
+    window.generate?.();
+    window.rdToast?.('"'+name+'" '+(catMode==='light'?'조명':'배경')+' 칩을 저장하고 켰어요','ok');
    }
+   skipCloseBack=Boolean(onDone);
    ui.d.close();
-   onDone?.();
+   if(onDone)onDone();
+   else finishBack();
   });
   saveBtn.className='mb401-btn mb401-primary';
   const editBtn=button('세부 가중치 편집',()=>{
    const {tags,autoName,maleTags,roles}=assemble();
    if(!tags){window.rdToast?.('먼저 칩을 1개 이상 골라 주세요','warn');return;}
    const name=(nameInp.value.trim()||autoName).slice(0,24);
+   skipCloseBack=true;
    ui.d.close();
-   openNewChipModal(anchor,{kind:catMode,cat:catMode,count:selCount,name,tags,maleTags,roles},onDone,onBack);
+   openNewChipModal(anchor,{kind:(catMode==='light'||catMode==='env')?'refine':catMode,cat:catMode,count:selCount,name,tags,maleTags,roles},onDone,onBack);
   });
   editBtn.className='mb401-btn';
   foot.append(saveBtn,editBtn);
   if(onBack){
-   const b=button('도감으로',()=>{ui.d.close();onBack();});
+   const b=button('도감으로',()=>{ui.d.close();finishBack();});
    b.className='mb401-btn';foot.append(b);
   }
   if(catMode==='pose')ui.content.append(sub,countSec,stepsHost,nameRow,prevBox,malePrevBox,foot);
@@ -8865,6 +9022,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const ui=mb313Dialog('새 스튜디오 칩 추가',anchor);
   if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog');
+  let backHandled=false,skipCloseBack=false;
+  const finishBack=()=>{
+   if(backHandled||!onBack)return;
+   backHandled=true;
+   queueMicrotask(()=>onBack());
+  };
+  if(onBack)ui.d.addEventListener('close',()=>{if(!skipCloseBack)finishBack();},{once:true});
 
   const initKind=()=>{
    if(preset.kind==='style')return 'style';
@@ -9070,14 +9234,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window.generate?.();
     window.rdToast?.('새 다듬기 칩 "'+name+'"을 추가하고 켰어요','ok');
    }
+   skipCloseBack=Boolean(onDone);
    ui.d.close();
    if(onDone)onDone();
-   else if(onBack)onBack();
+   else finishBack();
   });
   save.className='mb401-btn mb401-primary';
   foot.append(save);
   if(onBack){
-   const b=button('도감으로',()=>{ui.d.close();onBack();});
+   const b=button('도감으로',()=>{ui.d.close();finishBack();});
    b.className='mb401-btn';foot.append(b);
   }
   ui.content.append(foot);
@@ -9322,9 +9487,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!['style','pose','shot','refine'].includes(chipKind))chipKind='style';
    const COUNT_OPTS=[['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],['solo','단독']];
    const REFINE_SUBS=[['expr','표정'],['action','동작'],['camFx','카메라'],['light','조명'],['env','장소'],['fx','효과']];
-   let poseCountFilter=(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
+   let poseCountFilter=COUNT_OPTS.some(([v])=>v===lastCodexPoseCount)?lastCodexPoseCount:((typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1');
    if(!COUNT_OPTS.some(([v])=>v===poseCountFilter))poseCountFilter='1:1';
-   let refineSubFilter='expr';
+   let refineSubFilter=REFINE_SUBS.some(([v])=>v===lastCodexRefineSub)?lastCodexRefineSub:'expr';
 
    const topBar=node('div',null,'mb401-chips-top');
    const kindRow=node('div',null,'mb401-cats');
@@ -9340,7 +9505,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    poseCntRow.setAttribute('role','group');poseCntRow.setAttribute('aria-label','포즈 인원 필터');
    for(const [cv,cl] of COUNT_OPTS){
     const cb=button(cl,()=>{
-     poseCountFilter=cv;
+     poseCountFilter=cv;lastCodexPoseCount=cv;
      for(const ch of poseCntRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.cnt===poseCountFilter));
      renderChipList();
     });
@@ -9353,8 +9518,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','다듬기 탭 필터');
    for(const [rk,rl] of REFINE_SUBS){
     const rb=button(rl,()=>{
-     refineSubFilter=rk;
+     refineSubFilter=rk;lastCodexRefineSub=rk;
      for(const ch of refSubRow.children)ch.setAttribute('aria-pressed',String(ch.dataset.rc===refineSubFilter));
+     paintActs();
      renderChipList();
     });
     rb.dataset.rc=rk;rb.className='mb401-cat-chip';
@@ -9382,7 +9548,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const b=button('+ 새 화풍',()=>openNewChipModal(anchor,{kind:'style'},null,()=>openCodex(anchor,'chips')));
      b.className='mb401-btn mb401-primary';actRow.append(b);
     }else if(chipKind==='pose'){
-     const g=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='pose';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips'),poseCountFilter));
+     const g=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='pose';lastCodexPoseCount=poseCountFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips'),poseCountFilter));
      g.className='mb401-btn mb401-primary';
      const b=button('+ 새 체위',()=>openNewChipModal(anchor,{kind:'pose',count:poseCountFilter},null,()=>openCodex(anchor,'chips')));
      b.className='mb401-btn';actRow.append(g,b);
@@ -9392,8 +9558,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const b=button('+ 새 샷',()=>openNewChipModal(anchor,{kind:'shot'},null,()=>openCodex(anchor,'chips')));
      b.className='mb401-btn';actRow.append(g,b);
     }else{
-     const b=button('+ 새 다듬기 칩',()=>openNewChipModal(anchor,{kind:'refine',cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
-     b.className='mb401-btn mb401-primary';actRow.append(b);
+     if(refineSubFilter==='light'||refineSubFilter==='env'){
+      const gLbl=refineSubFilter==='light'?'조명 가이드':'배경 가이드';
+      const g=button(gLbl,()=>openPromptGuideModal(refineSubFilter,anchor,()=>{lastCodexChipKind='refine';lastCodexRefineSub=refineSubFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
+      g.className='mb401-btn mb401-primary';
+      const b=button('+ 새 칩',()=>openNewChipModal(anchor,{kind:'refine',cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
+      b.className='mb401-btn';actRow.append(g,b);
+     }else{
+      const b=button('+ 새 다듬기 칩',()=>openNewChipModal(anchor,{kind:'refine',cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
+      b.className='mb401-btn mb401-primary';actRow.append(b);
+     }
     }
    };
    const syncKinds=()=>{
@@ -9446,26 +9620,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       });
      }
     }else if(chipKind==='pose'){
-     const builtin=(typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT&&POSE_BY_COUNT[poseCountFilter])?POSE_BY_COUNT[poseCountFilter]:[];
+     const base5Order=Array.isArray(window.RD_POSE_BASE5_ORDER)?window.RD_POSE_BASE5_ORDER:['1v1-missionary','1v1-doggy','1v1-cowgirl','1v1-standing-sex','1v1-lotus'];
+     const base5Set=new Set(base5Order);
+     const builtinAll=(poseCountFilter==='1:1'&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT&&POSE_BY_COUNT['1:1'])?POSE_BY_COUNT['1:1']:[];
+     const builtin=builtinAll.filter(p=>base5Set.has(p.id)).sort((a,b)=>base5Order.indexOf(a.id)-base5Order.indexOf(b.id));
      const customs=listCustomChips().filter(c=>c&&c.cat==='pose'&&String(c.count||'1:1')===poseCountFilter);
+     const poseOvAll=(typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides()?.poses:null)||{};
      const merged=[
       ...customs.map(c=>({id:c.id,label:c.name,mainDesc:c.tags||'',girlPose:c.girlTags||'',customPose:true})),
       ...builtin
      ];
      total=merged.length;
      for(const p of merged){
-      const title=p.label||p.id,prev=[p.mainDesc,p.girlPose].filter(Boolean).join(' · ');
+      const ovLbl=(!p.customPose&&poseOvAll[p.id]&&typeof poseOvAll[p.id].label==='string'&&poseOvAll[p.id].label.trim())||'';
+      const title=ovLbl||p.label||p.id,prev=[p.mainDesc,p.girlPose].filter(Boolean).join(' · ');
       if(!matchesChipQuery(title,prev,p.id))continue;
       shown++;
       makeChipCard(title,prev,p.customPose?'내 체위':(isPoseModified(p.id)?'수정됨':''),()=>{
-       openChipEditor(buildPoseSpec(p.id,p.label,poseCountFilter),anchor,null,()=>openCodex(anchor,'chips'));
+       openChipEditor(buildPoseSpec(p.id,title,poseCountFilter),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }else if(chipKind==='shot'){
      const shots=collectAllCodexShots();
+     const shotOvAll=readShotOverrides();
      total=shots.length;
      for(const sh of shots){
-      const title=sh.label||sh.shotId,cam=shotBaseTags(sh);
+      const ovLbl=(!sh.customShot&&shotOvAll[sh.shotId]&&typeof shotOvAll[sh.shotId].label==='string'&&shotOvAll[sh.shotId].label.trim())||'';
+      const title=ovLbl||(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||sh.shotId,cam=shotBaseTags(sh);
       if(!matchesChipQuery(title,cam,sh.shotId))continue;
       shown++;
       makeChipCard(title,cam,sh.customShot?'내 샷':(isShotModified(sh.shotId)?'수정됨':''),()=>{
@@ -9485,7 +9666,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      }
      for(const it of baseList){
       const eff=getEffectiveRefineTag(it.id)||it;
-      const lbl=(it.g?('['+it.g+'] '):'')+it.label;
+      const lbl=(it.g?('['+it.g+'] '):'')+(eff.label||it.label);
       if(!matchesChipQuery(lbl,eff.tags,it.id))continue;
       shown++;
       const badge=state.activeRefineTags.has(it.id)?'적용 중':(eff.modified?'수정됨':'');
@@ -9496,7 +9677,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     stat.textContent='총 '+total.toLocaleString()+'건 중 '+shown.toLocaleString()+'건 표시';
     if(!shown){
-     list.append(node('p',null,'mb401-empty','일치하는 칩이 없어요. 다른 검색어나 카테고리를 선택해 보세요.'));
+     list.append(node('p',null,'mb401-empty',chipKind==='pose'&&!total?'이 인원에 저장된 체위가 아직 없어요. 위 [체위 가이드]로 만들어 보세요.':'일치하는 칩이 없어요. 다른 검색어나 카테고리를 선택해 보세요.'));
     }
    };
 
@@ -9539,6 +9720,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   buildShotSpec,
   buildCustomChipSpec,
   getRefineTagCatalog:cat=>REFINE_TAG_CATALOG[cat]||[],
+  getEffectiveRefineTag,
   isRefineTagActive:id=>state.activeRefineTags.has(id),
   isRefineTagModified:id=>Object.hasOwn(readRefineTagOverrides(),id),
   toggleRefineTag:id=>{
