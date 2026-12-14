@@ -1,6 +1,6 @@
 /* ============================================================================
- * My Builder v4.2.3 — Non-Invasive 5-Element Scene Overlay Engine
- * Pure JS · Zero DOM · Zero innerHTML · Zero Math.random
+ * My Builder v5.0.0 — Pure Standalone 5-Element Scene Core + Overlay Bridge
+ * Pure JS · Zero DOM · Zero innerHTML · Zero Math.random · Zero Network
  * Dual-format: Browser window.rdSceneEngine + Node CommonJS module.exports
  * ============================================================================ */
 (function (root) {
@@ -22,8 +22,15 @@
         prefix = m[1];
         core = m[2].trim();
       }
-      const unwrapped = core.replace(/^[{\[]+/, "").replace(/[}\]]+$/, "").trim() || core;
-      const norm = unwrapped.toLowerCase().replace(/_/g, " ");
+      let unwrapped = core.replace(/^[{\[]+/, "").replace(/[}\]]+$/, "").trim() || core;
+      if (!prefix) {
+        const um = NS_PREFIX_RE.exec(unwrapped);
+        if (um) {
+          prefix = um[1];
+          unwrapped = um[2].trim();
+        }
+      }
+      const norm = unwrapped.toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ");
       items.push({
         raw: t,
         prefix,
@@ -125,6 +132,39 @@
 
   function filterNaiAst(text, keepFn) {
     return serializeNaiAst(filterAstNodes(parseNaiAst(text), keepFn));
+  }
+
+  function dedupeAstNodes(nodes, seenPos, seenNeg, inNeg) {
+    const out = [];
+    for (const nd of nodes || []) {
+      if (nd.kind === "tag") {
+        const bucket = inNeg ? seenNeg : seenPos;
+        if (!nd.canonKey || bucket.has(nd.canonKey)) continue;
+        bucket.add(nd.canonKey);
+        out.push(nd);
+      } else if (nd.kind === "weight") {
+        const childNeg = inNeg || nd.weight < 0;
+        const kept = dedupeAstNodes(nd.children, seenPos, seenNeg, childNeg);
+        if (kept.length) out.push({ ...nd, children: kept });
+      }
+    }
+    return out;
+  }
+
+  function dedupeNaiAst(text) {
+    return serializeNaiAst(dedupeAstNodes(parseNaiAst(text), new Set(), new Set(), false));
+  }
+
+  function flattenAstTags(nodes, out) {
+    for (const nd of nodes || []) {
+      if (nd.kind === "tag") out.push(nd);
+      else if (nd.kind === "weight") flattenAstTags(nd.children, out);
+    }
+    return out;
+  }
+
+  function stripWeightsKeepTags(text) {
+    return flattenAstTags(parseNaiAst(text), []).map(t => t.raw).join(", ");
   }
 
   /* ---- 1~22 Actor Collision-Free 2D Coordinates (V5 Continuous / V4.5 5x5 Snap) ---- */
@@ -236,7 +276,9 @@
   const ZONE_HEAD_RE = /\b(face|eye|eyes|mouth|tongue|lip|blush|tear|tears|gaze|ahegao|hair|head|ear|chin|kiss|fellatio|oral|saliva|drool|expression|smile|smug|flustered)\b/;
   const ZONE_CHEST_RE = /\b(breast|breasts|nipple|nipples|cleavage|chest|paizuri|bra)\b/;
   const ZONE_HIP_RE = /\b(ass|butt|hip|hips|pussy|crotch|vaginal|anal|penis|panties|skirt|pelvis|thigh|thighs)\b/;
-  const ZONE_LEG_RE = /\b(foot|feet|ankle|leg|legs|heel|sock|stocking|shoe)\b/;
+  const ZONE_LEG_RE = /\b(foot|feet|barefoot|toe|toes|sole|soles|ankle|ankles|leg|legs|heel|heels|sock|socks|stocking|stockings|thighhighs|kneehighs|pantyhose|shoe|shoes|boot|boots|sandal|sandals)\b/;
+  const LOWER_CLOTH_RE = /\b(skirt|miniskirt|pleated_skirt|pants|shorts|panties|underwear|pantyhose|thighhighs|stockings)\b/i;
+  const UPPER_CLOTH_RE = /\b(shirt|blouse|jacket|coat|bra|sweater|cardigan|vest|top|hoodie)\b/i;
 
   function collectPositiveTags(nodes, out) {
     for (const nd of nodes || []) {
@@ -711,24 +753,53 @@
   let _lastEvaluated = [];
   const _forceOverrides = new Set();
 
+  function isClothingMissingForMode(reqClothing, clothMode) {
+    if (!Array.isArray(reqClothing) || !reqClothing.length) return "";
+    const mode = String(clothMode || "full");
+    if (mode === "nude") return reqClothing[0];
+    if (mode === "bottomless") {
+      return reqClothing.find(cl => LOWER_CLOTH_RE.test(String(cl || ""))) || "";
+    }
+    if (mode === "topless") {
+      return reqClothing.find(cl => UPPER_CLOTH_RE.test(String(cl || ""))) || "";
+    }
+    return "";
+  }
+
   function evaluateRefineSuspensions(activeChips, ctx, opts) {
     const c = ctx || {};
     const visZones = new Set(["head", "chest", "hip", "leg"]);
     if (c.shot?.hideFace) visZones.delete("head");
     if (c.shot?.hideChest) visZones.delete("chest");
     if (c.shot?.hideHip) visZones.delete("hip");
+    if (c.shot?.showFeet === false || (c.shot?.isCrop && c.shot?.hideHip)) visZones.delete("leg");
 
     const poseScene = c.pose?.scene || "any";
     const clothMode = c.clothMode || "full";
-    let detectedEnv = c.env || null;
-    let hasTransparentBg = Boolean(c.transparentBg);
+    const activeCodex = opts && "codexIndex" in opts ? opts.codexIndex : _codexIndex;
+    const explicitForce = opts && opts.forceOverrides
+      ? (opts.forceOverrides instanceof Set ? opts.forceOverrides : new Set(opts.forceOverrides))
+      : null;
+    const forceSet = explicitForce || _forceOverrides;
+    const dryRun = Boolean(opts?.dryRun || explicitForce);
 
+    let hasTransparentBg = Boolean(c.transparentBg);
     const enriched = (activeChips || []).map(ch => {
-      const traits = ch.inferredTraits || inferChipTraitsFromCodex(ch.tags || "", ch.cat || "", _codexIndex);
+      const traits = ch.inferredTraits || inferChipTraitsFromCodex(ch.tags || "", ch.cat || "", activeCodex);
       if (traits.transparentBg) hasTransparentBg = true;
-      if (ch.cat === "env" && traits.env && !detectedEnv) detectedEnv = traits.env;
       return { chip: ch, traits };
     });
+
+    // Pass 2: detect effective env only from env chips that will NOT be suspended
+    let detectedEnv = c.env || null;
+    if (!detectedEnv && !hasTransparentBg) {
+      for (const { chip, traits } of enriched) {
+        if (chip.cat !== "env" || !traits.env) continue;
+        if (traits.scene !== "any" && !isPlaceCompatible(traits.scene, poseScene)) continue;
+        detectedEnv = traits.env;
+        break;
+      }
+    }
 
     const results = [];
     for (const { chip, traits } of enriched) {
@@ -748,16 +819,23 @@
       if (!reason && chip.cat === "light" && Array.isArray(traits.allowedEnvs) && detectedEnv && !traits.allowedEnvs.includes(detectedEnv)) {
         reason = "현재 장소 환경(" + detectedEnv + ")과 맞지 않아 일시 보류했어요.";
       }
-      if (!reason && traits.reqClothing.length && clothMode === "nude") {
-        reason = "선행 의상(" + traits.reqClothing[0] + ") 미착용 상태라 일시 보류했어요.";
+      if (!reason && traits.reqClothing.length) {
+        const missingCloth = isClothingMissingForMode(traits.reqClothing, clothMode);
+        if (missingCloth) {
+          reason = "선행 의상(" + missingCloth + ") 미착용 상태라 일시 보류했어요.";
+        }
       }
 
-      const forced = Boolean(reason) && _forceOverrides.has(chip.id);
+      if (!reason && !dryRun && _forceOverrides.has(chip.id)) {
+        _forceOverrides.delete(chip.id);
+      }
+      const forced = Boolean(reason) && forceSet.has(chip.id);
       results.push({
         id: chip.id,
         label: chip.label || chip.name || chip.id,
         cat: chip.cat || "",
         tags: chip.tags || "",
+        uc: chip.uc || chip.neg || "",
         isCustom: Boolean(chip.isCustom),
         traits,
         suspended: Boolean(reason) && !forced,
@@ -765,7 +843,7 @@
         forced,
       });
     }
-    if (!opts?.dryRun) _lastEvaluated = results;
+    if (!dryRun) _lastEvaluated = results;
     return results;
   }
 
@@ -794,11 +872,1006 @@
     return drop;
   }
 
+  /* ============================================================================
+   * v5.0 Standalone Pure Core (Zero DOM · catalog-v5.json Driven · Stage 1 ~ 6)
+   * ============================================================================ */
+
+  const BUILTIN_PLACE_META = {
+    "bedroom, bed sheet": { scene: "bed", env: "indoor-win" },
+    "hotel room, bed sheet": { scene: "bed", env: "indoor-win" },
+    "bathroom, steam": { scene: "wall", env: "indoor-nowin" },
+    "onsen, steam": { scene: "any", env: "outdoor" },
+    "office, office chair": { scene: "desk", env: "indoor-win" },
+    "classroom, school desk": { scene: "desk", env: "indoor-win" },
+    "alley, night": { scene: "wall-out", env: "night-out" },
+    "living room, couch": { scene: "wall", env: "indoor-win" },
+    "kitchen, counter": { scene: "wall", env: "indoor-win" },
+    "locker room, steam": { scene: "wall", env: "indoor-nowin" },
+    "car interior": { scene: "car", env: "indoor-nowin" },
+    "rooftop, night": { scene: "wall-out", env: "night-out" },
+  };
+
+  const BUILTIN_LIGHT_ALLOWED_ENVS = {
+    "bright lighting": ["indoor-win", "indoor-nowin", "outdoor"],
+    "dark, black background, dim lighting, flashlight": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "window light": ["indoor-win"],
+    "window light, window blinds": ["indoor-win"],
+    "sunset": ["indoor-win", "outdoor"],
+    "dawn": ["indoor-win", "outdoor"],
+    "dappled sunlight, sunbeams": ["outdoor"],
+    "fluorescent lamp": ["indoor-win", "indoor-nowin"],
+    "blue hour, cool lighting": ["indoor-win", "outdoor", "night-out"],
+    "rim lighting": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "backlighting, rim light": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "backlighting, silhouette": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "soft lighting, warm lighting": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "neon lights, colorful lighting": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "neon lights": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "spotlight, dramatic shadows": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "candlelight, warm glow": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "candlelight": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "dim lighting": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+    "chiaroscuro, shadow": ["indoor-win", "indoor-nowin", "night-out", "outdoor"],
+  };
+
+  const DOT_DIET_DROP_KEYS = new Set([
+    "depth_of_field", "blurry_background", "motion_blur", "chiaroscuro",
+    "detailed_skin", "shiny_skin", "soft_skin", "smooth_skin", "skindentation",
+    "detailed_face", "detailed_hair", "detailed_background", "viscous_liquid",
+    "photorealistic", "bokeh", "chromatic_aberration", "bloom",
+    "subsurface_scattering", "realistic",
+  ]);
+
+  const PARTNER_ONLY_FLUID_RE = /\b(cum in pussy|cum in ass|cum in mouth|facial|cumdrip|cum string|cum on body|cum on breasts)\b/i;
+  const INSERTION_PULLOUT_DROP_RE = /^(?:vaginal penetration|anal penetration|double penetration|penis in pussy|penis in ass|sexual intercourse|insertion|deep insertion|deep penetration|simultaneous vaginal and anal penetration|source#vaginal|target#vaginal|source#anal|target#anal|source#penetration|target#penetration)$/i;
+  const TIER_NSFW_WEIGHT = { 3: 1.15, 4: 1.25, 5: 1.35, 6: 1.5 };
+
+  function normalizeSpecialToken(sp) {
+    const s = String(sp || "").trim().toLowerCase();
+    if (!s) return "";
+    if (s === "tentacles") return "tentacle";
+    return s;
+  }
+
+  function normalizeCast(castInput) {
+    if (typeof castInput === "string") {
+      const parsed = parseLegacyCount(castInput);
+      return normalizeCast(parsed);
+    }
+    const raw = castInput && typeof castInput === "object" ? castInput : {};
+    const f = Math.max(0, Math.floor(Number(raw.f ?? 1) || 0));
+    const m = Math.max(0, Math.floor(Number(raw.m ?? 0) || 0));
+    const other = Math.max(0, Math.floor(Number(raw.other ?? 0) || 0));
+    const spList = Array.isArray(raw.special) ? raw.special : [];
+    const special = [];
+    const seen = new Set();
+    for (const sp of spList) {
+      const norm = normalizeSpecialToken(sp);
+      if (norm && !seen.has(norm)) {
+        seen.add(norm);
+        special.push(norm);
+      }
+    }
+    special.sort();
+    const total = f + m + other;
+    return { f, m, other, total, special, showMaleUi: m > 0 };
+  }
+
+  function createInitialIntent(overrides) {
+    const ov = overrides && typeof overrides === "object" ? overrides : {};
+    const base = {
+      schemaVersion: 5,
+      phase: "active",
+      artStyle: null,
+      char: null,
+      char2: null,
+      cast: { f: 1, m: 1, other: 0, special: [] },
+      poseId: null,
+      shotId: null,
+      pitch: "",
+      refine: {
+        bodyOverride: null,
+        clothMode: "full",
+        clothTags: [],
+        expr: [],
+        touches: [],
+        fluids: [],
+        fluidLevel: 0,
+        placeId: "",
+        placeEnv: null,
+        placeScene: null,
+        lightId: "",
+        bgEnrich: true,
+        transparentBg: false,
+        customChips: [],
+        extraMain: "",
+        extraChar: "",
+        extraMale: "",
+        extraUc: "",
+      },
+      options: {
+        model: "nai-diffusion-5-full",
+        effort: "high",
+        dotMode: false,
+        nsfwTier: 5,
+        stabilizeWeights: false,
+        v5Prose: false,
+        pulledOut: false,
+        multipleViews: false,
+        observerInFrame: false,
+      },
+    };
+
+    const merged = {
+      ...base,
+      ...ov,
+      cast: normalizeCast(ov.cast !== undefined ? ov.cast : base.cast),
+      refine: {
+        ...base.refine,
+        ...(ov.refine && typeof ov.refine === "object" ? ov.refine : {}),
+      },
+      options: {
+        ...base.options,
+        ...(ov.options && typeof ov.options === "object" ? ov.options : {}),
+      },
+    };
+    merged.refine.clothTags = Array.isArray(merged.refine.clothTags) ? merged.refine.clothTags.slice() : [];
+    merged.refine.expr = Array.isArray(merged.refine.expr) ? merged.refine.expr.slice() : [];
+    merged.refine.touches = Array.isArray(merged.refine.touches) ? merged.refine.touches.slice() : [];
+    merged.refine.fluids = Array.isArray(merged.refine.fluids) ? merged.refine.fluids.slice() : [];
+    merged.refine.customChips = Array.isArray(merged.refine.customChips) ? cloneVal(merged.refine.customChips) : [];
+    return merged;
+  }
+
+  function poseMatchesCast(pose, cast, opts) {
+    if (!pose || typeof pose !== "object") return false;
+    const o = opts || {};
+    const phase = o.phase || "active";
+    if (pose.phase && pose.phase !== phase) return false;
+    if (pose.archived && !o.includeArchived && pose.id !== o.keepId) return false;
+    const r = pose.rule;
+    if (!r || typeof r !== "object") return false;
+    if (cast.f < (r.minF ?? 0)) return false;
+    if (r.maxF !== null && r.maxF !== undefined && cast.f > r.maxF) return false;
+    if (cast.m < (r.minM ?? 0)) return false;
+    if (r.maxM !== null && r.maxM !== undefined && cast.m > r.maxM) return false;
+    if (cast.total < (r.minTotal ?? 0)) return false;
+    if (r.maxTotal !== null && r.maxTotal !== undefined && cast.total > r.maxTotal) return false;
+    const castSp = new Set(cast.special || []);
+    for (const req of r.requiresSpecial || []) {
+      if (!castSp.has(normalizeSpecialToken(req))) return false;
+    }
+    for (const ban of r.forbidSpecial || []) {
+      if (castSp.has(normalizeSpecialToken(ban))) return false;
+    }
+    return true;
+  }
+
+  function scorePoseTier(pose, cast) {
+    const r = pose && pose.rule ? pose.rule : {};
+    const reqSp = Array.isArray(r.requiresSpecial) ? r.requiresSpecial : [];
+    if (reqSp.length > 0) return 100;
+    if (r.minTotal === 1 && r.maxTotal === 1 && cast.total === 1) return 95;
+    if (r.minF === cast.f && r.maxF === cast.f && r.minM === cast.m && r.maxM === cast.m) return 90;
+    if (cast.total === 1 && (r.minTotal ?? 0) <= 1) return 80;
+    if ((r.minTotal ?? 0) >= 2) return 70;
+    return 40;
+  }
+
+  function matchPose(castInput, catalog, opts) {
+    const cast = normalizeCast(castInput);
+    const o = opts || {};
+    const allPoses = Array.isArray(catalog?.poses) ? catalog.poses : [];
+    const prevPoseId = o.prevPoseId || null;
+
+    const indexed = [];
+    for (let i = 0; i < allPoses.length; i++) {
+      const p = allPoses[i];
+      if (!poseMatchesCast(p, cast, { phase: o.phase || "active", includeArchived: o.includeArchived, keepId: prevPoseId })) continue;
+      indexed.push({ pose: p, score: scorePoseTier(p, cast), idx: i });
+    }
+
+    indexed.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      const coreDiff = (b.pose.coreBed1v1 ? 1 : 0) - (a.pose.coreBed1v1 ? 1 : 0);
+      if (coreDiff !== 0) return coreDiff;
+      return a.idx - b.idx;
+    });
+
+    const availablePoses = indexed.map(x => x.pose);
+    if (!availablePoses.length) {
+      return { effPose: null, action: "TOP_FALLBACK", availablePoses: [] };
+    }
+
+    if (prevPoseId) {
+      const exact = availablePoses.find(p => p.id === prevPoseId);
+      if (exact) return { effPose: exact, action: "KEEP", availablePoses };
+
+      const prevRef = o.prevPoseObj || allPoses.find(p => p.id === prevPoseId) || null;
+      const prevFamily = prevRef && prevRef.family ? String(prevRef.family) : "";
+      if (prevFamily) {
+        const famMatch = availablePoses.find(p => p.family === prevFamily);
+        if (famMatch) return { effPose: famMatch, action: "FAMILY_FALLBACK", availablePoses };
+      }
+    }
+
+    return { effPose: availablePoses[0], action: "TOP_FALLBACK", availablePoses };
+  }
+
+  function getShotsForPosePure(pose, catalog) {
+    if (!pose || !catalog) return [];
+    const cfg = pose.shotConfig || (catalog.poseShotConfig ? catalog.poseShotConfig[pose.id] : null);
+    if (!cfg || !cfg.tpl || !catalog.shotTemplates || !Array.isArray(catalog.shotTemplates[cfg.tpl])) {
+      return [];
+    }
+    const removeSet = new Set(Array.isArray(cfg.removeShots) ? cfg.removeShots : []);
+    const showFeetOn = new Set(Array.isArray(cfg.showFeetOn) ? cfg.showFeetOn : []);
+    const list = [];
+
+    for (const tplShot of catalog.shotTemplates[cfg.tpl]) {
+      if (!tplShot || removeSet.has(tplShot.shotId)) continue;
+      list.push(cloneVal(tplShot));
+    }
+    if (Array.isArray(cfg.extraShots) && catalog.extraShotDefs) {
+      for (const exId of cfg.extraShots) {
+        const ex = catalog.extraShotDefs[exId];
+        if (ex) list.push(cloneVal(ex));
+      }
+    }
+
+    return list.map(sh => {
+      const next = { ...sh };
+      if (cfg.forceHideChest) next.hideChest = true;
+      if (cfg.showFeet === false && !showFeetOn.has(next.shotId)) next.showFeet = false;
+      if (showFeetOn.has(next.shotId)) next.showFeet = true;
+      if (cfg.maxHands !== undefined && next.maxHands === undefined) next.maxHands = cfg.maxHands;
+      const isFullOrWide = /\b(?:full body|wide shot|feet focus)\b/i.test(String(next.distTag || ""));
+      if (next.showFeet === undefined) {
+        next.showFeet = isFullOrWide && !next.hideHip;
+      }
+      next.isPov = /\bpov\b/i.test(String(next.angleTag || "")) || Boolean(next.isPov);
+      return next;
+    });
+  }
+
+  function resolveShotForPose(pose, catalog, opts) {
+    const o = opts || {};
+    const availShots = getShotsForPosePure(pose, catalog);
+    if (!availShots.length) {
+      return { effShot: null, action: "TOP_FALLBACK", availableShots: [] };
+    }
+    const prevShotId = o.prevShotId || null;
+    if (prevShotId) {
+      const exact = availShots.find(s => s.shotId === prevShotId);
+      if (exact) return { effShot: exact, action: "KEEP", availableShots: availShots };
+    }
+    let prevObj = o.prevShotObj || null;
+    if (!prevObj && prevShotId && catalog) {
+      for (const tplList of Object.values(catalog.shotTemplates || {})) {
+        const hit = (tplList || []).find(s => s && s.shotId === prevShotId);
+        if (hit) { prevObj = hit; break; }
+      }
+      if (!prevObj && catalog.extraShotDefs && catalog.extraShotDefs[prevShotId]) {
+        prevObj = catalog.extraShotDefs[prevShotId];
+      }
+    }
+    if (!prevObj) {
+      return { effShot: availShots[0], action: "TOP_FALLBACK", availableShots: availShots };
+    }
+    const picked = pickSimilarShot(prevObj, availShots);
+    return {
+      effShot: picked.shot || availShots[0],
+      action: picked.action,
+      availableShots: availShots,
+    };
+  }
+
+  function computeVisZones(pose, shot) {
+    const base = Array.isArray(pose?.visZones) && pose.visZones.length
+      ? pose.visZones.slice()
+      : ["head", "chest", "hip", "leg"];
+    const z = new Set(base);
+    if (shot?.hideFace) z.delete("head");
+    if (shot?.hideChest) z.delete("chest");
+    if (shot?.hideHip) z.delete("hip");
+    if (shot?.showFeet === false || (shot?.isCrop && shot?.hideHip)) z.delete("leg");
+    return [...z];
+  }
+
+  function computeRecSize(pose, shot, cast) {
+    const dist = String(shot?.distTag || "");
+    const angle = String(shot?.angleTag || "");
+    if (shot?.isCrop) return "1024x1024";
+    const isCrowd = (cast?.m || 0) >= 3 || (cast?.total || 0) >= 4;
+    const isWide = /\bwide shot\b/i.test(dist);
+    const isHorizontal = (/\bfrom side\b/i.test(angle) && /\bfull body\b/i.test(dist)) ||
+      /(?:spitroast|spooning|sandwich-stack|after-tangle)/i.test(String(pose?.id || ""));
+    if (isCrowd || isWide || isHorizontal) return "1216x832";
+    return "832x1216";
+  }
+
+  function isZoneExposedForCloth(zone, clothMode, clothTags) {
+    const mode = String(clothMode || "full");
+    const tags = new Set((clothTags || []).map(t => String(t || "").toLowerCase()));
+    if (mode === "nude" || tags.has("nude")) return true;
+    if (zone === "chest") {
+      return mode === "topless" || tags.has("topless") || tags.has("shirt lift") || tags.has("bra pull") || tags.has("open clothes");
+    }
+    if (zone === "hip") {
+      return mode === "bottomless" || tags.has("bottomless") || tags.has("no panties") || tags.has("panties aside") || tags.has("skirt lift") || tags.has("pants pull");
+    }
+    return true;
+  }
+
+  function resolvePlaceMeta(placeId, refine, codexIndex) {
+    const raw = String(placeId || "").trim();
+    if (!raw) return { scene: "any", env: null };
+    if (Object.hasOwn(BUILTIN_PLACE_META, raw)) {
+      const m = BUILTIN_PLACE_META[raw];
+      return {
+        scene: refine?.placeScene || m.scene,
+        env: refine?.placeEnv || m.env,
+      };
+    }
+    const inferred = inferChipTraitsFromCodex(raw, "env", codexIndex);
+    return {
+      scene: refine?.placeScene || inferred.scene || "any",
+      env: refine?.placeEnv || inferred.env || null,
+    };
+  }
+
+  function resolveLightAllowedEnvs(lightId, codexIndex) {
+    const raw = String(lightId || "").trim();
+    if (!raw) return null;
+    if (Object.hasOwn(BUILTIN_LIGHT_ALLOWED_ENVS, raw)) {
+      return BUILTIN_LIGHT_ALLOWED_ENVS[raw].slice();
+    }
+    const inferred = inferChipTraitsFromCodex(raw, "light", codexIndex);
+    return inferred.allowedEnvs;
+  }
+
+  function resolveConflictList(tags, conflictGroups) {
+    const kept = [];
+    const dropped = [];
+    const groups = Array.isArray(conflictGroups) ? conflictGroups : [];
+    for (const raw of tags || []) {
+      const t = String(raw || "").trim();
+      if (!t) continue;
+      const tNorm = t.toLowerCase();
+      let conflictWith = "";
+      for (const g of groups) {
+        if (!Array.isArray(g)) continue;
+        const gLower = g.map(x => String(x || "").toLowerCase());
+        if (!gLower.includes(tNorm)) continue;
+        const hit = kept.find(k => gLower.includes(k.toLowerCase()));
+        if (hit) {
+          conflictWith = hit;
+          break;
+        }
+      }
+      if (conflictWith) dropped.push({ tag: t, conflictWith });
+      else if (!kept.some(k => k.toLowerCase() === tNorm)) kept.push(t);
+    }
+    return { kept, dropped };
+  }
+
+  function resolveScene(intentInput, catalogInput, opts) {
+    const intent = createInitialIntent(intentInput);
+    const catalog = catalogInput && typeof catalogInput === "object" ? catalogInput : {};
+    const o = opts || {};
+    const codexIndex = o.codexIndex !== undefined ? o.codexIndex : _codexIndex;
+
+    // Stage 1: Character & Body Inheritance
+    const charObj = intent.char || null;
+    const defaultBody = charObj?.defaultBody || "medium";
+    const effBody = intent.refine.bodyOverride !== null && intent.refine.bodyOverride !== undefined
+      ? String(intent.refine.bodyOverride)
+      : defaultBody;
+    const bodyDirty = intent.refine.bodyOverride !== null && intent.refine.bodyOverride !== undefined && effBody !== defaultBody;
+
+    // Stage 2: Cast
+    const cast = normalizeCast(intent.cast);
+
+    // Stage 3: Pose Hard Reconcile
+    const poseMatch = matchPose(cast, catalog, {
+      phase: intent.phase,
+      prevPoseId: intent.poseId,
+      prevPoseObj: o.prevPoseObj,
+      includeArchived: o.includeArchived,
+    });
+    const effPose = poseMatch.effPose;
+
+    // Stage 4: Shot Hard Reconcile & Visibility Matrix
+    const shotMatch = resolveShotForPose(effPose, catalog, {
+      prevShotId: intent.shotId,
+      prevShotObj: o.prevShotObj,
+    });
+    const effShot = shotMatch.effShot;
+    const visZones = computeVisZones(effPose, effShot);
+    const visSet = new Set(visZones);
+    const isPovShot = Boolean(effShot?.isPov || /\bpov\b/i.test(String(effShot?.angleTag || "")));
+    const recSize = computeRecSize(effPose, effShot, cast);
+
+    // Danbooru solo exclusivity guard
+    const soloAllowed = (
+      cast.total === 1 &&
+      cast.f === 1 &&
+      cast.m === 0 &&
+      cast.special.length === 0 &&
+      !isPovShot &&
+      !intent.options.multipleViews &&
+      !intent.options.observerInFrame
+    );
+
+    const castTags = [];
+    if (cast.f === 1) castTags.push("1girl");
+    else if (cast.f === 2) castTags.push("2girls", "multiple girls");
+    else if (cast.f > 2) castTags.push(cast.f + "girls", "multiple girls");
+    if (soloAllowed) castTags.push("solo");
+    if (!isPovShot) {
+      if (cast.m === 1) castTags.push("1boy");
+      else if (cast.m === 2) castTags.push("2boys");
+      else if (cast.m > 2) castTags.push(cast.m + "boys", "multiple boys");
+    }
+    if (cast.special.includes("tentacle")) castTags.push("tentacles");
+
+    // Stage 5: Non-Destructive Refine Soft-Suspension
+    const suspended = Object.create(null);
+    const notices = [];
+    const dirtyItems = [];
+    if (bodyDirty) dirtyItems.push("body");
+    if (intent.refine.clothMode !== "full" || intent.refine.clothTags.length) dirtyItems.push("cloth");
+
+    // Detect transparentBg from toggle or active custom chips
+    let effTransparentBg = Boolean(intent.refine.transparentBg);
+    for (const ch of intent.refine.customChips) {
+      const tr = ch.inferredTraits || inferChipTraitsFromCodex(ch.tags || "", ch.cat || "", codexIndex);
+      if (tr.transparentBg) effTransparentBg = true;
+    }
+
+    // Place evaluation
+    let effPlaceId = String(intent.refine.placeId || "").trim();
+    let effPlaceEnv = null;
+    let effPlaceScene = "any";
+    if (effPlaceId) {
+      dirtyItems.push("place");
+      const pMeta = resolvePlaceMeta(effPlaceId, intent.refine, codexIndex);
+      if (effTransparentBg) {
+        suspended.place = "투명 배경 활성 상태라 장소를 일시 보류했어요.";
+        notices.push(suspended.place);
+        effPlaceId = "";
+      } else if (pMeta.scene !== "any" && !isPlaceCompatible(pMeta.scene, effPose?.scene || "any")) {
+        suspended.place = "현재 체위 공간(" + (effPose?.scene || "any") + ")과 맞지 않아 장소를 일시 보류했어요.";
+        notices.push(suspended.place);
+        effPlaceId = "";
+      } else {
+        effPlaceEnv = pMeta.env;
+        effPlaceScene = pMeta.scene;
+      }
+    }
+
+    // Light evaluation
+    let effLightId = String(intent.refine.lightId || "").trim();
+    if (effLightId) {
+      dirtyItems.push("light");
+      const allowedEnvs = resolveLightAllowedEnvs(effLightId, codexIndex);
+      if (Array.isArray(allowedEnvs) && effPlaceEnv && !allowedEnvs.includes(effPlaceEnv)) {
+        suspended.light = "현재 장소 환경(" + effPlaceEnv + ")과 맞지 않아 조명을 일시 보류했어요.";
+        notices.push(suspended.light);
+        effLightId = "";
+      }
+    }
+
+    // bgEnrich evaluation
+    let effBgEnrich = Boolean(intent.refine.bgEnrich && effPlaceId);
+    if (intent.refine.bgEnrich && effPlaceId) {
+      if (effTransparentBg) {
+        suspended.bgEnrich = "투명 배경 활성 상태라 배경 소품 보강을 일시 보류했어요.";
+        effBgEnrich = false;
+      } else if (effShot?.isCrop) {
+        suspended.bgEnrich = "초근접 샷이라 배경 소품 보강을 일시 보류했어요.";
+        effBgEnrich = false;
+      }
+    }
+
+    // Expression evaluation
+    let effExpr = [];
+    if (intent.refine.expr.length) {
+      dirtyItems.push("expr");
+      if (!visSet.has("head")) {
+        suspended.expr = "얼굴 제외 샷이라 표정을 일시 보류했어요.";
+        notices.push(suspended.expr);
+      } else {
+        const res = resolveConflictList(intent.refine.expr, catalog.conflictGroups);
+        effExpr = res.kept;
+        for (const d of res.dropped) {
+          suspended["expr:" + d.tag] = "표정 충돌(" + d.conflictWith + ")로 일시 보류했어요.";
+        }
+      }
+    }
+
+    // Touches evaluation
+    const effTouches = [];
+    const toughLib = catalog.toughActionLib || {};
+    if (intent.refine.touches.length) {
+      dirtyItems.push("touches");
+      if (!cast.showMaleUi) {
+        suspended.touches = "남캐가 없는 구도라 남성 접촉을 일시 보류했어요.";
+        notices.push(suspended.touches);
+      } else {
+        const rawMaxHands = effShot?.maxHands;
+        let remHands = typeof rawMaxHands === "number" ? rawMaxHands : 2;
+        let remMouth = 1;
+        for (const tk of intent.refine.touches) {
+          const def = toughLib[tk];
+          if (!def) continue;
+          if (def.zone && !visSet.has(def.zone)) {
+            suspended["touch:" + tk] = def.zone + " 제외 샷이라 접촉(" + (def.ko || tk) + ")을 일시 보류했어요.";
+            continue;
+          }
+          if (def.requiresBare && !isZoneExposedForCloth(def.bareZone || def.zone, intent.refine.clothMode, intent.refine.clothTags)) {
+            suspended["touch:" + tk] = "노출 조건 미충족으로 접촉(" + (def.ko || tk) + ")을 일시 보류했어요.";
+            continue;
+          }
+          const hCost = def.cost?.hands || 0;
+          const mCost = def.cost?.mouth || 0;
+          if (hCost > remHands || mCost > remMouth) {
+            suspended["touch:" + tk] = "손/입 자원 한도 초과로 접촉(" + (def.ko || tk) + ")을 일시 보류했어요.";
+            continue;
+          }
+          remHands -= hCost;
+          remMouth -= mCost;
+          effTouches.push({ key: tk, ...def });
+        }
+      }
+    }
+
+    // Fluids evaluation
+    const effFluids = [];
+    const disallowedFluids = new Set(Array.isArray(effPose?.disallowedFluids) ? effPose.disallowedFluids : []);
+    if (intent.refine.fluids.length) {
+      dirtyItems.push("fluids");
+      for (const fl of intent.refine.fluids) {
+        if (disallowedFluids.has(fl)) {
+          suspended["fluid:" + fl] = "현재 체위와 맞지 않는 체액이라 일시 보류했어요.";
+          continue;
+        }
+        if (!cast.showMaleUi && PARTNER_ONLY_FLUID_RE.test(fl)) {
+          suspended["fluid:" + fl] = "남캐가 없는 구도라 파트너 체액을 일시 보류했어요.";
+          continue;
+        }
+        if (/\b(mouth|facial|saliva|drooling)\b/i.test(fl) && !visSet.has("head")) {
+          suspended["fluid:" + fl] = "얼굴 제외 샷이라 구강/안면 체액을 일시 보류했어요.";
+          continue;
+        }
+        if (/\b(pussy|ass|cumdrip)\b/i.test(fl) && !visSet.has("hip")) {
+          suspended["fluid:" + fl] = "하체 제외 샷이라 하체 체액을 일시 보류했어요.";
+          continue;
+        }
+        effFluids.push(fl);
+      }
+    }
+
+    // Custom chips evaluation (pure dryRun)
+    const evaluatedChips = evaluateRefineSuspensions(
+      intent.refine.customChips,
+      {
+        shot: effShot,
+        pose: effPose,
+        clothMode: intent.refine.clothMode,
+        env: effPlaceEnv,
+        transparentBg: effTransparentBg,
+      },
+      {
+        dryRun: true,
+        codexIndex,
+        forceOverrides: o.forceOverrides || new Set(),
+      }
+    );
+    if (intent.refine.customChips.length) dirtyItems.push("customChips");
+    for (const r of evaluatedChips) {
+      if (r.suspended) {
+        suspended["chip:" + r.id] = r.suspendReason;
+      }
+    }
+
+    const slotCount = isPovShot ? Math.max(1, cast.f) : (cast.total <= 1 ? 0 : cast.total);
+    const coords = slotCount > 0 ? computeAutoCoords(slotCount, intent.options.model) : [];
+    const gridCoords = coordsToGrid5x5(coords);
+
+    return {
+      schemaVersion: 5,
+      intent,
+      char: charObj,
+      char2: intent.char2 || null,
+      artStyle: intent.artStyle || null,
+      cast,
+      castTags,
+      soloAllowed,
+      effPose,
+      poseAction: poseMatch.action,
+      availablePoseCount: poseMatch.availablePoses.length,
+      effShot,
+      shotAction: shotMatch.action,
+      availableShotCount: shotMatch.availableShots.length,
+      visZones,
+      isPovShot,
+      recSize,
+      effBody,
+      bodyDirty,
+      refine: {
+        clothMode: intent.refine.clothMode,
+        clothTags: intent.refine.clothTags.slice(),
+        expr: effExpr,
+        touches: effTouches,
+        fluids: effFluids,
+        fluidLevel: Number(intent.refine.fluidLevel) || 0,
+        placeId: effPlaceId,
+        placeEnv: effPlaceEnv,
+        placeScene: effPlaceScene,
+        lightId: effLightId,
+        bgEnrich: effBgEnrich,
+        transparentBg: effTransparentBg,
+        customChips: evaluatedChips,
+        extraMain: String(intent.refine.extraMain || "").trim(),
+        extraChar: String(intent.refine.extraChar || "").trim(),
+        extraMale: String(intent.refine.extraMale || "").trim(),
+        extraUc: String(intent.refine.extraUc || "").trim(),
+      },
+      options: { ...intent.options },
+      coords,
+      gridCoords,
+      suspended,
+      notices,
+      dirtyItems,
+      catalogMeta: {
+        placeBgEnrich: catalog.placeBgEnrich || {},
+        roleTagMap: catalog.roleTagMap || {},
+      },
+    };
+  }
+
+  function bodyTagFor(body) {
+    if (body === "voluptuous") return "large breasts";
+    if (body === "small") return "small breasts";
+    if (body === "medium") return "medium breasts";
+    return "";
+  }
+
+  function applyDotDietPure(text) {
+    if (!text) return "";
+    const filtered = filterNaiAst(text, nd => !DOT_DIET_DROP_KEYS.has(nd.canonKey));
+    return stripWeightsKeepTags(filtered);
+  }
+
+  function stripBedTagIfNeeded(text, placeScene) {
+    if (!placeScene || placeScene === "bed" || placeScene === "any") return text;
+    return filterNaiAst(text, nd => nd.norm !== "on bed");
+  }
+
+  function stripInsertionTagsPure(text) {
+    if (!text) return "";
+    return filterNaiAst(text, nd => !INSERTION_PULLOUT_DROP_RE.test(nd.canonKey.replace(/_/g, " ")) && !INSERTION_PULLOUT_DROP_RE.test(nd.raw));
+  }
+
+  function formatWeightPure(weight, body, isDot) {
+    const clean = String(body || "").trim();
+    if (!clean) return "";
+    if (isDot || !Number.isFinite(weight) || weight === 1) return clean;
+    return weight + "::" + clean + (/\d$/.test(clean) ? " ::" : "::");
+  }
+
+  function collectNegativeCanonKeys(text) {
+    const seen = new Set();
+    const walk = (nodes, inNeg) => {
+      for (const nd of nodes || []) {
+        if (nd.kind === "tag" && inNeg) seen.add(nd.canonKey);
+        else if (nd.kind === "weight") walk(nd.children, inNeg || nd.weight < 0);
+      }
+    };
+    walk(parseNaiAst(text), false);
+    return seen;
+  }
+
+  function formatV5mNegBlock(prefix, tags, seenNeg) {
+    const out = [];
+    for (const raw of tags || []) {
+      const clean = String(raw || "").trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/, "").replace(/::$/, "").trim();
+      if (!clean) continue;
+      const k = clean.toLowerCase().replace(/_/g, " ").replace(/\s+/g, "_");
+      if (!k || seenNeg.has(k)) continue;
+      seenNeg.add(k);
+      out.push(clean);
+      if (out.length >= 8) break;
+    }
+    if (!out.length) return "";
+    const inner = out.join(", ");
+    return prefix + inner + (/\d$/.test(inner) ? " ::" : "::");
+  }
+
+  function buildDynamicV5Prose(resolved) {
+    const shot = resolved.effShot;
+    const pose = resolved.effPose;
+    if (!shot || !pose) return "";
+    const dist = String(shot.distTag || "").toLowerCase();
+    const angle = String(shot.angleTag || "").toLowerCase();
+    const view = /\bpov\b/.test(angle) ? "first-person POV"
+      : /\bfrom behind\b/.test(angle) ? "rear"
+      : /\bfrom side\b/.test(angle) ? "side profile"
+      : /\bfrom above\b/.test(angle) ? "high-angle"
+      : /\bfrom below\b/.test(angle) ? "low-angle"
+      : "front";
+    const framing = shot.isCrop ? "tight close-up"
+      : /\bwide shot\b/.test(dist) ? "wide"
+      : /\bfull body\b/.test(dist) ? "full-length"
+      : /\bupper body\b/.test(dist) ? "upper-body"
+      : "medium";
+    const subject = resolved.cast.total === 1 ? "the girl"
+      : resolved.cast.f >= 2 && resolved.cast.m === 0 ? "the two girls"
+      : resolved.cast.m === 1 ? "the girl and the man"
+      : "the girl and the men";
+    return "A " + framing + " " + view + " composition frames " + subject + " clearly within the scene.";
+  }
+
+  function compilePrompt(resolved, opts) {
+    if (!resolved || typeof resolved !== "object") {
+      throw new Error("compilePrompt requires a resolved scene object from resolveScene()");
+    }
+    const o = opts || {};
+    const rawModel = String(o.model || resolved.options?.model || "nai-diffusion-5-full");
+    const effort = String(o.effort || resolved.options?.effort || "high").toLowerCase();
+    const isV5Full = /^nai-diffusion-5-full/i.test(rawModel);
+    const isV5Medium = /medium$/i.test(rawModel) || (isV5Full && effort === "medium");
+    const model = isV5Medium ? "nai-diffusion-5-full-medium" : rawModel;
+    const isV5 = /^nai-diffusion-5/i.test(model);
+    const isV45 = /4-5|diffusion-4/i.test(model);
+    const isDot = Boolean(o.dotMode ?? resolved.options?.dotMode ?? resolved.artStyle?.dotMode);
+    const stabilize = Boolean(o.stabilizeWeights ?? resolved.options?.stabilizeWeights);
+    const nsfwTier = Number(o.nsfwTier ?? resolved.options?.nsfwTier ?? 5);
+    const rawNsfwW = TIER_NSFW_WEIGHT[nsfwTier] || 1.35;
+    const nsfwW = stabilize && !isDot ? Math.min(rawNsfwW, 1.25) : rawNsfwW;
+
+    const pose = resolved.effPose;
+    const shot = resolved.effShot;
+    const cast = resolved.cast;
+    const ref = resolved.refine;
+    const pulledOut = Boolean(resolved.options?.pulledOut && pose?.hasInsert && !shot?.hideHip);
+
+    // Active non-suspended custom chips split by scope
+    const activeChips = (ref.customChips || []).filter(ch => !ch.suspended);
+    const mainChipTags = [];
+    const charChipTags = [];
+    const chipUcs = [];
+    for (const ch of activeChips) {
+      if (ch.cat === "expr" || ch.cat === "action") {
+        if (ch.tags) charChipTags.push(ch.tags);
+      } else if (ch.tags) {
+        mainChipTags.push(ch.tags);
+      }
+      if (ch.uc) chipUcs.push(ch.uc);
+    }
+
+    // Background enrich tags
+    let bgEnrichTag = "";
+    if (ref.bgEnrich && ref.placeId && resolved.catalogMeta?.placeBgEnrich?.[ref.placeId]) {
+      const entry = resolved.catalogMeta.placeBgEnrich[ref.placeId];
+      const isUpper = /\bupper body\b/i.test(String(shot?.distTag || ""));
+      if (isDot) bgEnrichTag = (isUpper && entry.upperDotTags) || entry.dotTags || "";
+      else bgEnrichTag = (isUpper && entry.upperTags) || entry.tags || "";
+    }
+
+    // Main pose text
+    let mainPoseStr = String(shot?.mainPatch || pose?.mainDesc || "").trim();
+    if (pulledOut) {
+      mainPoseStr = stripInsertionTagsPure(mainPoseStr);
+      const insertType = pose?.insertType || "vaginal";
+      const pullTag = insertType === "anal" ? "pulled out, penis out, after anal" : "pulled out, penis out, after vaginal";
+      mainPoseStr = [mainPoseStr, pullTag].filter(Boolean).join(", ");
+    }
+    mainPoseStr = stripBedTagIfNeeded(mainPoseStr, ref.placeScene);
+
+    // Cloth tags
+    const clothParts = [];
+    if (ref.clothMode === "nude") clothParts.push("nude");
+    else if (ref.clothMode === "bottomless") clothParts.push("bottomless");
+    else if (ref.clothMode === "topless") clothParts.push("breasts outside");
+    else if (ref.clothMode === "disheveled") clothParts.push("disheveled clothes");
+    for (const ct of ref.clothTags || []) {
+      if (ct && !clothParts.includes(ct)) clothParts.push(ct);
+    }
+    const outfitStr = ref.clothMode === "nude"
+      ? String(resolved.char?.nudeTags || "").trim()
+      : String(resolved.char?.outfitTags || "").trim();
+
+    // Shot framing tags
+    const angleStr = String(shot?.angleTag || "").trim();
+    const distStr = String(shot?.distTag || "").trim();
+    const pitchTag = !shot?.isCrop && !resolved.isPovShot
+      ? (resolved.intent?.pitch === "high" ? "high angle, from above"
+        : resolved.intent?.pitch === "low" ? "low angle, from below" : "")
+      : "";
+
+    // Transparent background (V5 native alpha)
+    const transBgTag = ref.transparentBg
+      ? (isV5 && !isDot ? "2.1::transparent background::" : "transparent background")
+      : "";
+
+    const bodyTag = bodyTagFor(resolved.effBody);
+    const girlPoseRaw = stripBedTagIfNeeded(String(shot?.posePatch || pose?.girlPose || "").trim(), ref.placeScene);
+    const girlPoseStr = pulledOut ? stripInsertionTagsPure(girlPoseRaw) : girlPoseRaw;
+
+    const isSingleSlot = cast.total <= 1;
+    const chars = [];
+
+    if (!isSingleSlot) {
+      const targetCoords = computeAutoCoords(resolved.isPovShot ? Math.max(1, cast.f) : cast.total, model);
+      const targetGrids = coordsToGrid5x5(targetCoords);
+
+      // Character 1 (Primary Female)
+      const f1Raw = [
+        "girl",
+        resolved.char?.baseTags || "",
+        bodyTag,
+        outfitStr,
+        clothParts.join(", "),
+        ref.expr.join(", "),
+        girlPoseStr,
+        pulledOut ? (pose?.insertType === "anal" ? "anal gaping" : "gaping") : "",
+        charChipTags.join(", "),
+        ref.extraChar,
+      ].filter(Boolean).join(", ");
+      const f1Cleaned = resolved.isPovShot
+        ? filterNaiAst(f1Raw, nd => !/^(?:source|target)#/i.test(nd.prefix))
+        : f1Raw;
+      chars.push({
+        role: "f1",
+        prompt: dedupeNaiAst(isDot ? applyDotDietPure(f1Cleaned) : f1Cleaned),
+        uc: "",
+        center: targetCoords[0] || { x: 0.5, y: 0.5 },
+        grid: targetGrids[0] || "C3",
+      });
+
+      // Character 2 (Second Female for 2:0 / 2:1)
+      let slotIdx = 1;
+      if (cast.f >= 2) {
+        const f2Raw = [
+          "girl",
+          resolved.char2?.baseTags || "",
+          bodyTagFor(resolved.char2?.defaultBody || ""),
+          pose?.girl2Pose || "",
+        ].filter(Boolean).join(", ");
+        chars.push({
+          role: "f2",
+          prompt: dedupeNaiAst(isDot ? applyDotDietPure(f2Raw) : f2Raw),
+          uc: "",
+          center: targetCoords[slotIdx] || { x: 0.7, y: 0.5 },
+          grid: targetGrids[slotIdx] || "D3",
+        });
+        slotIdx += 1;
+      }
+
+      // Male actors (skipped on 1st-person POV)
+      if (!resolved.isPovShot && cast.m > 0) {
+        const roleMap = resolved.catalogMeta?.roleTagMap || {};
+        const poseRoles = Array.isArray(pose?.roles) ? pose.roles : ["lead", "support"];
+        for (let mi = 0; mi < cast.m; mi++) {
+          const roleId = poseRoles[mi] || (mi === 0 ? "lead" : mi === 1 ? "support" : "observe");
+          const legacyPose = mi === 0 ? pose?.boy1Pose : (mi === 1 ? pose?.boy2Pose : "");
+          let mPose = String(legacyPose || roleMap[roleId]?.pose || "").trim();
+          if (pulledOut) mPose = stripInsertionTagsPure(mPose);
+          const touchTags = mi === 0 ? ref.touches.map(t => t.tag).filter(Boolean) : [];
+          const mRaw = [
+            "boy, faceless male",
+            mPose,
+            touchTags.join(", "),
+            ref.extraMale,
+          ].filter(Boolean).join(", ");
+          chars.push({
+            role: "m" + (mi + 1),
+            prompt: dedupeNaiAst(isDot ? applyDotDietPure(mRaw) : mRaw),
+            uc: "",
+            center: targetCoords[slotIdx] || { x: 0.7, y: 0.5 },
+            grid: targetGrids[slotIdx] || "D3",
+          });
+          slotIdx += 1;
+        }
+      }
+    }
+
+    // Assemble Base Prompt
+    const singleSlotBody = isSingleSlot
+      ? [
+          resolved.char?.baseTags || "",
+          bodyTag,
+          outfitStr,
+          clothParts.join(", "),
+          girlPoseStr,
+          ref.expr.join(", "),
+          charChipTags.join(", "),
+          ref.extraChar,
+        ].filter(Boolean).join(", ")
+      : "";
+
+    const sceneParts = [
+      resolved.castTags.join(", "),
+      singleSlotBody,
+      mainPoseStr,
+      resolved.isPovShot ? ref.touches.map(t => t.tag).filter(Boolean).join(", ") : "",
+      ref.fluids.join(", "),
+      angleStr,
+      pitchTag,
+      distStr,
+      ref.placeId,
+      bgEnrichTag,
+      ref.lightId,
+      transBgTag,
+      mainChipTags.join(", "),
+      ref.extraMain,
+    ].filter(Boolean).join(", ");
+
+    const sceneClean = isDot ? applyDotDietPure(sceneParts) : sceneParts;
+    const nsfwTag = isDot ? "" : formatWeightPure(nsfwW, "nsfw, rating:explicit, uncensored", false);
+    const stylePos = String(resolved.artStyle?.pos || "").trim();
+    const v5ProseStr = resolved.options?.v5Prose && !isDot ? buildDynamicV5Prose(resolved) : "";
+
+    let basePrompt = dedupeNaiAst(
+      [sceneClean, nsfwTag, stylePos].filter(Boolean).join(", ")
+    );
+    if (v5ProseStr) {
+      basePrompt = basePrompt ? basePrompt + ", " + v5ProseStr : v5ProseStr;
+    }
+
+    // Assemble UC & V5M promotion
+    let styleNeg = String(resolved.artStyle?.neg || "").trim();
+    if (styleNeg && Array.isArray(resolved.artStyle?.ucStrip) && resolved.artStyle.ucStrip.length) {
+      const stripSet = new Set(resolved.artStyle.ucStrip.map(t => String(t || "").trim().toLowerCase().replace(/_/g, " ")));
+      styleNeg = filterNaiAst(styleNeg, nd => !stripSet.has(nd.norm));
+    }
+
+    const framingUcTags = extractV5mFramingUc(shot);
+    const customUcRaw = [ref.extraUc, ...chipUcs].filter(Boolean).join(", ");
+    let uc = "";
+
+    if (isV5Medium) {
+      const seenNeg = collectNegativeCanonKeys(basePrompt);
+      const rawExtraList = customUcRaw ? customUcRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+      const bExtra = formatV5mNegBlock("-3::", rawExtraList, seenNeg);
+      const bFraming = formatV5mNegBlock("-2::", framingUcTags, seenNeg);
+      const blocks = [bExtra, bFraming].filter(Boolean);
+      if (blocks.length) {
+        basePrompt = basePrompt ? basePrompt + ", " + blocks.join(", ") : blocks.join(", ");
+      }
+      uc = "";
+      for (const c of chars) c.uc = "";
+    } else {
+      uc = dedupeNaiAst([styleNeg, framingUcTags.join(", "), customUcRaw].filter(Boolean).join(", "));
+    }
+
+    return {
+      model,
+      effort: isV5Medium ? "medium" : effort,
+      isDot,
+      isV5,
+      isV5Medium,
+      isV45,
+      basePrompt,
+      uc,
+      chars,
+      useCoords: chars.length > 0,
+      recSize: resolved.recSize,
+      soloAllowed: resolved.soloAllowed,
+      suspended: { ...resolved.suspended },
+      notices: resolved.notices.slice(),
+    };
+  }
+
   const api = {
-    version: "4.2.3",
+    version: "5.0.0",
+    // Existing v4.x Overlay & AST API (100% backwards compatible)
     parseNaiAst,
     serializeNaiAst,
     filterNaiAst,
+    dedupeNaiAst,
     computeAutoCoords,
     coordsToGrid5x5,
     createDeterministicIdGen,
@@ -823,6 +1896,18 @@
       return _forceOverrides.has(id);
     },
     clearForceOverrides() { _forceOverrides.clear(); },
+    // New v5.0 Standalone Pure Core API (Stage 1 ~ 6)
+    createInitialIntent,
+    normalizeCast,
+    poseMatchesCast,
+    scorePoseTier,
+    matchPose,
+    getShotsForPosePure,
+    resolveShotForPose,
+    computeVisZones,
+    computeRecSize,
+    resolveScene,
+    compilePrompt,
   };
 
   if (typeof module !== "undefined" && module.exports) {

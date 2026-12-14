@@ -5804,7 +5804,21 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      };
      const addChipGrid=(gid,emptyMsg,noToggleOff=false)=>{
       const chips=mb332CollectChips(gid);
-      if(!chips.length){body.append(node('p',null,'mb332-qempty',emptyMsg||'선택 가능한 항목이 없어요'));return;}
+      if(!chips.length){
+       body.append(node('p',null,'mb332-qempty',emptyMsg||'선택 가능한 항목이 없어요'));
+       if(gid==='group-pose-preset'){
+        const pSearch=$('pose-search'),pFav=$('pose-fav-only');
+        const hasPoseFilter=Boolean((pSearch&&pSearch.value.trim())||(pFav&&pFav.getAttribute('aria-pressed')==='true'));
+        if(hasPoseFilter){
+         window.rdMb401Codex?.appendFilterResetCta?.(body,'필터·검색 모두 해제',()=>{
+          if(pSearch&&pSearch.value){pSearch.value='';pSearch.dispatchEvent(new Event('input',{bubbles:true}));}
+          if(pFav&&pFav.getAttribute('aria-pressed')==='true')pFav.click();
+          queueMicrotask(()=>mb332RenderQuickSheet({keepScroll:false}));
+         });
+        }
+       }
+       return;
+      }
       const g=node('div',null,'mb332-qgrid');
       for(const src of chips){
        const ko=src.querySelector('.ko')?.textContent?.trim();
@@ -9067,6 +9081,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   {id:'a_pin_l',l:'왼팔제압'},{id:'a_pin_r',l:'오른팔제압'},{id:'a_pin_legs',l:'다리제압'},
   {id:'a_phone',l:'폰촬영'},{id:'a_wait',l:'에워싸기'},{id:'a_watch',l:'관전'}
  ];
+  /* v5.0 Step 2-4: Zero-result 1-tap filter reset CTA */
+  function appendFilterResetCta(host, label, onReset) {
+   if (!host || typeof onReset !== 'function') return null;
+   const wrap = node('div', null, 'mb500-empty-wrap');
+   wrap.setAttribute('data-nai-ephemeral', '');
+   const btn = button(label || '필터·검색 모두 해제', () => {
+    onReset();
+    window.rdToast?.('필터와 검색어를 초기화했어요', 'ok');
+   });
+   btn.className = 'mb401-btn mb401-primary mb500-empty-reset';
+   wrap.append(btn);
+   host.append(wrap);
+   return btn;
+  }
  function openPromptGuideModal(mode,anchor,onDone,onBack,presetCount,editChip){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
@@ -9082,8 +9110,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   if(onBack)ui.d.addEventListener('close',()=>{if(!skipCloseBack)finishBack();},{once:true});
 
-  const COUNT_OPTS=[['solo','단독'],['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5']];
-  const maleCountOf=cnt=>cnt==='solo'?0:Math.max(1,Math.min(5,parseInt(String(cnt).split(':')[1]||'1',10)||1));
+  const COUNT_OPTS=[
+   ['solo','단독'],['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],
+   ['2:0','백합 2:0'],['2:1','FFM 2:1'],['tentacles','촉수']
+  ];
+  const maleCountOf=cnt=>{
+   if(window.rdSceneEngine?.normalizeCast)return Math.max(0,Math.min(5,window.rdSceneEngine.normalizeCast(cnt).m));
+   if(cnt==='solo'||cnt==='tentacles'||cnt==='2:0')return 0;
+   const p=String(cnt).split(':');
+   const n=parseInt(p[1]??'1',10);
+   return Number.isFinite(n)?Math.max(0,Math.min(5,n)):1;
+  };
   let selCount=presetCount||(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
   if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
 
@@ -9257,6 +9294,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     seenActIds.add(a.id);mainActs.push(a);
    }
    const baseMain=[];
+   if(selCount==='2:0')baseMain.push('2girls','multiple girls','yuri');
+   else if(selCount==='2:1')baseMain.push('2girls','multiple girls','1boy','ffm threesome','group sex');
+   else if(selCount==='tentacles')baseMain.push('1girl','tentacles','tentacle sex');
    if(mCnt===2)baseMain.push('threesome','MFM threesome');
    else if(mCnt>=3)baseMain.push('group sex','gangbang');
    const hasVag=mainActs.some(a=>a.id==='a_vag'||a.id==='a_deep');
@@ -10186,6 +10226,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     stat.textContent='전체 '+state.rows.length.toLocaleString()+'건 중 '+total.toLocaleString()+'건 표시'+(query.trim()?(sortMode==='relevance'?' (정확도순)':' (인기순)'):'');
     if(!total){
      resBox.append(node('p',null,'mb401-empty','검색 결과가 없어요. 한글 단어·초성(ㅁㅅ)·영문 태그 또는 -제외어로 다시 찾아보세요.'));
+     if(query.trim()||cat!=='all'||onlyNai||onlyReq){
+      appendFilterResetCta(resBox,'필터·검색 초기화',()=>{
+       query='';inp.value='';cat='all';onlyNai=false;onlyReq=false;limit=60;
+       syncClr();syncCats();syncTools();renderResults();
+      });
+     }
      return;
     }
     const appendPage=(start,focusFirstNew=false)=>{
@@ -10488,12 +10534,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   ui.show();
  }
 
+  /* v5.0 Step 2-4: Attach zero-result filter reset CTA to #pose-filter-empty */
+  const syncPoseFilterEmptyCta=()=>{
+   const emptyEl=document.getElementById('pose-filter-empty');
+   if(!emptyEl)return;
+   const pSearch=document.getElementById('pose-search');
+   const pFav=document.getElementById('pose-fav-only');
+   const hasFilter=Boolean((pSearch&&pSearch.value.trim())||(pFav&&pFav.getAttribute('aria-pressed')==='true'));
+   if(emptyEl.classList.contains('hidden')||!hasFilter){
+    emptyEl.querySelector('.mb500-empty-wrap')?.remove();
+    return;
+   }
+   if(!emptyEl.querySelector('.mb500-empty-wrap')){
+    appendFilterResetCta(emptyEl,'필터·검색 모두 해제',()=>{
+     if(pSearch&&pSearch.value){pSearch.value='';pSearch.dispatchEvent(new Event('input',{bubbles:true}));}
+     if(pFav&&pFav.getAttribute('aria-pressed')==='true')pFav.click();
+     queueMicrotask(()=>window.rdRefreshCanvasQuickSheet?.());
+    });
+   }
+  };
+  const poseEmptyNode=document.getElementById('pose-filter-empty');
+  if(poseEmptyNode&&typeof MutationObserver==='function'){
+   new MutationObserver(()=>syncPoseFilterEmptyCta()).observe(poseEmptyNode,{attributes:true,attributeFilter:['class'],childList:true});
+   syncPoseFilterEmptyCta();
+  }
+
  window.rdMb401Codex={
   loadCodex,
   openCodex,
   openChipEditor,
   openNewChipModal,
   openPromptGuideModal,
+  appendFilterResetCta,
   syncCustomChipsAfterUndo,
   buildStyleSpec,
   buildCharSpec,

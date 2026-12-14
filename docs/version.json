@@ -1,9 +1,9 @@
 {
-  "web": "4.2.3",
+  "web": "5.0.0",
   "web_file": "docs/index.html",
-  "web_updated": "2026-12-14",
+  "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v4.2.3 (Phase 3 마무리 안정화) — role=tab ARIA 정리·tablist/tabpanel 키보드 탐색·체위 본체 포커스 복원 · slotOverrides 유령 태그/부위 충돌 차단 · archV2 체위 설계소 재편집 연결 및 가중치 복원 · A/B 비교 pulled-out 분기 보강 · AST 숫자 종료 비표준 방어 · 라이트 모드 forced 인접 대비 3.8:1+ · viewport-fit=cover"
+  "note": "v5.0.0 (Phase 4 순수 코어 완전 독립 · 방식 A) — 정적 카탈로그 순수 JSON 분리(catalog-v5.json 170체위) · DOM 0줄 단독 실행 코어(scene-engine.js v5.0.0) · 50케이스 골든 게이트(check_engine_v5.cjs 50/50) · 보호 15종 15/15 유지 · 도감/체위 0건 원클릭 필터 해제 CTA · 체위 설계소 2:0(백합)/2:1(FFM)/촉수 확장 프리셋 연결"
 }

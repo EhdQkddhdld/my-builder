@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 5,
+  "engineVersion": "5.0.0",
+  "catalogSha256": "9cf34393900a6a46c7d8e91aa85e14e7014d87f4ecfbb6f50f55f1d15f617b03",
+  "caseCount": 50,
+  "cases": [
+    {
+      "id": "G01",
+      "group": "solo",
+      "desc": "단독 기본 1칸 출력 및 solo 허용",
+      "outputSha256": "79fbb32a56f4421c3fe14e0ffc4228e7d1718f425c54d2484128098fa54144ab"
+    },
+    {
+      "id": "G02",
+      "group": "solo",
+      "desc": "multipleViews 활성 시 solo 자동 제외",
+      "outputSha256": "b94e4c59d2bf427595528f5f3e485f75f72faccafbcd838155b637064fe333b0"
+    },
+    {
+      "id": "G03",
+      "group": "solo",
+      "desc": "observerInFrame 활성 시 solo 자동 제외",
+      "outputSha256": "b94e4c59d2bf427595528f5f3e485f75f72faccafbcd838155b637064fe333b0"
+    },
+    {
+      "id": "G04",
+      "group": "solo",
+      "desc": "단독 촉수 구도에서 solo 제외 및 tentacles 포함",
+      "outputSha256": "f01e80c652d534f1c4f5233b8906051c01ac886e8dee101f6ba904acf4732923"
+    },
+    {
+      "id": "G05",
+      "group": "solo",
+      "desc": "단독 사후여운 체위 해석",
+      "outputSha256": "f2600179f7189ef4183aec1bf2afa5199b9208fab17ebae0b1e5dc9ef5f7c50e"
+    },
+    {
+      "id": "G06",
+      "group": "1v1",
+      "desc": "1:1 정상위 기본 2슬롯 출력",
+      "outputSha256": "0b1fb33a95498351077ac4b8bfa32857dca910a564400f20720b0f90e747898a"
+    },
+    {
+      "id": "G07",
+      "group": "1v1",
+      "desc": "1:1 후배위 기본 출력",
+      "outputSha256": "edfc102cd5baaee2775035877113ce9c7e2c01a8126fdadc612d133233653376"
+    },
+    {
+      "id": "G08",
+      "group": "1v1",
+      "desc": "1:1 기승위 기본 출력",
+      "outputSha256": "940236a3361d88e715dab91d2e7f36be0826a70e1e214910e87da9c03e2416f3"
+    },
+    {
+      "id": "G09",
+      "group": "1v1",
+      "desc": "1:1 서서 뒤에서 결합 기본 출력",
+      "outputSha256": "faae6fd676f435c370c371406f17202e0dd9f3f0e8caffaadd8e9ac287766eee"
+    },
+    {
+      "id": "G10",
+      "group": "1v1",
+      "desc": "1:1 연꽃 자세 기본 출력",
+      "outputSha256": "d9a2c22836cf29ea7f1bd68c9a372081f0e4c130f83163c9d8a969d00270ecfc"
+    },
+    {
+      "id": "G11",
+      "group": "1v1",
+      "desc": "1:1 사후여운 정상위 직후",
+      "outputSha256": "fbda2cb201ceb80117c5a828464095c0e5dd6957719b74b739efe6b967b113f7"
+    },
+    {
+      "id": "G12",
+      "group": "multi",
+      "desc": "1:2 기승위 DP 3슬롯 무충돌 좌표",
+      "outputSha256": "f7d69da744f042d9d5315b1e1e5d203f592c9fabb8975f7831d1e2c683341050"
+    },
+    {
+      "id": "G13",
+      "group": "multi",
+      "desc": "1:3 3포인트 4슬롯 및 가로 권장 해상도",
+      "outputSha256": "a317313f483e2fce11718169dcad2914cada42d31e518629219ea11a56ba869d"
+    },
+    {
+      "id": "G14",
+      "group": "multi",
+      "desc": "1:4 스핏로스트+양손 5슬롯 무충돌 좌표",
+      "outputSha256": "fb776710adafc00265a4d4f13dd778da26c953182f185a7e190eec39596657ed"
+    },
+    {
+      "id": "G15",
+      "group": "multi",
+      "desc": "1:5 5포인트 풀가동 6슬롯 무충돌 좌표",
+      "outputSha256": "b5ae6afa782fc35da0bdf3cbb347a6b73777eadd4eff67d9255c25131ede470f"
+    },
+    {
+      "id": "G16",
+      "group": "extended",
+      "desc": "2:0 백합 키스 (f1+f2 2슬롯, 남캐 0)",
+      "outputSha256": "a8b5f276f4b45f652bfa2c5790d0de9a752c38b47185dc7db93ab6fd44cfaf99"
+    },
+    {
+      "id": "G17",
+      "group": "extended",
+      "desc": "2:0 백합 69 상호 구강",
+      "outputSha256": "c5159399160954a645022d4cb0a8f16e450586783b941c0b965515ae7f84a892"
+    },
+    {
+      "id": "G18",
+      "group": "extended",
+      "desc": "2:1 FFM 샌드위치 (f1+f2+m1 3슬롯)",
+      "outputSha256": "ff3e8e43a852bc2f32b0d6ca22c2d16c33f33111643877cb8f6ab6682511ef4e"
+    },
+    {
+      "id": "G19",
+      "group": "extended",
+      "desc": "2:1 FFM 더블 구강 봉사",
+      "outputSha256": "dce0434fa304b455760140f740970595e87a8ae533d35593346d9dbc54a218e2"
+    },
+    {
+      "id": "G20",
+      "group": "extended",
+      "desc": "촉수 공중 포박 삽입",
+      "outputSha256": "f01e80c652d534f1c4f5233b8906051c01ac886e8dee101f6ba904acf4732923"
+    },
+    {
+      "id": "G21",
+      "group": "extended",
+      "desc": "촉수 다중 삽입+구강 풀가동",
+      "outputSha256": "18e9efbd760d5cf1220afd2d4bf1b1bad0347afc6de9e3bf33251ca330c2c9ca"
+    },
+    {
+      "id": "G22",
+      "group": "extended",
+      "desc": "촉수 사후여운 탈진",
+      "outputSha256": "1a9dad366f27b3f11c3ab36c21e36c804a2bd50830e7fe819a56507421be57c3"
+    },
+    {
+      "id": "G23",
+      "group": "compiler",
+      "desc": "V5 High 동적 자연어 + 가중치 안정화 캡",
+      "outputSha256": "bdf67ee9f66fa3673d254b0a32a2bd46bd8c0afc158887fab595b82015c3a570"
+    },
+    {
+      "id": "G24",
+      "group": "compiler",
+      "desc": "V5 Medium Effort 커스텀 UC(-3::) + 프레이밍 UC(-2::) 분리 및 uc=\"\"",
+      "outputSha256": "a501ad13ac3b0176915bb64effb3b2c26b974cbc0b89eb1ca76d4bf74182f7b6"
+    },
+    {
+      "id": "G25",
+      "group": "compiler",
+      "desc": "V4.5 Full 1:5 5x5 격자 고유 스냅",
+      "outputSha256": "4bc4a52fb5ac66d65fb59b80911f6d7bc3186df3f9c2f4a78531bf3e8fa3fa97"
+    },
+    {
+      "id": "G26",
+      "group": "compiler",
+      "desc": "도트 모드 3.5::pixel_art, :: 보존 및 도트 다이어트 적용",
+      "outputSha256": "469a368e65203390fd57619da389d11b7c9dbba32d41724193bad8423e3a9b80"
+    },
+    {
+      "id": "G27",
+      "group": "fallback",
+      "desc": "FAMILY_FALLBACK: 1:1 doggy -> 1:2 doggy 계열 유지",
+      "outputSha256": "5d7ba3f85627ae0b29507bd72964cccca4e97fe5a66f6cac1e3282fa565740a8"
+    },
+    {
+      "id": "G28",
+      "group": "fallback",
+      "desc": "FAMILY_FALLBACK: 1:1 cowgirl -> 1:2 cowgirl 계열 유지",
+      "outputSha256": "8ef0cff1dc546291ad9688b780529cc064da960a02caa88b6f663b1cd92edb2d"
+    },
+    {
+      "id": "G29",
+      "group": "fallback",
+      "desc": "TOP_FALLBACK: 미존재 체위 ID 시 최상단 체위 폴백",
+      "outputSha256": "4c7d2b255466560e820e649a0752b08a19bbbb2ec4f39feedc1f5843414e1e71"
+    },
+    {
+      "id": "G30",
+      "group": "fallback",
+      "desc": "SIMILAR_FALLBACK: 체위 전환 시 측면 전신 샷 유사도 폴백",
+      "outputSha256": "96684fc9c133b321c4347d8739a8fff75c1a3c2da1ae96e2c4f4be288b3b51e9"
+    },
+    {
+      "id": "G31",
+      "group": "suspend",
+      "desc": "후방 얼굴+가슴 차폐 샷에서 표정 비파괴 보류",
+      "outputSha256": "6d08e1216f7d229fd7f8d111e28bc1bc430ce5ed2ded67a8767dfc254c13db24"
+    },
+    {
+      "id": "G32",
+      "group": "suspend",
+      "desc": "왕복 복구: 후방 차폐 샷 -> 측면 전신 복귀 시 표정 자동 복원",
+      "outputSha256": "9f6a0e970e1c2d5e075160b96bf46b1cd699207d05d658a9e6bb3430e2de6a7d"
+    },
+    {
+      "id": "G33",
+      "group": "suspend",
+      "desc": "얼굴 초근접 샷에서 하체 체액 + 다리 커스텀 칩(leg 존) 보류",
+      "outputSha256": "9532eca3e8e65ff4708efef3f455a02833a4f52b3ea04020ba0e1f6f9b450b29"
+    },
+    {
+      "id": "G34",
+      "group": "suspend",
+      "desc": "1인칭 POV 샷: 남캐 슬롯 제외 및 source#/target# 정리",
+      "outputSha256": "29d4cacce9f75e1ab1b5a27e84baa58786eb180c2e1e15751d335225d35a99fd"
+    },
+    {
+      "id": "G35",
+      "group": "suspend",
+      "desc": "pulledOut 활성 시 삽입 태그 제거 및 pulled out 추가",
+      "outputSha256": "82ae4edfdb0486ccf26d2b138f42d003a52bdb38279dd511492efb9628bbcde9"
+    },
+    {
+      "id": "G36",
+      "group": "env",
+      "desc": "무창 욕실(indoor-nowin) + 노을빛(sunset) 조합 시 조명 보류",
+      "outputSha256": "cc3d4c66548ec3ca035452aa425678e7fd2c062cdb46b424cfeadfdb0b5dda27"
+    },
+    {
+      "id": "G37",
+      "group": "env",
+      "desc": "무창 욕실 + 어두운 조명(dim lighting) 정상 공존",
+      "outputSha256": "492b7d35079a407736a8e9789ae017be3fca07ede0eced60f9e0b885710b7b89"
+    },
+    {
+      "id": "G38",
+      "group": "env",
+      "desc": "침대 체위(1v1-doggy) + 교실(desk) 조합 시 장소 보류",
+      "outputSha256": "402ccf1a0d997d70d0b76176c8012b58994f3546913f502b032baa2fb954021a"
+    },
+    {
+      "id": "G39",
+      "group": "env",
+      "desc": "transparentBg 활성 시 장소·bgEnrich 보류 및 2.1::transparent background:: 주입",
+      "outputSha256": "f3d330f4151d34d6a7451c73ec5f7ef4493a54eee0facf26aff13679328f01ed"
+    },
+    {
+      "id": "G40",
+      "group": "env",
+      "desc": "초근접 샷에서 bgEnrich 자동 보류",
+      "outputSha256": "b125823ec74bf91798a169c0b4ff6e386a4b6c0cc06f712dd8cbcdbaba17f14d"
+    },
+    {
+      "id": "G41",
+      "group": "refine",
+      "desc": "bodyOverride: null -> 캐릭터 기본 체형 상속 (bodyDirty: false)",
+      "outputSha256": "79fbb32a56f4421c3fe14e0ffc4228e7d1718f425c54d2484128098fa54144ab"
+    },
+    {
+      "id": "G42",
+      "group": "refine",
+      "desc": "bodyOverride 변경 시 bodyDirty: true 및 오버라이드 반영",
+      "outputSha256": "e9b9f1bce8d57c9b0015acd7090e1e0f2b073be2b4723e88f703a731c04bb014"
+    },
+    {
+      "id": "G43",
+      "group": "refine",
+      "desc": "CONFLICT_GROUPS 표정 충돌(ahegao + torogao) 자동 보류",
+      "outputSha256": "1741335cc6aef3bd2086ce2fe607b4089ff4a8f77f095abd2e98d63970e29ba2"
+    },
+    {
+      "id": "G44",
+      "group": "refine",
+      "desc": "touches 노출 조건 미충족(full) 보류 vs nude 허용",
+      "outputSha256": "46df0709276d6b6ee3380c34f78e39a34f7f3c7f740fb55a4b01f7901d789245"
+    },
+    {
+      "id": "G45",
+      "group": "architect",
+      "desc": "1:1 주행위 1 + 보조 2(손1+입1) 자원 예산 정상 배분",
+      "outputSha256": "9cf3ed60b9a277616b0ed3d7d935fab45df57dbcae0baee6f51e3f503a548692"
+    },
+    {
+      "id": "G46",
+      "group": "architect",
+      "desc": "1:1 3손 초과 요청 거부 (insufficient_actor_budget)",
+      "outputSha256": "4916da86ddc4bb8daffbc34eecb8632f6f240785c173f969518b05a530fdb477"
+    },
+    {
+      "id": "G47",
+      "group": "architect",
+      "desc": "1:5 유휴 남캐 촬영 우선 배정 + 여캐 mouth 채널 충돌 차단",
+      "outputSha256": "d7fc20bb48f75b9a9cb10cfb3d6d0d25a4255b0d1e9d3496bb5858d6c7bc1543"
+    },
+    {
+      "id": "G48",
+      "group": "invariants",
+      "desc": "nai_art_styles_v2=[] 무부활 및 rd_nai_key_v1 무접근",
+      "outputSha256": "cf572d4f458b46016ae2ab0c1e1b27ec424eb64a6e8f7189d879a09d4507e518"
+    },
+    {
+      "id": "G49",
+      "group": "invariants",
+      "desc": "_forceOverrides 사유 해소 시 실삭제(재충돌 시 유령 부활 차단)",
+      "outputSha256": "3fc2bb56373ed929f95dcedc382043adcfc7c961cfc59a8ebb47291f8eeb8806"
+    },
+    {
+      "id": "G50",
+      "group": "invariants",
+      "desc": "AST {artist:gomzi} 외곽 강조 네임스페이스 + 공백 중첩 가중치 라운드트립",
+      "outputSha256": "e84ab4aa0347823328681eec965ee15b94629315ff6bd6e056129a3e2ecb6b7b"
+    }
+  ]
+}
