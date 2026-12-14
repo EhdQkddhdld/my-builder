@@ -8473,8 +8473,8 @@ function savePromptOverrides(raw){
 function clearPromptOverrides(){
   localStorage.removeItem(PROMPT_OVERRIDES_KEY);
 }
-function getActivePoseOverride(poseObj,isAfterSex){
-  if(isAfterSex||!poseObj||!poseObj.id)return null;
+function getActivePoseOverride(poseObj){
+  if(!poseObj||!poseObj.id)return null;
   const poses=readPromptOverrides().poses;
   return Object.hasOwn(poses,poseObj.id)?poses[poseObj.id]:null;
 }
@@ -11649,6 +11649,7 @@ window.resetAllSelections=function(options){
   updateSliderLabels();
   updateOptionsByCount();
   syncFavButtons();
+  window.rdMb401Codex?.clearActiveCustom?.();
   updateAllDynamicFilters();
   generate();
   for(const id of [...V356_NOTICE_IDS,...V3581_NOTICE_IDS,"cine-frame-notice","bg-enrich-notice"])paintUiNotice(id,"");

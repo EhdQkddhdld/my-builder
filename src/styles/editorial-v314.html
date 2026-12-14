@@ -3050,6 +3050,14 @@ body.rd-v30 .d3-picker .mb401-sug-top{display:flex;flex-wrap:wrap;align-items:ce
 body.rd-v30 .rd-v30-launch #mb401-home-codex{grid-column:1 / -1}
 .mb401-sug-desc{font-size:13px;color:#c6cbdd;overflow-wrap:anywhere}
 :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(button,input):focus-visible{outline:2px solid #9bb0ff;outline-offset:2px}
+/* v4.0.4: Codex smart search controls, recent chips, related tag chips */
+body.rd-v30 .mb401-clr-btn{flex:none;min-width:44px;min-height:46px;padding:0;border-radius:11px;border:1px solid #48516b;background:#1b2032;color:#eef0ff;font-size:18px;font-weight:700}
+body.rd-v30 .mb401-clr-btn[hidden]{display:none}
+body.rd-v30 .d3-picker :is(.mb401-recent-row,.mb401-tool-row,.mb401-rel-row){display:flex;flex-wrap:wrap;align-items:center;gap:6px;overflow:visible}
+body.rd-v30 .mb401-recent-row[hidden]{display:none}
+body.rd-v30 .mb401-recent-chip,body.rd-v30 .mb401-tool-chip,body.rd-v30 .mb401-rel-chip{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid #3e465f;background:#171c2c;color:#e6ebff;font-size:13px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+body.rd-v30 .mb401-tool-chip[aria-pressed=true]{background:#354071;border-color:#7c8cf8;color:#ffffff}
+body.rd-v30 .mb401-rel-chip{border-color:#44527a;background:#182038;color:#dbe4ff}
 /* v4.0.3: Narrow cover screen (344px) appbar & gallery tab safety */
 @media (max-width:400px){
   body.rd-v30 #rd-v27-summary{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:15px!important}
