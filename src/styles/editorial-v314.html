@@ -3893,5 +3893,37 @@ body.rd-v30 .mb510-codex-item{
 }
 .mb510-ci-ko{font-size:13px!important;font-weight:700!important;opacity:1!important;line-height:1.35;overflow-wrap:anywhere}
 .mb510-ci-en{font-size:12px!important;font-weight:500!important;opacity:.76!important;line-height:1.25;overflow-wrap:anywhere}
+/* v5.3.0: Multi-character Cast Slot Bar & Per-Slot Tag Editor */
+.mb530-cast-bar{
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+ padding:6px 0 8px;border-bottom:1px solid rgba(148,163,184,.2);margin-bottom:8px;min-width:0;
+}
+.mb530-cast-slot-wrap{display:inline-flex;align-items:stretch;max-width:100%}
+body.rd-v30 .mb530-cast-slot{
+ min-height:44px!important;padding:0 12px!important;font-size:13px!important;font-weight:700!important;
+ border-radius:10px!important;border:1px solid rgba(148,163,184,.36)!important;
+ background:rgba(255,255,255,.05)!important;color:inherit!important;cursor:pointer;
+ white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+}
+.mb530-cast-slot-wrap:has(.mb530-cast-del) .mb530-cast-slot{border-top-right-radius:0!important;border-bottom-right-radius:0!important;border-right:none!important}
+body.rd-v30 .mb530-cast-slot.active{
+ background:rgba(80,93,201,.32)!important;border-color:#8292ff!important;color:#F2F4FF!important;
+}
+body.rd-v30.rd-theme-light .mb530-cast-slot{background:rgba(15,23,42,.04)!important;border-color:rgba(100,116,139,.34)!important}
+body.rd-v30.rd-theme-light .mb530-cast-slot.active{background:rgba(66,80,184,.16)!important;border-color:#4250b8!important;color:#1e265a!important}
+body.rd-v30 .mb530-cast-del{
+ min-width:44px!important;min-height:44px!important;padding:0!important;font-size:14px!important;font-weight:700!important;
+ border-radius:0 10px 10px 0!important;border:1px solid rgba(148,163,184,.36)!important;
+ background:rgba(239,68,68,.12)!important;color:#fca5a5!important;cursor:pointer;
+ display:inline-flex;align-items:center;justify-content:center;
+}
+body.rd-v30.rd-theme-light .mb530-cast-del{background:rgba(220,38,38,.08)!important;color:#b91c1c!important;border-color:rgba(100,116,139,.34)!important}
+body.rd-v30 .mb530-cast-add{
+ min-height:44px!important;padding:0 12px!important;font-size:13px!important;font-weight:700!important;
+ border-radius:10px!important;border:1px dashed rgba(130,146,255,.55)!important;
+ background:rgba(80,93,201,.10)!important;color:#E2E6FF!important;cursor:pointer;white-space:nowrap;
+}
+body.rd-v30.rd-theme-light .mb530-cast-add{border-color:rgba(66,80,184,.48)!important;background:rgba(66,80,184,.08)!important;color:#1e265a!important}
+.mb530-slot-editor{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.2);min-width:0}
 
 </style>

@@ -123,7 +123,8 @@
       const badge=box?.querySelector(".coord-badge")?.textContent||"";
       return {text:String(s.text||""),uc:String(s.charUC||""),cell:builderPromptCell(badge,includeBuilderGrid)};
     });
-    return {pos:String(main.text||""),neg,chars};
+    const res={pos:String(main.text||""),neg,chars};
+    return window.rdMb401Codex?.applyCastOverlay?window.rdMb401Codex.applyCastOverlay(res):res;
   }
 
   /* v2.7 request-local editor; never writes to builder state or storage. */
