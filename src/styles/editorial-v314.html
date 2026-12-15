@@ -3982,12 +3982,47 @@ body.rd-v30 #mb332-quick-sheet > .mb332-qbody:has(.mb510-tab-search){
 }
 body.rd-v30 #mb332-quick-sheet .mb510-tab-search{display:contents}
 body.rd-v30 #mb332-quick-sheet .mb510-tab-search > *{flex-shrink:0}
-body.rd-v30 #mb332-quick-sheet .mb510-search-row{position:sticky;top:0;z-index:4;background:#151929}
-body.rd-v30.rd-theme-light #mb332-quick-sheet .mb510-search-row{background:#fff}
+body.rd-v30 #mb332-quick-sheet .mb551-sticky-top{position:sticky;top:0;z-index:4;background:#151929}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb551-sticky-top{background:#fff}
 body.rd-v30 .mb550-tab-searching > :not(.mb510-tab-search),
-body.rd-v30 .mb550-tab-searching > .mb510-tab-search > :not(.mb510-search-row,.mb510-codex-sec),
+body.rd-v30 .mb550-tab-searching > .mb510-tab-search > :not(.mb551-sticky-top,.mb510-codex-sec),
 body.rd-v30 :is(.mb550-active-tray,.mb550-tray-edit,.mb550-recent-row)[hidden]{display:none!important}
 body.rd-v30 .mb550-tab-searching .mb510-codex-sec{min-height:min(198px,36dvh);align-content:start}
 body.rd-v30 .mb510-live-ctrl{flex-wrap:wrap;max-width:100%}
+
+
+/* v5.5.1 */
+body.rd-v30 #mb332-dock-wrap :is(.mb551-next,.mb551-subcat-bar button,.mb551-sticky-top button,.mb550-active-tray button,.mb551-picked){transition:none!important}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row button:not(.mb551-picked){background:#26314b!important;color:#fff!important}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb510-search-row button:not(.mb551-picked){background:#edf0ff!important;color:#172143!important}
+body.rd-v30 #mb332-quick-sheet :is(.mb510-live-sec,.mb510-save-row,.mb511-rel-sec,.mb551-pending-bar,.mb510-more-btn)[hidden],
+body.rd-v30 .mb551-tray-list[hidden]{display:none!important}
+body.rd-v30 #mb332-quick-sheet :is(.mb551-pending-bar,.mb551-subcat-bar){
+ display:flex;overflow-x:auto;gap:5px;min-width:0;max-width:100%;overscroll-behavior-x:contain
+}
+body.rd-v30 #mb332-quick-sheet .mb551-sticky-top{min-width:0}
+body.rd-v30 #mb332-quick-sheet :is(.mb551-pending-bar button,.mb551-subcat-bar button,.mb551-next){
+ flex:none;white-space:nowrap;min-height:44px!important;min-width:44px!important;font-size:13px!important;
+ padding:4px 7px!important;color:white!important;background:#26314b!important;border:1px solid #8392bd;border-radius:9px
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet :is(.mb551-pending-bar button,.mb551-subcat-bar button,.mb551-next){background:#edf0ff!important;color:#172143!important}
+body.rd-v30 #mb332-quick-sheet .mb551-subcat-bar button[aria-pressed=true],
+body.rd-v30 #mb332-quick-sheet button.mb551-picked{background:#3546af!important;color:white!important;border:2px solid #97b8ff!important}
+body.rd-v30 #mb332-quick-sheet button.mb551-picked *{color:white!important;opacity:1!important}
+body.rd-v30 #mb332-quick-sheet .mb510-codex-item{position:relative}
+body.rd-v30 #mb332-quick-sheet .mb510-codex-item.mb551-picked{padding-right:22px!important}
+.mb551-check{position:absolute;right:4px;top:5px;font-size:16px}
+body.rd-v30 #mb332-quick-sheet .mb332-qtitle{min-width:0}
+body.rd-v30 #mb332-quick-sheet .mb332-qhead-btns{flex-shrink:0}
+body.rd-v30 #mb332-canvas-dock .mb550-active-tray{display:block}
+body.rd-v30 .mb550-active-tray button.mb551-tray-summary{
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:17px;
+ overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-align:left;width:100%;max-width:100%
+}
+.mb551-tray-list{max-height:32dvh;overflow:auto;overscroll-behavior:contain}
+.mb551-tray-row{display:flex;align-items:center;gap:3px;background:#181f34;color:white;padding:3px}
+.rd-theme-light .mb551-tray-row{background:white;color:#182240}
+.mb551-tray-name{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+body.rd-v30 .mb551-tray-row button{justify-content:center;height:44px;padding:2px!important}
 
 </style>

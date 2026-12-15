@@ -1,9 +1,9 @@
 {
-  "web": "5.5.0",
+  "web": "5.5.1",
   "web_file": "docs/index.html",
-  "web_updated": "2026-12-15",
+  "web_updated": "2026-12-16",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.5.0 · 한글 조합 검색 · 담긴 태그 트레이 · 자유 슬롯 · 태그 역할 · 고정 검색 시트 · 탭별 최근 태그"
+  "note": "v5.5.1 · 다음 탭 이동 · 선택 후 일괄 담기 · 소분류 필터 · 프리셋 포함 트레이 · 한글 검색 및 접촉 동작 분류 개선"
 }
