@@ -5156,12 +5156,12 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        castBar.append(sw);
       }
       if(slots.length<6){
-       const addF=button('+ 여캐',()=>{
+       const addF=button('+ 캐릭',()=>{
         if(batch()||busy())return;
         if(api401?.addCastSlot?.('female')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
        });
        addF.className='mb530-cast-add';
-       const addP=button('+ 상대',()=>{
+       const addP=button('+ 자유',()=>{
         if(batch()||busy())return;
         if(api401?.addCastSlot?.('partner')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
        });
@@ -5171,7 +5171,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       body.append(castBar);
 
       if(activeSlot.role==='partner'){
-       title.lastChild.textContent=' '+(activeIdx+1)+'. '+(api401?.getCastSlotLabel?.(activeSlot,activeIdx)||'상대')+' · 태그';
+       title.lastChild.textContent=' '+(activeIdx+1)+'. '+(api401?.getCastSlotLabel?.(activeSlot,activeIdx)||'자유')+' · 태그';
        api401?.renderCastSlotTagEditor?.(body,activeIdx,{
         onChange:()=>{mb332AfterSelect();refreshSlotLabels();}
        });
@@ -6233,7 +6233,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const priorUndo=window.undoLast;
  window.undoLast=async function(...args){
   const snap=undoStack.at(-1);
-  if(snap?.storage?.[0]!==HIDDEN_KEY)return priorUndo(...args);
+  const key=snap?.storage?.[0];
+  if(key===CAST_SLOTS_KEY||key===TAB_TAGS_KEY){
+   await priorUndo(...args);
+   if(undoStack.at(-1)!==snap)window.withUndoSuppressed(()=>syncRestoredSettings(new Map([[key,true]])));
+   return;
+  }
+  if(key!==HIDDEN_KEY)return priorUndo(...args);
   const before=hidden;
   try{hidden=snap.storage[1]?parseHidden(snap.storage[1]):emptyHidden();}catch(_){hidden=emptyHidden();}
   try{await priorUndo(...args);}finally{
@@ -6597,6 +6603,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function saveTabTags(){
   saveCastSlots();
   try{localStorage.setItem(TAB_TAGS_KEY,JSON.stringify(state.tabTags));}catch(_){}
+   window.rdMb401Codex?.syncActiveTray?.();
  }
  state.tabTags=loadTabTags();
  try{
@@ -6664,11 +6671,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
  function formatWeightedTag(item){
   if(item.original&&item.weight===item.originalWeight)return item.original;
-  const t=String(item?.tag||'').replace(/,\s*$/,'').trim();
-  if(!t)return '';
+  const raw=String(item?.tag||'').replace(/,\s*$/,'').trim();
+  if(!raw)return '';
+  const role=item.rolePrefix||'';
+  const t=role?role+raw.replace(/^(?:source|target|mutual)#/i,''):raw;
   const w=Number(item?.weight);
   if(!Number.isFinite(w)||w===1)return t;
-  return item?.dotClose?(String(w)+'::'+t+', ::'):(String(w)+'::'+t+'::');
+  return item?.dotClose?(String(w)+'::'+t+', ::'):((item.rolePrefix?w.toFixed(2):String(w))+'::'+t+'::');
  }
 
  function stepWeight(item,step){
@@ -6768,7 +6777,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const kwsNS=kws.map(w=>w.replace(/\s+/g,''));
    const rec=idx[i]={r,k,ks,kc,kws,kwc,cho,desc,al,rel,nai,cnt,cat,sub,
     tag:ks,tagNS:kc,tagWords:ks.split(/[\s-]+/),kwsNS,kwsCho:kws.map(toKoChosung),
-    kwsJamo:kwsNS.map(w=>w.normalize('NFKD')),descNS:desc.replace(/\s+/g,''),
+    kwsJamo:kwsNS.map(w=>toCompatJamo(w)),descNS:desc.replace(/\s+/g,''),
     aliases:al.match(/[^,\s][^,]*/g)?.map(x=>x.trim())||[],related:rel.match(/[^,\s][^,]*/g)?.map(x=>x.trim())||[],
     pop:cat==='nai_v5'&&!cnt?95:Math.log10(cnt+10)*16,...classifyTag(k,cat,sub)};
    records.set(ks,rec);
@@ -7165,7 +7174,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(rExtras.length)out=[out,...rExtras].filter(Boolean).join(', ');
   }
   if(activeChips.length){
-   const extras=activeChips.map(c=>c.tags.trim()).filter(Boolean);
+   const extras=activeChips.map(c=>c.slotRoles?stripSlotRoles(c.tags.trim()):c.tags.trim()).filter(Boolean);
    if(extras.length)out=[out,...extras].filter(Boolean).join(', ');
   }
   if(liveTabStrs.length){
@@ -7246,7 +7255,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let out=applySymbolicRefineOverrides(txt,'char');
   out=applyClothEdits(out);
   const exprRef=[...state.activeRefineTags].filter(id=>!skip.has(id)).map(getEffectiveRefineTag).filter(x=>x&&x.cat==='expr'&&x.tags&&x.tags.trim()).map(x=>x.tags.trim());
-  const exprCustom=listCustomChips().filter(c=>c.cat==='expr'&&state.activeCustom.has(c.id)&&!skip.has(c.id)&&c.tags&&c.tags.trim()).map(c=>c.tags.trim());
+  const exprCustom=listCustomChips().filter(c=>c.cat==='expr'&&state.activeCustom.has(c.id)&&!skip.has(c.id)&&c.tags&&c.tags.trim()).map(c=>c.slotRoles?stripSlotRoles(c.tags.trim()):c.tags.trim());
   const extras=[...exprRef,...exprCustom];
   if(extras.length)out=[out,...extras].filter(Boolean).join(', ');
   return out;
@@ -9099,17 +9108,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
    return Array.isArray(state.tabTags?.[tabId])?state.tabTags[tabId]:[];
   }
-  function toggleTabTag(tabId,tagStr,weight=1){
+  function toggleTabTag(tabId,tagStr,weight=1,forceMain=false){
    if(!TAB_TAG_IDS.includes(tabId))return false;
    const raw=String(tagStr||'').trim();
    const t=smartByTag.get(dispTag(raw).toLowerCase())?.nai||raw;if(!t)return false;
    if(tabId==='uc'&&normKey(t)==='uncensored')return false;
-   const arr=getTabTags(tabId);
+   const arr=forceMain?state.tabTags[tabId]:getTabTags(tabId);
    const idx=arr.findIndex(x=>normKey(x.tag)===normKey(t)||normKey(x.tag)===normKey(raw));
    if(idx>=0)arr.splice(idx,1);
    else arr.push({tag:t,weight:Number.isFinite(Number(weight))?Number(weight):1});
    if(idx<0)rememberTag(t);
-   if(!targetSlot(tabId))state.tabTags[tabId]=arr;
+   if(forceMain||!targetSlot(tabId))state.tabTags[tabId]=arr;
    saveTabTags();
    window.generate?.();
    return idx<0;
@@ -9141,13 +9150,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!TAB_TAG_IDS.includes(tabId))return null;
    const items=getTabTags(tabId);
    if(!items.length)return null;
-   const tagStr=serializeWeightedTags(items);
+   const tags=serializeWeightedTags(items);
+   const tagStr=targetSlot(tabId)?tags:stripSlotRoles(tags);
    if(!tagStr)return null;
    const name=String(rawName||'').trim().slice(0,28)||(items[0].tag.slice(0,20)+' 프리셋');
    const list=listCustomChips();
    tabChipSeq+=1;
    const id='c_'+Date.now().toString(36)+'_'+tabChipSeq;
    const chip={id,cat:tabId,name,tags:tagStr,neg:'',createdAt:Date.now()};
+   if(targetSlot(tabId)&&tagStr!==stripSlotRoles(tagStr))chip.slotRoles=true;
    if(tabId==='pose'){
     const cnt=(countVal&&countVal!=='2:0'&&countVal!=='2:1')?countVal:((typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1');
     const floorBase=cnt==='1:1'?'hetero':cnt==='1:2'?'hetero, threesome, group sex':/^1:[3-5]$/.test(cnt)?'hetero, group sex':cnt==='tentacles'?'tentacles':'';
@@ -9187,6 +9198,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const code=ch.charCodeAt(0);
     if(code>=0xAC00&&code<=0xD7A3)out+=KO_CHO_LIST[Math.floor((code-0xAC00)/588)];
     else if(code>=0x3131&&code<=0x314E)out+=ch;
+   }
+   return out;
+  }
+  const KO_JUNG_LIST=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
+  const KO_JONG_LIST=['',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+  function toCompatJamo(str){
+   let out='';
+   for(const c of String(str||'')){
+    const n=c.charCodeAt(0);
+    if(n>=0xac00&&n<=0xd7a3){
+     const d=n-0xac00;
+     out+=KO_CHO_LIST[Math.floor(d/588)]+KO_JUNG_LIST[Math.floor(d/28)%21]+KO_JONG_LIST[d%28];
+    }else{
+     out+=(KO_CHO_LIST[n-0x1100]||KO_JUNG_LIST[n-0x1161]||KO_JONG_LIST[n-0x11a7]||c);
+    }
    }
    return out;
   }
@@ -9312,7 +9338,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const ensureSmartIndex=()=>state.loaded?state.idx:[];
   const recentKey='mb_search_recent_v1';
   let recent=[];
-  try{const a=JSON.parse(localStorage.getItem(recentKey));if(Array.isArray(a))recent=a.slice(0,50);}catch(_){}
+  try{const a=JSON.parse(localStorage.getItem(recentKey));if(Array.isArray(a))recent=a.filter(v=>typeof v==='string'&&v.trim()).slice(0,50);}catch(_){}
   function rememberTag(tag){
    const key=dispTag(tag).toLowerCase();
    recent=[key,...recent.filter(t=>t!==key)].slice(0,50);
@@ -9349,12 +9375,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return prev[lb];
   }
   function searchCodexSmart(rawQuery,opts={}){
-   const q=dispTag(rawQuery).toLowerCase(),ns=q.replace(/[\s-]+/g,''),jamo=ns.normalize('NFKD');
+   const q=dispTag(rawQuery).toLowerCase(),ns=q.replace(/[\s-]+/g,''),jamo=toCompatJamo(ns);
    const cho=IS_CHO_ONLY_RE.test(q),tab=opts.tabId||opts.vtab||'all';
    const syn=Object.hasOwn(KO_SYNONYM_MAP,ns)?KO_SYNONYM_MAP[ns]:choTargets.get(ns)||[];
+   // IME can deliver a compatibility consonant before the next syllable is complete.
+   const partialSyn=!cho&&/[ㄱ-ㅎㅏ-ㅣ]$/.test(ns)?new Set(Object.entries(KO_SYNONYM_MAP)
+    .filter(([k])=>toCompatJamo(k).startsWith(jamo)).flatMap(([,tags])=>tags)):null;
    const toks=q.split(/\s+/).filter(Boolean);
    const terms=toks.length<2?[]:toks.map(tk=>({
-    tk,compact:tk.replace(/-/g,''),jamo:tk.normalize('NFKD'),
+    tk,compact:tk.replace(/-/g,''),jamo:toCompatJamo(tk.replace(/-/g,'')),
     targets:Object.hasOwn(KO_SYNONYM_MAP,tk)?KO_SYNONYM_MAP[tk]:[]
    }));
    function andTier(r){
@@ -9379,7 +9408,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(r.isJunk&&(!q||q!==r.tag||!local(r))||tab==='uc'&&r.tag==='uncensored')continue;
     if(!q){if(local(r))rank(r,1);continue;}
     if(cho&&ns.length===1){if(r.kws.includes(q))rank(r,1);continue;}
-    if(r.tag===q||r.nai===q||r.kwsNS.includes(ns)||syn.includes(r.tag)||syn.includes(r.nai))rank(r,1);
+    if(r.tag===q||r.nai===q||r.kwsNS.includes(ns)||syn.includes(r.tag)||syn.includes(r.nai)||partialSyn?.has(r.tag)||partialSyn?.has(r.nai))rank(r,1);
     else if(cho){if(r.kwsCho.some(c=>c.includes(ns)))rank(r,2);}
     else if(r.tag.startsWith(q)||r.nai.startsWith(q)||ns&&r.tagNS.startsWith(ns)||r.kwsNS.some(w=>w.startsWith(ns)))rank(r,2);
     else if(terms.length){
@@ -9433,42 +9462,102 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    return [...out].sort((a,b)=>b.pop-a.pop).slice(0,limit).map(r=>({tag:r.nai||r.tag,ko:getKoForTag(r.tag)}));
   }
+  function bindLiveTagSearch(input,paint,enter,immediate=()=>{}){
+   let composing=false,timer=0;
+   const schedule=()=>{
+    immediate();
+    clearTimeout(timer);
+    timer=setTimeout(()=>{if(input.isConnected)paint();},80);
+   };
+   input.addEventListener('compositionstart',()=>{composing=true;});
+   input.addEventListener('compositionend',()=>{composing=false;schedule();});
+   input.addEventListener('input',schedule);
+   input.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||composing||e.isComposing||e.keyCode===229)return;
+    e.preventDefault();enter();
+   });
+   return ()=>composing;
+  }
+  function mountActiveTray(dock,wrap,changed){
+   const tray=node('div',null,'mb550-active-tray');
+   const edit=node('div',null,'mb550-tray-edit');
+   tray.setAttribute('aria-label','담긴 태그');edit.setAttribute('aria-label','태그 편집');
+   wrap.after(tray,edit);
+   let chosen=null;
+   return function paintTray(){
+    if(!dock.isConnected)return;
+    const left=tray.scrollLeft;
+    tray.replaceChildren();edit.replaceChildren();
+    const items=TAB_TAG_IDS.flatMap(id=>(state.tabTags[id]||[]).map(item=>({item,id,arr:state.tabTags[id]})));
+    castSlots.forEach((slot,i)=>{
+     for(const id of personTabs){
+      const arr=slot.targets?.[id]||[];
+      for(const item of arr)items.push({item,id,arr,slotNo:i+1});
+     }
+    });
+    tray.hidden=!items.length;
+    if(!items.some(row=>row.item===chosen))chosen=null;
+    edit.hidden=!chosen;
+    for(const {item,id,arr,slotNo} of items){
+     const ko=getKoForTag(item.tag),label=(ko?ko+' · ':'')+item.tag;
+     const b=button('',()=>{chosen=chosen===item?null:item;paintTray();});
+     b.setAttribute('aria-expanded',String(chosen===item));
+     if(id==='uc'){b.classList.add('mb550-tray-uc');b.append(node('span',null,'mb550-tray-badge','제외'));}
+     if(slotNo)b.append(node('span',null,'mb550-tray-badge','['+slotNo+']'));
+     b.append(node('span',null,'mb550-tray-label',label));
+     tray.append(b);
+     if(chosen!==item)continue;
+     const act=(fn)=>()=>{
+      if(!arr.includes(item))return;
+      pushUndo(slotNo?CAST_SLOTS_KEY:TAB_TAGS_KEY,true);
+      fn();saveTabTags();window.generate?.();changed();
+      window.rdRefreshCanvasQuickSheet?.();
+     };
+     const controls=[
+      ['−','가중치 내리기',()=>{item.weight=setLiveWeight(stepWeight(item,-0.05));}],
+      [item.weight.toFixed(2),'기본 가중치로 되돌리기',()=>{item.weight=1;}],
+      ['+','가중치 올리기',()=>{item.weight=setLiveWeight(stepWeight(item,0.05));}],
+      ['×','태그 삭제',()=>{arr.splice(arr.indexOf(item),1);}]
+     ];
+     const name=node('strong',null,'mb550-tray-label',ko||item.tag);name.title=label;edit.append(name);
+     for(const [txt,aria,fn] of controls){
+      const ctl=button(txt,act(fn));ctl.setAttribute('aria-label',aria);
+      if(aria.includes('되돌리기'))ctl.disabled=item.weight===1;
+      edit.append(ctl);
+     }
+    }
+    tray.scrollLeft=left;
+   };
+  }
+  function setLiveWeight(n){return Math.max(-3,Math.min(3,Math.round(n*20)/20));}
   function mountGlobalSearch(dock,changed){
    if(dock.querySelector('.mb540-global-search'))return;
    const wrap=node('div',null,'mb540-global-search'),row=node('div',null,'mb540-row');
    const q=node('input',null,'mb401-input'),results=node('div',null,'mb540-results mb510-codex-grid');
    q.type='search';q.placeholder='전체 태그 검색';q.setAttribute('aria-label',q.placeholder);
-   let composing=false,limit=60;
+   let limit=60;
    function route(tag,weight=1,direct=false){
     const r=smartByTag.get(dispTag(tag).toLowerCase()),id=r&&r.vtab!=='other'?r.vtab:'all';
     const text=r?.nai||r?.tag||tag;
-    targetIds.delete(id);
-    if(direct&&getTabTags(id).some(t=>normKey(t.tag)===normKey(text)))return;
-    const added=toggleTabTag(id,text,weight);
+    if(direct&&state.tabTags[id].some(t=>normKey(t.tag)===normKey(text)))return;
+    const added=toggleTabTag(id,text,weight,true);
     window.rdToast?.((TAB_SEARCH_META[id]?.label||'캐릭터')+' · '+text+(added?' 추가':' 해제'));
     changed();
    }
    const add=button('+ 직접담기',()=>{
-    if(composing)return;
+    if(isComposing())return;
     for(const t of parseWeightedTags(q.value))route(t.tag,t.weight,true);
     q.value='';paint();
    });
    const clear=button('✕',()=>{q.value='';paint();q.focus();});
    clear.setAttribute('aria-label','검색 지우기');
    row.append(q,add,clear);wrap.append(row,results);dock.prepend(wrap);
+   const paintTray=mountActiveTray(dock,wrap,changed);
    function paint(){
     const query=q.value.trim();
     dock.classList.toggle('mb540-searching',!!query);
     results.hidden=!query;results.replaceChildren();
-    if(!query){
-     const pool=['all','char'].flatMap(tab=>getTabTags(tab).map(item=>[tab,item]));
-     results.hidden=!pool.length;
-     for(const [id,t] of pool){
-      const del=button(formatWeightedTag(t)+' ×',()=>{toggleTabTag(id,t.tag);changed();paint();});
-      del.className='mb510-codex-item active';results.append(del);
-     }
-     return;
-    }
+    if(!query)return;
     if(!state.loaded){
      results.textContent=state.error||'도감 불러오는 중…';
      if(!state.error)loadCodex().then(()=>{if(wrap.isConnected&&state.loaded)paint();}).catch(()=>{results.textContent='도감을 불러오지 못했어요';});
@@ -9488,15 +9577,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     if(limit<rows.length)results.append(button('더 보기',()=>{limit+=60;paint();}));
    }
-   q.addEventListener('compositionstart',()=>{composing=true;});
-   q.addEventListener('compositionend',()=>{composing=false;limit=60;paint();});
-   q.addEventListener('input',()=>{if(!composing){limit=60;paint();}});
-   window.rdMb401Codex.syncGlobalSearch=paint;
-   paint();
+   const isComposing=bindLiveTagSearch(q,()=>{limit=60;paint();},()=>add.click());
+   window.rdMb401Codex.syncActiveTray=paintTray;
+   window.rdMb401Codex.syncGlobalSearch=()=>{paint();paintTray();};
+   paint();paintTray();
   }
   function resultCount(filtered,fallback,fuzzy){
    if(fallback.length)return '이 탭 '+filtered.length.toLocaleString()+'개 · 전체 도감 '+fallback.length.toLocaleString()+'개';
    return (fuzzy?'오타 보정 포함 · ':'')+'정확도순 '+filtered.length.toLocaleString()+'개';
+  }
+  function syncTagSearchLayout(host,input){
+   const searching=Boolean(input.value.trim());
+   host.classList.toggle('mb550-tab-searching',searching);
+   if(searching&&host.scrollTop!==0)host.scrollTop=0;
   }
   function renderUnifiedTabSearch(host,tabId,opts={}){
    if(!host||!TAB_TAG_IDS.includes(tabId))return;
@@ -9504,6 +9597,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const onChange=typeof opts.onChange==='function'?opts.onChange:()=>{};
    const wrap=node('div',null,'mb510-tab-search');
    wrap.dataset.tabId=tabId;
+   let targetBar=null;
    if(personTabs.includes(tabId)&&castSlots.length>=2){
     const bar=node('div',null,'mb540-target-bar');
     bar.setAttribute('aria-label','적용 대상 슬롯');
@@ -9515,7 +9609,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      b.setAttribute('aria-pressed',String((targetIds.get(tabId)||'')===(slot?.id||'')));
      bar.append(b);
     });
-    host.prepend(bar);
+    targetBar=bar;
    }
 
    /* 1) Selected Live Tags + Weight Controls + Save as Preset */
@@ -9566,6 +9660,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    qInp.type='search';qInp.placeholder=meta.placeholder+' · 초성/오타 지원';qInp.value=tabSearchQueries[tabId]||'';
    qInp.setAttribute('aria-label',meta.label+' 태그 검색');
    const directAddBtn=button('+ 직접담기',()=>{
+    if(isComposing())return;
     const raw=qInp.value.trim();if(!raw)return;
     for(const p of parseWeightedTags(raw)){
      const cur=getTabTags(tabId);
@@ -9574,7 +9669,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      }
     }
     qInp.value='';tabSearchQueries[tabId]='';
-    paintAll();onChange();
+    paintAll(true);onChange();
    });
    directAddBtn.className='mb510-mini-btn';
    searchBar.append(qInp,directAddBtn);
@@ -9592,10 +9687,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    moreBtn.className='mb401-btn mb510-more-btn';moreBtn.hidden=true;
    codexSec.append(statusLine,resGrid,moreBtn);
 
-   wrap.append(liveSec,relSec,searchBar,quickSec,codexSec);
-   host.append(wrap);
+   const recentRow=node('div',null,'mb550-recent-row');recentRow.hidden=true;
+   const quickFold=node('details',null,'mb550-quick-fold');
+   quickFold.append(node('summary',null,'','빠른 추천 태그 보기'),quickSec);
+   wrap.append(searchBar,recentRow);
+   if(targetBar)wrap.append(targetBar);
+   wrap.append(...Array.from(host.children),liveSec,relSec,quickFold,codexSec);
+   host.prepend(wrap);
+   const layout=()=>syncTagSearchLayout(host,qInp);
 
-   let filtered=[],fallback=[],shown=60,composing=false,timer=0,lastFuzzy=false;
+   let filtered=[],fallback=[],shown=60,lastFuzzy=false;
+   let initialQuick=true;
    const hasTag=tag=>{
     const k=String(tag||'').trim().toLowerCase();
     return getTabTags(tabId).some(x=>x.tag.toLowerCase()===k);
@@ -9633,11 +9735,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      inc.className='mb401-wt-btn';
      const del=button('×',()=>{toggleTabTag(tabId,it.tag);paintAll();onChange();});
      del.className='mb401-wt-del';
+     if(targetSlot(tabId))ctrl.append(roleStepButton(it,paintLive,onChange));
      ctrl.append(dec,val,inc,del);
      row.append(info,ctrl);
      liveList.append(row);
     }
     paintRelated();
+   };
+   const paintRecent=()=>{
+    const isQuick=r=>meta.quick.some(e=>normKey(Array.isArray(e)?e[0]:e)===normKey(r.tag));
+    const records=[...new Set(recent.map(tag=>smartByTag.get(tag)).filter(r=>r&&!r.isJunk&&
+     (tabId==='all'||r.vtab===tabId||isQuick(r))&&!(tabId==='uc'&&r.tag==='uncensored')))].slice(0,8);
+    recentRow.replaceChildren();recentRow.hidden=!records.length;
+    if(!records.length)return;
+    recentRow.append(node('span',null,'mb550-recent-title','최근'));
+    for(const r of records){
+     const tag=r.nai||r.tag,ko=getKoForTag(tag);
+     const b=button('',()=>{toggleTabTag(tabId,tag);paintAll();onChange();});
+     b.setAttribute('aria-pressed',String(hasTag(tag)));
+     b.append(node('span',null,'',ko||tag),node('small',null,'',tag));recentRow.append(b);
+    }
    };
    const paintQuick=()=>{
     quickGrid.replaceChildren();
@@ -9653,6 +9770,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
    };
    const paintCodex=(reset=true)=>{
+    layout();
     if(reset)shown=60;
     if(!state.loaded){
      statusLine.textContent=state.error||'4.1만 도감 불러오는 중…';
@@ -9690,27 +9808,86 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     moreBtn.hidden=filtered.length+fallback.length<=shown;
     if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,filtered.length+fallback.length-shown)+')';
    };
-   const paintAll=()=>{paintLive();paintQuick();paintCodex(false);};
-   qInp.addEventListener('compositionstart',()=>{composing=true;clearTimeout(timer);});
-   qInp.addEventListener('compositionend',()=>{composing=false;tabSearchQueries[tabId]=qInp.value;paintCodex(true);});
-   qInp.addEventListener('input',()=>{
-    tabSearchQueries[tabId]=qInp.value;
-    if(composing)return;
-    clearTimeout(timer);
-    timer=setTimeout(()=>paintCodex(true),100);
+   const paintAll=(reset=false)=>{paintLive();paintQuick();paintRecent();paintCodex(reset);};
+   const isComposing=bindLiveTagSearch(qInp,()=>paintCodex(true),()=>directAddBtn.click(),()=>{
+    tabSearchQueries[tabId]=qInp.value;layout();
    });
-   paintLive();paintQuick();
-   if(state.loaded){paintCodex(true);}
-   else{
-    statusLine.textContent='4.1만 도감 불러오는 중…';
-    loadCodex().then(()=>{if(wrap.isConnected){paintLive();paintCodex(true);}}).catch(()=>{if(wrap.isConnected)paintCodex(true);});
-   }
+   const ready=()=>{
+    if(!wrap.isConnected)return;
+    paintLive();paintQuick();paintRecent();
+    if(initialQuick&&state.loaded){quickFold.open=recentRow.hidden;initialQuick=false;}
+    paintCodex(true);
+   };
+   quickFold.open=true;
+   queueMicrotask(ready);
+   if(!state.loaded)loadCodex().then(ready,ready);
   }
 
   /* ---- v5.3.0 Multi-Character Cast Slots (Female / Futanari / Partner / Species) ---- */
   const CAST_SLOTS_KEY='mb_cast_slots_v1';
   let castSlotSeq=0;
   let activeCastIdx=0;
+  const SLOT_ROLE_RE=/^(?:source|target|mutual)#/i;
+  const SLOT_ROLE_VALUES=['','source#','target#','mutual#'];
+  const SLOT_ROLE_LABELS=['기본','주체','대상','상호'];
+  function roleStepButton(item,paint,changed){
+   const existing=String(item.tag).match(SLOT_ROLE_RE)?.[0].toLowerCase()||'';
+   const idx=Math.max(0,SLOT_ROLE_VALUES.indexOf(item.rolePrefix||existing));
+   const b=button(SLOT_ROLE_LABELS[idx],()=>{
+    pushUndo(CAST_SLOTS_KEY,true);
+    item.tag=item.tag.replace(SLOT_ROLE_RE,'');
+    item.rolePrefix=SLOT_ROLE_VALUES[(idx+1)%SLOT_ROLE_VALUES.length];
+    saveCastSlots();window.generate?.();paint();changed();
+   });
+   b.className='mb550-role-btn';
+   b.setAttribute('aria-label','태그 역할: '+SLOT_ROLE_LABELS[idx]);
+   return b;
+  }
+  function loadSlotTag(x){
+   const t={tag:x.tag.trim(),weight:Number.isFinite(Number(x.weight))?Number(x.weight):1};
+   if(SLOT_ROLE_VALUES.includes(x.rolePrefix)&&x.rolePrefix)t.rolePrefix=x.rolePrefix;
+   return t;
+  }
+  function stripSlotRoles(text){
+   if(!/(?:source|target|mutual)#/i.test(text))return text;
+   const {parseNaiAst,serializeNaiAst}=window.rdSceneEngine;
+   const strip=nodes=>nodes.map(n=>n.kind==='weight'?{...n,children:strip(n.children)}:
+    SLOT_ROLE_RE.test(n.prefix)?{...n,raw:n.core}:n);
+   return serializeNaiAst(strip(parseNaiAst(text)));
+  }
+  const SPECIES_TAG=/\b(?:orc|goblin|monster|tentacles?|slime|furry|giant|demon|alien)\b/i;
+  const HUMAN_MALE_TAG=/^(?:[1-9]\d*\s?)?boys?$|^(?:male|(?:faceless|muscular|adult) male|(?:old|adult) man|man)$/i;
+  function slotHasTag(slot,pattern){
+   let result=false;
+   window.rdSceneEngine.filterNaiAst(getSlotCombinedTags(slot).join(', '),n=>{
+    if(pattern.test(n.norm))result=true;
+    return true;
+   });
+   return result;
+  }
+  function inferPartnerKind(slot){
+   if(['male','female','other'].includes(slot.partnerKind))return slot.partnerKind;
+   if(slotHasTag(slot,/^(?:[1-9]\d*\s?)?girls?$|^(?:female|woman|faceless female)$/i))return 'female';
+   return slotHasTag(slot,SPECIES_TAG)?'other':'male';
+  }
+  function isFemaleCastSlot(slot){return slot.role==='female'||inferPartnerKind(slot)==='female';}
+  function partnerDefaults(kind){
+   return (kind==='male'?['boy','faceless male']:kind==='female'?['girl']:[]).map(tag=>({tag,weight:1}));
+  }
+  function isUntouchedFreeSlot(slot,kind){
+   const defaults=partnerDefaults(kind);
+   return !slot.presetIds?.length&&slot.tags.length===defaults.length&&
+    (defaults.length>0||slot.kindAuto===true)&&defaults.every(d=>slot.tags.some(t=>t.tag===d.tag&&t.weight===1&&!t.rolePrefix));
+  }
+  function changePartnerKind(slot,kind){
+   const previous=inferPartnerKind(slot);
+   if(previous===kind)return;
+   pushUndo(CAST_SLOTS_KEY,true);
+   const untouched=isUntouchedFreeSlot(slot,previous);
+   if(untouched)slot.tags=partnerDefaults(kind);
+   slot.partnerKind=kind;slot.kindAuto=untouched;
+   saveCastSlots();window.withUndoSuppressed(syncLegacyCountFromCast);window.generate?.();
+  }
   const CAST_QUICK_FEMALE=[
    ['futanari','후타나리'],['penis','페니스'],['large breasts','거유'],['small breasts','빈유'],
    ['cat ears','고양이귀'],['fox ears','여우귀'],['elf','엘프'],['pregnant','임신'],
@@ -9721,25 +9898,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ['green skin','초록 피부'],['muscular male','근육남'],['old man','아저씨'],['giant','거구'],
    ['monster','몬스터'],['tentacles','촉수'],['slime','슬라임'],['furry male','수인(남)']
   ];
+  const CAST_QUICK_OTHER=[
+   ['orc','오크'],['goblin','고블린'],['monster','몬스터'],['tentacles','촉수'],['slime','슬라임'],
+   ['furry male','수인(남)'],['giant','거구'],['demon','악마'],['alien','외계인']
+  ];
   function defaultCastSlots(){
    const curChar=typeof getActiveSingle==='function'?(getActiveSingle('group-char')||''):'';
    return [
     {id:'cs_1',role:'female',charId:curChar,tags:[],presetIds:[]},
-    {id:'cs_2',role:'partner',charId:'',tags:[{tag:'boy',weight:1},{tag:'faceless male',weight:1}],presetIds:[]}
+    {id:'cs_2',role:'partner',charId:'',partnerKind:'male',kindAuto:true,tags:partnerDefaults('male'),presetIds:[]}
    ];
   }
   function loadCastSlots(){
    try{
     const raw=JSON.parse(localStorage.getItem(CAST_SLOTS_KEY)||'null');
     if(Array.isArray(raw)&&raw.length){
-     return raw.slice(0,6).map((s,i)=>({
+     return raw.slice(0,6).map((s,i)=>{
+      const slot={
       id:typeof s?.id==='string'&&s.id?s.id:'cs_'+(i+1),
       role:s?.role==='partner'?'partner':'female',
       charId:typeof s?.charId==='string'?s.charId:'',
-      tags:Array.isArray(s?.tags)?s.tags.filter(x=>x&&typeof x.tag==='string'&&x.tag.trim()).map(x=>({tag:x.tag.trim(),weight:Number.isFinite(Number(x.weight))?Number(x.weight):1})):[],
-      targets:Object.fromEntries(personTabs.map(k=>[k,Array.isArray(s?.targets?.[k])?s.targets[k].filter(t=>typeof t?.tag==='string'&&t.tag.trim()).map(t=>({tag:t.tag,weight:Number.isFinite(t.weight)?t.weight:1})):[]])),
+      tags:Array.isArray(s?.tags)?s.tags.filter(x=>x&&typeof x.tag==='string'&&x.tag.trim()).map(loadSlotTag):[],
+      targets:Object.fromEntries(personTabs.map(k=>[k,Array.isArray(s?.targets?.[k])?s.targets[k].filter(t=>typeof t?.tag==='string'&&t.tag.trim()).map(loadSlotTag):[]])),
       presetIds:Array.isArray(s?.presetIds)?s.presetIds.filter(x=>typeof x==='string'):[]
-     }));
+      };
+      if(slot.role==='partner'){
+       slot.partnerKind=s?.partnerKind;
+       slot.partnerKind=inferPartnerKind(slot);
+       if(s?.kindAuto===true)slot.kindAuto=true;
+      }
+      return slot;
+     });
     }
    }catch(_){}
    return defaultCastSlots();
@@ -9747,10 +9936,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let castSlots=loadCastSlots();
   function saveCastSlots(){
    try{localStorage.setItem(CAST_SLOTS_KEY,JSON.stringify(castSlots));}catch(_){}
+   window.rdMb401Codex?.syncActiveTray?.();
   }
   function syncLegacyCountFromCast(){
-   const fCnt=castSlots.filter(s=>s.role==='female').length;
-   const pCnt=castSlots.filter(s=>s.role==='partner'&&!isTentacleOnlySlot(s)).length;
+   const fCnt=castSlots.filter(isFemaleCastSlot).length;
+   const pCnt=castSlots.filter(s=>!isFemaleCastSlot(s)&&!isTentacleOnlySlot(s)&&(inferPartnerKind(s)==='male'||slotHasTag(s,HUMAN_MALE_TAG))).length;
    const hasTent=castSlots.some(isTentacleOnlySlot);
    let target='1:1';
    if(fCnt===1&&pCnt===0)target=hasTent?'tentacles':'solo';
@@ -9779,15 +9969,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return parts.filter(Boolean);
   }
   function isTentacleOnlySlot(slot){
-   if(!slot||slot.role!=='partner')return false;
-   const blob=getSlotCombinedTags(slot).join(', ').toLowerCase();
-   return /\btentacles?\b/.test(blob)&&!/\b(boy|male|man|orc|goblin|monster|furry|slime)\b/.test(blob);
+   if(!slot||slot.role!=='partner'||isFemaleCastSlot(slot))return false;
+   return slotHasTag(slot,/\btentacles?\b/)&&!slotHasTag(slot,/\b(boy|male|man|orc|goblin|monster|furry|slime)\b/);
   }
   function getCastSlotLabel(slot,idx){
    if(!slot)return '슬롯 '+(idx+1);
    if(slot.role==='female'){
     const cat=typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{};
-    const baseName=(slot.charId&&cat[slot.charId]?.name)||('여캐 '+(idx+1));
+    const baseName=(slot.charId&&cat[slot.charId]?.name)||('캐릭 '+(idx+1));
     const blob=getSlotCombinedTags(slot).join(', ').toLowerCase();
     return /\bfutanari\b/.test(blob)?(baseName+'(후타)'):baseName;
    }
@@ -9795,11 +9984,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const firstPreset=(slot.presetIds||[]).map(id=>customMap.get(id)?.name).find(Boolean);
    if(firstPreset)return firstPreset;
    const firstTag=slot.tags?.[0]?.tag;
-   if(firstTag){
+   if(firstTag&&!isUntouchedFreeSlot(slot,inferPartnerKind(slot))){
     const ko=getKoForTag(firstTag);
     return ko||firstTag;
    }
-   return '상대 '+(idx+1);
+   return '자유 '+(idx+1);
   }
   function getCastSummary(){
    const fSlots=castSlots.filter(s=>s.role==='female');
@@ -9813,7 +10002,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    const parts=[];
    if(fSlots.length)parts.push('여'+fSlots.length+(hasFuta?'(후타)':''));
-   if(pSlots.length)parts.push('상대'+pSlots.length);
+   if(pSlots.length)parts.push('자유'+pSlots.length);
    if(hasTent)parts.push('촉수');
    return parts.join('·')||'선택';
   }
@@ -9822,7 +10011,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    castSlotSeq+=1;
    const id='cs_'+Date.now().toString(36)+'_'+castSlotSeq;
    const slot=role==='partner'
-    ?{id,role:'partner',charId:'',tags:[{tag:'boy',weight:1},{tag:'faceless male',weight:1}],presetIds:[]}
+    ?{id,role:'partner',charId:'',partnerKind:'male',kindAuto:true,tags:partnerDefaults('male'),presetIds:[]}
     :{id,role:'female',charId:'',tags:[],presetIds:[]};
    castSlots.push(slot);
    activeCastIdx=castSlots.length-1;
@@ -9837,18 +10026,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const first=castSlots.find(s=>s.role==='female');
    const [removed]=castSlots.splice(idx,1);
    for(const [k,v] of targetIds)if(v===removed.id||castSlots.length<2)targetIds.delete(k);
-   if(castSlots.length===1){
-    const last=castSlots[0];
-    for(const tab of personTabs){
-     if(last.targets?.[tab]?.length)state.tabTags[tab].push(...last.targets[tab]);
-    }
-    last.targets={};
-    const presets=listCustomChips().filter(c=>personTabs.includes(c.cat)&&last.presetIds.includes(c.id));
-    for(const p of presets)state.activeCustom.add(p.id);
-    last.presetIds=last.presetIds.filter(id=>!presets.some(p=>p.id===id));
-    if(presets.length)saveActiveCustom();
-    saveTabTags();
-   }
    if(removed===first)syncFirstFemale();
    if(activeCastIdx>idx)activeCastIdx--;
    if(activeCastIdx>=castSlots.length)activeCastIdx=castSlots.length-1;
@@ -9879,7 +10056,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const raw=String(tagStr||'').trim();
    const t=smartByTag.get(dispTag(raw).toLowerCase())?.nai||raw;if(!t)return false;
    const k=t.toLowerCase();
-   if(s.role==='partner'&&['tentacles','monster','slime'].includes(k)&&s.tags.length===2&&['boy','faceless male'].every(t=>s.tags.some(x=>x.tag===t)))s.tags=[];
+   if(s.role==='partner'&&inferPartnerKind(s)==='male'&&['tentacles','monster','slime'].includes(k)&&isUntouchedFreeSlot(s,'male')){s.tags=[];s.partnerKind='other';}
+   s.kindAuto=false;
    const i=s.tags.findIndex(x=>normKey(x.tag)===normKey(t)||normKey(x.tag)===normKey(raw));
    if(i>=0)s.tags.splice(i,1);
    else {rememberTag(t);s.tags.push({tag:t,weight:Number.isFinite(Number(weight))?Number(weight):1});}
@@ -9901,7 +10079,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function clearCastSlotTags(idx){
    const s=castSlots[idx];if(!s)return;
    if(!s.tags.length&&!s.presetIds.length)return;
-   s.tags=[];s.presetIds=[];
+   s.tags=[];s.presetIds=[];s.kindAuto=false;
    saveCastSlots();
    syncLegacyCountFromCast();
    window.generate?.();
@@ -9960,13 +10138,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const LEGACY_COUNT_TOK_RE=/^(?:[1-9]\d*girls?|multiple\s+girls|[1-9]\d*boys?|multiple\s+boys|solo|tentacles)$/i;
   function applyCastOverlay(promptObj){
    if(!promptObj||!Array.isArray(castSlots)||!castSlots.length)return promptObj;
-   const fSlots=castSlots.filter(s=>s.role==='female');
+   const fSlots=castSlots.filter(isFemaleCastSlot);
    const tentSlots=castSlots.filter(isTentacleOnlySlot);
    const actorSlots=castSlots.filter(s=>!isTentacleOnlySlot(s));
-   const pActorSlots=actorSlots.filter(s=>s.role==='partner');
+   const pActorSlots=actorSlots.filter(s=>!isFemaleCastSlot(s));
    const hasTent=tentSlots.length>0||castSlots.some(s=>/\btentacles?\b/i.test(getSlotCombinedTags(s).join(', ')));
    const hasFuta=fSlots.some(s=>/\bfutanari\b/i.test(getSlotCombinedTags(s).join(', ')));
-   const boyCount=pActorSlots.filter(s=>/\b(?:boy|male|man|orc|goblin|giant)\b/i.test(buildPartnerSlotText(s))).length;
+   const boyCount=pActorSlots.filter(s=>inferPartnerKind(s)==='male'||slotHasTag(s,HUMAN_MALE_TAG)).length;
    const {dedupeNaiAst,filterNaiAst}=window.rdSceneEngine;
    const merge=(...parts)=>dedupeNaiAst(parts.filter(Boolean).join(', '));
    const ucChips=listCustomChips().filter(c=>c.cat==='uc'&&state.activeCustom.has(c.id));
@@ -9990,24 +10168,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const t=nd.norm||nd.raw;
     return nd.prefix||(!LEGACY_COUNT_TOK_RE.test(t)&&(boyCount>0||!/^hetero$/i.test(t)));
    });
-   const pos=merge(...headTags,cleanPos,...tentSlots.flatMap(getSlotCombinedTags));
-   const first=fSlots[0],original=promptObj.chars?.[0];
+   const pos=merge(...headTags,cleanPos,...tentSlots.flatMap(getSlotCombinedTags).map(stripSlotRoles));
+   const first=fSlots.find(s=>s.role==='female'),original=promptObj.chars?.[0];
    const model=window.rdNai?.getOpts?.()?.model||'nai-diffusion-5-full';
    const autoPts=actorSlots.length>1?window.rdSceneEngine.computeAutoCoords(actorSlots.length,model):[];
    if(actorSlots.length<=1&&!original?.text){
-    return {...promptObj,neg,tabUc,pos:merge(pos,first?getSlotCombinedTags(first).join(', '):buildPartnerSlotText(actorSlots[0])),chars:[]};
+    return {...promptObj,neg,tabUc,pos:merge(pos,stripSlotRoles(actorSlots[0]?getSlotCombinedTags(actorSlots[0]).join(', '):'')),chars:[]};
    }
    const chars=actorSlots.map((slot,i)=>{
     const pt=autoPts[i];
     const cell=pt?{x:pt.x,y:pt.y}:original?.cell||null;
-    if(slot.role==='female'){
+    if(isFemaleCastSlot(slot)){
      const base=slot===first?original:null;
-     const text=base?.text?merge(base.text,...getSlotCombinedTags(slot)):buildFemaleCharText(slot);
+     const joined=base?.text?merge(base.text,...getSlotCombinedTags(slot)):buildFemaleCharText(slot);
+     const text=actorSlots.length<2?stripSlotRoles(joined):joined;
      const hasMaleParts=/\b(?:futanari|penis|shemale|hermaphrodite)\b/i.test(text);
      const uc=merge(base?.uc,'muscular male, beard, stubble, facial hair, bara',!hasMaleParts&&'penis');
      return {...base,text,cell,uc:hasMaleParts?filterNaiAst(uc,n=>n.prefix||n.norm!=='penis'):uc};
     }
-    return {text:buildPartnerSlotText(slot),uc:'feminine face, lipstick, eyelashes, skirt, dress',cell};
+    const text=buildPartnerSlotText(slot);
+    return {text:actorSlots.length<2?stripSlotRoles(text):text,
+     uc:inferPartnerKind(slot)==='male'?'feminine face, lipstick, eyelashes, skirt, dress':'',cell};
    });
    return {...promptObj,pos,neg,tabUc,chars};
   }
@@ -10018,14 +10199,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const onChange=typeof opts.onChange==='function'?opts.onChange:()=>{};
    const isPartner=slot.role==='partner';
    const presetCat=isPartner?'cast_partner':'cast_female';
-   const quickList=isPartner?CAST_QUICK_PARTNER:CAST_QUICK_FEMALE;
+   const kind=isPartner?inferPartnerKind(slot):'female';
+   const quickList=kind==='other'?CAST_QUICK_OTHER:kind==='male'?CAST_QUICK_PARTNER:CAST_QUICK_FEMALE;
    const wrap=node('div',null,'mb510-tab-search mb530-slot-editor');
 
    const repaint=()=>{
+    host.classList.remove('mb550-tab-searching');
     wrap.remove();
     renderCastSlotTagEditor(host,slotIdx,opts);
     onChange(true);
    };
+   if(isPartner){
+    const seg=node('div',null,'mb550-kind-seg');
+    seg.setAttribute('role','group');seg.setAttribute('aria-label','자유 슬롯 종류');
+    for(const [value,label] of [['male','남'],['female','여'],['other','이종']]){
+     const b=button(label,()=>{if(value!==kind){changePartnerKind(slot,value);repaint();}});
+     b.setAttribute('aria-pressed',String(kind===value));seg.append(b);
+    }
+    wrap.append(seg);
+   }
    const savedPresets=listCustomChips().filter(c=>c&&c.cat===presetCat);
    if(savedPresets.length){
     const pSec=node('div',null,'mb510-quick-sec');
@@ -10046,7 +10238,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      del.setAttribute('aria-label',ch.name+' 삭제');
      pair.append(p,del);pGrid.append(pair);
     }
-    pSec.append(node('span',null,'mb520-sec-lbl',isPartner?'내 상대 프리셋':'내 캐릭터 태그 프리셋'),pGrid);
+    pSec.append(node('span',null,'mb520-sec-lbl',isPartner?'내 자유 슬롯 프리셋':'내 캐릭터 태그 프리셋'),pGrid);
     wrap.append(pSec);
    }
 
@@ -10081,12 +10273,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const qInp=node('input',null,'mb401-input mb510-search-inp');
    qInp.type='search';qInp.placeholder=isPartner?'종족 · 상대 태그 검색 (오크, 고블린, 수인…)':'이 캐릭터 전용 태그 검색 (후타나리, 귀, 체형…)';
    const directAddBtn=button('+ 직접담기',()=>{
+    if(isComposing())return;
     const raw=qInp.value.trim();if(!raw)return;
     for(const p of parseWeightedTags(raw)){
      if(!slot.tags.some(x=>x.tag.toLowerCase()===p.tag.toLowerCase()))toggleCastSlotTag(slotIdx,p.tag,p.weight);
     }
     qInp.value='';
-    paintAll();onChange();
+    paintAll(true);onChange();
    });
    directAddBtn.className='mb510-mini-btn';
    searchBar.append(qInp,directAddBtn);
@@ -10102,10 +10295,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    moreBtn.className='mb401-btn mb510-more-btn';moreBtn.hidden=true;
    codexSec.append(statusLine,resGrid,moreBtn);
 
-   wrap.append(liveSec,searchBar,quickSec,codexSec);
+   wrap.prepend(searchBar);
+   wrap.append(liveSec,quickSec,codexSec);
    host.append(wrap);
+   const layout=()=>syncTagSearchLayout(host,qInp);
 
-   let filtered=[],fallback=[],shown=40,composing=false,timer=0,lastFuzzy=false;
+   let filtered=[],fallback=[],shown=60,lastFuzzy=false;
    const hasTag=tag=>slot.tags.some(x=>x.tag.toLowerCase()===String(tag||'').trim().toLowerCase());
    const paintLive=()=>{
     liveSec.hidden=!slot.tags.length&&!slot.presetIds.length;
@@ -10127,6 +10322,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      inc.className='mb401-wt-btn';
      const del=button('×',()=>{toggleCastSlotTag(slotIdx,it.tag);paintAll();onChange();});
      del.className='mb401-wt-del';
+     if(castSlots.length>=2)ctrl.append(roleStepButton(it,paintLive,onChange));
      ctrl.append(dec,val,inc,del);
      row.append(info,ctrl);
      liveList.append(row);
@@ -10144,7 +10340,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
    };
    const paintCodex=(reset=true)=>{
-    if(reset)shown=40;
+    layout();
+    if(reset)shown=60;
     if(!state.loaded){statusLine.textContent=state.error||'4.1만 도감 불러오는 중…';resGrid.replaceChildren();moreBtn.hidden=true;return;}
     const rawQ=(qInp.value||'').trim();
     if(!rawQ){
@@ -10175,10 +10372,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     moreBtn.hidden=filtered.length+fallback.length<=shown;
     if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,filtered.length+fallback.length-shown)+')';
    };
-   const paintAll=()=>{paintLive();paintQuick();paintCodex(false);};
-   qInp.addEventListener('compositionstart',()=>{composing=true;clearTimeout(timer);});
-   qInp.addEventListener('compositionend',()=>{composing=false;paintCodex(true);});
-   qInp.addEventListener('input',()=>{if(composing)return;clearTimeout(timer);timer=setTimeout(()=>paintCodex(true),100);});
+   const paintAll=(reset=false)=>{paintLive();paintQuick();paintCodex(reset);};
+   const isComposing=bindLiveTagSearch(qInp,()=>paintCodex(true),()=>directAddBtn.click(),layout);
    paintLive();paintQuick();
    if(state.loaded)paintCodex(true);
    else loadCodex().then(()=>{if(wrap.isConnected){paintLive();paintCodex(true);}}).catch(()=>{});
