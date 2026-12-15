@@ -2386,20 +2386,9 @@ function getCurrentChar(){
 }
 let poseShotABPass=null;
 
-function getPoseList(preferredId=getActiveSingle('group-pose-preset')){
-  const count=getActiveSingle('group-count');
-  const phase=getActiveSingle('group-scene-phase');
-  if(!phase)return [];
-  const table=phase==='aftersex'?POSE_AFTER_BY_COUNT:POSE_BY_COUNT;
-  const poses=table[sequencePoseGroup(count,phase)]||[];
-  const customPoses=phase==='active'?readFirstClassCustomPoses(count):[];
-  if(count==='1:3'&&phase==='active'){
-    const shared=[...LEGACY_SHARED_MULTI_IDS]
-      .filter(id=>(ARCHIVED_POSE_IDS.has(id)||id===preferredId)&&!poses.some(pose=>pose.id===id))
-      .map(id=>POSE_BY_COUNT["1:4"].find(pose=>pose.id===id)).filter(Boolean);
-    return [...poses,...shared,...customPoses];
-  }
-  return [...poses,...customPoses];
+function getPoseList(){
+  const count=getActiveSingle("group-count");
+  return count ? readFirstClassCustomPoses(count) : [];
 }
 function getCurrentPoseObj(){
   if(poseShotABPass)return poseShotABPass.pose;
@@ -4736,39 +4725,15 @@ function getCurrentShot(){
   return resolveShotVariationShot(scoped,raw,pose,count,shotVariation);
 }
 
-let _mb411PrevShotObj=null;
-function renderShots(preferredId,opts) {
-  const liveShot=typeof getCurrentShot==="function"?getCurrentShot():null;
-  const prevShotSnapshot=liveShot||_mb411PrevShotObj;
-  const pose = getCurrentPoseObj(), count = getActiveSingle("group-count");
-  currentShots = pose ? getShotsForPose(pose,count) : [];
-  const box = document.getElementById("group-shot");
+function renderShots(preferredId=getActiveSingle("group-shot")) {
+  currentShots=readFirstClassCustomShots();
+  const box=document.getElementById("group-shot");
   box.replaceChildren();
-  if(!pose){_mb411PrevShotObj=null;renderEmptyNotice(box,"체위를 먼저 선택하면 샷 목록이 표시됩니다.");return;}
-  const id=typeof preferredId==="string"&&preferredId.startsWith("v312-"+pose.id+"-")
-    ?preferredId.replace(/-([srt])cprop$/,"-$1caction"):preferredId;
-  let preferred=currentShots.find(shot=>shot.shotId===id)||restoreRemovedCameraWideShotV3192(currentShots,pose,count,id);
-  if(!preferred&&!opts?.skipSimilarFallback&&id!==""&&prevShotSnapshot&&typeof window!=="undefined"&&window.rdSceneEngine?.pickSimilarShot){
-    const sim=window.rdSceneEngine.pickSimilarShot(prevShotSnapshot,currentShots);
-    if(sim?.shot)preferred=sim.shot;
-  }
-  const selectedObj=id===""?null:(preferred&&(preferred.cameraCard||cameraLegacyDirection(preferred)!=="L")?preferred:currentShots[0])||null;
-  _mb411PrevShotObj=selectedObj;
-  const selected=selectedObj?selectedObj.shotId:"";
-  const ordered=preferredCameraShots(currentShots,selected);
-  let shotOvLabels={};
-  try{shotOvLabels=JSON.parse(localStorage.getItem("mb_shot_overrides_v1")||"{}")||{};}catch(_){}
-  for (const shot of ordered) {
-    const chip = document.createElement("div");
-    chip.className = shot.shotId === selected ? "chip active" : "chip";
-    chip.dataset.val = shot.shotId;
-    const pools=resolveShotTouchPools(shot,pose,count);
-    const handLabel=shot.maxHands===0?(pools.b1.length||pools.b2.length?"손고정·입허용":"손고정"):"";
-    const cine=currentCineFrame({shot,pose,count,isDot:effectiveIsDot()});
-    const framing=resolveEffectiveFraming({shot,cine,count,isDot:effectiveIsDot(),pose,
-      cropOn:femaleFocusCrop,touches:touchAssignments});
-    const effLabel=(shotOvLabels[shot.shotId]&&typeof shotOvLabels[shot.shotId].label==="string"&&shotOvLabels[shot.shotId].label.trim())||shot.label;
-    chip.textContent = shot.cameraCard ? effLabel : effLabel + " (" + ([formatAngleKo(shot.angleTag, shot.isLookback), shot.isCrop ? "초근접" : formatDistKo(framing?.baseDist || shot.distTag, shot), handLabel].filter(Boolean).join(" · ")) + ")";
+  for(const shot of currentShots){
+    const chip=document.createElement("div");
+    chip.className="chip"+(shot.shotId===preferredId?" active":"");
+    chip.dataset.val=shot.shotId;
+    chip.textContent=shot.label;
     box.appendChild(chip);
     paintChip(chip);
   }
@@ -5366,25 +5331,9 @@ function updateOptionsByCount(
   }else if(!phase){
     renderEmptyNotice(poseContainer,"진행 시점(본게임 진행 중 또는 사후 여운)을 선택하면 체위 목록이 표시됩니다.");
   }
-  const typeOrder={standing:0,sitting:1,lying:2};
-  const isLegacy=pose=>ARCHIVED_POSE_IDS.has(pose.id)||(count==="1:3"&&LEGACY_SHARED_MULTI_IDS.has(pose.id));
-  let poses;
-  if(POSE_BASE5_TEST_MODE){
-    const allForCount=getPoseList(preferredPose);
-    const base5=count==="1:1"?allForCount
-      .filter(pose=>POSE_BASE5_IDS.has(pose.id))
-      .sort((a,b)=>POSE_BASE5_ORDER.indexOf(a.id)-POSE_BASE5_ORDER.indexOf(b.id)):[];
-    const customs=allForCount.filter(pose=>pose.customPose);
-    poses=[...base5,...customs];
-    if(!poses.some(p=>p.id===preferredPose))preferredPose="";
-  }else{
-    poses=getPoseList(preferredPose).filter(pose=>pose.customPose||ARCHIVED_POSE_IDS.has(pose.id)||isCuratedPose(pose.id,count,phase)||
-      (pose.id===preferredPose&&isLegacy(pose))).sort((a,b)=>
-      (typeOrder[a.type]??3)-(typeOrder[b.type]??3));
-  }
+  const poses=getPoseList();
   const favorites=new Set(readFavorites().poses);
   const ordered=POSE_BASE5_TEST_MODE?poses:[...poses.filter(p=>favorites.has(p.id)),...poses.filter(p=>!favorites.has(p.id))];
-  const hasPreferred=poses.some(p=>p.id===preferredPose);
   const poseOvAll=(typeof readPromptOverrides==="function"?readPromptOverrides()?.poses:null)||{};
   for(const pose of ordered){
     const effLabel=(poseOvAll[pose.id]&&typeof poseOvAll[pose.id].label==="string"&&poseOvAll[pose.id].label.trim())||pose.label;
@@ -5395,13 +5344,9 @@ function updateOptionsByCount(
     chip.textContent=effLabel;
     poseContainer.appendChild(chip);
     paintChip(chip);
-    if(isLegacy(pose)){
-      chip.dataset.archived="true";
-      chip.querySelector(".ko").textContent+=ARCHIVED_POSE_IDS.has(pose.id)?" (아카이브)":" (호환)";
-    }
   }
   applyPoseFilter();
-  renderShots(hasPreferred?preferredShot:"");
+  renderShots(preferredShot);
   syncFavButtons();
 }
 
@@ -10575,10 +10520,6 @@ function applyState(inputState,opts={}){
     setChip("group-scene-phase",phase);
     if(Object.hasOwn(s,"count"))setChip("group-count",s.count);
     const poseId=typeof s.pose==="string"?resolveSavedTag(s.pose):"";
-    if(getActiveSingle("group-count")==="1:1"&&phase==="active"&&poseId&&
-      !ARCHIVED_POSE_IDS.has(poseId)&&!CORE_BED_1V1_IDS.has(poseId)&&findPoseById(poseId,"1:1",phase)){
-      showPoseVariations=true;
-    }
     updateOptionsByCount(poseId,"");
     if(s.char==="soldier0_anby"){s.char="anby";if(!s.skin||s.skin==="default")s.skin="silver";}
     const charMissing=Boolean(s.char&&!Object.hasOwn(getEffectiveCharacters(),s.char));
@@ -10614,7 +10555,7 @@ function applyState(inputState,opts={}){
     document.getElementById("rng-tone").value = s.toneIdx !== undefined ? String(s.toneIdx) : "2";
     updateSliderLabels();
     const pose = getCurrentPoseObj(), count = getActiveSingle("group-count");
-    const state = (!s.schemaVersion || s.schemaVersion < 2) && !s.shot ? migrateLegacyState(s,pose,count) : s;
+    const state = (!s.schemaVersion || s.schemaVersion < 2) && !s.shot ? {...migrateLegacyState(s,pose,count),shot:""} : s;
     renderShots(Object.hasOwn(state,"shot")?state.shot:"", {skipSimilarFallback:true});
     const rawRestoredShot=getRawCurrentShot();
     shotVariation=typeof state.shotVariation==="string"&&isValidShotVariation(pose,rawRestoredShot,state.shotVariation)?state.shotVariation:"";
@@ -11380,7 +11321,7 @@ function collectActiveTrayItems(){
   }
   addChips("group-body","가슴");
   addChips("group-cloth-state","착의",updateClothVisibility);
-  addChips("group-pose-preset","체위",()=>{renderShots("");syncFavButtons();});
+  addChips("group-pose-preset","체위",()=>{renderShots();syncFavButtons();});
   const activeVarSpec=findShotVariation(getCurrentPoseObj(),getRawCurrentShot(),shotVariation);
   if(activeVarSpec){
     add("shotVariation","앵글 변주",activeVarSpec.label,()=>{shotVariation="";paintV360Controls();});
@@ -11607,21 +11548,12 @@ function planChaos(){
   const placeKind=lockedPlace?(lockedPlace.dataset.scene||"any"):null;
   const counts=chaosLocks.has("count")?[getActiveSingle("group-count")]:
     shownChips("#group-count .chip").filter(chip=>!chip.hidden&&!chip.classList.contains("locked")).map(chip=>chip.dataset.val);
-  const tables=lockedPoseId?[["active",POSE_BY_COUNT],["aftersex",POSE_AFTER_BY_COUNT]]:[["active",POSE_BY_COUNT]];
-  const combos=[];
-  for(const count of counts){
-    for(const [phase,table] of tables){
-      const poses=(table[sequencePoseGroup(count,phase)]||[]).filter(pose=>
-        isCuratedPose(pose.id,count,phase)&&(!POSE_BASE5_TEST_MODE||POSE_BASE5_IDS.has(pose.id))&&(!lockedPoseId||pose.id===lockedPoseId)&&
-        (placeKind===null||isPlaceSceneCompatible(placeKind,poseScene(pose))));
-      if(poses.length)combos.push({count,phase,poses});
-    }
-  }
-  if(!combos.length)return null;
-  const preferredPhase=Math.random()<0.18?"aftersex":"active";
-  const preferred=combos.filter(combo=>combo.phase===preferredPhase);
-  const pool=preferred.length?preferred:combos;
-  return pool[randInt(0,pool.length-1)];
+  const combos=counts.filter(Boolean).map(count=>{
+    const poses=readFirstClassCustomPoses(count).filter(pose=>
+      (!lockedPoseId||pose.id===lockedPoseId)&&(placeKind===null||isPlaceSceneCompatible(placeKind,poseScene(pose))));
+    return {count,phase:"active",poses};
+  }).filter(combo=>!lockedPoseId||combo.poses.length);
+  return combos.length?combos[randInt(0,combos.length-1)]:null;
 }
 
 window.applyChaos=function(){

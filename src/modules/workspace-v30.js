@@ -122,222 +122,16 @@ function toChosung(s){
 function findMissingDesignStep(){
  if(!getActiveSingle('group-count'))return {key:'style',msg:'먼저 01 기본에서 등장 인원을 선택해 주세요'};
  if(!getActiveSingle('group-char'))return {key:'char',msg:'02 캐릭터에서 캐릭터를 선택해 주세요'};
- if(!getActiveSingle('group-pose-preset'))return {key:'pose',msg:'03 포즈에서 체위를 선택해 주세요'};
  return null;
 }
 function buildSceneSearch(host,page,shotHost){
- const panel=node('section',null,'mb321-scene');
- const searchWrap=node('div',null,'mb321-search-wrap');
- const searchBox=node('div',null,'mb315-search-box');
- const poseSearch=node('input',null,'mb321-pose-search');
- poseSearch.type='search';poseSearch.placeholder='포즈 검색 (예: 기승위, 후배위, 정상위…)';
- poseSearch.setAttribute('aria-label','포즈 검색');
- const poseClear=button('×',()=>{poseSearch.value='';poseClear.hidden=true;paintSearchHits();poseSearch.focus();});
- poseClear.className='mb315-search-clear';poseClear.hidden=true;poseClear.setAttribute('aria-label','포즈 검색어 지우기');
- searchBox.append(poseSearch,poseClear);
- const searchHits=node('div',null,'d3-visual mb321-search-hits');searchHits.hidden=true;
- searchWrap.append(searchBox,searchHits);
- const layout=node('div',null,'mb321-layout'), left=node('div',null,'mb321-column'), right=node('div',null,'mb321-column');
- const status=node('p',null,'mb321-status');status.setAttribute('role','status');
- const chooseCount=button('등장 인원 선택',()=>window.revealSelection('group-count','center'));
- const legacySearch=$('pose-search'), favoritesOnly=$('pose-fav-only');
- const clearFilters=button('체위 필터 해제',()=>{
-  if(legacySearch.value){
-   legacySearch.value='';
-   legacySearch.dispatchEvent(new Event('input',{bubbles:true}));
-  }
-  if(favoritesOnly.getAttribute('aria-pressed')==='true')favoritesOnly.click();
- });
- chooseCount.className=clearFilters.className='mini';
- const extras=node('details',null,'mb321-extra');extras.append(node('summary',null,null,'세부 카메라 설정'));
- const poseWrap=$('wrap-pose'),poseBody=poseWrap.querySelector(':scope > .sub-body'),phase=$('group-scene-phase');
- const management=node('details',null,'mb-scene-management');management.append(node('summary',null,null,'장면 관리'));
- const legacy=[...poseBody.children].slice([...poseBody.children].indexOf(phase)+1);
- const cameraBody=$('wrap-cam-fx').querySelector(':scope > .sub-body');
- const overlay=$('group-overlay').parentElement;
- const anchors=[...legacy,overlay].map(n=>({n,p:n.parentNode,next:n.nextSibling}));
- for(const n of legacy)management.append(n);
- extras.append(overlay);extras.hidden=true;
- layout.append(left);(shotHost||layout).append(right);panel.append(searchWrap,layout,status,chooseCount,clearFilters);phase.after(panel,management);cameraBody.append(extras);
  host.dataset.mb321Scene=page;
- let choices=[],context='',actual='',category='';
- function paintSearchHits(){
-  const q=poseSearch.value.trim().toLowerCase();
-  poseClear.hidden=!q;
-  searchHits.replaceChildren();
-  if(!q){searchHits.hidden=true;return;}
-  const uniquePoses=new Map();
-  for(const row of choices){
-   if(uniquePoses.has(row.pose.id))continue;
-   const hay=(row.pose.label+' '+row.pose.id+' '+(row.pose.type||'')).toLowerCase();
-   if(hay.includes(q))uniquePoses.set(row.pose.id,row);
-  }
-  searchHits.hidden=false;
-  if(!uniquePoses.size){
-   searchHits.append(node('p',null,'mb321-disabled-hint','일치하는 자세가 없어요'));
-   return;
-  }
-  for(const [pid,row] of uniquePoses){
-   const label=row.pose.label.split(' (')[0];
-   const pick=button(label,()=>{
-    poseSearch.value='';poseClear.hidden=true;searchHits.hidden=true;
-    selectPose(row);
-   });
-   pick.className='d32-facet';pick.dataset.dimension='pose';pick.dataset.option=pid;
-   pick.setAttribute('aria-pressed',String(getActiveSingle('group-pose-preset')===pid));
-   searchHits.append(pick);
-  }
- }
- poseSearch.addEventListener('input',e=>{if(!e.isComposing)paintSearchHits();});
- poseSearch.addEventListener('compositionend',paintSearchHits);
- function available(){
-  const count=getActiveSingle('group-count');
-  if(!count)return [];
-  let phase=getActiveSingle('group-scene-phase');
-  if(count&&!phase){
-   chipByVal('#group-scene-phase .chip','active')?.classList.add('active');
-   phase=getActiveSingle('group-scene-phase');
-   if(phase&&!document.querySelector('#group-pose-preset .chip'))updateOptionsByCount();
-  }
-  const rows=[];
-  for(const pose of getPoseList()){
-   const chip=chipByVal('#group-pose-preset .chip',pose.id);
-   const isActPose=pose.id===getActiveSingle('group-pose-preset');
-   if(!chip||(!isActPose&&chip.matches('.filtered,.hidden,.locked,.dimmed')))continue;
-   const selected=pose.id===getActiveSingle('group-pose-preset')?getActiveSingle('group-shot'):'';
-   for(const shot of preferredCameraShots(getShotsForPose(pose,count),selected))rows.push({count,phase,pose,shot});
-  }
-  return rows;
- }
- function key(row){return JSON.stringify([row.count,row.phase,row.pose.id,row.shot.shotId])}
- function stateKey(){return JSON.stringify([getActiveSingle('group-count'),getActiveSingle('group-scene-phase'),getActiveSingle('group-pose-preset'),getActiveSingle('group-shot')])}
- function syncActual(){
-  choices=available();context=choices.map(key).join('|');actual=stateKey();
-  category=window.RD_POSE_BASE5_TEST_MODE?'':(choices.find(row=>row.pose.id===getActiveSingle('group-pose-preset'))?.pose.type||
-   (choices.some(row=>row.pose.type===category)?category:''));
- }
- function selectPose(row){
-  if(category)category=row.pose.type;
-  if(batch())return;
-  const changed=row.pose.id!==getActiveSingle('group-pose-preset');
-  if(changed)commit(row);
- }
- function paint(){
-  const scroller=$('rd-main'), prevScrollTop=scroller?scroller.scrollTop:null;
-  const focused=document.activeElement;
-  const focusedOption=focused?.dataset.option;
-  left.replaceChildren();right.replaceChildren();
-  const count=getActiveSingle('group-count');
-  chooseCount.hidden=!!count;
-  clearFilters.hidden=!(count&&!choices.length&&$('group-pose-preset').querySelector('.chip.filtered'));
-  status.textContent=!count?'등장 인원을 선택하면 체위 목록이 표시됩니다.':
-   !clearFilters.hidden?'현재 필터에 맞는 체위가 없습니다.':
-   !choices.length?'현재 장면에 표시할 체위가 없습니다.':'';
-  status.hidden=!status.textContent;
-  const poseId=getActiveSingle('group-pose-preset'),shotId=getActiveSingle('group-shot');
-  if(page==='shot'||page==='both'){
-   const rows=choices.filter(row=>row.pose.id===poseId);
-   if(rows.length){
-    const cards=node('div',null,'mb312-shot-cards');
-    for(const row of rows){
-     const pick=button(row.shot.label+(row.shot.cameraCard?'':' · 저장된 샷'),()=>commit(row));
-     const direction=row.shot.cameraDirection||cameraLegacyDirection(row.shot);
-     pick.classList.add('d32-facet');
-     pick.dataset.dimension='angle';
-     pick.dataset.picture=CAMERA_DIRECTIONS_V312[direction]?.icon||CAMERA_DIRECTIONS_V312[direction]?.label||'';
-     pick.dataset.option=row.shot.shotId;
-     if(HOTFIXED_SHOTS.has(row.shot.shotId))pick.dataset.hotfixed='true';
-     pick.setAttribute('aria-pressed',String(row.shot.shotId===shotId));
-     const recSz=window.rdNai?.recommendSizeForScene?.({count:row.count,phase:row.phase,pose:row.pose,shot:row.shot});
-     if(recSz?.label){
-      const rTag=node('span',null,'mb316-shot-ratio',recSz.label);
-      rTag.dataset.ratio=recSz.label;
-      pick.append(rTag);
-     }
-     cards.append(pick);
-    }
-    right.append(node('h3',null,'mb321-heading',rows[0].pose.label.split(' (')[0]),cards);
-    if(focusedOption&&focused?.isConnected===false)
-     [...cards.children].find(b=>b.dataset.option===focusedOption)?.focus({preventScroll:true});
-   }else if(choices.length){
-    right.append(button('포즈 선택',()=>jumpDetail('pose')));
-   }
-   if(page==='shot')return;
-  }
-  if(!choices.length){paintSearchHits();return;}
-  const categoryRow=node('div',null,'mb312-category');
-  categoryRow.setAttribute('aria-label','자세 분류');
-  for(const [id,label] of [['','전체'],['standing','서기'],['sitting','앉기'],['lying','눕기']]){
-   if(id&&!choices.some(row=>row.pose.type===id))continue;
-   const pick=button(label,()=>{category=id;paint();});
-   pick.dataset.option='category-'+id;
-   pick.setAttribute('aria-pressed',String(category===id));
-   categoryRow.append(pick);
-  }
-  const poseCards=node('div',null,'d3-visual mb312-poses');
-  const firstByPose=new Map();
-  for(const row of choices){
-   if((category&&row.pose.type!==category)||firstByPose.has(row.pose.id))continue;
-   firstByPose.set(row.pose.id,row);
-   const pick=button(row.pose.label.split(' (')[0],()=>selectPose(row));
-   pick.className='d32-facet';pick.dataset.dimension='pose';pick.dataset.option=row.pose.id;
-   pick.setAttribute('aria-pressed',String(poseId===row.pose.id));
-   poseCards.append(pick);
-  }
-  left.append(node('h3',null,'mb321-heading','체위'),categoryRow,poseCards);
-  paintSearchHits();
-  if(focusedOption&&focused?.isConnected===false)
-   [...panel.querySelectorAll('[data-option]')].find(b=>b.dataset.option===focusedOption)?.focus({preventScroll:true});
-  if(scroller&&prevScrollTop!==null&&Math.abs(scroller.scrollTop-prevScrollTop)>1)scroller.scrollTop=prevScrollTop;
- }
- function commit(requested){
-  const row=available().find(item=>key(item)===key(requested));
-  if(!row||batch()){syncActual();paint();return false;}
-  const nextShot=row.shot.shotId;
-  if(row.pose.id===getActiveSingle('group-pose-preset')&&nextShot===getActiveSingle('group-shot')){
-   syncActual();paint();return false;
-  }
-  const isShotSwitch=row.pose.id===getActiveSingle('group-pose-preset');
-  const scroller=$('rd-main'), savedScrollTop=isShotSwitch&&scroller?scroller.scrollTop:null;
-  const snapshot=captureUndoSnapshot(), edits=exportManualEdits(), copied=exportCopiedKeys();
-  if(!snapshot)return false;
-  const previous=undoStack.at(-1), priorTray=collectActiveTrayItems(), storedSequence=localStorage.getItem(SEQUENCE_KEY);
-  try{
-   for(const chip of $('group-pose-preset').querySelectorAll('.chip'))chip.classList.toggle('active',chip.dataset.val===row.pose.id);
-   renderShots(nextShot);syncFavButtons();updateAllDynamicFilters();
-   if(getActiveSingle('group-shot')!==nextShot)throw new Error('장면 조건이 바뀌었습니다.');
-   generate();
-  }catch(error){
-   sequenceState=cloneSequenceState(snapshot.sequence);
-   applyState(snapshot.state,{manualEdits:edits,copiedKeys:copied,fromSequenceSwitch:true});
-   if(localStorage.getItem(SEQUENCE_KEY)!==storedSequence){
-    if(storedSequence===null)safeRemoveStorage(SEQUENCE_KEY);else safeSetStorage(SEQUENCE_KEY,storedSequence);
-   }
-   paintSequenceUI();
-   window.rdToast?.('이전 장면으로 복원했습니다. '+error.message,'warn');syncActual();paint();return false;
-  }
-  snapshot.manualEdits=edits;snapshot.copiedKeys=copied;pushUndoSnapshot(snapshot);
-  const active=new Set(collectActiveTrayItems().map(item=>item.key));
-  const dropped=priorTray.filter(item=>!active.has(item.key)&&!['체위','샷'].includes(item.category));
-  window.rdV28OfferUndo('장면 변경'+(dropped.length?' · 해제 '+dropped.map(x=>x.label).join(', '):''),previous);
-  window.rdHaptic?.('tap');syncActual();paint();window.rdNai?.syncAutoSize?.();detail?.paint?.();
-  if(savedScrollTop!==null&&scroller){
-   scroller.scrollTop=savedScrollTop;
-   requestAnimationFrame(()=>{if(scroller)scroller.scrollTop=savedScrollTop;});
-  }
-  return true;
- }
- const obs=new MutationObserver(()=>{
-  const next=available(),nextContext=next.map(key).join('|');
-  if(stateKey()!==actual){syncActual();paint();}
-  else if(nextContext!==context){choices=next;context=nextContext;paint();}
- });
- for(const id of ['group-pose-preset','group-shot','group-scene-phase','group-count'])obs.observe($(id),{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
- syncActual();paint();window.rdNai?.syncAutoSize?.();return ()=>{
-  obs.disconnect();poseSearch.removeEventListener('input',paintSearchHits);
-  for(const a of [...anchors].reverse())a.p.insertBefore(a.n,a.next?.parentNode===a.p?a.next:null);
-  management.remove();panel.remove();extras.remove();right.remove();
- };
+ if(!shotHost)return ()=>{delete host.dataset.mb321Scene;};
+ const group=$('wrap-shot');
+ if(!group)return ()=>{delete host.dataset.mb321Scene;};
+ const p=group.parentNode,next=group.nextSibling;
+ shotHost.append(group);
+ return ()=>{p.insertBefore(group,next?.parentNode===p?next:null);delete host.dataset.mb321Scene;};
 }
 
 function mountSelects(root){
@@ -732,7 +526,7 @@ function openUnifiedDesign(first='style'){
  const jumpTop=button('↑ 맨 위로',()=>jumpDetail('style'));
  quickJump.append(jumpTop);
  const shotCtaBar=node('div','mb315-shot-cta','mb315-shot-cta');
- const shotCtaInfo=node('span','mb315-shot-cta-info','mb315-shot-cta-info','남은 단계: 캐릭터·포즈·샷');
+ const shotCtaInfo=node('span','mb315-shot-cta-info','mb315-shot-cta-info','남은 단계: 인원·캐릭터');
  const cta=button('이 구도로 이미지 생성 →',()=>{if(!busy()&&!batch())runBuilderGeneration();});
  cta.className='mb313-design-cta';
  shotCtaBar.append(shotCtaInfo,cta);
@@ -795,10 +589,6 @@ function openUnifiedDesign(first='style'){
   }
   const skinChip=e.target.closest?.('#group-skin .chip:not(.locked):not(.dimmed)');
   if(skinChip){if(isAutoAdvanceOn()){d.lockSpy(700);setTimeout(()=>{if(detail===d)jumpDetail('pose');},180);}return;}
-  const posePick=e.target.closest?.('.d32-facet[data-dimension="pose"], #mb313-pose #group-pose-preset .chip:not(.locked):not(.dimmed), .mb321-hits button');
-  if(posePick&&!posePick.closest('.mb-scene-management')){
-   if(isAutoAdvanceOn()){d.lockSpy(700);setTimeout(()=>{if(detail===d)jumpDetail('shot');},200);}
-  }
  };
  host.addEventListener('click',onSkinConfirmCapture,true);
  host.addEventListener('click',onAutoNext);
@@ -849,10 +639,10 @@ function openUnifiedDesign(first='style'){
   const mainPrompt=(typeof copySlots!=='undefined'&&Array.isArray(copySlots)&&copySlots[0]?.text)?String(copySlots[0].text):'';
   const previewTxt=mainPrompt||'항목을 고르면 프롬프트가 표시돼요';
   if(promptPre.textContent!==previewTxt)promptPre.textContent=previewTxt;
-  const readyAll=Boolean(cntVal&&chVal&&psVal);
-  const missing=[!cntVal?'인원':'',!chVal?'캐릭터':'',!psVal?'포즈':'',!hasShot?'샷':''].filter(Boolean);
+  const readyAll=Boolean(cntVal&&chVal);
+  const missing=[!cntVal?'인원':'',!chVal?'캐릭터':''].filter(Boolean);
   shotCtaBar.dataset.ready=readyAll?'true':'false';
-  shotCtaInfo.textContent=shVal?(poseShort+' · '+shVal):readyAll?'바로 생성 가능':('남은 단계: '+missing.join('·'));
+  shotCtaInfo.textContent=readyAll?([poseShort,shVal].filter(Boolean).join(' · ')||'바로 생성 가능'):('남은 단계: '+missing.join('·'));
  };
  const basePaint=d.paint;d.paint=()=>{basePaint?.();paintLive();};paintLive();
  refreshIndex();
@@ -1631,51 +1421,8 @@ function getPoseHotfixSymptoms(cntVal,poseId,phaseVal){
  if(/cowgirl|lotus|sitting-lap|facesitting|car-backseat|bed-edge|chair-|bathtub-lap|counter-sit|female-pin|deep-kiss|blindfold-chin/.test(pid))return ['상하 위치·중력 어긋남','앞/뒤 방향 반전','착석·밀착감 부족','하체 결합부 뭉개짐'];
  return ['체위 자세 미반영','결합부 위치 어긋남','남캐 크기·배치 어색','여캐 너무 멀음'];
 }
-function getStudioShotsForPose(poseObj,count){
- try{
-  const list=getShotsForPose(poseObj,count);
-  const selected=(poseObj&&poseObj.id===getActiveSingle('group-pose-preset'))?getActiveSingle('group-shot'):'';
-  return typeof preferredCameraShots==='function'?preferredCameraShots(list,selected):list;
- }catch(_){return [];}
-}
 function shortShotLabel(label){
  return String(label||'').replace(/\s*\([^)]*\)\s*/g,'').trim()||String(label||'');
-}
-function selectPoseAndShotAtomic(poseId,shotId){
- if(batch()||busy()){window.rdToast?.('생성 중에는 샷을 바꿀 수 없어요','warn');return false;}
- if(!poseId||!shotId)return false;
- if(getActiveSingle('group-pose-preset')===poseId&&getActiveSingle('group-shot')===shotId)return false;
- const box=$('group-pose-preset');if(!box)return false;
- if(!box.querySelector('.chip'))updateOptionsByCount();
- const target=chipByVal('#group-pose-preset .chip',poseId);
- if(!target||target.matches('.locked,.dimmed,.hidden'))return false;
- const snapshot=captureUndoSnapshot(),edits=exportManualEdits(),copied=exportCopiedKeys();
- if(!snapshot)return false;
- let storedSequence=null;try{storedSequence=localStorage.getItem(SEQUENCE_KEY);}catch(_){}
- try{
-  for(const chip of box.querySelectorAll('.chip'))chip.classList.toggle('active',chip.dataset.val===poseId);
-  renderShots(shotId);syncFavButtons();updateAllDynamicFilters();
-  if(getActiveSingle('group-pose-preset')!==poseId||getActiveSingle('group-shot')!==shotId)throw new Error('장면 조건이 바뀌었습니다.');
-  generate();
- }catch(error){
-  sequenceState=cloneSequenceState(snapshot.sequence);
-  applyState(snapshot.state,{manualEdits:edits,copiedKeys:copied,fromSequenceSwitch:true});
-  if(localStorage.getItem(SEQUENCE_KEY)!==storedSequence){
-   if(storedSequence===null)safeRemoveStorage(SEQUENCE_KEY);else safeSetStorage(SEQUENCE_KEY,storedSequence);
-  }
-  paintSequenceUI();
-  window.rdToast?.('장면을 전환하지 못했어요. '+(error?.message||''),'warn');
-  return false;
- }
- snapshot.manualEdits=edits;snapshot.copiedKeys=copied;pushUndoSnapshot(snapshot);
- window.rdHaptic?.('tap');
- window.rdNai?.syncAutoSize?.();
- window.rdFlowSyncGenTop?.();
- if(current==='studio')window.rdFlowSyncRefine?.(window.rdNai?.getCurRec?.());
- else window.rdFlowSyncStudioBadges?.();
- refreshIndex();
- saveDraft();
- return true;
 }
 function mb313MenuDot(){
  const b=$('mb313-menu'),actual=window.rdNai?.compareOptions?.(),defaults=window.rdNai?.defaultOptions?.();
@@ -5240,12 +4987,12 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const pid=src.dataset.val||'';
        return window.rdMb401Codex?.buildPoseSpec?.(pid,lbl)||{title:lbl,sub:'포즈 칩',sections:[{label:'포즈 태그',text:pid}]};
       }
+      if(gid==='group-shot')return window.rdMb401Codex?.buildCustomChipSpec?.(src.dataset.val);
       return {title:lbl,sub:'칩 태그 미리보기',sections:[{label:'태그',text:src.dataset.val||lbl}]};
      };
      const addChipGrid=(gid,emptyMsg,noToggleOff=false)=>{
       const chips=mb332CollectChips(gid);
       if(!chips.length){
-       if(gid==='group-pose-preset')window.rdMb401Codex?.appendRestore?.(body,'poses');
        body.append(node('p',null,'mb332-qempty',emptyMsg||'선택 가능한 항목이 없어요'));
        if(gid==='group-pose-preset'){
         const pSearch=$('pose-search'),pFav=$('pose-fav-only');
@@ -5272,7 +5019,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         queueMicrotask(()=>{
          mb332AfterSelect();
          const nowActive=src.classList.contains('active');
-         const nextTool=(isAutoAdvanceOn()&&nowActive)?(gid==='group-style'?'char':gid==='group-pose-preset'?'shot':''):'';
+         const nextTool=(isAutoAdvanceOn()&&nowActive)?(gid==='group-style'?'char':''):'';
          if(nextTool)mb332ActiveTool=nextTool;
          mb332RenderQuickSheet({keepScroll:!nextTool});
         });
@@ -5300,12 +5047,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const titleMap={style:'화풍 관리 (연구소)',pose:'체위 만들기',shot:'샷 만들기'};
       head.append(node('span',null,'mb401-studio-bar-title',titleMap[tool]||'칩 추가'));
       const acts=node('div',null,'mb408-bar-acts');
-      if(tool==='pose'||tool==='shot'){
-       const gMode=tool==='shot'?'shot':'pose';
-       const gBtn=button(gMode==='shot'?'+ 샷 가이드':'+ 체위 가이드',()=>api401.openPromptGuideModal?.(gMode,gBtn,()=>mb332RenderQuickSheet({keepScroll:true})));
-       gBtn.className='mb401-add-pill mb408-guide-pill';
-       acts.append(gBtn);
-      }else if(tool==='style'){
+      if(tool==='style'){
        const labBtn=button('화풍연구소 열기',()=>{
         mb332ActiveTool='';mb332RenderQuickSheet();
         window.rdOpenPaletteResearch?.();
@@ -5487,7 +5229,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       cntJump.setAttribute('aria-label','현재 인원 '+cntLbl+', 캐릭터 탭에서 인원 변경');
       jumpRow.append(cntJump);
       body.append(jumpRow);
-      addChipGrid('group-pose-preset','아래에서 체위 태그를 검색해 담고 [칩으로 저장]해 보세요.',true);
+      body.append(node('h3',null,'mb510-sec-title','내 체위'));
+      addChipGrid('group-pose-preset','아래에서 체위 태그를 검색해 담고 [칩으로 저장]해 보세요.');
       window.rdMb401Codex?.renderUnifiedTabSearch?.(body,'pose',{
        onChange:saved=>{
         mb332AfterSelect();
@@ -5495,46 +5238,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        }
       });
      }else if(mb332ActiveTool==='shot'){
-      const cntVal=getActiveSingle('group-count')||'1:1';
-      const poseObj=getCurrentPoseObj();
-      const shots=getStudioShotsForPose(poseObj,cntVal);
-      const curShotId=getActiveSingle('group-shot')||'';
-      if(shots.length){
-       const g=node('div',null,'mb332-qgrid');
-       let shotOvLabels={};
-       try{shotOvLabels=JSON.parse(localStorage.getItem('mb_shot_overrides_v1')||'{}')||{};}catch(_){}
-       for(const sh of shots){
-        const isOn=sh.shotId===curShotId;
-        const shCode=sh.customShot?'내샷':(sh.shotId||'').split('-').pop().toUpperCase().slice(0,3);
-        const effShotLbl=(shotOvLabels[sh.shotId]&&typeof shotOvLabels[sh.shotId].label==='string'&&shotOvLabels[sh.shotId].label.trim())||(shortShotLabel(sh.label)||sh.label);
-        const pill=button('',()=>{
-         if(batch()||busy())return;
-         if(poseObj)selectPoseAndShotAtomic(poseObj.id,sh.shotId);
-         else{
-          const sc=document.querySelector('#group-shot .chip[data-val="'+sh.shotId+'"]');
-          if(sc)sc.click();
-          else{
-           const tags=[sh.distTag,sh.angleTag].filter(Boolean).join(', ');
-           if(tags)window.rdMb401Codex?.toggleTabTag?.('shot',tags,1);
-          }
-         }
-         queueMicrotask(()=>{
-          mb332AfterSelect();
-          mb332RenderQuickSheet({keepScroll:true});
-         });
-        });
-        if(shCode)pill.append(node('span',null,'mb333-shot-code',shCode));
-        pill.append(node('span',null,'mb333-qpill-txt',effShotLbl));
-        pill.className='mb332-qpill'+(isOn?' active':'');
-        pill.setAttribute('aria-pressed',String(isOn));
-        if(window.rdMb401Codex?.isShotModified?.(sh.shotId))pill.classList.add('mb401-edited');
-        bindChipLongPress(pill,()=>{
-         return window.rdMb401Codex?.buildShotSpec?.(sh)||{title:(shortShotLabel(sh.label)||sh.label)+' · 샷 프롬프트',sub:'샷 칩',sections:[{label:'카메라 · 샷 태그',text:[sh.distTag,sh.angleTag].filter(Boolean).join(', ')||sh.shotId}]};
-        });
-        g.append(pill);
-       }
-       body.append(g);
-      }
+      body.append(node('h3',null,'mb510-sec-title','내 샷'));
+      addChipGrid('group-shot','아래에서 샷 태그를 검색해 담고 [칩으로 저장]해 보세요.');
       window.rdMb401Codex?.renderUnifiedTabSearch?.(body,'shot',{
        onChange:saved=>{
         mb332AfterSelect();
@@ -6298,7 +6003,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function paintRecent(){
    const bar=ensureHost();
    if(!bar)return;
-   const items=readRecent().filter(x=>!window.rdMb401Codex?.poseHidden(x.id));
+   const ids=new Set(readFirstClassCustomChipsRaw().filter(chip=>chip?.cat==='pose').map(chip=>chip.id));
+   const items=readRecent().filter(x=>ids.has(x.id));
    const curPid=getActiveSingle('group-pose-preset');
    const curCnt=getActiveSingle('group-count');
    const curPh=getActiveSingle('group-scene-phase');
@@ -6361,84 +6067,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(source){source.hidden=false;source.classList.remove('hidden');}
  }
  enableTentacles();
- const priorPoses=getPoseList,priorShots=getShotsForPose,priorOptions=updateOptionsByCount;
- const priorShown=isShown,priorChaos=planChaos;
- const ARCH_BODY_SHOT_MAP={
-  miss:{tpl:'T_MISSIONARY',cardPlan:'FH SH RH PH'},
-  press:{tpl:'T_PRESS',cardPlan:'FH SH RH TH'},
-  pile:{tpl:'T_EXTREME_PILE',cardPlan:'SH FH TH SW RH'},
-  doggy:{tpl:'T_DOGGY',cardPlan:'FH SH RH PH'},
-  prone:{tpl:'T_PRONE',cardPlan:'SH RH FH TH'},
-  spoon:{tpl:'T_SPOON',cardPlan:'SH RH FH SCface'},
-  sixtynine:{tpl:'T_CUNNI',cardPlan:'SH FH RH TH'},
-  cow:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-  rcow:{tpl:'T_REV_COWGIRL',cardPlan:'RH SH FH PH'},
-  amazon:{tpl:'T_PRESS',cardPlan:'FH SH RH TH'},
-  lotus:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-  rlotus:{tpl:'T_REV_COWGIRL',cardPlan:'RH SH FH PH'},
-  chair:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-  couch:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-  stand:{tpl:'T_WALL_1V1',cardPlan:'FH SH RH PH'},
-  wall:{tpl:'T_WALL_1V1',cardPlan:'SH FH FW TH'},
-  glass:{tpl:'T_WALL_1V1',cardPlan:'FH SH RH TH'},
-  desk:{tpl:'T_WALL_1V1',cardPlan:'SH FH RH TH'},
-  airlift:{tpl:'T_EXTREME_SUSP',cardPlan:'SW FW RW'},
-  mirror:{tpl:'T_WALL_1V1',cardPlan:'FH SH RH FCmirror'},
-  kneel:{tpl:'T_ORAL',cardPlan:'SH FH TH PH RH'},
-  bededge:{tpl:'T_ORAL',cardPlan:'SH FH TH PH RH'},
-  sit_serve:{tpl:'T_ORAL',cardPlan:'SH FH TH PH RH'},
-  s_stand:{tpl:'T_SOLO_UPPER',cardPlan:'FH SW FW RH'},
-  s_sit:{tpl:'T_SOLO_SIT',cardPlan:'FH SW TH RH'},
-  s_squat:{tpl:'T_SOLO_SQUAT',cardPlan:'FW SW TH RH'},
-  s_kneel:{tpl:'T_SOLO_UPPER',cardPlan:'FH FW SH FCface RH'},
-  s_lie:{tpl:'T_SOLO_SUPINE',cardPlan:'TH SH TW TCaction FH RH'},
-  s_mleg:{tpl:'T_SOLO_SUPINE',cardPlan:'TH SH TW TCaction FH RH'},
-  s_prone:{tpl:'T_SOLO_REAR',cardPlan:'RH SW TH RCface FH'},
-  s_all4:{tpl:'T_SOLO_REAR',cardPlan:'RH SW TH RCface FH'},
-  s_jacko:{tpl:'T_SOLO_REAR',cardPlan:'RH SW TH RCface FH'}
- };
- function resolveCustomShotCfg(poseObj,count){
-  let rawChip=null;
-  try{
-   const arr=JSON.parse(localStorage.getItem(CUSTOM_CHIPS_KEY)||'[]');
-   if(Array.isArray(arr))rawChip=arr.find(x=>x&&x.id===poseObj.id&&x.cat==='pose')||null;
-  }catch(_){}
-  const savedCfg=rawChip&&rawChip.shotConfig&&rawChip.shotConfig.tpl?rawChip.shotConfig:null;
-  const bodyId=rawChip?.archV2?.bodyId||'';
-  const base=savedCfg||(bodyId&&ARCH_BODY_SHOT_MAP[bodyId])||null;
-  if(!base||!SHOT_TEMPLATES?.[base.tpl])return null;
-  const multi=['1:2','1:3','1:4','1:5'].includes(count);
-  let tpl=base.tpl, cardPlan=base.cardPlan||'FH SH RH';
-  if(multi&&!savedCfg){
-   if(bodyId==='doggy'||bodyId==='prone')tpl=count==='1:2'?'T_1V2_DOGGY':'T_MULTI_SPIT';
-   else if(bodyId==='press'||bodyId==='pile')tpl=count==='1:2'?'T_1V2_PRESS_DP':'T_MULTI_PRESS';
-   else if(bodyId==='stand'||bodyId==='wall'||bodyId==='glass'||bodyId==='desk')tpl=count==='1:2'?'T_1V2_WALL_DP':'T_MULTI_WALL';
-   else if(bodyId==='kneel'||bodyId==='bededge'||bodyId==='sit_serve')tpl=count==='1:2'?'T_1V2_DBL_ORAL':'T_MULTI_ORAL';
-   else tpl=count==='1:2'?'T_1V2_DP':'T_MULTI_WIDE';
-   cardPlan='SW SH FH RH';
-  }
-  if(!SHOT_TEMPLATES?.[tpl])tpl=base.tpl;
-  return {tpl,cardPlan,insertType:base.insertType||null,maxHands:count==='solo'||count==='tentacles'||count==='2:0'?0:(base.maxHands??1),forceHideChest:Boolean(base.forceHideChest),showFeet:base.showFeet};
- }
- const COMMON_STD_SHOTS_V510=[
-  {shotId:'cmn-front-upper',label:'정면 상반신',angleTag:'from front',distTag:'upper body',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-front-cowboy',label:'정면 반신',angleTag:'from front',distTag:'cowboy shot',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-front-full',label:'정면 전신',angleTag:'from front',distTag:'full body',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-side-cowboy',label:'측면 반신',angleTag:'from side',distTag:'cowboy shot',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-behind-cowboy',label:'후방 반신',angleTag:'from behind',distTag:'cowboy shot',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-above-full',label:'부감 (위에서)',angleTag:'from above, high angle',distTag:'full body',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-below-cowboy',label:'로우앵글 (아래서)',angleTag:'from below, low angle',distTag:'cowboy shot',hideFace:false,hideChest:false,cameraCard:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]},
-  {shotId:'cmn-pov-front',label:'1인칭 POV',angleTag:'pov, from front',distTag:'cowboy shot',hideFace:false,hideChest:false,cameraCard:true,isPov:true,boy1PoseOverride:'',boy2PoseOverride:'',posePatch:'',maxHands:2,allowedTouches:[]}
- ];
- getPoseList=function(...args){return priorPoses(...args).filter(p=>!hidden.poses.includes(p.id));};
- getShotsForPose=function(poseObj,count,...rest){
-  const multi=['1:2','1:3','1:4','1:5'].includes(count);
-  const std=COMMON_STD_SHOTS_V510
-   .filter(sh=>!(multi&&sh.isPov))
-   .map(sh=>({...sh}));
-  const customShots=typeof readFirstClassCustomShots==='function'?readFirstClassCustomShots():[];
-  return [...std,...customShots].filter(sh=>!hidden.shots.includes(sh.shotId));
- };
+ const priorShown=isShown;
  if(typeof resolveEffectiveFraming==='function'){
   const priorResolveFraming=resolveEffectiveFraming;
   resolveEffectiveFraming=function(...args){
@@ -6450,30 +6079,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
  }
  isShown=function(el){return priorShown(el)&&(!hidden.refine.length||!isHiddenRef(el));};
- planChaos=function(){
-  const plan=priorChaos();
-  if(!plan)return null;
-  const poses=plan.poses.filter(p=>!hidden.poses.includes(p.id));
-  return poses.length?{...plan,poses}:null;
- };
- // Base-five mode builds only the 1:1 group. Mount the native ten using the same delegated handler.
- updateOptionsByCount=function(pid=getActiveSingle('group-pose-preset'),sid=getActiveSingle('group-shot')){
-  if(getActiveSingle('group-count')!=='tentacles'){
-   priorOptions(pid,sid);enableTentacles();return;
-  }
-  $('badge-step2').textContent='촉수 · 1girl';
-  const box=$('group-pose-preset'),poses=getPoseList();
-  box.replaceChildren();
-  const labels=window.rdReadPromptOverrides?.()?.poses;
-  for(const p of poses){
-   if(chipByVal('#group-pose-preset .chip',p.id))continue;
-   const c=node('div',null,'chip',labels?.[p.id]?.label||p.label);
-   c.dataset.label=c.textContent;c.dataset.val=p.id;
-   c.classList.toggle('active',p.id===pid);
-   box.append(c);paintChip(c);
-  }
-  applyPoseFilter();renderShots(poses.some(p=>p.id===pid)?sid:'');syncFavButtons();
- };
  function syncHidden(){
   let changed=false;
   for(const id of hidden.refine)if(state.activeRefineTags.delete(id))changed=true;
@@ -6495,22 +6100,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   syncHidden();
   const pid=getActiveSingle('group-pose-preset'),sid=getActiveSingle('group-shot');
   updateOptionsByCount(pid,sid);
-  if(hidden.poses.includes(pid)){
-   const next=document.querySelector('#group-pose-preset .chip:not(.hidden):not(.filtered):not(.locked)')||document.querySelector('#group-pose-preset .chip:not(.hidden):not(.locked)');
-   if(next){next.classList.add('active');renderShots();}
-  }else if(hidden.shots.includes(sid))renderShots();
   updateAllDynamicFilters();window.generate?.();
   window.rdRefreshCanvasQuickSheet?.();window._mb409RefreshRefineCustom?.();window.rdSyncCanvasDock?.();
   for(const btn of document.querySelectorAll('.wave-restore'))setRestoreLabel(btn);
  }
  function setRestoreLabel(b){
-  const n=Object.values(hidden).reduce((sum,a)=>sum+a.length,0);
+  const n=hidden.refine.length;
   b.textContent='삭제한 기본 칩 복원 ('+n+'개)';b.disabled=!n;
  }
  function appendRestore(host,kind){
-  if(kind&&!hidden[kind].length)return;
+  if(kind&&kind!=='refine')return;
   const btn=button('',()=>{
-   const next=emptyHidden();
+   const next={...hidden,refine:[]};
    if(!btn.disabled&&writeStorageWithUndo(HIDDEN_KEY,next)){
     hidden=next;refreshBuiltins();window.rdToast?.('기본 칩을 모두 복원했어요','ok');
    }
@@ -7903,155 +7504,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
   function buildPoseSpec(pid,lbl,countHint){
-   const customPose=listCustomChips().find(x=>x.id===pid&&x.cat==='pose');
-   if(customPose)return buildCustomChipSpec(pid);
-   const allPoses=(typeof getPoseList==='function'?getPoseList():[]);
-   let pose=allPoses.find(p=>p.id===pid);
-   if(!pose&&countHint&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT){
-    const grp=(countHint==='1:3'||countHint==='1:4'||countHint==='1:5')?countHint:countHint;
-    pose=(POSE_BY_COUNT[grp]||[]).find(p=>p.id===pid)||Object.values(POSE_BY_COUNT).flat().find(p=>p&&p.id===pid);
-   }
-   const ovAll=typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
-   const rule=ovAll.poses?.[pid]||{};
-   const rawBaseMain=String(pose?.mainDesc||'').trim();
-   const baseMain=typeof stripPoseProseV502==='function'?stripPoseProseV502(rawBaseMain):rawBaseMain;
-   const baseGirl=String(pose?.girlPose||'').trim();
-   const baseLabel=String(pose?.label||lbl||pid).trim();
-   const effLabel=(typeof rule.label==='string'&&rule.label.trim())||baseLabel;
-   const effMain=applyDiffTags(baseMain,rule.addMain,rule.removeMain);
-   const effGirl=applyDiffTags(baseGirl,rule.addGirl,rule.removeGirl);
-   return {
-    editable:true,
-    kind:'pose',
-    id:pid,
-    name:effLabel,
-    isDefault:true,
-    modified:isPoseModified(pid),
-    title:effLabel+' · 포즈 칩 편집',
-    sub:'포즈 이름 · 내부 태그 변경 · 가중치 조절 (보호 코어 무손상 보정)',
-    sections:[
-     {key:'main',label:'장면(메인) 프롬프트',text:effMain},
-     {key:'girl',label:'포즈 프롬프트',text:effGirl}
-    ],
-    onSave(nextMap,nextName){
-     const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
-     const nextPoses={...(cur.poses||{})};
-     const dMain=computeTagDiff(baseMain,nextMap.main||'');
-     const dGirl=computeTagDiff(baseGirl,nextMap.girl||'');
-     const nl=(typeof nextName==='string'?nextName.trim():'')||effLabel;
-     const entry={...(nextPoses[pid]||{})};
-     delete entry.addMain;delete entry.removeMain;delete entry.addGirl;delete entry.removeGirl;delete entry.label;
-     if(dMain.addTags.length)entry.addMain=dMain.addTags;
-     if(dMain.removeTags.length)entry.removeMain=dMain.removeTags;
-     if(dGirl.addTags.length)entry.addGirl=dGirl.addTags;
-     if(dGirl.removeTags.length)entry.removeGirl=dGirl.removeTags;
-     if(nl&&nl!==baseLabel)entry.label=nl;
-     if(Object.keys(entry).length)nextPoses[pid]=entry;
-     else delete nextPoses[pid];
-     if(!window.rdSavePoseChipEdits(nextPoses))return false;
-     if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
-     window.generate?.();
-     window.rdToast?.('포즈 칩 변경사항을 저장했어요','ok');
-    },
-    onReset:isPoseModified(pid)?()=>{
-     const cur=window.rdReadPromptOverrides?window.rdReadPromptOverrides():{schemaVersion:1,poses:{}};
-     const nextPoses={...(cur.poses||{})};
-     delete nextPoses[pid];
-     if(!window.rdSavePoseChipEdits(nextPoses))return false;
-     if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
-     window.generate?.();
-     window.rdToast?.('포즈 칩을 기본값으로 복원했어요','ok');
-    }:null
-   };
-  }
-
-  function shotBaseTags(sh){
-   return [sh?.distTag,sh?.angleTag,sh?.mainPatch,...(Array.isArray(sh?.extraTags)?sh.extraTags:[])].filter(Boolean).join(', ');
-  }
-
-  function collectAllCodexShots(){
-   const byId=new Map();
-   const bySig=new Map();
-   for(const c of listCustomChips()){
-    if(c&&c.cat==='shot'&&c.id&&!byId.has(c.id)){
-     byId.set(c.id,{shotId:c.id,label:c.name,angleTag:c.tags||'',distTag:'',mainPatch:'',customShot:true,neg:c.neg||''});
-    }
-   }
-   const baseIds=typeof window.RD_POSE_BASE5_ORDER!=='undefined'&&Array.isArray(window.RD_POSE_BASE5_ORDER)?window.RD_POSE_BASE5_ORDER:['1v1-missionary','1v1-doggy','1v1-cowgirl','1v1-standing-sex','1v1-lotus'];
-   if(typeof findPoseById==='function'&&typeof getShotsForPose==='function'){
-    for(const pid of baseIds){
-     try{
-      const p=findPoseById(pid,'1:1','active');
-      if(!p)continue;
-      const list=getShotsForPose(p,'1:1').filter(s=>s&&s.cameraCard&&!s.customShot);
-      for(const sh of list){
-       if(!sh.shotId)continue;
-       const lbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||'';
-       const sig=lbl.trim().toLowerCase()||shotBaseTags(sh).trim().toLowerCase();
-       const rep=bySig.get(sig);
-       if(rep){
-        if(!rep._groupShotIds.includes(sh.shotId))rep._groupShotIds.push(sh.shotId);
-        continue;
-       }
-       const clone={...sh,_groupShotIds:[sh.shotId]};
-       bySig.set(sig,clone);
-       byId.set(sh.shotId,clone);
-      }
-     }catch(_){}
-    }
-   }
-   return [...byId.values()];
+   return buildCustomChipSpec(pid);
   }
 
   function buildShotSpec(sh){
-   if(sh?.customShot||listCustomChips().some(x=>x.id===sh?.shotId&&x.cat==='shot')){
-    return buildCustomChipSpec(sh.shotId);
-   }
-   const sid=sh.shotId;
-   const targetIds=Array.isArray(sh._groupShotIds)&&sh._groupShotIds.length?sh._groupShotIds:[sid];
-   const baseCam=shotBaseTags(sh);
-   const ovAll=readShotOverrides();
-   const ov=ovAll[sid]||targetIds.map(id=>ovAll[id]).find(Boolean)||null;
-   const effCam=ov?applyDiffTags(baseCam,ov.addTags,ov.removeTags):baseCam;
-   const baseLbl=(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||sid;
-   const effLbl=(ov&&typeof ov.label==='string'&&ov.label.trim())||baseLbl;
-   return {
-    editable:true,
-    kind:'shot',
-    id:sid,hiddenIds:targetIds,
-    name:effLbl,
-    isDefault:true,
-    modified:Boolean(ov),
-    title:effLbl+' · 샷 칩 편집',
-    sub:'샷 이름 · 카메라 태그 변경 및 NAI V5 가중치 조절',
-    sections:[{key:'cam',label:'카메라 · 샷 태그',text:effCam}],
-    onSave(nextMap,nextName){
-     const all=readShotOverrides();
-     const diff=computeTagDiff(baseCam,nextMap.cam||'');
-     const nl=(typeof nextName==='string'?nextName.trim():'')||effLbl;
-     const nextEntry={};
-     if(diff.addTags.length)nextEntry.addTags=diff.addTags;
-     if(diff.removeTags.length)nextEntry.removeTags=diff.removeTags;
-     if(nl&&nl!==baseLbl)nextEntry.label=nl;
-     const hasEntry=Object.keys(nextEntry).length>0;
-     for(const tid of targetIds){
-      if(hasEntry)all[tid]={...nextEntry};
-      else delete all[tid];
-     }
-     if(!saveShotOverrides(all))return false;
-     if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
-     window.generate?.();
-     window.rdToast?.('샷 칩 변경사항을 저장했어요','ok');
-    },
-    onReset:ov?()=>{
-     const all=readShotOverrides();
-     for(const tid of targetIds)delete all[tid];
-     if(!saveShotOverrides(all))return false;
-     if(typeof renderShots==='function')renderShots(getActiveSingle('group-shot'));
-     window.generate?.();
-     window.rdToast?.('샷 칩을 기본값으로 복원했어요','ok');
-    }:null
-   };
+   return buildCustomChipSpec(sh?.shotId);
   }
 
  function buildCustomChipSpec(id){
@@ -8083,7 +7540,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     onSave(nextMap,nextName){
      const nextMales=[];
      for(let i=0;i<mCnt;i++)nextMales.push((nextMap['m'+(i+1)]||'').trim());
-     const arr=listCustomChips().map(x=>{if(x.id!==id)return x;const next={...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',girlTags:nextMap.girlTags||'',maleTags:nextMales,neg:nextMap.neg||''};delete next.archV2;return next;});
+     const arr=listCustomChips().map(x=>{if(x.id!==id)return x;const next={...x,name:(nextName||x.name).trim()||x.name,tags:nextMap.tags||'',girlTags:nextMap.girlTags||'',maleTags:nextMales,neg:nextMap.neg||''};return next;});
      if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,arr))return false;
      if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset'));
      window.generate?.();
@@ -8389,86 +7846,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
  /* ---- New Chip Creator Modal (Custom Chip or New Style Chip) ---- */
 
- /* v4.0.12: 체위·샷 전용 패싯 기반 순서대로 생성 가이드 (정규 NAI V5 태그 · 수평/수직 축 분리) */
  const PROMPT_GUIDE_DEF={
-  pose:{
-   title:'체위 만들기 가이드',
-   sub:'인원·표정·배경 없이 체위 본체 정규 태그만 골라 내 칩으로 만들어요. (기본 체위와 겹치지 않게 단독 사용 권장)',
-   steps:[
-    {k:'1. 결합 · 행위',multi:true,items:[
-     {l:'질내 결합',t:'hetero, vaginal'},
-     {l:'깊은 삽입',t:'deep penetration, penis in pussy'},
-     {l:'애널 결합',t:'anal, penis in ass'},
-     {l:'구강 애무',t:'fellatio, penis in mouth'},
-     {l:'허벅지 밀착',t:'thigh sex, intercrural sex'},
-     {l:'전희 · 포옹',t:'foreplay, embrace'}
-    ]},
-    {k:'2. 체위 본체',multi:false,items:[
-     {l:'정상위',t:'missionary, on back'},
-     {l:'후배위',t:'doggystyle, all fours'},
-     {l:'기승위',t:'cowgirl position, straddling'},
-     {l:'배면 기승위',t:'reverse cowgirl position'},
-     {l:'프레스 체위',t:'mating press'},
-     {l:'입위 결합',t:'standing sex'},
-     {l:'측위 (스푸닝)',t:'spooning, on side'},
-     {l:'대면 좌위 · 연꽃',t:'lotus position, sitting'}
-    ]},
-    {k:'3. 다리 · 팔 · 상체',multi:true,items:[
-     {l:'다리 들어올림',t:'legs up'},
-     {l:'다리 접힘',t:'folded legs'},
-     {l:'다리 허리 감싸기',t:'leg lock'},
-     {l:'다리 벌림',t:'spread legs'},
-     {l:'손목 제압',t:'wrist grab, pinned'},
-     {l:'허리 붙잡기',t:"grabbing another's waist"},
-     {l:'상체 숙임',t:'leaning forward'},
-     {l:'고개 젖힘',t:'head back'}
-    ]},
-    {k:'4. 밀착 · 힘 · 구속',multi:true,items:[
-     {l:'위에서 누름',t:'pinned, mounting'},
-     {l:'번쩍 들어올림',t:'suspended congress'},
-     {l:'뒤에서 안기',t:'hug from behind'},
-     {l:'벽 밀착',t:'against wall'},
-     {l:'여캐 주도',t:'female dominant, femdom'},
-     {l:'손목 결박',t:'bound wrists'}
-    ]}
-   ]
-  },
-  shot:{
-   title:'샷 만들기 가이드',
-   sub:'거리 · 수평 방향 · 수직 높이를 독립적으로 조합해 내 샷 칩을 만들어요. (렌즈·보케는 다듬기 > 카메라 탭 사용)',
-   steps:[
-    {k:'1. 프레이밍 (거리)',multi:false,items:[
-     {l:'익스트림 클로즈업',t:'extreme close-up'},
-     {l:'클로즈업',t:'close-up'},
-     {l:'상반신',t:'upper body'},
-     {l:'카우보이 샷',t:'cowboy shot'},
-     {l:'전신',t:'full body'},
-     {l:'와이드 샷',t:'wide shot'}
-    ]},
-    {k:'2. 카메라 방향 (수평)',multi:false,items:[
-     {l:'정면',t:'straight-on, from front'},
-     {l:'정면 사선 (3/4)',t:'three-quarter view'},
-     {l:'측면 (사이드)',t:'from side'},
-     {l:'백뷰 (뒤에서)',t:'from behind'}
-    ]},
-    {k:'3. 카메라 높이 (수직)',multi:false,items:[
-     {l:'눈높이',t:'eye-level'},
-     {l:'하이 앵글 (위에서)',t:'from above, high angle'},
-     {l:'로우 앵글 (아래서)',t:'from below, low angle'},
-     {l:'버드아이 (부감)',t:"bird's-eye view"}
-    ]},
-    {k:'4. 시점 · 구도 · 초점',multi:true,items:[
-     {l:'1인칭 POV',t:'pov'},
-     {l:'더치 앵글 (기울임)',t:'dutch angle'},
-     {l:'강한 원근감',t:'foreshortening'},
-     {l:'타이트 크롭',t:'cropped'},
-     {l:'얼굴 집중',t:'face focus'},
-     {l:'가슴 집중',t:'breast focus'},
-     {l:'엉덩이 집중',t:'ass focus'},
-     {l:'시네마틱 구도',t:'cinematic composition'}
-    ]}
-   ]
-  },
   light:{
    title:'조명 만들기 가이드',
    sub:'광량 · 방향 · 색온도 · 대비를 패싯별로 조합해 나만의 조명 칩을 만들어요.',
@@ -8551,105 +7929,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ]
   }
  };
- const POSE_ARCH_ACTS=[
-  {id:'s_gen',g:'단독',l:'일반 포즈',t:'solo',soloOnly:true,slot:'solo',girl:'',compat:['s_stand','s_sit','s_lie','s_prone','s_all4','s_kneel','s_squat','s_mleg','s_jacko']},
-  {id:'s_tease',g:'단독',l:'유혹 · 노출',t:'solo, teasing',soloOnly:true,slot:'solo',girl:'spreading',compat:['s_stand','s_sit','s_lie','s_prone','s_all4','s_kneel','s_squat','s_mleg','s_jacko']},
-  {id:'s_finger',g:'단독',l:'핑거링 (자위)',t:'solo, masturbation, fingering',soloOnly:true,slot:'pussy',girl:'masturbation, fingering',compat:['s_sit','s_lie','s_prone','s_all4','s_kneel','s_squat','s_mleg']},
-  {id:'s_dildo',g:'단독',l:'딜도 사용',t:'solo, dildo, object insertion',soloOnly:true,slot:'pussy',girl:'dildo, masturbation',compat:['s_sit','s_lie','s_all4','s_kneel','s_squat','s_mleg']},
-  {id:'s_vib',g:'단독',l:'바이브레이터',t:'solo, vibrator',soloOnly:true,slot:'pussy',girl:'vibrator, masturbation',compat:['s_stand','s_sit','s_lie','s_all4','s_kneel','s_mleg']},
-  {id:'s_beads',g:'단독',l:'애널 비즈',t:'solo, anal beads',soloOnly:true,slot:'ass',girl:'anal beads, ass focus',compat:['s_all4','s_kneel','s_prone','s_jacko','s_mleg']},
-
-  {id:'y_kiss',g:'백합',l:'딥키스 · 포옹',t:'yuri, kissing, hug',yuriOnly:true,slot:'mouth',girl:'mutual#kissing, hug',girl2:'mutual#kissing, hug',compat:['s_stand','s_sit','s_lie','s_kneel']},
-  {id:'y_trib',g:'백합',l:'가위질 (트라이바디즘)',t:'yuri, tribadism, pussy juice',yuriOnly:true,slot:'pussy',girl:'mutual#tribadism, spread legs',girl2:'mutual#tribadism, spread legs',compat:['s_lie','s_sit','s_mleg']},
-  {id:'y_cunni',g:'백합',l:'백합 쿤닐링구스',t:'yuri, cunnilingus',yuriOnly:true,slot:'pussy',girl:'target#cunnilingus, spread legs',girl2:'source#cunnilingus, kneeling',compat:['s_lie','s_sit','s_mleg','s_kneel']},
-  {id:'y_finger',g:'백합',l:'백합 핑거링',t:'yuri, fingering',yuriOnly:true,slot:'pussy',girl:'target#fingering',girl2:'source#fingering',compat:['s_lie','s_sit','s_stand','s_kneel','s_mleg']},
-  {id:'y_69',g:'백합',l:'백합 69',t:'yuri, 69, cunnilingus',yuriOnly:true,slot:'pussy',girl:'69, mutual#cunnilingus, lying',girl2:'69, mutual#cunnilingus, lying',compat:['s_lie']},
-  {id:'y_breast',g:'백합',l:'가슴 맞대기 · 애무',t:'yuri, breast press, groping',yuriOnly:true,slot:'chest',girl:'breast press, target#groping',girl2:'breast press, source#groping',compat:['s_stand','s_sit','s_lie','s_kneel']},
-
-  {id:'t_bind',g:'촉수',l:'촉수 구속 · 애무',t:'tentacles, bound by tentacles, tentacle groping',tentacleOnly:true,slot:'body',girl:'bound by tentacles, arms bound, arched back',compat:['s_stand','s_sit','s_lie','s_all4','s_kneel','s_mleg']},
-  {id:'t_vag',g:'촉수',l:'촉수 질내 삽입',t:'tentacles, tentacle sex, vaginal penetration',tentacleOnly:true,slot:'pussy',girl:'bound by tentacles, spread legs, vaginal penetration',compat:['s_stand','s_sit','s_lie','s_prone','s_all4','s_kneel','s_mleg']},
-  {id:'t_dp',g:'촉수',l:'촉수 다중 삽입',t:'tentacles, tentacle sex, double penetration, tentacle in mouth',tentacleOnly:true,slot:'pussy',girl:'bound by tentacles, double penetration, open mouth, arched back',compat:['s_sit','s_lie','s_all4','s_mleg']},
-  {id:'t_oral',g:'촉수',l:'촉수 구강 봉사',t:'tentacles, tentacle in mouth, deepthroat',tentacleOnly:true,slot:'mouth',girl:'bound by tentacles, tentacle in mouth, saliva',compat:['s_kneel','s_sit','s_all4','s_lie']},
-  {id:'t_suspend',g:'촉수',l:'촉수 공중 매달림',t:'tentacles, tentacle sex, suspended, bound by tentacles',tentacleOnly:true,slot:'body',girl:'suspended, lifted in mid-air, bound by tentacles, spread legs',compat:['s_stand','s_mleg']},
-  {id:'t_pit',g:'촉수',l:'촉수 구덩이 포위',t:'tentacles, tentacle pit, tentacle sex, surrounded',tentacleOnly:true,slot:'body',girl:'on back, spread legs, surrounded by tentacles, bound by tentacles',compat:['s_lie','s_mleg']},
-
-  {id:'a_vag',g:'결합',l:'질내 결합',t:'hetero, vaginal',slot:'pussy',fChannels:['pussy'],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'target#vaginal, target#penetration',male:'penetrating, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror']},
-  {id:'a_deep',g:'결합',l:'깊은 삽입',t:'hetero, vaginal, deep penetration, penis in pussy',slot:'pussy',fChannels:['pussy'],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'target#vaginal, target#penetration',male:'deep penetration, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','cow','rcow','amazon','lotus','couch','stand','wall','glass','desk','airlift']},
-  {id:'a_anal',g:'결합',l:'애널 결합',t:'hetero, anal, penis in ass',slot:'ass',fChannels:['ass'],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'target#anal, target#penetration',male:'anal penetration, source#anal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','doggy','prone','spoon','cow','rcow','couch','stand','wall','glass','desk','mirror']},
-  {id:'a_thigh',g:'결합',l:'스마타 · 허벅지',t:'hetero, thigh sex, intercrural sex',slot:'thigh',fChannels:[],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'thigh sex, target#thigh sex',male:'thigh sex, source#thigh sex',role:'lead',pos:'rear',compat:['miss','prone','spoon','couch','stand','wall','sit_serve']},
-  {id:'a_facesit',g:'결합',l:'안면기승',t:'hetero, facesitting',slot:'ass',fChannels:['ass'],mCost:{mouth:1,hands:0,penis:0},mZone:'bottom',b1BlockedZones:['front_face','rear_head'],girl:'facesitting, straddling',male:'lying on back, beneath female, facesitting',role:'lead',pos:'bottom',compat:['cow','rcow','chair','couch']},
-  {id:'a_cunni',g:'결합',l:'쿤닐링구스',t:'hetero, cunnilingus',slot:'pussy',fChannels:['pussy'],mCost:{mouth:1,hands:0,penis:0},mZone:'front',b1BlockedZones:['front_face','rear_head'],girl:'target#cunnilingus',male:'kneeling, source#cunnilingus',role:'support',pos:'front',compat:['miss','bededge','sit_serve','desk','chair','couch']},
-
-  {id:'a_oral',g:'봉사',l:'펠라치오',t:'fellatio, penis in mouth',slot:'mouth',fChannels:['mouth'],mCost:{mouth:0,hands:0,penis:1},mZone:'front',girl:'source#fellatio',male:'standing in front, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','prone','spoon','cow','rcow','couch','stand','wall','desk','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_deepthroat',g:'봉사',l:'딥스로트 (이라마)',t:'deepthroat, irrumatio, penis in mouth',slot:'mouth',fChannels:['mouth'],mCost:{mouth:0,hands:1,penis:1},mZone:'front',girl:'source#fellatio, deepthroat',male:'standing in front, grabbing her head, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','kneel','bededge','sit_serve','sixtynine','stand','desk']},
-  {id:'a_paizuri',g:'봉사',l:'파이즈리',t:'paizuri',slot:'chest',fChannels:['breasts'],mCost:{mouth:0,hands:0,penis:1},mZone:'front',girl:'source#paizuri',male:'standing in front, target#paizuri',role:'oral_front',pos:'front',compat:['kneel','sit_serve','bededge','miss','couch']},
-  {id:'a_hj_l',g:'봉사',l:'핸드잡 (왼손)',t:'handjob',slot:'handL',fChannels:['armL'],mCost:{mouth:0,hands:0,penis:1},mZone:'left',girl:'source#handjob',male:'standing, on left, target#handjob',role:'handjob_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','couch','stand','wall','desk','kneel','bededge','sit_serve']},
-  {id:'a_hj_r',g:'봉사',l:'핸드잡 (오른손)',t:'handjob',minM:2,slot:'handR',fChannels:['armR'],mCost:{mouth:0,hands:0,penis:1},mZone:'right',girl:'source#handjob',male:'standing, on right, target#handjob',role:'handjob_r',pos:'right',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','couch','stand','wall','desk','kneel','bededge','sit_serve']},
-  {id:'a_foot',g:'봉사',l:'풋잡',t:'footjob',slot:'feet',fChannels:[],mCost:{mouth:0,hands:0,penis:1},mZone:'front',girl:'source#footjob',male:'kneeling, target#footjob',role:'support',pos:'front',compat:['miss','sit_serve','chair','couch','bededge']},
-
-  {id:'a_kiss',g:'애무 · 접촉',l:'딥키스',t:'kissing, french kiss',slot:'mouth',fChannels:['mouth'],mCost:{mouth:1,hands:0,penis:0},mZone:'front_face',girl:'mutual#kissing',male:'leaning in, mutual#kissing',role:'support',pos:'front',compat:['miss','spoon','cow','lotus','chair','couch','stand','wall','glass','airlift','sit_serve']},
-  {id:'a_ear',g:'애무 · 접촉',l:'귀 · 목 깨물기',t:'ear biting, neck biting',slot:'ear',fChannels:[],mCost:{mouth:1,hands:0,penis:0},mZone:'front_face',girl:'',male:'leaning in, ear biting',role:'grope_l',pos:'left',compat:['miss','doggy','spoon','cow','rcow','lotus','rlotus','couch','stand','wall','glass','mirror']},
-  {id:'a_grope',g:'애무 · 접촉',l:'가슴 애무',t:'groping, breast grab',slot:'chest',fChannels:['breasts'],mCost:{mouth:0,hands:1,penis:0},mZone:'chest',girl:'target#groping',male:'groping breasts, source#groping',role:'grope_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','sit_serve']},
-  {id:'a_nipple',g:'애무 · 접촉',l:'유두 자극',t:'nipple tweak, nipple pull',slot:'chest',fChannels:['breasts'],mCost:{mouth:0,hands:1,penis:0},mZone:'chest',girl:'',male:'nipple tweak',role:'grope_r',pos:'right',compat:['miss','press','doggy','cow','rcow','lotus','rlotus','chair','couch','stand','wall','glass','desk','mirror','sit_serve']},
-  {id:'a_finger',g:'애무 · 접촉',l:'핑거링 (손가락)',t:'fingering',slot:'pussy',fChannels:['pussy'],mCost:{mouth:0,hands:1,penis:0},mZone:'pussy',girl:'target#fingering',male:'fingering, source#fingering',role:'support',pos:'left',compat:['miss','spoon','lotus','rlotus','chair','couch','stand','wall','desk','kneel','sit_serve']},
-  {id:'a_spank',g:'애무 · 접촉',l:'스팽킹',t:'spanking',slot:'ass',fChannels:['ass'],mCost:{mouth:0,hands:1,penis:0},mZone:'rear_ass',girl:'',male:'spanking',role:'support',pos:'rear',compat:['doggy','prone','couch','stand','wall','glass','desk','rcow']},
-
-  {id:'a_pin_l',g:'제압 · 보조',l:'왼팔 제압',t:'wrist grab',minM:2,slot:'armL',fChannels:['armL'],mCost:{mouth:0,hands:1,penis:0},mZone:'left',girl:'',male:'on left, wrist grab',role:'pin_arm_l',pos:'left',compat:['miss','press','pile','doggy','prone','desk','bededge']},
-  {id:'a_pin_r',g:'제압 · 보조',l:'오른팔 제압',t:'wrist grab',minM:2,slot:'armR',fChannels:['armR'],mCost:{mouth:0,hands:1,penis:0},mZone:'right',girl:'',male:'on right, wrist grab',role:'pin_arm_r',pos:'right',compat:['miss','press','pile','doggy','prone','desk','bededge']},
-  {id:'a_pin_legs',g:'제압 · 보조',l:'다리 벌려 잡기',t:"spreading another's legs",minM:2,slot:'legs',fChannels:[],mCost:{mouth:0,hands:2,penis:0},mZone:'legs',girl:'spread legs',male:"holding ankles, spreading another's legs",role:'pin_legs',pos:'right',compat:['miss','press','pile','desk','bededge']},
-  {id:'a_lift',g:'제압 · 보조',l:'공중 받치기',t:'lifting person',minM:2,slot:'body',fChannels:[],mCost:{mouth:0,hands:2,penis:0},mZone:'body',girl:'lifted',male:'lifting person',role:'lift_support',pos:'left',compat:['airlift','stand']},
-  {id:'a_hair',g:'제압 · 보조',l:'머리채 · 뒷머리',t:"grabbing another's hair",slot:'head',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'rear_head',girl:'',male:"grabbing another's hair",role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','kneel','bededge']},
-
-  {id:'a_toy',g:'기구 · 연출',l:'바이브 · 딜도 보조',t:'vibrator, sex toy',slot:'toy',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'any',girl:'',male:'holding vibrator',role:'support',pos:'right',compat:['miss','press','doggy','cow','rcow','couch','stand','wall','desk','kneel','sit_serve']},
-  {id:'a_phone',g:'기구 · 연출',l:'스마트폰 촬영',t:'filming, smartphone',minM:2,slot:'camL',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'any',girl:'',male:'on left, holding phone, smartphone, filming',role:'film_phone',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_cam',g:'기구 · 연출',l:'캠코더 촬영',t:'filming, video camera',minM:2,slot:'camR',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'any',girl:'',male:'on right, holding camera, video camera, filming',role:'film_cam',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_wait',g:'기구 · 연출',l:'에워싸기 · 대기',t:'surrounded',minM:2,slot:'bg1',fChannels:[],mCost:{mouth:0,hands:0,penis:0},mZone:'any',girl:'',male:'standing, in background, waiting, watching',role:'queue_bg_l',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_watch',g:'기구 · 연출',l:'뒤에서 관전',t:'',minM:2,slot:'bg2',fChannels:[],mCost:{mouth:0,hands:0,penis:0},mZone:'any',girl:'',male:'standing, beside another, watching',role:'observe',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']}
- ];
- const POSE_ARCH_BODIES=[
-  {id:'s_stand',g:'단독 자세',l:'서기',t:'standing',girl:'standing',soloOnly:true,bodyHeight:'stand',blockedZones:[]},
-  {id:'s_sit',g:'단독 자세',l:'앉기',t:'sitting',girl:'sitting',soloOnly:true,bodyHeight:'sit',blockedZones:[]},
-  {id:'s_lie',g:'단독 자세',l:'눕기 (등대고)',t:'lying, on back',girl:'lying, on back',soloOnly:true,bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'s_prone',g:'단독 자세',l:'엎드리기',t:'lying, on stomach',girl:'lying, on stomach',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
-  {id:'s_all4',g:'단독 자세',l:'네발 자세',t:'all fours',girl:'all fours',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
-  {id:'s_kneel',g:'단독 자세',l:'무릎 꿇기',t:'kneeling',girl:'kneeling',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
-  {id:'s_squat',g:'단독 자세',l:'쪼그려 앉기',t:'squatting',girl:'squatting',soloOnly:true,bodyHeight:'sit',blockedZones:[]},
-  {id:'s_mleg',g:'단독 자세',l:'M자 개다리',t:'m legs, spread legs',girl:'m legs, spread legs',soloOnly:true,bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'s_jacko',g:'단독 자세',l:'잭오 포즈',t:'top-down bottom-up, arched back',girl:'top-down bottom-up, arched back',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
-
-  {id:'miss',g:'침대 · 바닥',l:'정상위',t:'missionary',girl:'lying, on back',m1:'on top, between her legs',bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'press',g:'침대 · 바닥',l:'프레스 체위',t:'mating press',girl:'lying, on back, folded legs',m1:'on top, pressing down',bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'pile',g:'침대 · 바닥',l:'파일드라이버',t:'piledriver',girl:'upside-down, legs up',m1:'kneeling, holding her hips',bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'doggy',g:'침대 · 바닥',l:'후배위 (네발)',t:'doggystyle',girl:'all fours',m1:'kneeling, behind her',bodyHeight:'floor',blockedZones:[]},
-  {id:'prone',g:'침대 · 바닥',l:'프론본 (완전 엎드림)',t:'prone bone',girl:'lying, on stomach',m1:'on top, behind her',bodyHeight:'floor',blockedZones:[],b1BlockedZones:['front_face']},
-  {id:'spoon',g:'침대 · 바닥',l:'측위 (스푸닝)',t:'spooning',girl:'lying, on side',m1:'lying, on side, behind her',bodyHeight:'floor',blockedZones:[]},
-  {id:'sixtynine',g:'침대 · 바닥',l:'69 체위',t:'69',girl:'69, lying',m1:'69, lying',bodyHeight:'floor',blockedZones:[],b1BlockedZones:['front_face','rear_head'],fChannels:['mouth'],m1Mouth:1},
-
-  {id:'cow',g:'기승 · 좌위',l:'정면 기승위',t:'cowgirl position, straddling',girl:'straddling, sitting, facing another',m1:'lying, on back, beneath female',bodyHeight:'floor',blockedZones:[]},
-  {id:'rcow',g:'기승 · 좌위',l:'배면 기승위',t:'reverse cowgirl position, straddling',girl:'straddling, sitting, back to another',m1:'lying, on back, beneath female',bodyHeight:'floor',blockedZones:[],b1BlockedZones:['front_face']},
-  {id:'amazon',g:'기승 · 좌위',l:'아마존 체위',t:'amazon position',girl:'straddling, legs up',m1:'lying, on back, legs up',bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'lotus',g:'기승 · 좌위',l:'대면 좌위 (연꽃)',t:'lotus position, sitting sex',girl:'sitting, facing another, straddling',m1:'sitting, facing another',bodyHeight:'sit',blockedZones:[]},
-  {id:'rlotus',g:'기승 · 좌위',l:'배면 좌위 (무릎 위)',t:'sitting sex, reverse upright straddle',girl:'sitting on lap, back to another',m1:'sitting, behind her',bodyHeight:'sit',blockedZones:[],b1BlockedZones:['front_face']},
-  {id:'chair',g:'기승 · 좌위',l:'의자 좌위',t:'sitting sex, on chair',girl:'sitting, straddling',m1:'sitting on chair',bodyHeight:'sit',blockedZones:[]},
-  {id:'couch',g:'기승 · 좌위',l:'소파 좌위 · 기대기',t:'sitting sex, on couch',girl:'sitting, on couch, straddling',m1:'sitting on couch',bodyHeight:'sit',blockedZones:[]},
-
-  {id:'stand',g:'입위 · 지형',l:'입위 결합',t:'standing sex',girl:'standing',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
-  {id:'wall',g:'입위 · 지형',l:'벽 밀착 입위',t:'standing sex, against wall',girl:'standing, against wall',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
-  {id:'glass',g:'입위 · 지형',l:'유리창 압착',t:'standing sex, against glass',girl:'standing, pressed against glass',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
-  {id:'desk',g:'입위 · 지형',l:'책상 걸터앉기',t:'on desk, bent over',girl:'bent over, on desk',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
-  {id:'airlift',g:'입위 · 지형',l:'공중 들림 (역역)',t:'suspended congress',girl:'lifted, legs wrapped around waist',m1:'standing, carrying her',bodyHeight:'stand',blockedZones:[]},
-  {id:'mirror',g:'입위 · 지형',l:'거울 앞 입위',t:'standing sex, mirror',girl:'standing, facing mirror',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
-
-  {id:'kneel',g:'봉사 · 무릎',l:'무릎 꿇고 봉사',t:'kneeling',girl:'kneeling',m1:'standing in front',bodyHeight:'floor',blockedZones:[]},
-  {id:'bededge',g:'봉사 · 무릎',l:'침대 끝 누워 받기',t:'lying, head off bed',girl:'lying, on back, head back',m1:'standing in front',bodyHeight:'floor',blockedZones:['rear_ass']},
-  {id:'sit_serve',g:'봉사 · 무릎',l:'앉아서 봉사',t:'sitting',girl:'sitting',m1:'standing in front',bodyHeight:'sit',blockedZones:[]}
- ];
- const POSE_MALE_QUICK_ROLES=[
-  {id:'a_vag',l:'질내'},{id:'a_anal',l:'애널'},{id:'a_oral',l:'구강'},{id:'a_deepthroat',l:'딥스로트'},
-  {id:'a_hj_l',l:'핸드(좌)'},{id:'a_hj_r',l:'핸드(우)'},{id:'a_grope',l:'가슴애무'},
-  {id:'a_pin_l',l:'왼팔제압'},{id:'a_pin_r',l:'오른팔제압'},{id:'a_pin_legs',l:'다리제압'},
-  {id:'a_phone',l:'폰촬영'},{id:'a_wait',l:'에워싸기'},{id:'a_watch',l:'관전'}
- ];
   /* v5.0 Step 2-4: Zero-result 1-tap filter reset CTA */
   function appendFilterResetCta(host, label, onReset) {
    if (!host || typeof onReset !== 'function') return null;
@@ -8664,12 +7943,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    host.append(wrap);
    return btn;
   }
- function openPromptGuideModal(mode,anchor,onDone,onBack,presetCount,editChip){
+ function openPromptGuideModal(mode,anchor,onDone,onBack){
+  if(mode!=='light'&&mode!=='env')return;
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
-  const catMode=['shot','light','env'].includes(mode)?mode:'pose';
+  const catMode=mode;
   const def=PROMPT_GUIDE_DEF[catMode];
-  const ui=mb313Dialog(catMode==='pose'?'체위 설계소 (NAI V5 가이드)':def.title,anchor);if(!ui)return;
+  const ui=mb313Dialog(def.title,anchor);if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog','mb408-guide-dialog');
   let backHandled=false,skipCloseBack=false;
   const finishBack=()=>{
@@ -8679,88 +7959,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   if(onBack)ui.d.addEventListener('close',()=>{if(!skipCloseBack)finishBack();},{once:true});
 
-  const COUNT_OPTS=[
-   ['solo','단독'],['1:1','1:1'],['1:2','1:2'],['1:3','1:3'],['1:4','1:4'],['1:5','1:5'],
-   ['tentacles','촉수']
-  ];
-  const maleCountOf=cnt=>{
-   if(window.rdSceneEngine?.normalizeCast)return Math.max(0,Math.min(5,window.rdSceneEngine.normalizeCast(cnt).m));
-   if(cnt==='solo'||cnt==='tentacles'||cnt==='2:0')return 0;
-   const p=String(cnt).split(':');
-   const n=parseInt(p[1]??'1',10);
-   return Number.isFinite(n)?Math.max(0,Math.min(5,n)):1;
-  };
-  let selCount=presetCount||(typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1';
-  if(['2:0','2:1'].includes(selCount))selCount='1:1';
-  if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
+  const sub=node('p',null,'mb401-ed-sub',def.sub);
 
-  const sub=node('p',null,'mb401-ed-sub',catMode==='pose'?'인원 → 1A 주 행위 + 1B 가용 보조 접촉 → 2 체위 본체까지 해부학 충돌 없이 설계해요.':def.sub);
-
-  /* Inline weighted tag state (#11) */
-  let weightMap=new Map();
+  const picks=def.steps.map(()=>[]),weightMap=new Map(),removedBaseTags=new Set();
   let extraTags=[];
-  let removedBaseTags=new Set();
-
-  /* Pose Architect 2-Layer State (v5.0.4 Anatomical Solver) */
-  const SECONDARY_MOD_META={
-   a_hair:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
-   a_kiss:{group:'touch',mHands:0,mMouth:1,costLbl:'입1'},
-   a_ear:{group:'touch',mHands:0,mMouth:1,costLbl:'입1'},
-   a_grope:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
-   a_nipple:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
-   a_finger:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
-   a_spank:{group:'touch',mHands:1,mMouth:0,costLbl:'손1'},
-   a_pin_l:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
-   a_pin_r:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
-   a_pin_legs:{group:'restraint',mHands:2,mMouth:0,costLbl:'손2'},
-   a_lift:{group:'restraint',mHands:2,mMouth:0,costLbl:'손2'},
-   a_phone:{group:'support',mHands:1,mMouth:0,costLbl:'손1'},
-   a_cam:{group:'support',mHands:1,mMouth:0,costLbl:'손1'}
-  };
-  const isSecondaryAct=a=>Boolean(a&&Object.hasOwn(SECONDARY_MOD_META,a.id));
-  const PRIMARY_SUBTABS=[['결합','결합'],['봉사','봉사'],['기구 · 연출','관전·연출']];
-  let selPrimarySub='결합';
-  let selActs=[];
-  let selMods=[];
-  let selBody=null;
-  let maleOverrideIds=[];
-  let activeActorIdx=0;
-  let showAllBodies=false;
-  if(catMode==='pose'&&editChip&&editChip.archV2){
-   const av=editChip.archV2;
-   if(editChip.count&&COUNT_OPTS.some(([v])=>v===editChip.count))selCount=editChip.count;
-   const initMCnt=maleCountOf(selCount);
-   if(av.bodyId)selBody=POSE_ARCH_BODIES.find(b=>b.id===av.bodyId)||null;
-   if(Array.isArray(av.primaryIds))selActs=av.primaryIds.map(id=>POSE_ARCH_ACTS.find(a=>a.id===id)).filter(Boolean);
-   if(Array.isArray(av.secondaryIds))selMods=av.secondaryIds.map(id=>POSE_ARCH_ACTS.find(a=>a.id===id)).filter(Boolean);
-   /* Legacy av.detailIds intentionally ignored in v5.0.4 (moved to Studio Refine tab) */
-   if(Array.isArray(av.slotOverrideIds)){
-    maleOverrideIds=av.slotOverrideIds.slice(0,initMCnt).map(id=>{
-     const act=id?POSE_ARCH_ACTS.find(a=>a.id===id):null;
-     if(!act)return '';
-     if(initMCnt===0||act.soloOnly||act.yuriOnly||act.tentacleOnly||(act.minM&&initMCnt<act.minM))return '';
-     return act.id;
-    });
-   }
-  }
-
-  /* Non-pose guide state */
-  const picks=catMode!=='pose'?def.steps.map(()=>[]):[];
-
   const nameWrap=node('label',null,'mb401-field');
   nameWrap.append(node('span',null,null,'칩 이름'));
   const nameInp=node('input',null,'mb401-input');
   nameInp.type='text';nameInp.maxLength=28;
-  nameInp.placeholder=catMode==='shot'?'예: 로우앵글 사선 샷':catMode==='light'?'예: 노을 창가 역광':catMode==='env'?'예: 비 오는 호텔 창가':'예: 후배위 머리채 제압';
+  nameInp.placeholder=catMode==='light'?'예: 노을 창가 역광':'예: 비 오는 호텔 창가';
   nameWrap.append(nameInp);
-  let manualName=Boolean(editChip&&editChip.name);
-  if(editChip&&editChip.name)nameInp.value=String(editChip.name).slice(0,28);
+  let manualName=false;
   nameInp.addEventListener('input',()=>{manualName=Boolean(nameInp.value.trim());});
 
   const stepsHost=node('div',null,'mb408-steps');
-  const actorCardHost=node('div','mb418-actor-tabpanel','mb418-actor-card-host');
-  actorCardHost.setAttribute('role','tabpanel');
-  actorCardHost.setAttribute('aria-live','polite');
   const inlineCard=node('section',null,'mb401-ed-card');
   const inlineTitle=node('h3',null,'mb401-ed-title','조합된 NAI V5 태그 (0)');
   const inlineList=node('div',null,'mb401-tag-list mb417-inline-tags');
@@ -8783,286 +7995,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   addRow.append(addInp,addBtn);
   inlineCard.append(inlineTitle,inlineList,addRow);
 
-  const validPrimaryForCount=cnt=>{
-   const mCnt=maleCountOf(cnt);
-   if(cnt==='solo')return POSE_ARCH_ACTS.filter(a=>a.soloOnly);
-   if(cnt==='2:0')return POSE_ARCH_ACTS.filter(a=>a.yuriOnly);
-   if(cnt==='tentacles')return POSE_ARCH_ACTS.filter(a=>a.tentacleOnly);
-   return POSE_ARCH_ACTS.filter(a=>!a.soloOnly&&!a.yuriOnly&&!a.tentacleOnly&&!isSecondaryAct(a)&&(!a.minM||mCnt>=a.minM));
-  };
-  const validModsForCount=cnt=>{
-   const mCnt=maleCountOf(cnt);
-   if(mCnt===0)return [];
-   return POSE_ARCH_ACTS.filter(a=>isSecondaryAct(a)&&(!a.minM||mCnt>=a.minM));
-  };
-  const validBodiesFor=(cnt,acts)=>{
-   const mCnt=maleCountOf(cnt);
-   const pool=POSE_ARCH_BODIES.filter(b=>mCnt===0?b.soloOnly:!b.soloOnly);
-   if(!acts.length)return pool;
-   const inter=pool.filter(b=>acts.every(a=>Array.isArray(a.compat)&&a.compat.includes(b.id)));
-   if(inter.length)return inter;
-   return pool.filter(b=>acts.some(a=>Array.isArray(a.compat)&&a.compat.includes(b.id)));
-  };
-  const buildArchCatalogs=()=>{
-   const primaryCatalog={},secondaryCatalog={};
-   for(const a of POSE_ARCH_ACTS){
-    const mc=a.mCost||{mouth:0,hands:0,penis:0};
-    if(isSecondaryAct(a)){
-     const meta=SECONDARY_MOD_META[a.id];
-     const secChannel=a.slot==='mouth'?'mouth':'';
-     secondaryCatalog[a.id]={group:meta.group,channel:secChannel,role:a.role||'support',mHands:mc.hands??meta.mHands,mMouth:mc.mouth??meta.mMouth,tagM:a.male||a.t||'',tagF:a.girl||''};
-    }else{
-     primaryCatalog[a.id]={channel:a.slot||'',multiAllowed:(a.slot==='bg1'||a.slot==='bg2'),role:a.role||'lead',mHands:mc.hands||0,mMouth:mc.mouth||0,tagM:a.male||'',tagF:a.girl||''};
-    }
-   }
-   return {primaryCatalog,secondaryCatalog};
-  };
-  const buildPoseOutput=(opts={})=>{
-   const mCnt=maleCountOf(selCount);
-   const {primaryCatalog,secondaryCatalog}=buildArchCatalogs();
-   const watchDef=POSE_ARCH_ACTS.find(x=>x.id==='a_watch');
-   const waitDef=POSE_ARCH_ACTS.find(x=>x.id==='a_wait');
-   const actorOverrides={};
-   const slotOverrides={};
-   const assigned=[];
-   const autoPrimaryIds=[];
-   for(let i=0;i<mCnt;i++){
-    const ovId=maleOverrideIds[i];
-    const ovAct=ovId?POSE_ARCH_ACTS.find(x=>x.id===ovId):null;
-    const autoAct=selActs[i]||(i===mCnt-1?watchDef:waitDef);
-    const chosen=ovAct||autoAct||watchDef;
-    assigned.push(chosen);
-    if(ovAct){
-     slotOverrides[i]=ovAct.id;
-     if(ovAct.role)actorOverrides['b'+(i+1)]=ovAct.role;
-    }else if(chosen&&Object.hasOwn(primaryCatalog,chosen.id)){
-     autoPrimaryIds.push(chosen.id);
-    }
-   }
-   const activeMods=Array.isArray(opts.modsOverride)?opts.modsOverride:selMods;
-   const secondaryIds=activeMods.map(m=>m.id);
-   const alloc=(mCnt>0&&window.rdSceneEngine?.allocatePoseArchitect)
-    ?window.rdSceneEngine.allocatePoseArchitect(mCnt,autoPrimaryIds,secondaryIds,{primaryCatalog,secondaryCatalog,actorOverrides,slotOverrides})
-    :null;
-   if(alloc&&Array.isArray(alloc.actors)&&alloc.actors[0]&&selBody&&selBody.m1Mouth){
-    alloc.actors[0].remMouth=Math.max(0,(alloc.actors[0].remMouth??1)-selBody.m1Mouth);
-   }
-
-   const rejectedIds=new Set((alloc?.rejected||[]).map(r=>r.id));
-   const effectiveAssigned=mCnt===0?[]:assigned.map((a,i)=>{
-    if(alloc&&Array.isArray(alloc.actors)&&alloc.actors[i]){
-     const pid=alloc.actors[i].primary;
-     return pid?(POSE_ARCH_ACTS.find(x=>x.id===pid)||a):null;
-    }
-    return a;
-   });
-   const activeBaseActs=mCnt===0?selActs:effectiveAssigned.filter(Boolean);
-   const mainActs=[];
-   const seenActIds=new Set();
-   for(const a of [...activeBaseActs,...activeMods.filter(m=>!rejectedIds.has(m.id))]){
-    if(!a||seenActIds.has(a.id))continue;
-    seenActIds.add(a.id);mainActs.push(a);
-   }
-   const baseMain=[];
-   if(selCount==='2:0')baseMain.push('2girls','multiple girls','yuri');
-   else if(selCount==='2:1')baseMain.push('2girls','multiple girls','1boy','ffm threesome','group sex');
-   else if(selCount==='tentacles')baseMain.push('1girl','tentacles','tentacle sex');
-   if(mCnt===2)baseMain.push('threesome','MFM threesome');
-   else if(mCnt>=3)baseMain.push('group sex','gangbang');
-   const hasVag=mainActs.some(a=>a.id==='a_vag'||a.id==='a_deep');
-   const hasAnal=mainActs.some(a=>a.id==='a_anal');
-   const hasOral=mainActs.some(a=>a.id==='a_oral'||a.id==='a_deepthroat');
-   if(mCnt>=2&&hasVag&&hasAnal)baseMain.push('double penetration');
-   if(mCnt>=2&&(hasVag||hasAnal)&&hasOral)baseMain.push('spitroast');
-   if(selBody&&selBody.t)baseMain.push(selBody.t);
-   for(const a of mainActs){if(a.t)baseMain.push(a.t);}
-
-   const girlParts=[];
-   if(selBody&&selBody.girl)girlParts.push(selBody.girl);
-   if(alloc&&alloc.girlTags)girlParts.push(alloc.girlTags);
-   else if(mCnt===0){for(const a of selActs){if(a.girl)girlParts.push(a.girl);}}
-
-   const girl2Parts=[];
-   if(selCount==='2:0'){
-    if(selBody&&selBody.girl)girl2Parts.push(selBody.girl);
-    for(const a of selActs){if(a.girl2)girl2Parts.push(a.girl2);else if(a.girl)girl2Parts.push(a.girl);}
-   }else if(selCount==='2:1'){
-    if(selBody&&selBody.girl)girl2Parts.push(selBody.girl);
-    girl2Parts.push('beside another','ffm threesome');
-    if(alloc&&alloc.girlTags)girl2Parts.push(alloc.girlTags);
-   }
-
-   const dedupeTagStr=str=>{
-    const clean=String(str||'').trim();
-    if(!clean)return '';
-    if(window.rdSceneEngine?.dedupeNaiAst)return window.rdSceneEngine.dedupeNaiAst(clean);
-    const seen=new Set(),out=[];
-    for(const t of clean.split(',').map(x=>x.trim()).filter(Boolean)){
-     const k=t.toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(t);
-    }
-    return out.join(', ');
-   };
-   const POSTURE_BUCKETS=[
-    {id:'stand',re:/^standing(?:\s+in\s+front)?$/i},
-    {id:'kneel',re:/^kneeling$/i},
-    {id:'sit',re:/^sitting(?:\s+on\s+(?:chair|lap|couch))?$/i},
-    {id:'lie',re:/^(?:lying(?:\s+on\s+(?:back|stomach|side))?|on\s+back|on\s+stomach|on\s+top|beneath\s+female|69)$/i}
-   ];
-   const detectPostures=str=>{
-    const ids=new Set();
-    for(const t of String(str||'').split(',').map(x=>x.trim()).filter(Boolean)){
-     for(const b of POSTURE_BUCKETS){if(b.re.test(t))ids.add(b.id);}
-    }
-    return ids;
-   };
-   const DIR_CONFLICT_RE=/^(?:on\s+(?:left|right)|beside\s+(?:her|another)|in\s+background|standing\s+in\s+front)$/i;
-   const BODY_HAS_DIR_RE=/\b(?:behind\s+her|beneath\s+female|between\s+her\s+legs|in\s+front)\b/i;
-   const BODY_HAS_LIE_BACK_RE=/\b(?:lying,\s*on\s+back|lying\s+on\s+back)\b/i;
-   const stripConflictingPosture=(bodyM1,actTags)=>{
-    const bodyPostures=detectPostures(bodyM1);
-    if(!bodyPostures.size||!actTags)return actTags;
-    const bodyHasDir=BODY_HAS_DIR_RE.test(bodyM1);
-    const bodyHasLieBack=BODY_HAS_LIE_BACK_RE.test(bodyM1);
-    const keepTok=tok=>{
-     for(const b of POSTURE_BUCKETS){
-      if(b.re.test(tok)&&!bodyPostures.has(b.id))return false;
-     }
-     if(bodyHasDir&&DIR_CONFLICT_RE.test(tok))return false;
-     if(bodyHasLieBack&&/^lying\s+on\s+back$/i.test(tok))return false;
-     return true;
-    };
-    if(window.rdSceneEngine?.filterNaiAst)return window.rdSceneEngine.filterNaiAst(actTags,nd=>nd.prefix?true:keepTok(nd.norm||nd.raw));
-    return String(actTags).split(',').map(x=>x.trim()).filter(t=>t&&keepTok(t)).join(', ');
-   };
-   const AUX_POSTURE_BY_ACT={
-    a_pin_l:{floor:'kneeling, on left',sit:'kneeling, on left',stand:'standing, on left'},
-    a_pin_r:{floor:'kneeling, on right',sit:'kneeling, on right',stand:'standing, on right'},
-    a_pin_legs:{floor:'kneeling, in front',sit:'kneeling, in front',stand:'standing, in front'},
-    a_lift:{floor:'standing, beside her',sit:'standing, beside her',stand:'standing, beside her'},
-    a_hair:{floor:'kneeling, behind her',sit:'standing, behind her',stand:'standing, behind her'},
-    a_phone:{floor:'kneeling, on left',sit:'standing, on left',stand:'standing, on left'},
-    a_cam:{floor:'kneeling, on right',sit:'standing, on right',stand:'standing, on right'},
-    a_kiss:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
-    a_ear:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
-    a_grope:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
-    a_nipple:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
-    a_finger:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
-    a_spank:{floor:'kneeling, behind her',sit:'standing, behind her',stand:'standing, behind her'},
-    a_toy:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'}
-   };
-   const bodyHeight=selBody?.bodyHeight||'floor';
-   const resolveAuxPosture=(actId)=>{
-    const spec=AUX_POSTURE_BY_ACT[actId];
-    if(!spec)return '';
-    return spec[bodyHeight]||spec.floor||'';
-   };
-   const ARCH_SHOT_MAP={
-    miss:{tpl:'T_MISSIONARY',cardPlan:'FH SH RH PH'},
-    press:{tpl:'T_PRESS',cardPlan:'FH SH RH TH'},
-    pile:{tpl:'T_EXTREME_PILE',cardPlan:'SH FH TH SW RH'},
-    doggy:{tpl:'T_DOGGY',cardPlan:'FH SH RH PH'},
-    prone:{tpl:'T_PRONE',cardPlan:'SH RH FH TH'},
-    spoon:{tpl:'T_SPOON',cardPlan:'SH RH FH SCface'},
-    sixtynine:{tpl:'T_CUNNI',cardPlan:'SH FH RH TH'},
-    cow:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-    rcow:{tpl:'T_REV_COWGIRL',cardPlan:'RH SH FH PH'},
-    amazon:{tpl:'T_PRESS',cardPlan:'FH SH RH TH'},
-    lotus:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-    rlotus:{tpl:'T_REV_COWGIRL',cardPlan:'RH SH FH PH'},
-    chair:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-    couch:{tpl:'T_COWGIRL',cardPlan:'FH SH RH PH'},
-    stand:{tpl:'T_WALL_1V1',cardPlan:'FH SH RH PH'},
-    wall:{tpl:'T_WALL_1V1',cardPlan:'SH FH FW TH'},
-    glass:{tpl:'T_WALL_1V1',cardPlan:'FH SH RH TH'},
-    desk:{tpl:'T_WALL_1V1',cardPlan:'SH FH RH TH'},
-    airlift:{tpl:'T_EXTREME_SUSP',cardPlan:'SW FW RW'},
-    mirror:{tpl:'T_WALL_1V1',cardPlan:'FH SH RH FCmirror'},
-    kneel:{tpl:'T_ORAL',cardPlan:'SH FH TH PH RH'},
-    bededge:{tpl:'T_ORAL',cardPlan:'SH FH TH PH RH'},
-    sit_serve:{tpl:'T_ORAL',cardPlan:'SH FH TH PH RH'},
-    s_stand:{tpl:'T_SOLO_UPPER',cardPlan:'FH SW FW RH'},
-    s_sit:{tpl:'T_SOLO_SIT',cardPlan:'FH SW TH RH'},
-    s_squat:{tpl:'T_SOLO_SQUAT',cardPlan:'FW SW TH RH'},
-    s_kneel:{tpl:'T_SOLO_UPPER',cardPlan:'FH FW SH FCface RH'},
-    s_lie:{tpl:'T_SOLO_SUPINE',cardPlan:'TH SH TW TCaction FH RH'},
-    s_mleg:{tpl:'T_SOLO_SUPINE',cardPlan:'TH SH TW TCaction FH RH'},
-    s_prone:{tpl:'T_SOLO_REAR',cardPlan:'RH SW TH RCface FH'},
-    s_all4:{tpl:'T_SOLO_REAR',cardPlan:'RH SW TH RCface FH'},
-    s_jacko:{tpl:'T_SOLO_REAR',cardPlan:'RH SW TH RCface FH'}
-   };
-   const buildShotConfig=()=>{
-    const bId=selBody?.id||'';
-    const multi=['1:2','1:3','1:4','1:5'].includes(selCount);
-    let base=ARCH_SHOT_MAP[bId]||(mCnt===0?{tpl:'T_SOLO_UPPER',cardPlan:'FH SW TH RH'}:{tpl:'T_MISSIONARY',cardPlan:'FH SH RH PH'});
-    let tpl=base.tpl, cardPlan=base.cardPlan;
-    if(multi){
-     if(bId==='doggy'||bId==='prone')tpl=selCount==='1:2'?'T_1V2_DOGGY':'T_MULTI_SPIT';
-     else if(bId==='press'||bId==='pile')tpl=selCount==='1:2'?'T_1V2_PRESS_DP':'T_MULTI_PRESS';
-     else if(bId==='stand'||bId==='wall'||bId==='glass'||bId==='desk')tpl=selCount==='1:2'?'T_1V2_WALL_DP':'T_MULTI_WALL';
-     else if(bId==='kneel'||bId==='bededge'||bId==='sit_serve')tpl=selCount==='1:2'?'T_1V2_DBL_ORAL':'T_MULTI_ORAL';
-     else tpl=selCount==='1:2'?'T_1V2_DP':'T_MULTI_WIDE';
-     cardPlan='SW SH FH RH';
-    }
-    const insertType=hasVag&&hasAnal?'dp':hasVag?'vaginal':hasAnal?'anal':null;
-    return {tpl,cardPlan,insertType,maxHands:mCnt===0?0:Math.min(2,mCnt)};
-   };
-
-   const maleTags=[];
-   const roles=[];
-   for(let i=0;i<mCnt;i++){
-    const a=assigned[i];
-    const actorInfo=alloc&&Array.isArray(alloc.actors)?alloc.actors[i]:null;
-    const actorMods=actorInfo&&Array.isArray(actorInfo.mods)?actorInfo.mods:[];
-    const parts=[];
-    const bodyM1=(i===0&&selBody&&selBody.m1)?selBody.m1:'';
-    if(bodyM1)parts.push(bodyM1);
-    const isIdleWithMods=i>=1&&!maleOverrideIds[i]&&(!a||a.id==='a_watch'||a.id==='a_wait')&&actorMods.length>0;
-    if(isIdleWithMods){
-     const primaryModId=actorMods[0];
-     const modTags=actorMods.map(id=>secondaryCatalog[id]?.tagM||'').filter(Boolean).join(', ');
-     const auxPrefix=resolveAuxPosture(primaryModId);
-     if(auxPrefix&&!detectPostures(modTags).size)parts.push(auxPrefix);
-     if(modTags)parts.push(modTags);
-    }else{
-     const rawActTag=alloc?(alloc.maleTags[i]||''):(a&&a.male?a.male:'');
-     const auxId=(i>=1&&!bodyM1)?((a&&AUX_POSTURE_BY_ACT[a.id])?a.id:(actorMods.find(id=>AUX_POSTURE_BY_ACT[id])||'')):'';
-     const auxPrefix=auxId?resolveAuxPosture(auxId):'';
-     if(auxPrefix&&!detectPostures(rawActTag).size)parts.push(auxPrefix);
-     const cleanActTag=bodyM1?stripConflictingPosture(bodyM1,rawActTag):rawActTag;
-     if(cleanActTag)parts.push(cleanActTag);
-    }
-    maleTags.push(dedupeTagStr(parts.filter(Boolean).join(', ')));
-    roles.push((alloc&&alloc.roles[i])||a?.role||(i===0?'lead':i===1?'support':'observe'));
-   }
-   const coords=selCount==='2:0'?['B3','D3']:selCount==='2:1'?['B3','D3','C3']:(mCnt>=2&&alloc&&Array.isArray(alloc.gridCoords))?alloc.gridCoords:[];
-   const lblParts=[];
-   if(selBody)lblParts.push(selBody.l);
-   for(const a of selActs.slice(0,1))lblParts.push(a.l);
-   if(activeMods.length&&lblParts.length<2)lblParts.push(activeMods[0].l);
-   return {
-    rawMain:dedupeTagStr(baseMain.join(', ')),
-    girlTags:dedupeTagStr(girlParts.filter(Boolean).join(', ')),
-    girl2Tags:dedupeTagStr(girl2Parts.filter(Boolean).join(', ')),
-    maleTags,
-    roles,
-    coords,
-    shotConfig:buildShotConfig(),
-    assigned:mCnt===0?assigned:effectiveAssigned,
-    alloc,
-    archV2:{
-     bodyId:selBody?.id||null,
-     primaryIds:selActs.map(x=>x.id),
-     secondaryIds,
-     detailIds:[],
-     actorOverrides,
-     slotOverrideIds:[...maleOverrideIds]
-    },
-    autoName:lblParts.slice(0,2).join(' · ')
-   };
-  };
-
   const getWeightedItems=()=>{
-   const rawStr=catMode==='pose'?buildPoseOutput().rawMain:picks.flat().map(it=>it.t).join(', ');
+   const rawStr=picks.flat().map(it=>it.t).join(', ');
    const seen=new Set(),out=[];
    for(const p of parseWeightedTags(rawStr)){
     const k=p.tag.toLowerCase();
@@ -9113,359 +8047,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      inlineList.append(row);
     }
    }
-   const autoName=catMode==='pose'?buildPoseOutput().autoName:picks.flat().map(x=>x.l).slice(0,2).join(' · ');
+   const autoName=picks.flat().map(x=>x.l).slice(0,2).join(' · ');
    if(!manualName)nameInp.value=autoName.slice(0,28);
   };
 
-  const renderPoseArchitect=()=>{
-   const prevFocusKey=document.activeElement?.dataset?.archFocusKey||'';
-   stepsHost.replaceChildren();
-   actorCardHost.replaceChildren();
-   const mCnt=maleCountOf(selCount);
-   const maxActs=mCnt===0?1:mCnt;
-   const allowedPrimary=validPrimaryForCount(selCount);
-   const allowedMods=validModsForCount(selCount);
-   const prevActLen=selActs.length;
-   selActs=selActs.filter(a=>allowedPrimary.some(x=>x.id===a.id)).slice(0,maxActs);
-   const allowedBodies=validBodiesFor(selCount,selActs);
-   let bodyDropped=false;
-   if(selBody&&!allowedBodies.some(b=>b.id===selBody.id)){selBody=null;bodyDropped=true;}
-   if(maleOverrideIds.length>mCnt)maleOverrideIds=maleOverrideIds.slice(0,mCnt);
-   if(activeActorIdx>=mCnt)activeActorIdx=Math.max(0,mCnt-1);
-
-   /* Pure Anatomical Compatibility Solver (v5.0.4) */
-   const baseBuilt=buildPoseOutput({modsOverride:[]});
-   const baseActors=baseBuilt.alloc?.actors||[];
-   const basePrimaryActs=mCnt===0?selActs:(baseBuilt.assigned||[]).filter(Boolean);
-   const usedFChannels=new Set();
-   const blockedZones=new Set(selBody?.blockedZones||[]);
-   const b1BlockedZones=new Set(selBody?.b1BlockedZones||[]);
-   for(const ch of (selBody?.fChannels||[]))usedFChannels.add(ch);
-   for(const a of basePrimaryActs){
-    for(const ch of (a.fChannels||[]))usedFChannels.add(ch);
-    for(const z of (a.b1BlockedZones||[]))b1BlockedZones.add(z);
-   }
-   const isModCompatible=mod=>{
-    if(!mod)return false;
-    const fCh=mod.fChannels||[];
-    if(fCh.some(ch=>usedFChannels.has(ch)))return false;
-    if(mod.mZone&&blockedZones.has(mod.mZone))return false;
-    if(mCnt===1&&mod.mZone&&b1BlockedZones.has(mod.mZone))return false;
-    if(selBody&&Array.isArray(mod.compat)&&!mod.compat.includes(selBody.id))return false;
-    const mc=mod.mCost||{mouth:SECONDARY_MOD_META[mod.id]?.mMouth||0,hands:SECONDARY_MOD_META[mod.id]?.mHands||0};
-    if(!baseActors.some(a=>(a.remHands||0)>=(mc.hands||0)&&(a.remMouth||0)>=(mc.mouth||0)))return false;
-    return true;
-   };
-   const compatMods=allowedMods.filter(isModCompatible);
-   const prevModLen=selMods.length;
-   selMods=selMods.filter(m=>compatMods.some(x=>x.id===m.id));
-   if(bodyDropped||selActs.length<prevActLen||selMods.length<prevModLen){
-    window.rdToast?.('상위 선택과 충돌하는 항목을 자동 정리했어요');
-   }
-
-   let built=buildPoseOutput();
-   const rejModIds=new Set((built.alloc?.rejected||[]).map(r=>r.id));
-   if(rejModIds.size&&selMods.some(m=>rejModIds.has(m.id))){
-    selMods=selMods.filter(m=>!rejModIds.has(m.id));
-    built=buildPoseOutput();
-    window.rdToast?.('자원 예산·부위 충돌로 일부 보조 항목을 정리했어요');
-   }
-   const actors=built.alloc?.actors||[];
-
-   /* Sticky Top Header: Count Segment + b1~b5 Resource Budget Switcher Bar */
-   const sticky=node('div',null,'mb418-arch-sticky');
-   sticky.setAttribute('data-nai-ephemeral','');
-   const cRow=node('div',null,'mb401-cats');
-   cRow.setAttribute('role','group');cRow.setAttribute('aria-label','체위 인원 선택');
-   for(const [cv,cl] of COUNT_OPTS){
-    const cb=button(cl,()=>{
-     if(selCount===cv)return;
-     selCount=cv;maleOverrideIds=[];activeActorIdx=0;removedBaseTags.clear();
-     renderPoseArchitect();
-    });
-    cb.className='mb401-cat-chip';
-    cb.setAttribute('aria-pressed',String(cv===selCount));
-    cRow.append(cb);
-   }
-   sticky.append(cRow);
-
-   if(mCnt>=1){
-    actorCardHost.hidden=false;
-    const bBar=node('div','mb418-arch-budget-bar');
-    bBar.setAttribute('data-nai-ephemeral','');
-    bBar.setAttribute('role','tablist');
-    bBar.setAttribute('aria-label','남캐별 잔여 손·입 예산 및 역할 전환');
-    bBar.style.setProperty('--mb-actor-cnt',String(Math.max(1,mCnt)));
-    for(let i=0;i<mCnt;i++){
-     const a=actors[i]||{key:'b'+(i+1),remHands:2,remMouth:1};
-     const pBtn=button('',()=>{activeActorIdx=i;renderPoseArchitect();});
-     pBtn.id='mb418-actor-tab-'+i;
-     pBtn.className='mb418-actor-pill';
-     pBtn.setAttribute('role','tab');
-     pBtn.setAttribute('aria-selected',String(i===activeActorIdx));
-     pBtn.setAttribute('aria-controls','mb418-actor-tabpanel');
-     pBtn.tabIndex=i===activeActorIdx?0:-1;
-     pBtn.dataset.archFocusKey='actor:'+i;
-     pBtn.dataset.empty=String(a.remHands===0&&a.remMouth===0);
-     pBtn.addEventListener('keydown',e=>{
-      let next=-1;
-      if(e.key==='ArrowRight')next=(i+1)%mCnt;
-      else if(e.key==='ArrowLeft')next=(i-1+mCnt)%mCnt;
-      else if(e.key==='Home')next=0;
-      else if(e.key==='End')next=mCnt-1;
-      if(next>=0){
-       e.preventDefault();
-       activeActorIdx=next;
-       renderPoseArchitect();
-       ui.d.querySelector('[data-arch-focus-key="actor:'+next+'"]')?.focus({preventScroll:true});
-      }
-     });
-     pBtn.append(
-      node('span',null,'mb418-actor-name','남'+(i+1)),
-      node('span',null,'mb418-actor-stat','손'+a.remHands+' 입'+a.remMouth)
-     );
-     bBar.append(pBtn);
-    }
-    actorCardHost.setAttribute('aria-labelledby','mb418-actor-tab-'+Math.min(activeActorIdx,mCnt-1));
-    sticky.append(bBar);
-   }else{
-    actorCardHost.hidden=true;
-    actorCardHost.removeAttribute('aria-labelledby');
-   }
-   stepsHost.append(sticky);
-
-   /* Step 1A: Layer 1 Primary Acts (3-Subtab Compressed) */
-   const s1=node('section',null,'mb408-step');
-   const h1=node('div',null,'mb408-step-head');
-   h1.append(node('strong',null,null,'1A. 주 행위 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택 · 아래 보조 접촉 동시 가능':'최대 '+maxActs+'개 복수 선택'));
-   s1.append(h1);
-   let activeSubIdx=0;
-   if(mCnt>0){
-    const subRow=node('div',null,'mb418-arch-subtabs');
-    subRow.setAttribute('role','tablist');subRow.setAttribute('aria-label','주 행위 분류');
-    PRIMARY_SUBTABS.forEach(([gk,gl],si)=>{
-     const isSel=selPrimarySub===gk;
-     if(isSel)activeSubIdx=si;
-     const cntInTab=selActs.filter(x=>x.g===gk).length;
-     const sb=button(cntInTab?gl+' ('+cntInTab+')':gl,()=>{selPrimarySub=gk;renderPoseArchitect();});
-     sb.id='mb418-primary-tab-'+si;
-     sb.className='mb401-cat-chip';
-     sb.setAttribute('role','tab');
-     sb.setAttribute('aria-selected',String(isSel));
-     sb.setAttribute('aria-controls','mb418-primary-tabpanel');
-     sb.tabIndex=isSel?0:-1;
-     sb.dataset.archFocusKey='sub:'+gk;
-     sb.addEventListener('keydown',e=>{
-      let next=-1;
-      if(e.key==='ArrowRight')next=(si+1)%PRIMARY_SUBTABS.length;
-      else if(e.key==='ArrowLeft')next=(si-1+PRIMARY_SUBTABS.length)%PRIMARY_SUBTABS.length;
-      else if(e.key==='Home')next=0;
-      else if(e.key==='End')next=PRIMARY_SUBTABS.length-1;
-      if(next>=0){
-       e.preventDefault();
-       const nextKey=PRIMARY_SUBTABS[next][0];
-       selPrimarySub=nextKey;
-       renderPoseArchitect();
-       ui.d.querySelector('[data-arch-focus-key="sub:'+nextKey+'"]')?.focus({preventScroll:true});
-      }
-     });
-     subRow.append(sb);
-    });
-    s1.append(subRow);
-   }
-   const visPrimary=mCnt===0?allowedPrimary:allowedPrimary.filter(a=>a.g===selPrimarySub);
-   const g1=node('div','mb418-primary-tabpanel','mb408-chip-grid');
-   if(mCnt>0){g1.setAttribute('role','tabpanel');g1.setAttribute('aria-labelledby','mb418-primary-tab-'+activeSubIdx);}
-   for(const a of visPrimary){
-    const on=selActs.some(x=>x.id===a.id);
-    const b=button('',()=>{
-     const idx=selActs.findIndex(x=>x.id===a.id);
-     if(idx>=0){selActs.splice(idx,1);}
-     else{
-      if(maxActs===1){selActs=[a];}
-      else{
-       const conflictIdx=selActs.findIndex(x=>x.slot&&x.slot===a.slot);
-       if(conflictIdx>=0)selActs.splice(conflictIdx,1);
-       if(selActs.length>=maxActs){window.rdToast?.(selCount+' 인원은 주 행위 최대 '+maxActs+'개까지 선택해요','warn');return;}
-       selActs.push(a);
-      }
-     }
-     removedBaseTags.clear();
-     renderPoseArchitect();
-    });
-    b.className='mb408-gchip'+(on?' active':'');
-    b.setAttribute('aria-pressed',String(on));
-    b.dataset.archFocusKey='pri:'+a.id;
-    const previewTag=String(a.t||a.role||'관전').replace(/^hetero,\s*/i,'');
-    b.append(node('span',null,'mb408-glbl',a.l),node('span',null,'mb408-gtag',previewTag));
-    g1.append(b);
-   }
-   s1.append(g1);
-   stepsHost.append(s1);
-
-   /* Step 1B: Layer 2 Compatible Secondary Mods Only (Anatomical Filter + Auto-Swap) */
-   if(mCnt>=1){
-    const s1b=node('section',null,'mb408-step');
-    const h1b=node('div',null,'mb408-step-head');
-    const totalRemHands=actors.reduce((s,a)=>s+(a.remHands||0),0);
-    const totalRemMouth=actors.reduce((s,a)=>s+(a.remMouth||0),0);
-    h1b.append(
-     node('strong',null,null,'1B. 보조 제압 · 접촉 ('+selMods.length+')'),
-     node('span',null,'mb408-step-hint','호환 '+compatMods.length+'종 · 남은 손 '+totalRemHands+' · 입 '+totalRemMouth)
-    );
-    s1b.append(h1b);
-    if(!compatMods.length){
-     s1b.append(node('p',null,'mb504-empty-inline','현재 조합에서 추가 가능한 보조 접촉이 없어요'));
-    }else{
-     const g1b=node('div',null,'mb408-chip-grid');
-     for(const mod of compatMods){
-      const meta=SECONDARY_MOD_META[mod.id];
-      const on=selMods.some(x=>x.id===mod.id);
-      const mc=mod.mCost||{mouth:meta.mMouth,hands:meta.mHands};
-      const canFitNow=on||actors.some(a=>(a.remHands||0)>=(mc.hands||0)&&(a.remMouth||0)>=(mc.mouth||0));
-      const b=button('',()=>{
-       const idx=selMods.findIndex(x=>x.id===mod.id);
-       if(idx>=0){selMods.splice(idx,1);}
-       else{
-        const nextMods=[...selMods];
-        if(!canFitNow){
-         /* Auto-swap competing 1B mod sharing mouth/hands resource */
-         let swapped=false;
-         for(let k=nextMods.length-1;k>=0;k--){
-          const cur=nextMods[k];
-          const curMc=cur.mCost||{mouth:SECONDARY_MOD_META[cur.id]?.mMouth||0,hands:SECONDARY_MOD_META[cur.id]?.mHands||0};
-          const competes=((mc.mouth||0)>0&&(curMc.mouth||0)>0)||((mc.hands||0)>0&&(curMc.hands||0)>0);
-          if(!competes)continue;
-          const trial=nextMods.filter((_,ti)=>ti!==k).concat(mod);
-          const sim=buildPoseOutput({modsOverride:trial});
-          if(!(sim.alloc?.rejected||[]).some(r=>r.id===mod.id)){
-           nextMods.splice(k,1);
-           swapped=true;
-           break;
-          }
-         }
-         if(!swapped){
-          /* Drop competing 1B mods until mod fits */
-          while(nextMods.length){
-           nextMods.shift();
-           const sim=buildPoseOutput({modsOverride:nextMods.concat(mod)});
-           if(!(sim.alloc?.rejected||[]).some(r=>r.id===mod.id)){swapped=true;break;}
-          }
-         }
-         if(swapped)window.rdToast?.('경합하던 보조 접촉을 교체했어요');
-        }
-        nextMods.push(mod);
-        selMods=nextMods;
-       }
-       removedBaseTags.clear();
-       renderPoseArchitect();
-      });
-      b.className='mb408-gchip'+(on?' active':'');
-      b.setAttribute('aria-pressed',String(on));
-      b.dataset.archFocusKey='mod:'+mod.id;
-      const lblSpan=node('span',null,'mb408-glbl',mod.l);
-      lblSpan.append(node('span',null,'mb418-cost-tag',(!on&&!canFitNow)?'교체':meta.costLbl));
-      b.append(lblSpan,node('span',null,'mb408-gtag',mod.t));
-      g1b.append(b);
-     }
-     s1b.append(g1b);
-    }
-    stepsHost.append(s1b);
-   }
-
-   /* Step 2: Compatible Body Poses (Progressive Disclosure) */
-   const s2=node('section',null,'mb408-step');
-   const h2=node('div',null,'mb408-step-head');
-   h2.append(node('strong',null,null,'2. 체위 본체 ('+allowedBodies.length+'종 호환)'),node('span',null,'mb408-step-hint','1개 선택 · 충돌 자동 제외'));
-   s2.append(h2);
-   const bodyLimit=showAllBodies?allowedBodies.length:8;
-   const visBodies=allowedBodies.slice(0,bodyLimit);
-   if(selBody&&!visBodies.some(x=>x.id===selBody.id)&&allowedBodies.some(x=>x.id===selBody.id))visBodies.push(selBody);
-   const g2=node('div',null,'mb408-chip-grid');
-   for(const bd of visBodies){
-    const on=selBody&&selBody.id===bd.id;
-    const b=button('',()=>{
-     selBody=on?null:bd;
-     removedBaseTags.clear();
-     renderPoseArchitect();
-    });
-    b.className='mb408-gchip'+(on?' active':'');
-    b.setAttribute('aria-pressed',String(Boolean(on)));
-    b.dataset.archFocusKey='body:'+bd.id;
-    b.append(node('span',null,'mb408-glbl',bd.l),node('span',null,'mb408-gtag',bd.t));
-    g2.append(b);
-   }
-   s2.append(g2);
-   if(allowedBodies.length>8){
-    const moreBtn=button(showAllBodies?'호환 체위 접기':'호환 체위 더보기 (+'+(allowedBodies.length-visBodies.length)+')',()=>{
-     showAllBodies=!showAllBodies;renderPoseArchitect();
-    });
-    moreBtn.className='mb401-btn';
-    s2.append(moreBtn);
-   }
-   stepsHost.append(s2);
-
-   /* Step 3 (Actor Card Switcher): Single Active Actor Card */
-   if(mCnt>=1){
-    const i=Math.min(activeActorIdx,mCnt-1);
-    const curAct=built.assigned[i];
-    const aInfo=actors[i]||{remHands:2,remMouth:1,mods:[]};
-    const card=node('div',null,'mb417-male-card');
-    const head=node('div',null,'mb417-male-head');
-    const actLbl=curAct?curAct.l:'미배정 (부위 충돌)';
-    head.append(node('span',null,null,'남자 '+(i+1)+' · '+actLbl+' (손'+aInfo.remHands+' · 입'+aInfo.remMouth+')'));
-    if(built.coords[i+1])head.append(node('span',null,'mb417-male-coord','좌표 '+built.coords[i+1]));
-    const rRow=node('div',null,'mb417-male-roles');
-    for(const qr of POSE_MALE_QUICK_ROLES){
-     const actDef=POSE_ARCH_ACTS.find(a=>a.id===qr.id);
-     if(actDef&&actDef.minM&&mCnt<actDef.minM)continue;
-     const slotKey=actDef?.slot||'';
-     const isMultiSlot=!slotKey||slotKey==='bg1'||slotKey==='bg2';
-     const conflictActorIdx=!isMultiSlot?built.assigned.findIndex((other,j)=>j!==i&&other&&other.slot===slotKey):-1;
-     const isCur=curAct?.id===qr.id;
-     const rb=button(qr.l,()=>{
-      if(!isCur&&conflictActorIdx>=0){
-       window.rdToast?.('남자 '+(conflictActorIdx+1)+'이(가) 해당 부위를 이미 사용 중이에요','warn');
-       return;
-      }
-      maleOverrideIds[i]=qr.id;
-      renderPoseArchitect();
-     });
-     rb.className='mb417-male-rbtn';
-     rb.setAttribute('aria-pressed',String(isCur));
-     if(!isCur&&conflictActorIdx>=0){rb.dataset.state='budget-exceeded';rb.setAttribute('aria-disabled','true');}
-     rb.dataset.archFocusKey='ov:'+i+':'+qr.id;
-     rRow.append(rb);
-    }
-    card.append(head,rRow);
-    actorCardHost.append(card);
-   }
-
-   syncPreview();
-   if(prevFocusKey){
-    const target=ui.d.querySelector('[data-arch-focus-key="'+prevFocusKey+'"]');
-    if(target&&typeof target.focus==='function')target.focus({preventScroll:true});
-   }
-  };
-
-  if(catMode==='pose'){
-   if(editChip&&editChip.archV2&&editChip.tags){
-    const initBase=parseWeightedTags(buildPoseOutput().rawMain);
-    const savedItems=parseWeightedTags(editChip.tags);
-    const baseMap=new Map(initBase.map(p=>[p.tag.toLowerCase(),p]));
-    const savedKeys=new Set(savedItems.map(p=>p.tag.toLowerCase()));
-    for(const p of savedItems){
-     const k=p.tag.toLowerCase();
-     const base=baseMap.get(k);
-     if(Math.abs(p.weight-(base?base.weight:1))>=0.005)weightMap.set(k,p.weight);
-     if(!base&&!extraTags.some(x=>x.tag.toLowerCase()===k))extraTags.push(p);
-    }
-    for(const k of baseMap.keys()){
-     if(!savedKeys.has(k))removedBaseTags.add(k);
-    }
-   }
-   renderPoseArchitect();
-  }else{
    def.steps.forEach((step,si)=>{
     const sec=node('section',null,'mb408-step');
     const head=node('div',null,'mb408-step-head');
@@ -9491,39 +8076,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     stepsHost.append(sec);
    });
    syncPreview();
-  }
 
   const foot=node('div',null,'mb401-ed-foot');
-  const saveLbl=catMode==='shot'?'공통 샷으로 저장·적용':catMode==='light'?'조명 칩으로 저장·켜기':catMode==='env'?'배경 칩으로 저장·켜기':'체위 저장·적용';
+  const saveLbl=catMode==='light'?'조명 칩으로 저장·켜기':'배경 칩으로 저장·켜기';
   const saveBtn=button(saveLbl,()=>{
    const items=getWeightedItems();
    const tagStr=serializeWeightedTags(items);
    if(!tagStr){window.rdToast?.('최소 1개 이상 선택하거나 태그를 추가해 주세요','warn');return;}
-   const autoName=catMode==='pose'?buildPoseOutput().autoName:picks.flat().map(x=>x.l).slice(0,2).join(' · ');
-   const defName=catMode==='shot'?'내 샷':catMode==='light'?'내 조명':catMode==='env'?'내 배경':'내 체위';
+   const autoName=picks.flat().map(x=>x.l).slice(0,2).join(' · ');
+   const defName=catMode==='light'?'내 조명':'내 배경';
    const name=(nameInp.value.trim()||autoName||defName).slice(0,28);
    const list=listCustomChips();
    const idGen=window.rdSceneEngine?.createDeterministicIdGen?.(list.length);
-   let id=idGen?idGen('mb420_'+catMode,name+':'+selCount):('mb420_'+catMode+'_'+Date.now().toString(36));
+   let id=idGen?idGen('mb420_'+catMode,name+':1:1'):('mb420_'+catMode+'_'+Date.now().toString(36));
    while(list.some(x=>x.id===id))id+='_';
-   if(catMode==='pose'){
-    const out=buildPoseOutput();
-    const saveId=editChip?.id||id;
-    const nextItem={id:saveId,name,cat:'pose',count:selCount,tags:tagStr,girlTags:out.girlTags,girl2Tags:out.girl2Tags||'',maleTags:out.maleTags,roles:out.roles,coords:out.coords,shotConfig:out.shotConfig,archV2:out.archV2,neg:editChip?.neg||''};
-    const existIdx=editChip?.id?list.findIndex(x=>x.id===editChip.id):-1;
-    if(existIdx>=0)list[existIdx]=nextItem;else list.push(nextItem);
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
-    const curCnt=typeof getActiveSingle==='function'?getActiveSingle('group-count'):'1:1';
-    if(typeof updateOptionsByCount==='function')updateOptionsByCount(curCnt===selCount?saveId:getActiveSingle('group-pose-preset'));
-    window.generate?.();
-    window.rdToast?.('"'+name+'" 체위를 '+selCount+' 탭에 저장했어요','ok');
-   }else if(catMode==='shot'){
-    list.push({id,name,cat:'shot',tags:tagStr,neg:''});
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
-    if(typeof renderShots==='function')renderShots(id);
-    window.generate?.();
-    window.rdToast?.('"'+name+'" 공통 샷을 저장하고 적용했어요','ok');
-   }else{
     list.push({id,name,cat:catMode,tags:tagStr,neg:''});
     if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list))return;
     state.activeCustom.add(id);
@@ -9531,7 +8097,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window._mb409RefreshRefineCustom?.();
     window.generate?.();
     window.rdToast?.('"'+name+'" '+(catMode==='light'?'조명':'배경')+' 칩을 저장하고 켰어요','ok');
-   }
    skipCloseBack=Boolean(onDone);
    ui.d.close();
    if(onDone)onDone();
@@ -9539,35 +8104,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   });
   saveBtn.className='mb401-btn mb401-primary';
   foot.append(saveBtn);
-  if(catMode==='pose'&&editChip?.id){
-   const delBtn=button('삭제',()=>{
-    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(x=>x.id!==editChip.id)))return;
-    state.activeCustom.delete(editChip.id);
-    saveActiveCustom();
-    if(typeof updateOptionsByCount==='function')updateOptionsByCount(getActiveSingle('group-pose-preset')===editChip.id?'':getActiveSingle('group-pose-preset'));
-    window.generate?.();
-    window.rdToast?.('체위 칩을 삭제했어요','ok');
-    skipCloseBack=Boolean(onDone);
-    ui.d.close();
-    if(onDone)onDone();
-    else finishBack();
-   });
-   delBtn.className='mb401-btn mb401-danger';
-   foot.append(delBtn);
-  }
   if(onBack){
    const b=button('도감으로',()=>{ui.d.close();finishBack();});
    b.className='mb401-btn';foot.append(b);
   }
-  if(catMode==='pose'){
-   const split=node('div',null,'mb418-arch-split');
-   const inspector=node('div',null,'mb418-arch-inspector');
-   inspector.append(actorCardHost,nameWrap,inlineCard,foot);
-   split.append(stepsHost,inspector);
-   ui.content.append(sub,split);
-  }else{
-   ui.content.append(sub,stepsHost,nameWrap,inlineCard,foot);
-  }
+  ui.content.append(sub,stepsHost,nameWrap,inlineCard,foot);
   ui.show();
  }
  const REFINE_BROWSE={
@@ -10202,13 +8743,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const actRow=node('div',null,'mb408-codex-acts');
    const paintActs=()=>{
     actRow.replaceChildren();
-    if(chipKind==='pose'){
-     const g=button('체위 가이드',()=>openPromptGuideModal('pose',anchor,()=>{lastCodexChipKind='pose';lastCodexPoseCount=poseCountFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips'),poseCountFilter));
-     g.className='mb401-btn mb401-primary';actRow.append(g);
-    }else if(chipKind==='shot'){
-     const g=button('샷 가이드',()=>openPromptGuideModal('shot',anchor,()=>{lastCodexChipKind='shot';openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
-     g.className='mb401-btn mb401-primary';actRow.append(g);
-    }else{
+    if(chipKind==='refine'){
      if(refineSubFilter==='light'||refineSubFilter==='env'){
       const gLbl=refineSubFilter==='light'?'조명 가이드':'배경 가이드';
       const g=button(gLbl,()=>openPromptGuideModal(refineSubFilter,anchor,()=>{lastCodexChipKind='refine';lastCodexRefineSub=refineSubFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
@@ -10258,41 +8793,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     list.replaceChildren();
     let total=0,shown=0;
     if(chipKind==='pose'){
-     const base5Order=Array.isArray(window.RD_POSE_BASE5_ORDER)?window.RD_POSE_BASE5_ORDER:['1v1-missionary','1v1-doggy','1v1-cowgirl','1v1-standing-sex','1v1-lotus'];
-     const base5Set=new Set(base5Order);
-     const builtinAll=(poseCountFilter==='1:1'&&typeof POSE_BY_COUNT!=='undefined'&&POSE_BY_COUNT&&POSE_BY_COUNT['1:1'])?POSE_BY_COUNT['1:1']:[];
-     const builtin=poseCountFilter==='tentacles'?POSE_BY_COUNT.tentacles:builtinAll.filter(p=>base5Set.has(p.id)).sort((a,b)=>base5Order.indexOf(a.id)-base5Order.indexOf(b.id));
-     const customs=listCustomChips().filter(c=>c&&c.cat==='pose'&&String(c.count||'1:1')===poseCountFilter);
-     const poseOvAll=(typeof window.rdReadPromptOverrides==='function'?window.rdReadPromptOverrides()?.poses:null)||{};
-     const merged=[
-      ...customs.map(c=>({id:c.id,label:c.name,mainDesc:c.tags||'',girlPose:c.girlTags||'',customPose:true,_rawChip:c})),
-      ...builtin.filter(p=>!hidden.poses.includes(p.id))
-     ];
-     total=merged.length;
-     for(const p of merged){
-      const ovLbl=(!p.customPose&&poseOvAll[p.id]&&typeof poseOvAll[p.id].label==='string'&&poseOvAll[p.id].label.trim())||'';
-      const title=ovLbl||p.label||p.id,prev=[p.mainDesc,p.girlPose].filter(Boolean).join(' · ');
-      if(!matchesChipQuery(title,prev,p.id))continue;
+     const poses=listCustomChips().filter(c=>c?.cat==='pose'&&String(c.count||'1:1')===poseCountFilter);
+     total=poses.length;
+     for(const p of poses){
+      const preview=[p.tags,p.girlTags].filter(Boolean).join(' · ');
+      if(!matchesChipQuery(p.name,preview,p.id))continue;
       shown++;
-      makeChipCard(title,prev,p.customPose?'내 체위':(isPoseModified(p.id)?'수정됨':''),()=>{
-       if(p.customPose&&p._rawChip&&p._rawChip.archV2){
-        openPromptGuideModal('pose',anchor,null,()=>openCodex(anchor,'chips'),p._rawChip.count||poseCountFilter,p._rawChip);
-       }else{
-        openChipEditor(buildPoseSpec(p.id,title,poseCountFilter),anchor,null,()=>openCodex(anchor,'chips'));
-       }
+      makeChipCard(p.name,preview,'내 체위',()=>{
+       openChipEditor(buildCustomChipSpec(p.id),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }else if(chipKind==='shot'){
-     const shots=collectAllCodexShots().filter(sh=>!hidden.shots.includes(sh.shotId));
-     const shotOvAll=readShotOverrides();
+     const shots=listCustomChips().filter(c=>c?.cat==='shot');
      total=shots.length;
      for(const sh of shots){
-      const ovLbl=(!sh.customShot&&shotOvAll[sh.shotId]&&typeof shotOvAll[sh.shotId].label==='string'&&shotOvAll[sh.shotId].label.trim())||'';
-      const title=ovLbl||(typeof shortShotLabel==='function'?shortShotLabel(sh.label):sh.label)||sh.shotId,cam=shotBaseTags(sh);
-      if(!matchesChipQuery(title,cam,sh.shotId))continue;
+      if(!matchesChipQuery(sh.name,sh.tags,sh.id))continue;
       shown++;
-      makeChipCard(title,cam,sh.customShot?'내 샷':(isShotModified(sh.shotId)?'수정됨':''),()=>{
-       openChipEditor(buildShotSpec(sh),anchor,null,()=>openCodex(anchor,'chips'));
+      makeChipCard(sh.name,sh.tags,'내 샷',()=>{
+       openChipEditor(buildCustomChipSpec(sh.id),anchor,null,()=>openCodex(anchor,'chips'));
       });
      }
     }else{
@@ -10319,7 +8837,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     stat.textContent='총 '+total.toLocaleString()+'건 중 '+shown.toLocaleString()+'건 표시';
     if(!shown){
-     list.append(node('p',null,'mb401-empty',chipKind==='pose'&&!total?'이 인원에 저장된 체위가 아직 없어요. 위 [체위 가이드]로 만들어 보세요.':'일치하는 칩이 없어요. 다른 검색어나 카테고리를 선택해 보세요.'));
+     list.append(node('p',null,'mb401-empty',chipKind==='pose'&&!total?'이 인원에 저장된 체위가 없어요. 스튜디오에서 태그를 담아 칩으로 저장할 수 있어요.':'일치하는 칩이 없어요. 다른 검색어나 카테고리를 선택해 보세요.'));
     }
    };
 
@@ -10452,7 +8970,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!items.length)return null;
    const tagStr=serializeWeightedTags(items);
    if(!tagStr)return null;
-   const meta=TAB_SEARCH_META[tabId]||TAB_SEARCH_META.fx;
    const name=String(rawName||'').trim().slice(0,28)||(items[0].tag.slice(0,22)+' 칩');
    const list=listCustomChips();
    tabChipSeq+=1;
@@ -10472,12 +8989,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    state.tabTags[tabId]=[];
    saveTabTags();
    if(tabId==='pose'){
-    try{updateOptionsByCount(id);}catch(_){}
-    const pChip=document.querySelector('#group-pose-preset .chip[data-val="'+id+'"]');
-    if(pChip&&!pChip.classList.contains('active'))pChip.click();
+    updateOptionsByCount(id);
+    updateAllDynamicFilters();
+    window.generate?.();
    }else if(tabId==='shot'){
-    const pid=typeof getActiveSingle==='function'?(getActiveSingle('group-pose-preset')||''):'';
-    try{if(pid)selectPoseAndShotAtomic(pid,id);else{updateOptionsByCount(undefined,id);}}catch(_){}
+    renderShots(id);
+    updateAllDynamicFilters();
+    window.generate?.();
    }else{
     state.activeCustom.add(id);
     saveActiveCustom();
