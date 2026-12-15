@@ -1,9 +1,9 @@
 {
-  "web": "5.4.0",
+  "web": "5.4.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.4.0 — 다중 슬롯 및 프리셋 수정 · 상단 통합 검색과 4×3 탭 · 인물별 적용 대상 및 제외(UC) · 41개 분류 단일 인덱스와 5단계 검색"
+  "note": "v5.4.1 — 다중 여캐 외형 분리 · JSON 복구 즉시 반영 · 복합어 AND 검색 · V5 Medium 제외 가중치 중첩 방지 · 무수정 검색 복구 · 초기화 및 검색 결과 수 동기화"
 }

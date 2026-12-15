@@ -687,8 +687,9 @@
         }
         if(p.tabUc){
           window.rdSceneEngine.filterNaiAst(p.tabUc,nd=>{
-            const k=normNegKey(nd.core||nd.raw);
-            if(k&&!seenNeg.has(k)){seenNeg.add(k);framingDedup.push(nd.raw);}
+            const cleanTag=nd.prefix?nd.raw.trim():String(nd.core||nd.raw||'').trim();
+            const k=normNegKey(cleanTag);
+            if(k&&!seenNeg.has(k)){seenNeg.add(k);framingDedup.push(cleanTag);}
             return true;
           });
         }
