@@ -1,9 +1,9 @@
 {
-  "web": "5.0.3",
+  "web": "5.0.4",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.0.3 핫픽스 + 인원 선택 캐릭터 탭 통합 — 인원 선택 바 캐릭터 탭 상단 이동·포즈 탭 현재 인원 변경 배지 추가, 2:0/2:1 일관 숨김(MB501-01 차단), 다듬기 4.1만 도감 서브카테고리 필터 정교화·자동완성·aria-pressed 동기화(W1-01/W1-05), 체위 설계소 shotConfig.insertType 엔진 연결(W2-01), 문장 파편 제거(W2-02), b2~b5 보조 남캐 자세·좌우 복구 및 b1 공간 충돌 보강(MB502-01/02), .wave-undo Android 15 하단 인셋·포커스 일시정지(W1-02), downloadSelfHTML .wave-* 정화·착의 재동기화(W1-03/04), 다크모드 WCAG AA 대비 상향(.mb333-shot-code·#group-count) 및 tabpanel[hidden] 보강(UI-01/02)"
+  "note": "v5.0.4 — 체위 가이드 3단계(여캐 디테일) 삭제로 2축 다이어트 · 해부학 충돌 솔버(fChannels/mCost/blockedZones) + 가용 칩 전용 필터링·자동 해제·자원 경합 자동 스왑 · 보조 남캐(b2~b5) 본체 높이(floor/sit/stand) 연동 및 a_hair 자세 보강 · 스튜디오 상단 비교·잠금·계보 및 시드 잠금 진입점 삭제 · 포즈 탭 인원 점프 배지 도크/타이틀 동기화·스타일 명시 및 구버전 2:0/2:1 드래프트 1:1 자동 폴백"
 }

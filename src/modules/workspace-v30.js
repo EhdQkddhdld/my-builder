@@ -1401,14 +1401,15 @@ let draftTimer;function schedule(){clearTimeout(draftTimer);draftTimer=setTimeou
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft();});
 function ensureDefaultCount1v1(){
  const gc=$('group-count');if(!gc)return;
- if(getActiveSingle('group-count'))return;
+ const cur=getActiveSingle('group-count');
+ if(cur&&cur!=='2:0'&&cur!=='2:1')return;
  const c11=gc.querySelector('.chip[data-val="1:1"]');if(!c11)return;
  gc.querySelectorAll('.chip.active').forEach(x=>x.classList.remove('active'));
  c11.classList.add('active');
  try{updateOptionsByCount();}catch(_){}
  try{generate();}catch(_){}
 }
-function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId='';d.state.style='';}if(d.state.count&&!d.state.phase){d.state.phase='active';}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=SHOW_ARCHIVED_SEQUENCE?idx:-1;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
+function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d||d.version!==1||!validateSavedState(d.state))return;if(d.state.artId&&!readArtStyles().some(x=>x.id===d.state.artId)){d.state.artId='';d.state.style='';}if(d.state.count==='2:0'||d.state.count==='2:1'){d.state.count='1:1';}if(d.state.count&&!d.state.phase){d.state.phase='active';}const edits=d.manualEdits,keys=d.copiedKeys;if(!isBackupRecord(edits)||!isBackupRecord(keys)||!Object.entries(edits).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&isBackupRecord(v)&&typeof v.baseText==='string'&&typeof v.editedText==='string')||!Object.entries(keys).every(([k,v])=>SEQUENCE_COPY_KEYS.has(k)&&typeof v==='string'))return;try{const idx=sequenceState.cuts.findIndex(c=>c.id===d.cutId&&JSON.stringify(c.state)===JSON.stringify(d.state));sequenceState.activeIndex=SHOW_ARCHIVED_SEQUENCE?idx:-1;applyState(d.state,{manualEdits:edits,copiedKeys:keys,fromSequenceSwitch:true});paintSequenceUI();if(/^step-[1-4]$/.test(d.step))window.jumpToStep(d.step);draftStatus='이전 작업 복원됨'}catch(e){console.warn('draft restore',e)}}
 function card(parent,title){const n=node('section',null,'rd-v30-card');n.append(node('h2',null,null,title));parent.append(n);return n}
 async function newScene(opts){
  if(busy())return window.rdToast?.('생성 작업 중에는 초기화할 수 없어요','warn');
@@ -4141,9 +4142,6 @@ function build(){
  window.rdOpenUnifiedSettings=anchor=>mb313Menu(anchor||$('mb313-menu')||$('rd-v27-menu'));
 const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb313-menu';studioMenu.setAttribute('aria-label','스튜디오 설정');studioMenu.setAttribute('aria-haspopup','dialog');
  appbar.insertBefore(homeLink,$('rd-v27-menu'));appbar.insertBefore(tabs,$('rd-v27-menu'));appbar.insertBefore(studioMenu,$('rd-v27-menu'));
- const cutButton=ep(button('비교·잠금·계보',openCutSettings));
- cutButton.id='mb341-open';cutButton.setAttribute('aria-haspopup','dialog');
- appbar.insertBefore(cutButton,studioMenu);
 
  const jobButton=ep(button('작업',openJobs));
  jobButton.id='mb346-open';jobButton.setAttribute('aria-haspopup','dialog');
@@ -4216,247 +4214,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
   window.addEventListener('mb346-change',refresh);
   ui.onCleanup(()=>{clearInterval(timer);window.removeEventListener('mb346-change',refresh);});
   render();ui.show();
- }
- // Retain flat NAI weighting groups and escaped separators as single units.
- function cutTokens(text){
-  const tokens=[];
-  for(const part of scanFlatGroups(text)){
-   if(part.type!=='plain'){tokens.push(part.raw);continue;}
-   let start=0,depth=0;
-   for(let i=0;i<=part.raw.length;i++){
-    const c=part.raw[i];
-    if(c==='\\'&&i+1<part.raw.length){i++;continue;}
-    if(c==='('||c==='['||c==='{')depth++;
-    if(c===')'||c===']'||c==='}')depth=Math.max(0,depth-1);
-    if((c===','&&!depth)||i===part.raw.length){
-     const tag=part.raw.slice(start,i).trim();
-     if(tag)tokens.push(tag);
-     start=i+1;
-    }
-   }
-  }
-  return tokens;
- }
- function cutDelta(before,after){
-  const remaining=new Map();
-  for(const x of after)remaining.set(x,(remaining.get(x)||0)+1);
-  return before.filter(x=>{
-   if(!remaining.get(x))return true;
-   remaining.set(x,remaining.get(x)-1);return false;
-  });
- }
- function openCutSettings(){
-  const api=window.rdNai?.cutSettings;
-  if(batch()||busy()||!api?.available()){window.rdToast?.('작업이나 이미지 비교를 마친 뒤 열어 주세요.');return;}
-  const ui=mb313Dialog('비교·잠금·계보',cutButton);if(!ui)return;
-  ui.d.classList.add('mb341-dialog');
-  const {a,b}=api.pair();
-  const tabs=node('div',null,'mb341-tabs'),panel=node('div',null,'mb341-panel');
-  const note=text=>node('p',null,'mb341-note',text);
-  const heading=text=>node('h3',null,null,text);
-  const compare=button('이전 컷 비교',()=>paint(false)),locks=button('부분 잠금',()=>paint(true));
-  const tree=button('생성 계보',()=>paint('tree'));
-  tabs.append(compare,locks,tree);ui.content.append(tabs,panel);
-  const urls=new Map();
-  ui.onCleanup(()=>{for(const url of urls.values())URL.revokeObjectURL(url);});
-  function paint(isLock){
-   tree.setAttribute('aria-pressed',String(isLock==='tree'));
-   compare.setAttribute('aria-pressed',String(!isLock));locks.setAttribute('aria-pressed',String(isLock===true));
-   panel.replaceChildren();panel.scrollTop=0;
-   if(isLock==='tree')paintTree();else if(isLock)paintLocks();else paintDiff();
-  }
-  function paintLocks(){
-   panel.append(heading('다른 컷을 불러올 때 유지할 항목'),
-    note('히스토리 이동과 보관함 설정 재사용에 적용돼요. 직접 편집은 가능하고 새로고침하면 잠금이 풀려요.'));
-   const grid=node('div',null,'mb341-grid');
-   const clear=button('모두 해제',()=>{api.locked.clear();refresh();});
-   const items=[];
-   for(const [id,title] of api.groups){
-    const el=button(title,()=>{
-     if(api.locked.has(id))api.locked.delete(id);else api.locked.add(id);
-     refresh();
-    });
-    el.dataset.lockGroup=id;items.push([id,title,el]);grid.append(el);
-   }
-   function refresh(){
-    let count=0;
-    for(const [id,title,el] of items){
-     const on=api.protectedGroup(id);
-     if(on)count++;
-     el.disabled=on&&!api.locked.has(id);
-     el.setAttribute('aria-pressed',String(on));
-     el.textContent=title+(el.disabled?' · 연동':on?' ✓':'');
-    }
-    clear.disabled=!count;
-    cutButton.textContent=count?'비교·잠금·계보 '+count:'비교·잠금·계보';
-    cutButton.classList.toggle('mb341-on',!!count);
-   }
-   panel.append(grid,note('샷을 잠그면 포즈와 인원도, 의상을 잠그면 캐릭터도 함께 유지돼요. 시드와 생성 옵션은 기존 설정을 따릅니다.'),clear);
-   refresh();
-  }
-  const names={artId:'화풍',style:'화풍',dotToggleMode:'도트',char:'캐릭터',body:'체형',maleBuild:'체격',maleSize:'크기',maleQuick:'상대',skin:'스킨',commonOutfit:'공용 의상',cloth:'의상 상태',outfitAddons:'의상 추가',count:'인원',phase:'단계',pose:'포즈',insertState:'상태',shot:'샷',closeupScope:'범위',shotVariation:'변형',femaleFocusCrop:'크롭',exprMode:'표정',exprIdx:'표정 가중치',gaze:'시선',helpless:'세부 반응',femaleHand:'손동작',tough:'동작',touchAssignments:'동작 배정',bind:'제약',extremity:'신체 반응',overlay:'오버레이',lens:'렌즈',cineFrame:'프레임',light:'조명',place:'장소',bgEnrich:'배경 보강',tier:'강도',toneIdx:'톤',sweatIdx:'땀',motionIdx:'모션',fluidIdx:'체액',fluids:'세부 효과',customTags:'직접 입력',t5Anchor:'자연어 보강',seed:'시드',model:'모델',width:'너비',height:'높이',steps:'스텝',sampler:'샘플러',scale:'가이던스',noise:'노이즈',rescale:'리스케일',source:'생성 경로'};
-  const styleNames=new Map(readArtStyles().map(s=>[s.id,s.name]));
-  function format(key,x,m){
-   if(x==null)return '기록 없음';
-   if(typeof x==='boolean')return x?'켜짐':'꺼짐';
-   if(x===''||(Array.isArray(x)&&!x.length))return '없음';
-   if(key==='artId'||key==='style')return styleNames.get(x)||x;
-   if(key==='char')return m.charName||getEffectiveCharacters()[x]?.name||x;
-   if(key==='pose')return findPoseById(x,m.builderState.count,m.builderState.phase)?.label||x;
-   if(key==='shot')return m.shotLabel||x;
-   if(key==='exprMode')return EXPR_PRESET_MAP[x]?.label||x;
-   if(key==='exprIdx')return EXPR_STAGE_LABELS[x]||x;
-   if(key==='fluidIdx')return FLUID_STAGE_SPEC[x]?.label||x;
-   if(key==='sweatIdx')return ['꺼짐','1.0','1.25','1.25','1.25'][x]||x;
-   if(key==='motionIdx')return ['꺼짐','1.0','1.0','1.25'][x]||x;
-   if(key==='toneIdx')return ['노멀','노멀','노멀','하드 1.25','극하드 1.5'][x]||x;
-   if(Array.isArray(x))return x.join(' · ');
-   if(typeof x==='object')return Object.entries(x).filter(([,v])=>String(v)).map(([k,v])=>k+' '+v).join(' · ')||'없음';
-   return String(x);
-  }
-  function paintDiff(){
-   if(!a||!b){
-    panel.append(heading('이전 컷이 필요해요'),note('스튜디오 히스토리에서 이전 기록이 있는 컷을 선택하세요. 두 컷의 생성 당시 설정과 태그를 비교할 수 있어요.'));
-    return;
-   }
-   const shots=node('div',null,'mb341-pair');
-   for(const [cut,title] of [[a,'이전 컷'],[b,'현재 컷']]){
-    const item=node('div'),label=node('strong',null,null,title+(cut.number?' #'+cut.number:''));
-    if(cut.thumb instanceof Blob){
-     if(!urls.has(cut))urls.set(cut,URL.createObjectURL(cut.thumb));
-     const img=node('img');img.src=urls.get(cut);img.alt=title;item.append(img);
-    }
-    item.append(label);shots.append(item);
-   }
-   panel.append(shots,note('생성 당시의 기록을 비교해요. 지금 편집 중인 값은 포함하지 않아요.'));
-   const left=a.meta,right=b.meta;
-   const valid=validateSavedState(left.builderState)&&validateSavedState(right.builderState);
-   const changes=node('div',null,'mb341-diffs'),selected=new Set();
-   const take=button('이전 컷에서 선택 가져오기',()=>{
-    const error=api.copyFromPrevious([...selected],left.builderState);
-    if(error){status.textContent=error;return;}
-    window.rdCloseCanvasQuickSheet?.();window.rdCloseCanvasRefine?.();
-    ui.d.close();window.rdToast?.('선택한 설정을 다음 생성에 적용했어요.','ok');
-   });
-   take.disabled=true;
-   const status=note('체크한 그룹의 이전 설정을 현재 작업에 적용해요. 기존 이미지는 유지돼요.');
-   status.setAttribute('role','status');
-   let changed=0;
-   function row(host,key,x,y){
-    if(JSON.stringify(x)===JSON.stringify(y))return;
-    const r=node('div',null,'mb341-row');
-    const old=format(key,x,left),now=format(key,y,right);
-    r.append(node('strong',null,null,names[key]),node('span',null,null,old===now?JSON.stringify(x):old),node('span',null,null,'→'),node('span',null,null,old===now?JSON.stringify(y):now));
-    host.append(r);
-   }
-   if(valid)for(const [id,title,fields] of api.groups){
-    const rows=node('div');
-    for(const key of fields){
-     if(key==='style'&&left.builderState.artId&&right.builderState.artId)continue;
-     row(rows,key,left.builderState[key],right.builderState[key]);
-    }
-    if(!rows.childElementCount)continue;
-    changed++;
-    const label=node('label'),box=node('input');box.type='checkbox';box.dataset.takeGroup=id;
-    const locked=api.protectedGroup(id);
-    box.disabled=locked||left.builderState.schemaVersion!==2;
-    label.append(box,document.createTextNode(title+(locked?' · 잠금':box.disabled?' · 이전 형식':'')));
-    box.addEventListener('change',()=>{
-     if(box.checked)selected.add(id);else selected.delete(id);
-     take.disabled=!selected.size;take.textContent=selected.size?'이전 컷에서 '+selected.size+'개 그룹 가져오기':'이전 컷에서 선택 가져오기';
-    });
-    changes.append(label,rows);
-   }
-   if(changed)panel.append(heading('장면 변경 '+changed+'개 그룹'),changes,status,take);
-   else panel.append(note(valid?'두 컷의 장면 설정이 같아요.':'장면 설정이 없는 기록이 있어 저장된 생성 정보만 비교해요.'));
-   const params=node('div',null,'mb341-diffs');
-   for(const key of ['seed','model','width','height','steps','sampler','scale','noise','rescale','source'])row(params,key,left[key],right[key]);
-   panel.append(heading('생성 설정'),params.childElementCount?params:note(left.seed==null&&right.seed==null?'비교할 생성 정보가 부족해요.':'저장된 생성 설정에 차이가 없어요.'));
-   const prev=new Map(api.sections(left)),now=new Map(api.sections(right));
-   let sections=0;
-   panel.append(heading('태그 · 가중치'));
-   for(const key of new Set([...prev.keys(),...now.keys()])){
-    const x=prev.get(key),y=now.get(key);
-    if(x===y)continue;
-    sections++;
-    const detail=node('details');
-    const old=cutTokens(x||''),current=cutTokens(y||'');
-    const minus=cutDelta(old,current),plus=cutDelta(current,old);
-    const summary=x==null||y==null?'한쪽 기록 없음':minus.length||plus.length?'−'+minus.length+' / +'+plus.length:'순서·표기 변경';
-    detail.append(node('summary',null,null,key+' · '+summary));
-    if(x!=null&&y!=null&&(minus.length||plus.length)){
-     if(minus.length)detail.append(node('p',null,'mb341-minus','− '+minus.join(', ')));
-     if(plus.length)detail.append(node('p',null,'mb341-plus','+ '+plus.join(', ')));
-    }else detail.append(note('이전  '+(x??'기록 없음')),note('현재  '+(y??'기록 없음')));
-    panel.append(detail);
-   }
-   if(!sections)panel.append(note(prev.size?'저장된 프롬프트가 같아요.':'저장된 프롬프트가 없어요.'));
-  }
-  async function paintTree(){
-   const loading=note('계보를 불러오는 중…');
-   panel.append(loading);
-   const rows=await window.rdNai.galList();
-   if(!panel.contains(loading)||!ui.d.open)return;
-   const byId=new Map(),children=new Map();
-   rows.forEach((record,i)=>{
-    const r={...record,number:rows.length-i};
-    byId.set(r.id,r);
-    const id=r.meta?.lineage?.parentId;
-    if(!Number.isSafeInteger(id)||id===r.id)return;
-    if(!children.has(id))children.set(id,[]);
-    children.get(id).push(r);
-   });
-   const current=window.rdNai.getCurRec()?.id;
-   const labels=new Map([['root','새 생성'],['inpaint','인페인트'],['branch','직접 지정'],['history','히스토리'],['reuse','장면 불러오기'],['refine','다듬기']]);
-   function draw(focus){
-    panel.replaceChildren();panel.scrollTop=0;
-    const origin=api.origin(),pending=byId.get(origin?.parentId);
-    if(origin){
-     panel.append(note('● 다음 생성 기준 · '+(pending?'#'+pending.number:'보관함에 없는 컷')),
-      button('다음 생성 연결 해제',()=>{api.setOrigin(null);draw(focus);}));
-    }
-    if(!focus){
-     panel.append(note('히스토리에서 컷을 선택하면 연결된 기록을 볼 수 있어요.'));
-     return;
-    }
-    function card(r,active=false){
-     const el=active?node('div'):button('',()=>draw(r));
-     el.className='mb342-cut';
-     if(r.thumb instanceof Blob){
-      if(!urls.has(r.id))urls.set(r.id,URL.createObjectURL(r.thumb));
-      const img=node('img');img.loading='lazy';img.alt='';img.src=urls.get(r.id);el.append(img);
-     }
-     const info=node('div');
-     info.append(node('strong',null,null,'#'+r.number+(r.id===current?' · 현재 화면':'')+(r.pinned?' · 핀':'')),
-      note((labels.get(r.meta?.lineage?.kind)||'경로 미기록')+' · 시드 '+(r.meta?.seed??'미기록')));
-     el.append(info);
-     if(!active)el.append(node('span',null,null,'›'));
-     return el;
-    }
-    const link=focus.meta?.lineage,parent=byId.get(link?.parentId);
-    const kids=children.get(focus.id)||[];
-    panel.append(heading('기준 컷'));
-    if(parent&&parent!==focus)panel.append(card(parent));
-    else panel.append(note(link?.kind==='root'?'여기서 시작한 작업이에요.':link?'기준 컷이 보관함에 없어요.':'기준 컷이 기록되지 않았어요.'));
-    panel.append(heading('살펴보는 컷'),card(focus,true));
-    if(focus.id!==current){
-     panel.append(button('이 컷과 설정 불러오기',()=>{
-      if(!api.available())return;
-      ui.d.close();window.rdNai.showRecById(focus.id,true,{scrollStage:true});
-     }));
-    }else if(pending!==focus){
-     panel.append(button('다음 생성의 기준으로 지정',()=>{
-      api.setOrigin(focus.id);draw(focus);
-     }));
-    }
-    panel.append(heading('파생 컷 · '+kids.length+'장'));
-    if(!kids.length)panel.append(note('이 컷에서 이어 만든 기록이 없어요.'));
-    for(const r of kids)panel.append(card(r));
-    panel.append(note('민트색 점은 다음 생성에 연결할 컷이 있다는 표시예요. 히스토리나 보관함에서 장면을 불러오면 다음 한 번의 생성에 연결돼요. 여러 장은 같은 기준을 공유해요. 인페인트는 수정한 원본에 연결돼요.'));
-   }
-   draw(byId.get(current)||byId.get(api.origin()?.parentId));
-  }
-  paint(!a);ui.show();
  }
  let menuDotTimer=0;
  const scheduleMenuDot=()=>{clearTimeout(menuDotTimer);menuDotTimer=setTimeout(mb313MenuDot,120);};
@@ -4821,28 +4578,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     }
 
     const actions=node('div',null,'flow-refine-actions');
-    const seedBtn=button('',()=>{
-     const curRec=window.rdNai?.getCurRec?.();
-     const curSeed=curRec?.meta?.seed!=null?String(curRec.meta.seed):'';
-     const locked=Boolean(window.rdNai?.getRefineSeedLock?.());
-     const lockedSeed=String(window.rdNai?.getLockedSeed?.()||'');
-     let res;
-     if(!locked){
-      res=window.rdNai?.setUnifiedSeedLock?.(true,curSeed);
-      if(res?.error){window.rdToast?.(res.error,'warn');return;}
-      window.rdToast?.('🔒 시드 '+res.seed+' 고정됨 (해제 전까지 유지)','ok');
-     }else if(curSeed&&lockedSeed&&curSeed!==lockedSeed){
-      res=window.rdNai?.setUnifiedSeedLock?.(true,curSeed);
-      if(res?.error){window.rdToast?.(res.error,'warn');return;}
-      window.rdToast?.('🔒 이 사진 시드('+res.seed+')로 고정 변경','ok');
-     }else{
-      window.rdNai?.setUnifiedSeedLock?.(false);
-      window.rdToast?.('시드 고정 해제됨');
-     }
-     paintSeedBtn(seedBtn,window.rdNai?.getCurRec?.());
-     window.rdFlowSyncStudioBadges?.();
-    });seedBtn.className='flow-seed-toggle';seedBtn.id='rd-flow-seedlock';
-    actions.append(seedBtn);
 
     const markRefineDirty=()=>{};
 
@@ -5339,6 +5074,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const subEl=btn.querySelector('.mb332-dock-sub');
       if(subEl)subEl.textContent=sum.labels[id]||'';
       const active=id==='refine'?!refinements.classList.contains('mb332-refine-collapsed'):mb332ActiveTool===id;
+      btn.classList.toggle('active',active);
       btn.setAttribute('aria-pressed',String(active));
       btn.dataset.active=active?'true':'false';
       btn.dataset.filled=sum.filled[id]?'true':'false';
@@ -5723,12 +5459,15 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       charWatcher.observe($('group-char'),{childList:true});
       paintCharGrid();
      }else if(mb332ActiveTool==='pose'){
-      const curCnt=getActiveSingle('group-count')||'1:1';
+      const rawCnt=getActiveSingle('group-count')||'1:1';
+      const curCnt=(rawCnt==='2:0'||rawCnt==='2:1')?'1:1':rawCnt;
       const cntLbl=curCnt==='solo'?'단독':curCnt==='tentacles'?'촉수':curCnt;
       const jumpRow=node('div',null,'mb332-qtabs');
       const cntJump=button('인원: '+cntLbl+' · 변경',()=>{
+       mb332CloseRefine();
        mb332ActiveTool='char';
        mb332RenderQuickSheet({keepScroll:false});
+       mb332SyncDockLabels();
       });
       cntJump.className='mb332-qtab mb503-count-jump';
       cntJump.setAttribute('aria-label','현재 인원 '+cntLbl+', 캐릭터 탭에서 인원 변경');
@@ -5831,13 +5570,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const szBadge=button('',()=>mb313Menu(szBadge));szBadge.id='mb315-size-badge';szBadge.className='mb315-size-badge';
      const sdBadge=node('span','mb315-seed-badge','mb315-seed-badge','시드 고정');sdBadge.hidden=true;
      badgeBar.append(szBadge);
-     const mountSeedInHistBar=()=>{
-      const del=$('mb315-hist-del');
-      const acts=del?.parentElement;
-      if(acts&&seedBtn.parentElement!==acts)acts.insertBefore(seedBtn,del);
-     };
+     const mountSeedInHistBar=()=>{};
      window.rdMountSeedInHistBar=mountSeedInHistBar;
-     mountSeedInHistBar();
      const mediaHost=stage.closest('.mb313-media');
      const topBarHost=$('rd-v27-appbar');
      const menuAnchor=$('mb313-menu');
@@ -5915,25 +5649,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     const rstEl=wrap.querySelector('#mb315-refine-reset');
     if(rstEl)rstEl.disabled=changed===0;
    }
-   paintSeedBtn($('rd-flow-seedlock'),rec||window.rdNai?.getCurRec?.());
-  }
-
-  function paintSeedBtn(btn,rec){
-   if(!btn)return;
-   const on=Boolean(window.rdNai?.getRefineSeedLock?.());
-   const lockedSeed=String(window.rdNai?.getLockedSeed?.()||'');
-   const curSeed=rec?.meta?.seed!=null?String(rec.meta.seed):'';
-   btn.setAttribute('aria-pressed',String(on));
-   const NS='http://www.w3.org/2000/svg';
-   const lockIco=document.createElementNS(NS,'svg');
-   lockIco.setAttribute('viewBox','0 0 24 24');lockIco.setAttribute('width','14');lockIco.setAttribute('height','14');
-   lockIco.setAttribute('fill','none');lockIco.setAttribute('stroke','currentColor');lockIco.setAttribute('stroke-width','1.9');
-   lockIco.setAttribute('stroke-linecap','round');lockIco.setAttribute('stroke-linejoin','round');lockIco.setAttribute('aria-hidden','true');
-   const lr=document.createElementNS(NS,'rect');lr.setAttribute('x','4');lr.setAttribute('y','11');lr.setAttribute('width','16');lr.setAttribute('height','9');lr.setAttribute('rx','2');
-   const lp=document.createElementNS(NS,'path');lp.setAttribute('d',on?'M8 11V7a4 4 0 0 1 8 0v4':'M8 11V7a4 4 0 0 1 7.4-2');
-   lockIco.append(lr,lp);
-   const txt=(on&&lockedSeed)?((curSeed&&curSeed!==lockedSeed)?(lockedSeed+' · 이 사진 고정'):('시드 고정 '+lockedSeed)):'시드 고정';
-   btn.replaceChildren(lockIco,document.createTextNode(txt));
   }
   function decorateInsertBar(){
    const bar=$('insert-state-bar');if(!bar)return;
@@ -8780,96 +8495,76 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   {id:'t_suspend',g:'촉수',l:'촉수 공중 매달림',t:'tentacles, tentacle sex, suspended, bound by tentacles',tentacleOnly:true,slot:'body',girl:'suspended, lifted in mid-air, bound by tentacles, spread legs',compat:['s_stand','s_mleg']},
   {id:'t_pit',g:'촉수',l:'촉수 구덩이 포위',t:'tentacles, tentacle pit, tentacle sex, surrounded',tentacleOnly:true,slot:'body',girl:'on back, spread legs, surrounded by tentacles, bound by tentacles',compat:['s_lie','s_mleg']},
 
-  {id:'a_vag',g:'결합',l:'질내 결합',t:'hetero, vaginal',slot:'pussy',girl:'target#vaginal, target#penetration',male:'penetrating, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror']},
-  {id:'a_deep',g:'결합',l:'깊은 삽입',t:'hetero, vaginal, deep penetration, penis in pussy',slot:'pussy',girl:'target#vaginal, target#penetration',male:'deep penetration, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','cow','rcow','amazon','lotus','couch','stand','wall','glass','desk','airlift']},
-  {id:'a_anal',g:'결합',l:'애널 결합',t:'hetero, anal, penis in ass',slot:'ass',girl:'target#anal, target#penetration',male:'anal penetration, source#anal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','doggy','prone','spoon','cow','rcow','couch','stand','wall','glass','desk','mirror']},
-  {id:'a_thigh',g:'결합',l:'스마타 · 허벅지',t:'hetero, thigh sex, intercrural sex',slot:'thigh',girl:'thigh sex, target#thigh sex',male:'thigh sex, source#thigh sex',role:'lead',pos:'rear',compat:['miss','prone','spoon','couch','stand','wall','sit_serve']},
-  {id:'a_facesit',g:'결합',l:'안면기승',t:'hetero, facesitting',slot:'ass',girl:'facesitting, straddling',male:'lying on back, beneath female, facesitting',role:'lead',pos:'bottom',compat:['cow','rcow','chair','couch']},
-  {id:'a_cunni',g:'결합',l:'쿤닐링구스',t:'hetero, cunnilingus',slot:'pussy',girl:'target#cunnilingus',male:'kneeling, source#cunnilingus',role:'support',pos:'front',compat:['miss','bededge','sit_serve','desk','chair','couch']},
+  {id:'a_vag',g:'결합',l:'질내 결합',t:'hetero, vaginal',slot:'pussy',fChannels:['pussy'],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'target#vaginal, target#penetration',male:'penetrating, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror']},
+  {id:'a_deep',g:'결합',l:'깊은 삽입',t:'hetero, vaginal, deep penetration, penis in pussy',slot:'pussy',fChannels:['pussy'],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'target#vaginal, target#penetration',male:'deep penetration, source#vaginal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','pile','doggy','prone','cow','rcow','amazon','lotus','couch','stand','wall','glass','desk','airlift']},
+  {id:'a_anal',g:'결합',l:'애널 결합',t:'hetero, anal, penis in ass',slot:'ass',fChannels:['ass'],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'target#anal, target#penetration',male:'anal penetration, source#anal, source#penetration',role:'lead',pos:'rear',compat:['miss','press','doggy','prone','spoon','cow','rcow','couch','stand','wall','glass','desk','mirror']},
+  {id:'a_thigh',g:'결합',l:'스마타 · 허벅지',t:'hetero, thigh sex, intercrural sex',slot:'thigh',fChannels:[],mCost:{mouth:0,hands:1,penis:1},mZone:'rear',girl:'thigh sex, target#thigh sex',male:'thigh sex, source#thigh sex',role:'lead',pos:'rear',compat:['miss','prone','spoon','couch','stand','wall','sit_serve']},
+  {id:'a_facesit',g:'결합',l:'안면기승',t:'hetero, facesitting',slot:'ass',fChannels:['ass'],mCost:{mouth:1,hands:0,penis:0},mZone:'bottom',b1BlockedZones:['front_face','rear_head'],girl:'facesitting, straddling',male:'lying on back, beneath female, facesitting',role:'lead',pos:'bottom',compat:['cow','rcow','chair','couch']},
+  {id:'a_cunni',g:'결합',l:'쿤닐링구스',t:'hetero, cunnilingus',slot:'pussy',fChannels:['pussy'],mCost:{mouth:1,hands:0,penis:0},mZone:'front',b1BlockedZones:['front_face','rear_head'],girl:'target#cunnilingus',male:'kneeling, source#cunnilingus',role:'support',pos:'front',compat:['miss','bededge','sit_serve','desk','chair','couch']},
 
-  {id:'a_oral',g:'봉사',l:'펠라치오',t:'fellatio, penis in mouth',slot:'mouth',girl:'source#fellatio',male:'standing in front, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','prone','spoon','cow','rcow','couch','stand','wall','desk','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_deepthroat',g:'봉사',l:'딥스로트 (이라마)',t:'deepthroat, irrumatio, penis in mouth',slot:'mouth',girl:'source#fellatio, deepthroat',male:'standing in front, grabbing her head, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','kneel','bededge','sit_serve','sixtynine','stand','desk']},
-  {id:'a_paizuri',g:'봉사',l:'파이즈리',t:'paizuri',slot:'chest',girl:'source#paizuri',male:'standing in front, target#paizuri',role:'oral_front',pos:'front',compat:['kneel','sit_serve','bededge','miss','couch']},
-  {id:'a_hj_l',g:'봉사',l:'핸드잡 (왼손)',t:'handjob',slot:'handL',girl:'source#handjob',male:'standing, on left, target#handjob',role:'handjob_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','couch','stand','wall','desk','kneel','bededge','sit_serve']},
-  {id:'a_hj_r',g:'봉사',l:'핸드잡 (오른손)',t:'handjob',minM:2,slot:'handR',girl:'source#handjob',male:'standing, on right, target#handjob',role:'handjob_r',pos:'right',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','couch','stand','wall','desk','kneel','bededge','sit_serve']},
-  {id:'a_foot',g:'봉사',l:'풋잡',t:'footjob',slot:'feet',girl:'source#footjob',male:'kneeling, target#footjob',role:'support',pos:'front',compat:['miss','sit_serve','chair','couch','bededge']},
+  {id:'a_oral',g:'봉사',l:'펠라치오',t:'fellatio, penis in mouth',slot:'mouth',fChannels:['mouth'],mCost:{mouth:0,hands:0,penis:1},mZone:'front',girl:'source#fellatio',male:'standing in front, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','prone','spoon','cow','rcow','couch','stand','wall','desk','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_deepthroat',g:'봉사',l:'딥스로트 (이라마)',t:'deepthroat, irrumatio, penis in mouth',slot:'mouth',fChannels:['mouth'],mCost:{mouth:0,hands:1,penis:1},mZone:'front',girl:'source#fellatio, deepthroat',male:'standing in front, grabbing her head, target#fellatio',role:'oral_front',pos:'front',compat:['doggy','kneel','bededge','sit_serve','sixtynine','stand','desk']},
+  {id:'a_paizuri',g:'봉사',l:'파이즈리',t:'paizuri',slot:'chest',fChannels:['breasts'],mCost:{mouth:0,hands:0,penis:1},mZone:'front',girl:'source#paizuri',male:'standing in front, target#paizuri',role:'oral_front',pos:'front',compat:['kneel','sit_serve','bededge','miss','couch']},
+  {id:'a_hj_l',g:'봉사',l:'핸드잡 (왼손)',t:'handjob',slot:'handL',fChannels:['armL'],mCost:{mouth:0,hands:0,penis:1},mZone:'left',girl:'source#handjob',male:'standing, on left, target#handjob',role:'handjob_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','couch','stand','wall','desk','kneel','bededge','sit_serve']},
+  {id:'a_hj_r',g:'봉사',l:'핸드잡 (오른손)',t:'handjob',minM:2,slot:'handR',fChannels:['armR'],mCost:{mouth:0,hands:0,penis:1},mZone:'right',girl:'source#handjob',male:'standing, on right, target#handjob',role:'handjob_r',pos:'right',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','chair','couch','stand','wall','desk','kneel','bededge','sit_serve']},
+  {id:'a_foot',g:'봉사',l:'풋잡',t:'footjob',slot:'feet',fChannels:[],mCost:{mouth:0,hands:0,penis:1},mZone:'front',girl:'source#footjob',male:'kneeling, target#footjob',role:'support',pos:'front',compat:['miss','sit_serve','chair','couch','bededge']},
 
-  {id:'a_kiss',g:'애무 · 접촉',l:'딥키스',t:'kissing, french kiss',slot:'mouth',girl:'mutual#kissing',male:'leaning in, mutual#kissing',role:'support',pos:'front',compat:['miss','spoon','cow','lotus','chair','couch','stand','wall','glass','airlift','sit_serve']},
-  {id:'a_ear',g:'애무 · 접촉',l:'귀 · 목 깨물기',t:'ear biting, neck biting',slot:'ear',girl:'',male:'leaning in, ear biting',role:'grope_l',pos:'left',compat:['miss','doggy','spoon','cow','rcow','lotus','rlotus','couch','stand','wall','glass','mirror']},
-  {id:'a_grope',g:'애무 · 접촉',l:'가슴 애무',t:'groping, breast grab',slot:'chest',girl:'target#groping',male:'groping breasts, source#groping',role:'grope_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','sit_serve']},
-  {id:'a_nipple',g:'애무 · 접촉',l:'유두 자극',t:'nipple tweak, nipple pull',slot:'chest',girl:'',male:'nipple tweak',role:'grope_r',pos:'right',compat:['miss','press','doggy','cow','rcow','lotus','rlotus','chair','couch','stand','wall','glass','desk','mirror','sit_serve']},
-  {id:'a_finger',g:'애무 · 접촉',l:'핑거링 (손가락)',t:'fingering',slot:'pussy',girl:'target#fingering',male:'fingering, source#fingering',role:'support',pos:'left',compat:['miss','spoon','lotus','rlotus','chair','couch','stand','wall','desk','kneel','sit_serve']},
-  {id:'a_spank',g:'애무 · 접촉',l:'스팽킹',t:'spanking',slot:'ass',girl:'',male:'spanking',role:'support',pos:'rear',compat:['doggy','prone','couch','stand','wall','glass','desk','rcow']},
+  {id:'a_kiss',g:'애무 · 접촉',l:'딥키스',t:'kissing, french kiss',slot:'mouth',fChannels:['mouth'],mCost:{mouth:1,hands:0,penis:0},mZone:'front_face',girl:'mutual#kissing',male:'leaning in, mutual#kissing',role:'support',pos:'front',compat:['miss','spoon','cow','lotus','chair','couch','stand','wall','glass','airlift','sit_serve']},
+  {id:'a_ear',g:'애무 · 접촉',l:'귀 · 목 깨물기',t:'ear biting, neck biting',slot:'ear',fChannels:[],mCost:{mouth:1,hands:0,penis:0},mZone:'front_face',girl:'',male:'leaning in, ear biting',role:'grope_l',pos:'left',compat:['miss','doggy','spoon','cow','rcow','lotus','rlotus','couch','stand','wall','glass','mirror']},
+  {id:'a_grope',g:'애무 · 접촉',l:'가슴 애무',t:'groping, breast grab',slot:'chest',fChannels:['breasts'],mCost:{mouth:0,hands:1,penis:0},mZone:'chest',girl:'target#groping',male:'groping breasts, source#groping',role:'grope_l',pos:'left',compat:['miss','press','doggy','prone','spoon','cow','rcow','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','sit_serve']},
+  {id:'a_nipple',g:'애무 · 접촉',l:'유두 자극',t:'nipple tweak, nipple pull',slot:'chest',fChannels:['breasts'],mCost:{mouth:0,hands:1,penis:0},mZone:'chest',girl:'',male:'nipple tweak',role:'grope_r',pos:'right',compat:['miss','press','doggy','cow','rcow','lotus','rlotus','chair','couch','stand','wall','glass','desk','mirror','sit_serve']},
+  {id:'a_finger',g:'애무 · 접촉',l:'핑거링 (손가락)',t:'fingering',slot:'pussy',fChannels:['pussy'],mCost:{mouth:0,hands:1,penis:0},mZone:'pussy',girl:'target#fingering',male:'fingering, source#fingering',role:'support',pos:'left',compat:['miss','spoon','lotus','rlotus','chair','couch','stand','wall','desk','kneel','sit_serve']},
+  {id:'a_spank',g:'애무 · 접촉',l:'스팽킹',t:'spanking',slot:'ass',fChannels:['ass'],mCost:{mouth:0,hands:1,penis:0},mZone:'rear_ass',girl:'',male:'spanking',role:'support',pos:'rear',compat:['doggy','prone','couch','stand','wall','glass','desk','rcow']},
 
-  {id:'a_pin_l',g:'제압 · 보조',l:'왼팔 제압',t:'wrist grab',minM:2,slot:'armL',girl:'',male:'on left, wrist grab',role:'pin_arm_l',pos:'left',compat:['miss','press','pile','doggy','prone','desk','bededge']},
-  {id:'a_pin_r',g:'제압 · 보조',l:'오른팔 제압',t:'wrist grab',minM:2,slot:'armR',girl:'',male:'on right, wrist grab',role:'pin_arm_r',pos:'right',compat:['miss','press','pile','doggy','prone','desk','bededge']},
-  {id:'a_pin_legs',g:'제압 · 보조',l:'다리 벌려 잡기',t:"spreading another's legs",minM:2,slot:'legs',girl:'spread legs',male:"holding ankles, spreading another's legs",role:'pin_legs',pos:'right',compat:['miss','press','pile','desk','bededge']},
-  {id:'a_lift',g:'제압 · 보조',l:'공중 받치기',t:'lifting person',minM:2,slot:'body',girl:'lifted',male:'lifting person',role:'lift_support',pos:'left',compat:['airlift','stand']},
-  {id:'a_hair',g:'제압 · 보조',l:'머리채 · 뒷머리',t:"grabbing another's hair",slot:'head',girl:'',male:"grabbing another's hair",role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','kneel','bededge']},
+  {id:'a_pin_l',g:'제압 · 보조',l:'왼팔 제압',t:'wrist grab',minM:2,slot:'armL',fChannels:['armL'],mCost:{mouth:0,hands:1,penis:0},mZone:'left',girl:'',male:'on left, wrist grab',role:'pin_arm_l',pos:'left',compat:['miss','press','pile','doggy','prone','desk','bededge']},
+  {id:'a_pin_r',g:'제압 · 보조',l:'오른팔 제압',t:'wrist grab',minM:2,slot:'armR',fChannels:['armR'],mCost:{mouth:0,hands:1,penis:0},mZone:'right',girl:'',male:'on right, wrist grab',role:'pin_arm_r',pos:'right',compat:['miss','press','pile','doggy','prone','desk','bededge']},
+  {id:'a_pin_legs',g:'제압 · 보조',l:'다리 벌려 잡기',t:"spreading another's legs",minM:2,slot:'legs',fChannels:[],mCost:{mouth:0,hands:2,penis:0},mZone:'legs',girl:'spread legs',male:"holding ankles, spreading another's legs",role:'pin_legs',pos:'right',compat:['miss','press','pile','desk','bededge']},
+  {id:'a_lift',g:'제압 · 보조',l:'공중 받치기',t:'lifting person',minM:2,slot:'body',fChannels:[],mCost:{mouth:0,hands:2,penis:0},mZone:'body',girl:'lifted',male:'lifting person',role:'lift_support',pos:'left',compat:['airlift','stand']},
+  {id:'a_hair',g:'제압 · 보조',l:'머리채 · 뒷머리',t:"grabbing another's hair",slot:'head',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'rear_head',girl:'',male:"grabbing another's hair",role:'support',pos:'rear',compat:['doggy','prone','stand','wall','glass','desk','kneel','bededge']},
 
-  {id:'a_toy',g:'기구 · 연출',l:'바이브 · 딜도 보조',t:'vibrator, sex toy',slot:'toy',girl:'',male:'holding vibrator',role:'support',pos:'right',compat:['miss','press','doggy','cow','rcow','couch','stand','wall','desk','kneel','sit_serve']},
-  {id:'a_phone',g:'기구 · 연출',l:'스마트폰 촬영',t:'filming, smartphone',minM:2,slot:'camL',girl:'',male:'on left, holding phone, smartphone, filming',role:'film_phone',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_cam',g:'기구 · 연출',l:'캠코더 촬영',t:'filming, video camera',minM:2,slot:'camR',girl:'',male:'on right, holding camera, video camera, filming',role:'film_cam',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_wait',g:'기구 · 연출',l:'에워싸기 · 대기',t:'surrounded',minM:2,slot:'bg1',girl:'',male:'standing, in background, waiting, watching',role:'queue_bg_l',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
-  {id:'a_watch',g:'기구 · 연출',l:'뒤에서 관전',t:'',minM:2,slot:'bg2',girl:'',male:'standing, beside another, watching',role:'observe',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']}
+  {id:'a_toy',g:'기구 · 연출',l:'바이브 · 딜도 보조',t:'vibrator, sex toy',slot:'toy',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'any',girl:'',male:'holding vibrator',role:'support',pos:'right',compat:['miss','press','doggy','cow','rcow','couch','stand','wall','desk','kneel','sit_serve']},
+  {id:'a_phone',g:'기구 · 연출',l:'스마트폰 촬영',t:'filming, smartphone',minM:2,slot:'camL',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'any',girl:'',male:'on left, holding phone, smartphone, filming',role:'film_phone',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_cam',g:'기구 · 연출',l:'캠코더 촬영',t:'filming, video camera',minM:2,slot:'camR',fChannels:[],mCost:{mouth:0,hands:1,penis:0},mZone:'any',girl:'',male:'on right, holding camera, video camera, filming',role:'film_cam',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_wait',g:'기구 · 연출',l:'에워싸기 · 대기',t:'surrounded',minM:2,slot:'bg1',fChannels:[],mCost:{mouth:0,hands:0,penis:0},mZone:'any',girl:'',male:'standing, in background, waiting, watching',role:'queue_bg_l',pos:'bgL',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']},
+  {id:'a_watch',g:'기구 · 연출',l:'뒤에서 관전',t:'',minM:2,slot:'bg2',fChannels:[],mCost:{mouth:0,hands:0,penis:0},mZone:'any',girl:'',male:'standing, beside another, watching',role:'observe',pos:'bgR',compat:['miss','press','pile','doggy','prone','spoon','cow','rcow','amazon','lotus','rlotus','chair','couch','stand','wall','glass','desk','airlift','mirror','kneel','bededge','sit_serve','sixtynine']}
  ];
  const POSE_ARCH_BODIES=[
-  {id:'s_stand',g:'단독 자세',l:'서기',t:'standing',girl:'standing',soloOnly:true,det:'stand'},
-  {id:'s_sit',g:'단독 자세',l:'앉기',t:'sitting',girl:'sitting',soloOnly:true,det:'sit'},
-  {id:'s_lie',g:'단독 자세',l:'눕기 (등대고)',t:'lying, on back',girl:'lying, on back',soloOnly:true,det:'lie'},
-  {id:'s_prone',g:'단독 자세',l:'엎드리기',t:'lying, on stomach',girl:'lying, on stomach',soloOnly:true,det:'doggy'},
-  {id:'s_all4',g:'단독 자세',l:'네발 자세',t:'all fours',girl:'all fours',soloOnly:true,det:'doggy'},
-  {id:'s_kneel',g:'단독 자세',l:'무릎 꿇기',t:'kneeling',girl:'kneeling',soloOnly:true,det:'kneel'},
-  {id:'s_squat',g:'단독 자세',l:'쪼그려 앉기',t:'squatting',girl:'squatting',soloOnly:true,det:'sit'},
-  {id:'s_mleg',g:'단독 자세',l:'M자 개다리',t:'m legs, spread legs',girl:'m legs, spread legs',soloOnly:true,det:'lie'},
-  {id:'s_jacko',g:'단독 자세',l:'잭오 포즈',t:'top-down bottom-up, arched back',girl:'top-down bottom-up, arched back',soloOnly:true,det:'doggy'},
+  {id:'s_stand',g:'단독 자세',l:'서기',t:'standing',girl:'standing',soloOnly:true,bodyHeight:'stand',blockedZones:[]},
+  {id:'s_sit',g:'단독 자세',l:'앉기',t:'sitting',girl:'sitting',soloOnly:true,bodyHeight:'sit',blockedZones:[]},
+  {id:'s_lie',g:'단독 자세',l:'눕기 (등대고)',t:'lying, on back',girl:'lying, on back',soloOnly:true,bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'s_prone',g:'단독 자세',l:'엎드리기',t:'lying, on stomach',girl:'lying, on stomach',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
+  {id:'s_all4',g:'단독 자세',l:'네발 자세',t:'all fours',girl:'all fours',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
+  {id:'s_kneel',g:'단독 자세',l:'무릎 꿇기',t:'kneeling',girl:'kneeling',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
+  {id:'s_squat',g:'단독 자세',l:'쪼그려 앉기',t:'squatting',girl:'squatting',soloOnly:true,bodyHeight:'sit',blockedZones:[]},
+  {id:'s_mleg',g:'단독 자세',l:'M자 개다리',t:'m legs, spread legs',girl:'m legs, spread legs',soloOnly:true,bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'s_jacko',g:'단독 자세',l:'잭오 포즈',t:'top-down bottom-up, arched back',girl:'top-down bottom-up, arched back',soloOnly:true,bodyHeight:'floor',blockedZones:[]},
 
-  {id:'miss',g:'침대 · 바닥',l:'정상위',t:'missionary',girl:'lying, on back',m1:'on top, between her legs',det:'lie'},
-  {id:'press',g:'침대 · 바닥',l:'프레스 체위',t:'mating press',girl:'lying, on back, folded legs',m1:'on top, pressing down',det:'lie'},
-  {id:'pile',g:'침대 · 바닥',l:'파일드라이버',t:'piledriver',girl:'upside-down, legs up',m1:'kneeling, holding her hips',det:'lie'},
-  {id:'doggy',g:'침대 · 바닥',l:'후배위 (네발)',t:'doggystyle',girl:'all fours',m1:'kneeling, behind her',det:'doggy'},
-  {id:'prone',g:'침대 · 바닥',l:'프론본 (완전 엎드림)',t:'prone bone',girl:'lying, on stomach',m1:'on top, behind her',det:'doggy'},
-  {id:'spoon',g:'침대 · 바닥',l:'측위 (스푸닝)',t:'spooning',girl:'lying, on side',m1:'lying, on side, behind her',det:'doggy'},
-  {id:'sixtynine',g:'침대 · 바닥',l:'69 체위',t:'69',girl:'69, lying',m1:'69, lying',det:'lie'},
+  {id:'miss',g:'침대 · 바닥',l:'정상위',t:'missionary',girl:'lying, on back',m1:'on top, between her legs',bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'press',g:'침대 · 바닥',l:'프레스 체위',t:'mating press',girl:'lying, on back, folded legs',m1:'on top, pressing down',bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'pile',g:'침대 · 바닥',l:'파일드라이버',t:'piledriver',girl:'upside-down, legs up',m1:'kneeling, holding her hips',bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'doggy',g:'침대 · 바닥',l:'후배위 (네발)',t:'doggystyle',girl:'all fours',m1:'kneeling, behind her',bodyHeight:'floor',blockedZones:[]},
+  {id:'prone',g:'침대 · 바닥',l:'프론본 (완전 엎드림)',t:'prone bone',girl:'lying, on stomach',m1:'on top, behind her',bodyHeight:'floor',blockedZones:[],b1BlockedZones:['front_face']},
+  {id:'spoon',g:'침대 · 바닥',l:'측위 (스푸닝)',t:'spooning',girl:'lying, on side',m1:'lying, on side, behind her',bodyHeight:'floor',blockedZones:[]},
+  {id:'sixtynine',g:'침대 · 바닥',l:'69 체위',t:'69',girl:'69, lying',m1:'69, lying',bodyHeight:'floor',blockedZones:[],b1BlockedZones:['front_face','rear_head'],fChannels:['mouth'],m1Mouth:1},
 
-  {id:'cow',g:'기승 · 좌위',l:'정면 기승위',t:'cowgirl position, straddling',girl:'straddling, sitting, facing another',m1:'lying, on back, beneath female',det:'sit'},
-  {id:'rcow',g:'기승 · 좌위',l:'배면 기승위',t:'reverse cowgirl position, straddling',girl:'straddling, sitting, back to another',m1:'lying, on back, beneath female',det:'sit'},
-  {id:'amazon',g:'기승 · 좌위',l:'아마존 체위',t:'amazon position',girl:'straddling, legs up',m1:'lying, on back, legs up',det:'sit'},
-  {id:'lotus',g:'기승 · 좌위',l:'대면 좌위 (연꽃)',t:'lotus position, sitting sex',girl:'sitting, facing another, straddling',m1:'sitting, facing another',det:'sit'},
-  {id:'rlotus',g:'기승 · 좌위',l:'배면 좌위 (무릎 위)',t:'sitting sex, reverse upright straddle',girl:'sitting on lap, back to another',m1:'sitting, behind her',det:'sit'},
-  {id:'chair',g:'기승 · 좌위',l:'의자 좌위',t:'sitting sex, on chair',girl:'sitting, straddling',m1:'sitting on chair',det:'sit'},
-  {id:'couch',g:'기승 · 좌위',l:'소파 좌위 · 기대기',t:'sitting sex, on couch',girl:'sitting, on couch, straddling',m1:'sitting on couch',det:'sit'},
+  {id:'cow',g:'기승 · 좌위',l:'정면 기승위',t:'cowgirl position, straddling',girl:'straddling, sitting, facing another',m1:'lying, on back, beneath female',bodyHeight:'floor',blockedZones:[]},
+  {id:'rcow',g:'기승 · 좌위',l:'배면 기승위',t:'reverse cowgirl position, straddling',girl:'straddling, sitting, back to another',m1:'lying, on back, beneath female',bodyHeight:'floor',blockedZones:[],b1BlockedZones:['front_face']},
+  {id:'amazon',g:'기승 · 좌위',l:'아마존 체위',t:'amazon position',girl:'straddling, legs up',m1:'lying, on back, legs up',bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'lotus',g:'기승 · 좌위',l:'대면 좌위 (연꽃)',t:'lotus position, sitting sex',girl:'sitting, facing another, straddling',m1:'sitting, facing another',bodyHeight:'sit',blockedZones:[]},
+  {id:'rlotus',g:'기승 · 좌위',l:'배면 좌위 (무릎 위)',t:'sitting sex, reverse upright straddle',girl:'sitting on lap, back to another',m1:'sitting, behind her',bodyHeight:'sit',blockedZones:[],b1BlockedZones:['front_face']},
+  {id:'chair',g:'기승 · 좌위',l:'의자 좌위',t:'sitting sex, on chair',girl:'sitting, straddling',m1:'sitting on chair',bodyHeight:'sit',blockedZones:[]},
+  {id:'couch',g:'기승 · 좌위',l:'소파 좌위 · 기대기',t:'sitting sex, on couch',girl:'sitting, on couch, straddling',m1:'sitting on couch',bodyHeight:'sit',blockedZones:[]},
 
-  {id:'stand',g:'입위 · 지형',l:'입위 결합',t:'standing sex',girl:'standing',m1:'standing, behind her',det:'stand'},
-  {id:'wall',g:'입위 · 지형',l:'벽 밀착 입위',t:'standing sex, against wall',girl:'standing, against wall',m1:'standing, behind her',det:'stand'},
-  {id:'glass',g:'입위 · 지형',l:'유리창 압착',t:'standing sex, against glass',girl:'standing, pressed against glass',m1:'standing, behind her',det:'stand'},
-  {id:'desk',g:'입위 · 지형',l:'책상 걸터앉기',t:'on desk, bent over',girl:'bent over, on desk',m1:'standing, behind her',det:'doggy'},
-  {id:'airlift',g:'입위 · 지형',l:'공중 들림 (역역)',t:'suspended congress',girl:'lifted, legs wrapped around waist',m1:'standing, carrying her',det:'stand'},
-  {id:'mirror',g:'입위 · 지형',l:'거울 앞 입위',t:'standing sex, mirror',girl:'standing, facing mirror',m1:'standing, behind her',det:'stand'},
+  {id:'stand',g:'입위 · 지형',l:'입위 결합',t:'standing sex',girl:'standing',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
+  {id:'wall',g:'입위 · 지형',l:'벽 밀착 입위',t:'standing sex, against wall',girl:'standing, against wall',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
+  {id:'glass',g:'입위 · 지형',l:'유리창 압착',t:'standing sex, against glass',girl:'standing, pressed against glass',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
+  {id:'desk',g:'입위 · 지형',l:'책상 걸터앉기',t:'on desk, bent over',girl:'bent over, on desk',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
+  {id:'airlift',g:'입위 · 지형',l:'공중 들림 (역역)',t:'suspended congress',girl:'lifted, legs wrapped around waist',m1:'standing, carrying her',bodyHeight:'stand',blockedZones:[]},
+  {id:'mirror',g:'입위 · 지형',l:'거울 앞 입위',t:'standing sex, mirror',girl:'standing, facing mirror',m1:'standing, behind her',bodyHeight:'stand',blockedZones:[]},
 
-  {id:'kneel',g:'봉사 · 무릎',l:'무릎 꿇고 봉사',t:'kneeling',girl:'kneeling',m1:'standing in front',det:'kneel'},
-  {id:'bededge',g:'봉사 · 무릎',l:'침대 끝 누워 받기',t:'lying, head off bed',girl:'lying, on back, head back',m1:'standing in front',det:'lie'},
-  {id:'sit_serve',g:'봉사 · 무릎',l:'앉아서 봉사',t:'sitting',girl:'sitting',m1:'standing in front',det:'sit'}
- ];
- const POSE_ARCH_DETAILS=[
-  {id:'d_legup',l:'다리 들어올림',t:'legs up',forDet:['lie','sit']},
-  {id:'d_folded',l:'다리 접힘',t:'folded legs',forDet:['lie']},
-  {id:'d_leglock',l:'다리 허리 감싸기',t:'leg lock',forDet:['lie','stand','sit']},
-  {id:'d_spread',l:'다리 벌림',t:'spread legs',forDet:['lie','sit','kneel']},
-  {id:'d_oneleg',l:'한쪽 다리 들기',t:'leg up',forDet:['stand','lie','sit','doggy']},
-  {id:'d_lookback',l:'뒤돌아보기',t:'looking back',forDet:['doggy','stand','sit','kneel']},
-  {id:'d_arched',l:'허리 젖히기',t:'arched back',forDet:['doggy','sit','stand','kneel','lie']},
-  {id:'d_armsup',l:'양손 머리 위',t:'arms up',forDet:['lie','stand','sit']},
-  {id:'d_sheets',l:'시트 움켜쥐기',t:'grabbing sheets',forDet:['lie','doggy']},
-  {id:'d_lean',l:'상체 숙임',t:'leaning forward',forDet:['doggy','sit','stand','kneel']},
-  {id:'d_headback',l:'고개 젖힘',t:'head back',forDet:['lie','doggy','sit','stand']},
-  {id:'d_against_wall',l:'벽 기대기',t:'against wall',forDet:['stand','doggy','sit','kneel']},
-  {id:'d_on_desk',l:'책상 지지',t:'on desk',forDet:['doggy','stand','sit','lie']},
-  {id:'d_on_couch',l:'소파 지지',t:'on couch',forDet:['sit','lie','doggy','kneel']},
-  {id:'d_wall',l:'벽 · 유리 손짚기',t:'hands on wall',forDet:['stand']},
-  {id:'d_thighhand',l:'허벅지에 손',t:'hands on thighs',forDet:['kneel','sit']},
-  {id:'d_holdp',l:'손으로 잡기',t:'holding penis',forDet:['kneel','sit','lie','doggy']},
-  {id:'d_curled',l:'발끝 말림',t:'curled toes',forDet:['lie','doggy']}
+  {id:'kneel',g:'봉사 · 무릎',l:'무릎 꿇고 봉사',t:'kneeling',girl:'kneeling',m1:'standing in front',bodyHeight:'floor',blockedZones:[]},
+  {id:'bededge',g:'봉사 · 무릎',l:'침대 끝 누워 받기',t:'lying, head off bed',girl:'lying, on back, head back',m1:'standing in front',bodyHeight:'floor',blockedZones:['rear_ass']},
+  {id:'sit_serve',g:'봉사 · 무릎',l:'앉아서 봉사',t:'sitting',girl:'sitting',m1:'standing in front',bodyHeight:'sit',blockedZones:[]}
  ];
  const POSE_MALE_QUICK_ROLES=[
   {id:'a_vag',l:'질내'},{id:'a_anal',l:'애널'},{id:'a_oral',l:'구강'},{id:'a_deepthroat',l:'딥스로트'},
@@ -8921,14 +8616,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(['2:0','2:1'].includes(selCount))selCount='1:1';
   if(!COUNT_OPTS.some(([v])=>v===selCount))selCount='1:1';
 
-  const sub=node('p',null,'mb401-ed-sub',catMode==='pose'?'인원 → 행위(인원수만큼 복수 선택) → 호환 체위 → 여캐 디테일 → 남캐 배분까지 한 번에 설계해요.':def.sub);
+  const sub=node('p',null,'mb401-ed-sub',catMode==='pose'?'인원 → 1A 주 행위 + 1B 가용 보조 접촉 → 2 체위 본체까지 해부학 충돌 없이 설계해요.':def.sub);
 
   /* Inline weighted tag state (#11) */
   let weightMap=new Map();
   let extraTags=[];
   let removedBaseTags=new Set();
 
-  /* Pose Architect 2-Layer State (Phase 3 v4.2.0) */
+  /* Pose Architect 2-Layer State (v5.0.4 Anatomical Solver) */
   const SECONDARY_MOD_META={
    a_hair:{group:'restraint',mHands:1,mMouth:0,costLbl:'손1'},
    a_kiss:{group:'touch',mHands:0,mMouth:1,costLbl:'입1'},
@@ -8950,7 +8645,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let selActs=[];
   let selMods=[];
   let selBody=null;
-  let selDetails=[];
   let maleOverrideIds=[];
   let activeActorIdx=0;
   let showAllBodies=false;
@@ -8961,7 +8655,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(av.bodyId)selBody=POSE_ARCH_BODIES.find(b=>b.id===av.bodyId)||null;
    if(Array.isArray(av.primaryIds))selActs=av.primaryIds.map(id=>POSE_ARCH_ACTS.find(a=>a.id===id)).filter(Boolean);
    if(Array.isArray(av.secondaryIds))selMods=av.secondaryIds.map(id=>POSE_ARCH_ACTS.find(a=>a.id===id)).filter(Boolean);
-   if(Array.isArray(av.detailIds))selDetails=av.detailIds.map(id=>POSE_ARCH_DETAILS.find(d=>d.id===id)).filter(Boolean);
+   /* Legacy av.detailIds intentionally ignored in v5.0.4 (moved to Studio Refine tab) */
    if(Array.isArray(av.slotOverrideIds)){
     maleOverrideIds=av.slotOverrideIds.slice(0,initMCnt).map(id=>{
      const act=id?POSE_ARCH_ACTS.find(a=>a.id===id):null;
@@ -9031,26 +8725,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(inter.length)return inter;
    return pool.filter(b=>acts.some(a=>Array.isArray(a.compat)&&a.compat.includes(b.id)));
   };
-  const validDetailsFor=(body)=>{
-   if(!body)return POSE_ARCH_DETAILS;
-   return POSE_ARCH_DETAILS.filter(d=>d.forDet.includes(body.det));
-  };
   const buildArchCatalogs=()=>{
    const primaryCatalog={},secondaryCatalog={};
    for(const a of POSE_ARCH_ACTS){
+    const mc=a.mCost||{mouth:0,hands:0,penis:0};
     if(isSecondaryAct(a)){
      const meta=SECONDARY_MOD_META[a.id];
      const secChannel=a.slot==='mouth'?'mouth':'';
-     secondaryCatalog[a.id]={group:meta.group,channel:secChannel,role:a.role||'support',mHands:meta.mHands,mMouth:meta.mMouth,tagM:a.male||a.t||'',tagF:a.girl||''};
+     secondaryCatalog[a.id]={group:meta.group,channel:secChannel,role:a.role||'support',mHands:mc.hands??meta.mHands,mMouth:mc.mouth??meta.mMouth,tagM:a.male||a.t||'',tagF:a.girl||''};
     }else{
-     const mHands=(a.id==='a_vag'||a.id==='a_deep'||a.id==='a_anal'||a.id==='a_thigh'||a.id==='a_deepthroat'||a.id==='a_toy')?1:0;
-     const mMouth=(a.id==='a_cunni')?1:0;
-     primaryCatalog[a.id]={channel:a.slot||'',multiAllowed:(a.slot==='bg1'||a.slot==='bg2'),role:a.role||'lead',mHands,mMouth,tagM:a.male||'',tagF:a.girl||''};
+     primaryCatalog[a.id]={channel:a.slot||'',multiAllowed:(a.slot==='bg1'||a.slot==='bg2'),role:a.role||'lead',mHands:mc.hands||0,mMouth:mc.mouth||0,tagM:a.male||'',tagF:a.girl||''};
     }
    }
    return {primaryCatalog,secondaryCatalog};
   };
-  const buildPoseOutput=()=>{
+  const buildPoseOutput=(opts={})=>{
    const mCnt=maleCountOf(selCount);
    const {primaryCatalog,secondaryCatalog}=buildArchCatalogs();
    const watchDef=POSE_ARCH_ACTS.find(x=>x.id==='a_watch');
@@ -9072,10 +8761,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      autoPrimaryIds.push(chosen.id);
     }
    }
-   const secondaryIds=selMods.map(m=>m.id);
+   const activeMods=Array.isArray(opts.modsOverride)?opts.modsOverride:selMods;
+   const secondaryIds=activeMods.map(m=>m.id);
    const alloc=(mCnt>0&&window.rdSceneEngine?.allocatePoseArchitect)
     ?window.rdSceneEngine.allocatePoseArchitect(mCnt,autoPrimaryIds,secondaryIds,{primaryCatalog,secondaryCatalog,actorOverrides,slotOverrides})
     :null;
+   if(alloc&&Array.isArray(alloc.actors)&&alloc.actors[0]&&selBody&&selBody.m1Mouth){
+    alloc.actors[0].remMouth=Math.max(0,(alloc.actors[0].remMouth??1)-selBody.m1Mouth);
+   }
 
    const rejectedIds=new Set((alloc?.rejected||[]).map(r=>r.id));
    const effectiveAssigned=mCnt===0?[]:assigned.map((a,i)=>{
@@ -9088,7 +8781,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const activeBaseActs=mCnt===0?selActs:effectiveAssigned.filter(Boolean);
    const mainActs=[];
    const seenActIds=new Set();
-   for(const a of [...activeBaseActs,...selMods.filter(m=>!rejectedIds.has(m.id))]){
+   for(const a of [...activeBaseActs,...activeMods.filter(m=>!rejectedIds.has(m.id))]){
     if(!a||seenActIds.has(a.id))continue;
     seenActIds.add(a.id);mainActs.push(a);
    }
@@ -9108,7 +8801,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
    const girlParts=[];
    if(selBody&&selBody.girl)girlParts.push(selBody.girl);
-   for(const d of selDetails){if(d.t)girlParts.push(d.t);}
    if(alloc&&alloc.girlTags)girlParts.push(alloc.girlTags);
    else if(mCnt===0){for(const a of selActs){if(a.girl)girlParts.push(a.girl);}}
 
@@ -9165,10 +8857,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return String(actTags).split(',').map(x=>x.trim()).filter(t=>t&&keepTok(t)).join(', ');
    };
    const AUX_POSTURE_BY_ACT={
-    a_pin_l:'kneeling, on left',a_pin_r:'kneeling, on right',a_pin_legs:'kneeling, in front',
-    a_lift:'standing, beside her',a_phone:'standing, on left',a_cam:'standing, on right',
-    a_ear:'standing, beside her',a_grope:'standing, beside her',a_nipple:'standing, beside her',
-    a_finger:'standing, beside her',a_spank:'standing, behind her',a_toy:'standing, beside her'
+    a_pin_l:{floor:'kneeling, on left',sit:'kneeling, on left',stand:'standing, on left'},
+    a_pin_r:{floor:'kneeling, on right',sit:'kneeling, on right',stand:'standing, on right'},
+    a_pin_legs:{floor:'kneeling, in front',sit:'kneeling, in front',stand:'standing, in front'},
+    a_lift:{floor:'standing, beside her',sit:'standing, beside her',stand:'standing, beside her'},
+    a_hair:{floor:'kneeling, behind her',sit:'standing, behind her',stand:'standing, behind her'},
+    a_phone:{floor:'kneeling, on left',sit:'standing, on left',stand:'standing, on left'},
+    a_cam:{floor:'kneeling, on right',sit:'standing, on right',stand:'standing, on right'},
+    a_kiss:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
+    a_ear:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
+    a_grope:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
+    a_nipple:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
+    a_finger:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'},
+    a_spank:{floor:'kneeling, behind her',sit:'standing, behind her',stand:'standing, behind her'},
+    a_toy:{floor:'kneeling, beside her',sit:'kneeling, beside her',stand:'standing, beside her'}
+   };
+   const bodyHeight=selBody?.bodyHeight||'floor';
+   const resolveAuxPosture=(actId)=>{
+    const spec=AUX_POSTURE_BY_ACT[actId];
+    if(!spec)return '';
+    return spec[bodyHeight]||spec.floor||'';
    };
    const ARCH_SHOT_MAP={
     miss:{tpl:'T_MISSIONARY',cardPlan:'FH SH RH PH'},
@@ -9225,14 +8933,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const roles=[];
    for(let i=0;i<mCnt;i++){
     const a=assigned[i];
+    const actorInfo=alloc&&Array.isArray(alloc.actors)?alloc.actors[i]:null;
+    const actorMods=actorInfo&&Array.isArray(actorInfo.mods)?actorInfo.mods:[];
     const parts=[];
     const bodyM1=(i===0&&selBody&&selBody.m1)?selBody.m1:'';
     if(bodyM1)parts.push(bodyM1);
-    const rawActTag=alloc?(alloc.maleTags[i]||''):(a&&a.male?a.male:'');
-    const auxPrefix=(i>=1&&!bodyM1&&a&&AUX_POSTURE_BY_ACT[a.id])?AUX_POSTURE_BY_ACT[a.id]:'';
-    if(auxPrefix&&!detectPostures(rawActTag).size)parts.push(auxPrefix);
-    const cleanActTag=bodyM1?stripConflictingPosture(bodyM1,rawActTag):rawActTag;
-    if(cleanActTag)parts.push(cleanActTag);
+    const isIdleWithMods=i>=1&&!maleOverrideIds[i]&&(!a||a.id==='a_watch'||a.id==='a_wait')&&actorMods.length>0;
+    if(isIdleWithMods){
+     const primaryModId=actorMods[0];
+     const modTags=actorMods.map(id=>secondaryCatalog[id]?.tagM||'').filter(Boolean).join(', ');
+     const auxPrefix=resolveAuxPosture(primaryModId);
+     if(auxPrefix&&!detectPostures(modTags).size)parts.push(auxPrefix);
+     if(modTags)parts.push(modTags);
+    }else{
+     const rawActTag=alloc?(alloc.maleTags[i]||''):(a&&a.male?a.male:'');
+     const auxId=(i>=1&&!bodyM1)?((a&&AUX_POSTURE_BY_ACT[a.id])?a.id:(actorMods.find(id=>AUX_POSTURE_BY_ACT[id])||'')):'';
+     const auxPrefix=auxId?resolveAuxPosture(auxId):'';
+     if(auxPrefix&&!detectPostures(rawActTag).size)parts.push(auxPrefix);
+     const cleanActTag=bodyM1?stripConflictingPosture(bodyM1,rawActTag):rawActTag;
+     if(cleanActTag)parts.push(cleanActTag);
+    }
     maleTags.push(dedupeTagStr(parts.filter(Boolean).join(', ')));
     roles.push((alloc&&alloc.roles[i])||a?.role||(i===0?'lead':i===1?'support':'observe'));
    }
@@ -9240,7 +8960,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const lblParts=[];
    if(selBody)lblParts.push(selBody.l);
    for(const a of selActs.slice(0,1))lblParts.push(a.l);
-   if(selMods.length&&lblParts.length<2)lblParts.push(selMods[0].l);
+   if(activeMods.length&&lblParts.length<2)lblParts.push(activeMods[0].l);
    return {
     rawMain:dedupeTagStr(baseMain.join(', ')),
     girlTags:dedupeTagStr(girlParts.filter(Boolean).join(', ')),
@@ -9255,7 +8975,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      bodyId:selBody?.id||null,
      primaryIds:selActs.map(x=>x.id),
      secondaryIds,
-     detailIds:selDetails.map(x=>x.id),
+     detailIds:[],
      actorOverrides,
      slotOverrideIds:[...maleOverrideIds]
     },
@@ -9329,16 +9049,39 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const allowedMods=validModsForCount(selCount);
    const prevActLen=selActs.length;
    selActs=selActs.filter(a=>allowedPrimary.some(x=>x.id===a.id)).slice(0,maxActs);
-   selMods=selMods.filter(m=>allowedMods.some(x=>x.id===m.id));
    const allowedBodies=validBodiesFor(selCount,selActs);
    let bodyDropped=false;
    if(selBody&&!allowedBodies.some(b=>b.id===selBody.id)){selBody=null;bodyDropped=true;}
-   const allowedDetails=validDetailsFor(selBody);
-   const prevDetLen=selDetails.length;
-   selDetails=selDetails.filter(d=>allowedDetails.some(x=>x.id===d.id));
    if(maleOverrideIds.length>mCnt)maleOverrideIds=maleOverrideIds.slice(0,mCnt);
    if(activeActorIdx>=mCnt)activeActorIdx=Math.max(0,mCnt-1);
-   if(bodyDropped||selActs.length<prevActLen||selDetails.length<prevDetLen){
+
+   /* Pure Anatomical Compatibility Solver (v5.0.4) */
+   const baseBuilt=buildPoseOutput({modsOverride:[]});
+   const baseActors=baseBuilt.alloc?.actors||[];
+   const basePrimaryActs=mCnt===0?selActs:(baseBuilt.assigned||[]).filter(Boolean);
+   const usedFChannels=new Set();
+   const blockedZones=new Set(selBody?.blockedZones||[]);
+   const b1BlockedZones=new Set(selBody?.b1BlockedZones||[]);
+   for(const ch of (selBody?.fChannels||[]))usedFChannels.add(ch);
+   for(const a of basePrimaryActs){
+    for(const ch of (a.fChannels||[]))usedFChannels.add(ch);
+    for(const z of (a.b1BlockedZones||[]))b1BlockedZones.add(z);
+   }
+   const isModCompatible=mod=>{
+    if(!mod)return false;
+    const fCh=mod.fChannels||[];
+    if(fCh.some(ch=>usedFChannels.has(ch)))return false;
+    if(mod.mZone&&blockedZones.has(mod.mZone))return false;
+    if(mCnt===1&&mod.mZone&&b1BlockedZones.has(mod.mZone))return false;
+    if(selBody&&Array.isArray(mod.compat)&&!mod.compat.includes(selBody.id))return false;
+    const mc=mod.mCost||{mouth:SECONDARY_MOD_META[mod.id]?.mMouth||0,hands:SECONDARY_MOD_META[mod.id]?.mHands||0};
+    if(!baseActors.some(a=>(a.remHands||0)>=(mc.hands||0)&&(a.remMouth||0)>=(mc.mouth||0)))return false;
+    return true;
+   };
+   const compatMods=allowedMods.filter(isModCompatible);
+   const prevModLen=selMods.length;
+   selMods=selMods.filter(m=>compatMods.some(x=>x.id===m.id));
+   if(bodyDropped||selActs.length<prevActLen||selMods.length<prevModLen){
     window.rdToast?.('상위 선택과 충돌하는 항목을 자동 정리했어요');
    }
 
@@ -9413,10 +9156,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    stepsHost.append(sticky);
 
-   /* Step 1A: Layer 1 Primary Acts (4-Subtab Compressed) */
+   /* Step 1A: Layer 1 Primary Acts (3-Subtab Compressed) */
    const s1=node('section',null,'mb408-step');
    const h1=node('div',null,'mb408-step-head');
-   h1.append(node('strong',null,null,'1A. 주 행위 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택 · 아래 보조 제압 동시 가능':'최대 '+maxActs+'개 복수 선택'));
+   h1.append(node('strong',null,null,'1A. 주 행위 ('+selActs.length+'/'+maxActs+')'),node('span',null,'mb408-step-hint',maxActs===1?'1개 선택 · 아래 보조 접촉 동시 가능':'최대 '+maxActs+'개 복수 선택'));
    s1.append(h1);
    let activeSubIdx=0;
    if(mCnt>0){
@@ -9482,47 +9225,73 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    s1.append(g1);
    stepsHost.append(s1);
 
-   /* Step 1B: Layer 2 Secondary Restraint / Touch Mods (Resource Budgeted, Works in 1:1!) */
+   /* Step 1B: Layer 2 Compatible Secondary Mods Only (Anatomical Filter + Auto-Swap) */
    if(mCnt>=1){
     const s1b=node('section',null,'mb408-step');
     const h1b=node('div',null,'mb408-step-head');
-    h1b.append(node('strong',null,null,'1B. 보조 제압 · 접촉 ('+selMods.length+')'),node('span',null,'mb408-step-hint',mCnt>=3?'남캐당 1~2개 권장 · 손/입 예산 자동':'1:1에서도 결합과 동시 선택 가능'));
-    const g1b=node('div',null,'mb408-chip-grid');
-    const maxRemHands=actors.reduce((mx,a)=>Math.max(mx,a.remHands),0);
-    const maxRemMouth=actors.reduce((mx,a)=>Math.max(mx,a.remMouth),0);
-    const girlMouthBusy=built.assigned.some(a=>a&&a.slot==='mouth');
-    for(const mod of allowedMods){
-     const meta=SECONDARY_MOD_META[mod.id];
-     const on=selMods.some(x=>x.id===mod.id);
-     const mouthClash=!on&&mod.slot==='mouth'&&girlMouthBusy;
-     const canFit=on||(!mouthClash&&actors.some(a=>a.remHands>=meta.mHands&&a.remMouth>=meta.mMouth));
-     const b=button('',()=>{
-      const idx=selMods.findIndex(x=>x.id===mod.id);
-      if(idx>=0){selMods.splice(idx,1);}
-      else{
-       if(mouthClash){
-        window.rdToast?.('여캐 입 부위가 구강 행위에 이미 사용 중이에요','warn');
-        return;
+    const totalRemHands=actors.reduce((s,a)=>s+(a.remHands||0),0);
+    const totalRemMouth=actors.reduce((s,a)=>s+(a.remMouth||0),0);
+    h1b.append(
+     node('strong',null,null,'1B. 보조 제압 · 접촉 ('+selMods.length+')'),
+     node('span',null,'mb408-step-hint','호환 '+compatMods.length+'종 · 남은 손 '+totalRemHands+' · 입 '+totalRemMouth)
+    );
+    s1b.append(h1b);
+    if(!compatMods.length){
+     s1b.append(node('p',null,'mb504-empty-inline','현재 조합에서 추가 가능한 보조 접촉이 없어요'));
+    }else{
+     const g1b=node('div',null,'mb408-chip-grid');
+     for(const mod of compatMods){
+      const meta=SECONDARY_MOD_META[mod.id];
+      const on=selMods.some(x=>x.id===mod.id);
+      const mc=mod.mCost||{mouth:meta.mMouth,hands:meta.mHands};
+      const canFitNow=on||actors.some(a=>(a.remHands||0)>=(mc.hands||0)&&(a.remMouth||0)>=(mc.mouth||0));
+      const b=button('',()=>{
+       const idx=selMods.findIndex(x=>x.id===mod.id);
+       if(idx>=0){selMods.splice(idx,1);}
+       else{
+        const nextMods=[...selMods];
+        if(!canFitNow){
+         /* Auto-swap competing 1B mod sharing mouth/hands resource */
+         let swapped=false;
+         for(let k=nextMods.length-1;k>=0;k--){
+          const cur=nextMods[k];
+          const curMc=cur.mCost||{mouth:SECONDARY_MOD_META[cur.id]?.mMouth||0,hands:SECONDARY_MOD_META[cur.id]?.mHands||0};
+          const competes=((mc.mouth||0)>0&&(curMc.mouth||0)>0)||((mc.hands||0)>0&&(curMc.hands||0)>0);
+          if(!competes)continue;
+          const trial=nextMods.filter((_,ti)=>ti!==k).concat(mod);
+          const sim=buildPoseOutput({modsOverride:trial});
+          if(!(sim.alloc?.rejected||[]).some(r=>r.id===mod.id)){
+           nextMods.splice(k,1);
+           swapped=true;
+           break;
+          }
+         }
+         if(!swapped){
+          /* Drop competing 1B mods until mod fits */
+          while(nextMods.length){
+           nextMods.shift();
+           const sim=buildPoseOutput({modsOverride:nextMods.concat(mod)});
+           if(!(sim.alloc?.rejected||[]).some(r=>r.id===mod.id)){swapped=true;break;}
+          }
+         }
+         if(swapped)window.rdToast?.('경합하던 보조 접촉을 교체했어요');
+        }
+        nextMods.push(mod);
+        selMods=nextMods;
        }
-       if(!canFit){
-        window.rdToast?.('가용 손('+maxRemHands+') · 입('+maxRemMouth+') 예산이 부족해요','warn');
-        return;
-       }
-       selMods.push(mod);
-      }
-      removedBaseTags.clear();
-      renderPoseArchitect();
-     });
-     b.className='mb408-gchip'+(on?' active':'');
-     b.setAttribute('aria-pressed',String(on));
-     b.dataset.archFocusKey='mod:'+mod.id;
-     if(!on&&!canFit){b.dataset.state='budget-exceeded';b.setAttribute('aria-disabled','true');}
-     const lblSpan=node('span',null,'mb408-glbl',mod.l);
-     lblSpan.append(node('span',null,'mb418-cost-tag',mouthClash?'충돌':(!on&&!canFit)?'초과':meta.costLbl));
-     b.append(lblSpan,node('span',null,'mb408-gtag',mod.t));
-     g1b.append(b);
+       removedBaseTags.clear();
+       renderPoseArchitect();
+      });
+      b.className='mb408-gchip'+(on?' active':'');
+      b.setAttribute('aria-pressed',String(on));
+      b.dataset.archFocusKey='mod:'+mod.id;
+      const lblSpan=node('span',null,'mb408-glbl',mod.l);
+      lblSpan.append(node('span',null,'mb418-cost-tag',(!on&&!canFitNow)?'교체':meta.costLbl));
+      b.append(lblSpan,node('span',null,'mb408-gtag',mod.t));
+      g1b.append(b);
+     }
+     s1b.append(g1b);
     }
-    s1b.append(h1b,g1b);
     stepsHost.append(s1b);
    }
 
@@ -9558,29 +9327,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    stepsHost.append(s2);
 
-   /* Step 3: Compatible Female Details (Collapsible Accordion) */
-   const detBox=node('details',null,'mb418-arch-details');
-   if(selDetails.length)detBox.open=true;
-   const detSum=node('summary',null,null);
-   detSum.append(node('span',null,null,'3. 여캐 팔 · 다리 디테일'),node('span',null,'mb408-step-hint',selDetails.length?(selDetails.length+'개 선택됨'):'펼쳐서 선택'));
-   const g3=node('div',null,'mb408-chip-grid');
-   for(const dt of allowedDetails){
-    const on=selDetails.some(x=>x.id===dt.id);
-    const b=button('',()=>{
-     const idx=selDetails.findIndex(x=>x.id===dt.id);
-     if(idx>=0)selDetails.splice(idx,1);else selDetails.push(dt);
-     renderPoseArchitect();
-    });
-    b.className='mb408-gchip'+(on?' active':'');
-    b.setAttribute('aria-pressed',String(on));
-    b.dataset.archFocusKey='det:'+dt.id;
-    b.append(node('span',null,'mb408-glbl',dt.l),node('span',null,'mb408-gtag',dt.t));
-    g3.append(b);
-   }
-   detBox.append(detSum,g3);
-   stepsHost.append(detBox);
-
-   /* Step 4: Single Active Actor Card Switcher (reduces 1:5 scroll by ~560px) */
+   /* Step 3 (Actor Card Switcher): Single Active Actor Card */
    if(mCnt>=1){
     const i=Math.min(activeActorIdx,mCnt-1);
     const curAct=built.assigned[i];
