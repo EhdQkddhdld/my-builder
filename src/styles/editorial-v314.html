@@ -3926,4 +3926,24 @@ body.rd-v30 .mb530-cast-add{
 body.rd-v30.rd-theme-light .mb530-cast-add{border-color:rgba(66,80,184,.48)!important;background:rgba(66,80,184,.08)!important;color:#1e265a!important}
 .mb530-slot-editor{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.2);min-width:0}
 
+.mb540-global-search,.mb540-fallback{grid-column:1/-1;min-width:0}
+body.rd-v30 #mb332-canvas-dock{position:relative;z-index:3}
+body.rd-v30.rd-theme-light :is(.mb540-global-search,.mb510-tab-search,.mb540-target-bar){background:#f8faff;color:#17203d}
+body.rd-v30.rd-theme-light :is(.mb540-global-search,.mb510-tab-search) :is(input,.mb510-codex-item:not(.active),.mb510-qchip:not(.active)){color:#17203d!important;background:#eef1fa!important}
+body.rd-v30.rd-theme-light :is(.mb540-global-search,.mb510-tab-search) input::placeholder{color:#414c69!important}
+.mb540-row input::-webkit-search-cancel-button{display:none}
+body.rd-v30 #mb332-canvas-dock .mb540-global-search{position:sticky;top:0;z-index:1}
+.mb540-row{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:4px;min-height:44px}
+.mb540-row input{width:100%;min-width:0;min-height:44px}
+.mb540-target-bar{display:flex;gap:5px;overflow-x:auto;max-width:100%;min-width:0}
+.mb540-preset{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px;min-width:0}
+body.rd-v30 :is(.mb540-row,.mb540-target-bar,.mb540-preset) button{min-width:44px;min-height:44px;flex:none;border:1px solid #7784ad;background:#242b40;color:#fff;border-radius:10px;padding:4px 7px;font-size:13px}
+body.rd-v30.rd-theme-light :is(.mb540-row,.mb540-target-bar,.mb540-preset) button{background:#edf0ff;color:#161c32}
+body.rd-v30 .mb540-target-bar button[aria-pressed=true]{background:#404cb1!important;color:white!important}
+.mb540-fallback{border-top:1px solid #7784ad;padding-top:10px}
+.mb540-results:not([hidden]){max-height:30dvh!important;overflow:auto!important;margin-top:6px}
+body.rd-v30 #mb332-canvas-dock.mb540-searching .mb332-dock-btn,.mb540-results[hidden]{display:none!important}
+body.rd-v30 #mb332-canvas-dock .mb332-dock-sub,body.rd-v30 :is(.mb510-tab-search,.mb540-global-search) :is(button,small,span,input,strong,.mb510-codex-status){font-size:13px!important;opacity:1}
+body.rd-v30 :is(.mb510-tab-search,.mb540-global-search,.mb530-cast-bar) button{min-width:44px!important;min-height:44px!important}
+
 </style>

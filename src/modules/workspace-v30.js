@@ -636,7 +636,8 @@ function openUnifiedDesign(first='style'){
   ];
   paintSummaryChips(sideChips,summaryItems);
   paintSummaryChips(coverBar,summaryItems);
-  const mainPrompt=(typeof copySlots!=='undefined'&&Array.isArray(copySlots)&&copySlots[0]?.text)?String(copySlots[0].text):'';
+  const preview=window.rdNai?.previewCurrentPrompt?.();
+  const mainPrompt=preview?.pos?studioPromptText(preview):'';
   const previewTxt=mainPrompt||'항목을 고르면 프롬프트가 표시돼요';
   if(promptPre.textContent!==previewTxt)promptPre.textContent=previewTxt;
   const readyAll=Boolean(cntVal&&chVal);
@@ -1544,6 +1545,13 @@ function mb313Menu(trigger, initialTab='basic'){
  ui.content.append(setTabs);
 
  const basicPane=node('div','mb334-pane-basic','mb334-set-pane');
+ if(current==='studio'&&window.rdShowStudioPrompt){
+  const show=button('완성 프롬프트 보기',()=>{
+   ui.d.addEventListener('close',()=>window.rdShowStudioPrompt(),{once:true});
+   ui.d.close();
+  });
+  show.className='mb510-mini-btn';basicPane.append(show);
+ }
  const appPane=node('div','mb335-pane-app','mb334-set-pane');
  window.rdMb401Codex?.appendRestore(appPane);
  appPane.hidden=true;
@@ -4440,8 +4448,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     previewTitle.append(node('strong',null,null,'프롬프트 미리보기'),node('small','mb313-prompt-preview'));
     const openPrompt=button('전체 보기',()=>{
      const prompt=window.rdNai?.previewCurrentPrompt?.();
-     if(!prompt?.pos)return;
-     const ui=mb313Dialog('프롬프트 미리보기',openPrompt);if(!ui)return;
+     if(!prompt?.pos){window.rdToast?.('먼저 장면을 선택해 주세요');return;}
+     const ui=mb313Dialog('프롬프트 미리보기',$('mb313-menu')||openPrompt);if(!ui)return;
      const refineGroups=['group-cloth-state','group-common-outfit','group-outfit-addon','group-expr-mode','group-gaze','group-female-hand','group-tough','group-extremity','group-bind','group-helpless','group-place','group-light','group-fluids','group-overlay','group-lens','group-cine-frame'];
      const hlTokens=new Set();
      for(const gid of refineGroups){
@@ -4469,10 +4477,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const legend=node('div',null,'mb315-hl-legend','노란 강조 = 다듬기에서 추가된 태그');
       ui.content.append(legend);
      }else{pre.textContent=fullTxt;}
-     ui.content.append(pre);ui.show();
+     const copy=button('전체 프롬프트 복사',()=>copyTracked(fullTxt,[]));
+     copy.className='mb510-mini-btn';
+     ui.content.append(pre,copy);ui.show();
     });
     openPrompt.id='mb313-open-prompt';openPrompt.setAttribute('aria-haspopup','dialog');
     preview.append(previewTitle,openPrompt);
+    window.rdShowStudioPrompt=()=>openPrompt.click();
 
     const hotfixFold=node('details','mb314-hotfix-fold','mb314-hotfix-fold');
     hotfixFold.append(node('summary',null,null,'프롬프트 핫픽스 리포트 작성 · 복사'));
@@ -4770,13 +4781,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      {id:'pose',label:'체위',detailKey:''},
      {id:'shot',label:'샷',detailKey:''},
      {id:'cloth',label:'의상',detailKey:''},
-     {id:'expr',label:'표정',detailKey:''},
-     {id:'hand',label:'팔·손',detailKey:''},
-     {id:'leg',label:'다리·자세',detailKey:''},
+     {id:'undress',label:'탈의·노출',detailKey:''},
+     {id:'expr',label:'표정·시선',detailKey:''},
+     {id:'action',label:'동작·자세',detailKey:''},
      {id:'fx',label:'체액·효과',detailKey:''},
      {id:'env',label:'배경·소품',detailKey:''},
      {id:'light',label:'조명·분위기',detailKey:''},
-     {id:'all',label:'전체 검색',detailKey:''}
+     {id:'uc',label:'제외(UC)',detailKey:''}
     ];
     const mb332ToolBtns=new Map();
     const MB332_POSE_SHORT={'1v1-missionary':'정상위','1v1-doggy':'후배위','1v1-cowgirl':'기승위','1v1-standing-sex':'서서 뒤로','1v1-lotus':'연꽃 자세'};
@@ -4789,14 +4800,14 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     }
     function mb332StateSummary(){
      const api401=window.rdMb401Codex;
-     const tabTagCnt=id=>(api401?.getTabTags?.(id)||[]).length;
+     const tabTagCnt=id=>api401?.tabCount?.(id)||0;
      const tabCustomCnt=id=>(api401?.listCustomChips?.()||[]).filter(c=>c.cat===id&&api401.isCustomChipActive?.(c.id)).length;
      const styleHas=Boolean(document.querySelector('#group-style .chip.active:not(.hidden):not([hidden])'));
      const styleSub=($('dot-toggle')?.getAttribute('aria-pressed')==='true'?'도트·':'')+mb332ActiveChipLabel('group-style','기본');
      const castSlotsNow=api401?.getCastSlots?.()||[];
      const charHas=castSlotsNow.some(s=>s.charId||(s.tags&&s.tags.length)||(s.presetIds&&s.presetIds.length))||castSlotsNow.length>1||Boolean(document.querySelector('#group-char .chip.active:not(.hidden):not([hidden])'));
      const charRaw=api401?.getCastSummary?.()||mb332ActiveChipLabel('group-char','선택');
-     const charSub=charRaw.length>8?charRaw.slice(0,8)+'…':charRaw;
+     const charSub=tabTagCnt('char')?charRaw+' · '+tabTagCnt('char'):charRaw.length>8?charRaw.slice(0,8)+'…':charRaw;
      const poseObj=getCurrentPoseObj();
      const poseLive=tabTagCnt('pose');
      const poseHas=Boolean(poseObj)||poseLive>0;
@@ -4815,15 +4826,15 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      };
      const clothS=sumTab('cloth','검색');
      const exprS=sumTab('expr','검색');
-     const handS=sumTab('hand','검색');
-     const legS=sumTab('leg','검색');
+     const undressS=sumTab('undress','검색');
+     const actionS=sumTab('action','검색');
      const fxS=sumTab('fx','검색');
      const envS=sumTab('env','검색');
      const lightS=sumTab('light','검색');
-     const allS=sumTab('all','4.1만');
+     const ucS=sumTab('uc','검색');
      return {
-      labels:{style:styleSub,char:charSub,pose:poseSub,shot:shotSub,cloth:clothS.sub,expr:exprS.sub,hand:handS.sub,leg:legS.sub,fx:fxS.sub,env:envS.sub,light:lightS.sub,all:allS.sub},
-      filled:{style:styleHas,char:charHas,pose:poseHas,shot:shotHas,cloth:clothS.has,expr:exprS.has,hand:handS.has,leg:legS.has,fx:fxS.has,env:envS.has,light:lightS.has,all:allS.has}
+      labels:{style:styleSub,char:charSub,pose:poseSub,shot:shotSub,cloth:clothS.sub,expr:exprS.sub,undress:undressS.sub,action:actionS.sub,fx:fxS.sub,env:envS.sub,light:lightS.sub,uc:ucS.sub},
+      filled:{style:styleHas,char:charHas,pose:poseHas,shot:shotHas,cloth:clothS.has,expr:exprS.has,undress:undressS.has,action:actionS.has,fx:fxS.has,env:envS.has,light:lightS.has,uc:ucS.has}
      };
     }
     function mb332PaintEmptyStage(){
@@ -4899,6 +4910,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      window.rdFlowSyncStudioBadges?.();
      window.rdFlowSyncGenTop?.();
      paintStudioPromptPreview();
+     window.rdNai?.paintCoordPad?.();
      syncRefineMeta();
      mb332SyncDockLabels();
     }
@@ -5306,14 +5318,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         if(saved)mb332RenderQuickSheet({keepScroll:false});
        }
       });
-     }else if(['cloth','expr','hand','leg','fx','env','light','all'].includes(mb332ActiveTool)){
+     }else if(['cloth','undress','expr','action','fx','env','light','uc','all','char'].includes(mb332ActiveTool)){
       const api401=window.rdMb401Codex;
       const tabId=mb332ActiveTool;
       const catMap={
        cloth:['cloth','appearance'],
        expr:['expr'],
-       hand:['hand','action'],
-       leg:['leg'],
+       action:['action'],
        fx:['fx','camFx','other'],
        env:['env'],
        light:['light'],
@@ -5324,10 +5335,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       if(myChips.length){
        const g=node('div',null,'mb332-qgrid mb510-mychip-grid');
        for(const ch of myChips){
-        const on=Boolean(api401.isCustomChipActive?.(ch.id));
+        const on=api401.isTargetPresetActive(tabId,ch.id);
         const p=button('',()=>{
          if(batch()||busy())return;
-         api401.toggleCustomChip?.(ch.id);
+         api401.toggleTargetPreset(tabId,ch.id);
          mb332AfterSelect();
          mb332RenderQuickSheet({keepScroll:true});
         });
@@ -5385,6 +5396,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      mb332Dock.append(btn);
     }
     mb332DockWrap.append(mb332Dock,mb332Sheet);
+    queueMicrotask(()=>window.rdMb401Codex?.mountGlobalSearch(mb332Dock,mb332AfterSelect));
     refinements.classList.add('mb332-refine-collapsed');
     window.rdCloseCanvasQuickSheet=()=>{if(!mb332ActiveTool)return false;mb332ActiveTool='';mb332RenderQuickSheet();return true;};
     window.rdRefreshCanvasQuickSheet=()=>{if(mb332ActiveTool)mb332RenderQuickSheet({keepScroll:true});};
@@ -6233,18 +6245,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const collectOriginal=collectBackupSettings,restoreOriginal=restoreBackup;
  collectBackupSettings=async function(...args){
   const data=await collectOriginal(...args);
+  data.appExtras[CAST_SLOTS_KEY]=JSON.stringify(castSlots);
+  data.appExtras[TAB_TAGS_KEY]=JSON.stringify(state.tabTags);
   data.appExtras[HIDDEN_KEY]=JSON.stringify(hidden);return data;
  };
  restoreBackup=function(data,validateOnly=false){
-  if(!Object.hasOwn(data?.appExtras||{},HIDDEN_KEY))return restoreOriginal(data,validateOnly);
-  const next=parseHidden(data.appExtras[HIDDEN_KEY]);
-  if(validateOnly)return [...restoreOriginal(data,true),HIDDEN_KEY];
-  const old=localStorage.getItem(HIDDEN_KEY);
-  localStorage.setItem(HIDDEN_KEY,JSON.stringify(next));
-  try{restoreOriginal(data);}catch(e){
-   if(old===null)localStorage.removeItem(HIDDEN_KEY);else localStorage.setItem(HIDDEN_KEY,old);
+  const pending=new Map(),extras=data?.appExtras||{};
+  for(const key of [CAST_SLOTS_KEY,TAB_TAGS_KEY,HIDDEN_KEY]){
+   if(!Object.hasOwn(extras,key))continue;
+   const value=extras[key];
+   if(typeof value!=='string'||value.length>2000000)throw new Error('설정 백업 형식 오류');
+   const parsed=key===HIDDEN_KEY?parseHidden(value):JSON.parse(value);
+   if(key===CAST_SLOTS_KEY?(!Array.isArray(parsed)||parsed.length>6):(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('설정 백업 형식 오류');
+   pending.set(key,key===HIDDEN_KEY?JSON.stringify(parsed):value);
+  }
+  if(validateOnly)return [...restoreOriginal(data,true),...pending.keys()];
+  const old=new Map([...pending.keys()].map(k=>[k,localStorage.getItem(k)]));
+  try{
+   for(const [k,v] of pending)localStorage.setItem(k,v);
+   restoreOriginal(data);
+  }catch(e){
+   for(const [k,v] of old)if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);
    throw e;
   }
+  if(!pending.has(HIDDEN_KEY))return;
+  const next=parseHidden(extras[HIDDEN_KEY]);
   if(!zipWriting)acceptHiddenBackup(next);
  };
 
@@ -6535,16 +6560,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   error:'',
   activeCustom:new Set(),
   activeRefineTags:new Set(),
-  tabTags:{pose:[],shot:[],cloth:[],expr:[],hand:[],leg:[],fx:[],env:[],light:[],all:[]}
+  tabTags:{pose:[],shot:[],cloth:[],expr:[],action:[],undress:[],uc:[],char:[],fx:[],env:[],light:[],all:[]}
  };
  const TAB_TAGS_KEY='mb_tab_tags_v1';
- const TAB_TAG_IDS=['pose','shot','cloth','expr','hand','leg','fx','env','light','all'];
+ const TAB_TAG_IDS=['pose','shot','cloth','undress','expr','action','fx','env','light','uc','all','char'];
  function loadTabTags(){
-  const empty={pose:[],shot:[],cloth:[],expr:[],hand:[],leg:[],fx:[],env:[],light:[],all:[]};
+  const empty={pose:[],shot:[],cloth:[],expr:[],action:[],undress:[],uc:[],char:[],fx:[],env:[],light:[],all:[]};
   try{
    const raw=JSON.parse(localStorage.getItem(TAB_TAGS_KEY)||'{}');
    if(!raw||typeof raw!=='object')return empty;
    for(const k of TAB_TAG_IDS){
+    if(k==='action')raw.action=['action','hand','leg'].flatMap(id=>Array.isArray(raw[id])?raw[id]:[]);
     if(Array.isArray(raw[k])){
      empty[k]=raw[k].filter(x=>x&&typeof x.tag==='string'&&x.tag.trim()).map(x=>({tag:x.tag.trim(),weight:Number.isFinite(Number(x.weight))?Number(x.weight):1}));
     }
@@ -6553,9 +6579,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return empty;
  }
  function saveTabTags(){
+  saveCastSlots();
   try{localStorage.setItem(TAB_TAGS_KEY,JSON.stringify(state.tabTags));}catch(_){}
  }
  state.tabTags=loadTabTags();
+ try{
+  const legacy=JSON.parse(localStorage.getItem(TAB_TAGS_KEY));
+  if(legacy&&(Array.isArray(legacy.hand)||Array.isArray(legacy.leg))){
+   const next={...legacy,action:state.tabTags.action};
+   delete next.hand;delete next.leg;
+   localStorage.setItem(TAB_TAGS_KEY,JSON.stringify(next));
+  }
+  const chips=JSON.parse(localStorage.getItem(CUSTOM_CHIPS_KEY));
+  if(Array.isArray(chips)&&chips.some(c=>['hand','leg'].includes(c?.cat))){
+   for(const c of chips)if(['hand','leg'].includes(c?.cat))c.cat='action';
+   localStorage.setItem(CUSTOM_CHIPS_KEY,JSON.stringify(chips));
+  }
+ }catch(_){}
+
  let lastCodexChipKind='pose';
  let lastCodexPoseCount='1:1';
  let lastCodexRefineSub='expr';
@@ -6685,7 +6726,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  async function indexCodex(payload){
   if(!payload||!Array.isArray(payload.rows))throw new Error('도감 JSON 형식이 올바르지 않아요');
   // Build off to the side so searches never see a half-indexed dictionary.
-  const rows=payload.rows,byTag=new Map(),byAlias=new Map(),idx=new Array(rows.length);
+  const rows=payload.rows,byTag=new Map(),byAlias=new Map(),idx=new Array(rows.length),records=new Map();
   let slice=performance.now();
   for(let i=0;i<rows.length;i++){
    const r=rows[i],k=normKey(r[0]);
@@ -6693,7 +6734,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(k&&!byTag.has(k))byTag.set(k,r);
    if(r[10]){const nk=normKey(r[10]);if(nk&&!byAlias.has(nk))byAlias.set(nk,r);}
    if(r[7]){
-    for(const rawAl of String(r[7]).split(',')){
+    for(const rawAl of String(r[7]).match(/[^,]+/g)||[]){
      const ak=normKey(rawAl);
      if(ak&&!byAlias.has(ak))byAlias.set(ak,r);
     }
@@ -6701,21 +6742,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const ks=k.replace(/_/g,' ');
    const kc=k.replace(/[_\s-]+/g,'');
    const kwRaw=String(r[6]||'').toLowerCase();
-   const kws=kwRaw?kwRaw.split(',').map(x=>x.trim()).filter(Boolean):[];
+   const kws=kwRaw?(kwRaw.match(/[^,]+/g)||[]).map(x=>x.trim()).filter(Boolean):[];
    const kwc=kws.map(x=>x.replace(/\s+/g,'')).join(' ');
    const cho=toChoseong(r[6]||'');
    const desc=String(r[5]||'').toLowerCase();
    const al=String(r[7]||'').toLowerCase().replace(/_/g,' ');
    const rel=String(r[8]||'').toLowerCase().replace(/_/g,' ');
-   const nai=String(r[10]||'').toLowerCase();
-   const pop=Math.min(28,Math.log10((Number(r[4])||0)+10)*4);
-   idx[i]={k,ks,kc,kws,kwc,cho,desc,al,rel,nai,pop};
+   const nai=dispTag(r[10]).toLowerCase(),cnt=Number(r[4])||0,cat=r[2],sub=r[3];
+   const kwsNS=kws.map(w=>w.replace(/\s+/g,''));
+   const rec=idx[i]={r,k,ks,kc,kws,kwc,cho,desc,al,rel,nai,cnt,cat,sub,
+    tag:ks,tagNS:kc,tagWords:ks.split(/[\s-]+/),kwsNS,kwsCho:kws.map(toKoChosung),
+    kwsJamo:kwsNS.map(w=>w.normalize('NFKD')),descNS:desc.replace(/\s+/g,''),
+    aliases:al.match(/[^,\s][^,]*/g)?.map(x=>x.trim())||[],related:rel.match(/[^,\s][^,]*/g)?.map(x=>x.trim())||[],
+    pop:cat==='nai_v5'&&!cnt?95:Math.log10(cnt+10)*16,...classifyTag(k,cat,sub)};
+   records.set(ks,rec);
+   if(nai)records.set(nai,rec);
    if((i&511)===511&&performance.now()-slice>=8){
     if(window.scheduler?.yield)await window.scheduler.yield();
     else await new Promise(resolve=>setTimeout(resolve,0));
     slice=performance.now();
    }
   }
+  smartByTag=records;
   Object.assign(state,{rows,byTag,byAlias,idx,loaded:true,error:''});
   if(window.rdSceneEngine?.buildCodexIndex&&window.rdSceneEngine?.setCodexIndex){
    window.rdSceneEngine.setCodexIndex(window.rdSceneEngine.buildCodexIndex(rows));
@@ -6832,6 +6880,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(onlyNai&&!r[10]&&r[1]!==9)continue;
    if(onlyReq&&(!Array.isArray(r[9])||!r[9].length))continue;
    const it=state.idx[i];
+   if(it.isJunk&&!(pos.length===1&&normKey(pos[0])===it.k))continue;
    for(const nt of neg){
     const nts=nt.replace(/_/g,' ');
     if(it.k.includes(nt)||it.ks.includes(nts)||it.desc.includes(nt)||it.kwc.includes(nt)||it.nai.includes(nts))continue scan;
@@ -7071,10 +7120,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const shotOvAll=readShotOverrides();
   const activeShotId=overrideShotId!==undefined?String(overrideShotId||''):(typeof getActiveSingle==='function'?(getActiveSingle('group-shot')||''):'');
   const shotOv=activeShotId&&Object.hasOwn(shotOvAll,activeShotId)?shotOvAll[activeShotId]:null;
-  const activeChips=listCustomChips().filter(c=>c.cat!=='expr'&&c.cat!=='pose'&&c.cat!=='shot'&&state.activeCustom.has(c.id)&&!skip.has(c.id)&&c.tags&&c.tags.trim());
-  const activeRefTags=[...state.activeRefineTags].filter(id=>!skip.has(id)).map(getEffectiveRefineTag).filter(x=>x&&x.cat!=='expr'&&x.tags&&x.tags.trim());
+  const inlineFemale=['solo','tentacles',''].includes(getActiveSingle('group-count')||'');
+  const activeChips=listCustomChips().filter(c=>c.cat!=='uc'&&(inlineFemale||c.cat!=='expr')&&c.cat!=='pose'&&c.cat!=='shot'&&state.activeCustom.has(c.id)&&!skip.has(c.id)&&c.tags&&c.tags.trim());
+  const activeRefTags=[...state.activeRefineTags].filter(id=>!skip.has(id)).map(getEffectiveRefineTag).filter(x=>x&&(inlineFemale||x.cat!=='expr')&&x.tags&&x.tags.trim());
   const liveTabStrs=[];
   for(const tk of TAB_TAG_IDS){
+   if(tk==='uc')continue;
    const arr=state.tabTags?.[tk];
    if(Array.isArray(arr)&&arr.length){
     const s=serializeWeightedTags(arr);
@@ -7209,7 +7260,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const customs=listCustomChips();
   for(const c of customs){
    if(!c||!state.activeCustom.has(c.id))continue;
-   if(c.cat==='pose'||c.cat==='shot')continue;
+   if(c.cat==='pose'||c.cat==='shot'||c.cat==='uc')continue;
    out.push({id:c.id,label:c.name||c.id,cat:c.cat||'',tags:c.tags||'',isCustom:true});
   }
   return out;
@@ -8974,8 +9025,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    },
    cloth:{
     label:'의상',
-    placeholder:'의상 · 속옷 · 노출 검색 (한글 · 영문)',
-    quick:[['nude','알몸'],['topless','상의 탈의'],['bottomless','하의 탈의'],['panties aside','팬티 젖힘'],['clothes lift','옷 올림'],['disheveled clothes','흐트러진 옷'],['school uniform','교복'],['lingerie','란제리'],['thighhighs','니삭스'],['torn clothes','찢어진 옷']],
+    placeholder:'의상 · 속옷 검색 (한글 · 영문)',
+    quick:[['school uniform','교복'],['lingerie','란제리'],['thighhighs','니삭스'],['kimono','기모노'],['apron','앞치마'],['swimsuit','수영복']],
     cats:['clothing'],subs:[]
    },
    expr:{
@@ -8984,17 +9035,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     quick:[['blush','홍조'],['ahegao','아헤가오'],['half-closed eyes','반쯤 감은 눈'],['tears','눈물'],['open mouth','벌린 입'],['looking at viewer','정면 시선'],['looking back','뒤돌아봄'],['flustered','당황'],['smile','미소'],['biting own lip','입술 깨물기']],
     cats:['pose','appearance'],subs:['expression','eyes']
    },
-   hand:{
-    label:'팔·손',
-    placeholder:'팔 · 손동작 태그 검색 (한글 · 영문)',
-    quick:[['arms up','양팔 들기'],['arms behind back','뒷짐 · 뒤로 묶임'],['grabbing sheets','시트 움켜쥠'],['hands on own chest','가슴에 손'],['hand on own face','얼굴에 손'],['covering breasts','가슴 가리기'],['holding hands','손 잡기'],['peace sign','브이 사인'],['interlocked fingers','깍지 낌'],['reaching towards viewer','손 뻗기']],
-    cats:['pose'],subs:['gesture']
+   undress:{
+    label:'탈의·노출',placeholder:'탈의·노출 검색',cats:['clothing'],subs:[],
+    quick:[['nude','알몸'],['completely nude','완전 나체'],['topless','상의 탈의'],['bottomless','하의 탈의'],['skirt lift','치마 들침'],['clothes lift','옷 올림'],['panty pull','팬티 내림'],['panties aside','팬티 젖힘'],['partially undressed','반탈의'],['open clothes','열린 옷'],['torn clothes','찢어진 옷'],['no panties','노팬티']]
    },
-   leg:{
-    label:'다리·자세',
-    placeholder:'다리 · 몸 자세 태그 검색 (한글 · 영문)',
-    quick:[['spread legs','다리 벌림'],['legs up','다리 들어올림'],['folded legs','다리 접힘'],['leg lock','다리 감싸기'],['all fours','네발 자세'],['on back','등 대고 눕기'],['on stomach','엎드리기'],['kneeling','무릎 꿇기'],['squatting','쪼그려 앉기'],['arched back','허리 아치']],
-    cats:['pose'],subs:['posture']
+   action:{
+    label:'동작·자세',placeholder:'동작·자세 검색',cats:['pose'],subs:[],
+    quick:[['arms up','양팔 들기'],['hands up','두 손 들기'],['arms behind back','뒷짐·결박'],['grabbing sheets','시트 움켜쥠'],['covering breasts','가슴 가리기'],['spread legs','다리 벌림'],['legs up','다리 들기'],['leg lock','다리 감싸기'],['all fours','네발 자세'],['kneeling','무릎 꿇기'],['squatting','쪼그려 앉기'],['arched back','허리 아치']]
+   },
+   uc:{
+    label:'제외(UC)',placeholder:'제외할 태그 검색',cats:['other'],subs:[],
+    quick:[['glasses','안경'],['hat','모자'],['simple background','단순 배경'],['white background','흰 배경'],['censored','검열'],['bar censor','검은 막대'],['mosaic censoring','모자이크'],['speech bubble','말풍선'],['monochrome','흑백'],['comic','만화'],['blurry','흐림'],['watermark','워터마크']]
    },
    fx:{
     label:'체액·효과',
@@ -9021,18 +9072,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     cats:[],subs:[]
    }
   };
+  const personTabs=['cloth','undress','expr','action'];
+  const targetIds=new Map();
+  function targetSlot(tab){
+   return castSlots.length>1&&castSlots.find(s=>s.id===targetIds.get(tab));
+  }
   function getTabTags(tabId){
+   const slot=targetSlot(tabId);
+   if(slot)return (slot.targets??={})[tabId]??=[];
+
    return Array.isArray(state.tabTags?.[tabId])?state.tabTags[tabId]:[];
   }
   function toggleTabTag(tabId,tagStr,weight=1){
    if(!TAB_TAG_IDS.includes(tabId))return false;
-   const t=String(tagStr||'').trim();if(!t)return false;
+   const raw=String(tagStr||'').trim();
+   const t=smartByTag.get(dispTag(raw).toLowerCase())?.nai||raw;if(!t)return false;
+   if(tabId==='uc'&&normKey(t)==='uncensored')return false;
    const arr=getTabTags(tabId);
-   const k=t.toLowerCase();
-   const idx=arr.findIndex(x=>x.tag.toLowerCase()===k);
+   const idx=arr.findIndex(x=>normKey(x.tag)===normKey(t)||normKey(x.tag)===normKey(raw));
    if(idx>=0)arr.splice(idx,1);
    else arr.push({tag:t,weight:Number.isFinite(Number(weight))?Number(weight):1});
-   state.tabTags[tabId]=arr;
+   if(idx<0)rememberTag(t);
+   if(!targetSlot(tabId))state.tabTags[tabId]=arr;
    saveTabTags();
    window.generate?.();
    return idx<0;
@@ -9050,8 +9111,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function clearTabTags(tabId){
    let changed=false;
    if(tabId&&TAB_TAG_IDS.includes(tabId)){
-    if(state.tabTags[tabId]?.length){state.tabTags[tabId]=[];changed=true;}
+    const a=getTabTags(tabId);if(a.length){a.length=0;changed=true;}
    }else{
+    for(const slot of castSlots)if(slot.targets){slot.targets={};changed=true;}
     for(const k of TAB_TAG_IDS){
      if(state.tabTags[k]?.length){state.tabTags[k]=[];changed=true;}
     }
@@ -9080,9 +9142,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    list.push(chip);
    if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,list)){window.rdToast?.('프리셋을 저장하지 못했어요','warn');return null;}
-   state.tabTags[tabId]=[];
+   items.length=0;
    saveTabTags();
-   if(tabId==='pose'){
+   if(targetSlot(tabId)){
+    toggleCastSlotPreset(castSlots.indexOf(targetSlot(tabId)),id);
+   }else if(tabId==='pose'){
     updateOptionsByCount(id);
     updateAllDynamicFilters();
     window.generate?.();
@@ -9098,7 +9162,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    window.rdToast?.('내 프리셋으로 저장했어요: '+name,'ok');
    return chip;
   }
-  const tabSearchQueries={pose:'',shot:'',cloth:'',expr:'',hand:'',leg:'',fx:'',env:'',light:'',all:''};
+  const tabSearchQueries={pose:'',shot:'',cloth:'',expr:'',action:'',undress:'',uc:'',char:'',fx:'',env:'',light:'',all:''};
   const KO_CHO_LIST=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
   function toKoChosung(str){
    let out='';
@@ -9110,85 +9174,138 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return out;
   }
   const IS_CHO_ONLY_RE=/^[ㄱ-ㅎ\s]+$/;
-  const KO_SYNONYM_MAP={
-   '반신':['cowboy shot','upper body'],
-   '상반신':['upper body','cowboy shot'],
-   '전신':['full body'],
-   '얼굴':['portrait','close-up','face'],
-   '클로즈업':['close-up'],
-   '알몸':['nude','completely nude'],
-   '전라':['nude','completely nude'],
-   '누드':['nude'],
-   '속옷':['underwear','lingerie','panties','bra'],
-   '란제리':['lingerie'],
-   '역광':['backlighting'],
-   '노을':['sunset'],
-   '석양':['sunset'],
-   '밤':['night'],
-   '비':['rain','wet'],
-   '땀':['sweat'],
-   '눈물':['tears','crying'],
-   '홍조':['blush'],
-   '아헤가오':['ahegao'],
-   '딥키스':['french kiss','kiss'],
-   '키스':['kiss','french kiss'],
-   '구강':['fellatio','oral'],
-   '펠라':['fellatio'],
-   '후배위':['doggystyle','sex from behind'],
-   '뒷치기':['sex from behind','doggystyle'],
-   '정상위':['missionary'],
-   '기승위':['cowgirl position','reverse cowgirl position'],
-   '결박':['bound','shibari','bondage'],
-   '스타킹':['pantyhose','thighhighs','stockings'],
-   '니삭스':['thighhighs','kneehighs'],
-   '안경':['glasses'],
-   '침대':['bed','on bed','bedroom'],
-   '욕실':['bathroom'],
-   '화장실':['bathroom','toilet'],
-   '교실':['classroom'],
-   '온천':['onsen','hot spring'],
-   '스팽킹':['spanking'],
-   '가슴':['breasts','large breasts'],
-   '엉덩이':['ass'],
-   '허벅지':['thighs'],
-   '발':['feet','barefoot'],
-   '시선':['looking at viewer','looking back'],
-   '1인칭':['pov'],
-   '부감':['from above','high angle'],
-   '위에서':['from above','high angle'],
-   '로우앵글':['from below','low angle'],
-   '아래서':['from below','low angle'],
-   '측면':['from side'],
-   '옆에서':['from side'],
-   '후방':['from behind'],
-   '뒤에서':['from behind']
+  const KO_SYNONYM_MAP = {
+  // 1) 체위 · 성행위
+  '섹스':['sex','vaginal'], '성행위':['sex','vaginal'], '삽입':['vaginal','penetration','penis in pussy'],
+  '질내':['vaginal','penis in pussy'], '질내삽입':['vaginal','penis in pussy'], '질내결합':['vaginal','penis in pussy'],
+  '애널':['anal','penis in ass'], '항문':['anal','penis in ass'], '이중삽입':['double penetration'], '양면삽입':['spitroast'],
+  '정상위':['missionary'], '후배위':['doggystyle','sex from behind'], '뒤치기':['doggystyle','sex from behind'],
+  '뒷치기':['doggystyle','sex from behind'], '기승위':['cowgirl position'], '역기승위':['reverse cowgirl position'],
+  '입위':['standing sex'], '서서':['standing sex','standing'], '벽치기':['against wall','standing sex'],
+  '프레스':['mating press'], '교배프레스':['mating press'], '측위':['spooning'], '엎드려':['prone bone','on stomach'],
+  '대면좌위':['girl on top','sitting on lap'], '연꽃':['lotus position'],
+  '펠라':['fellatio'], '펠라치오':['fellatio'], '구강':['fellatio','oral'], '립서비스':['fellatio'], '딥스로트':['deepthroat','irrumatio'],
+  '안면기승':['facesitting'], '얼굴앉기':['facesitting'], '커닐':['cunnilingus'], '쿤닐':['cunnilingus'],
+  '파이즈리':['paizuri'], '가슴치기':['paizuri'], '수음':['handjob'], '손장난':['handjob'], '풋잡':['footjob'],
+  '핑거링':['fingering'], '자위':['masturbation'], '난교':['group sex','gangbang'], '쓰리섬':['threesome','mmf threesome'],
+  '촉수':['tentacles','tentacle sex'], '촉수플':['tentacle sex','tentacles'], '결박':['bound','shibari','bondage'],
+  '본디지':['bondage','shibari'], '구속':['bound','restraint','bondage'], '스팽킹':['spanking'],
+  '키스':['kiss','french kiss'], '딥키스':['french kiss','kiss'], '백허그':['hug from behind'], '포옹':['hug'],
+  '애무':['groping','fondling'], '가슴만지기':["grabbing another's breast"], '사후':['after sex','afterglow'],
+
+  // 2) 샷 · 카메라 · 구도
+  '반신':['cowboy shot','upper body'], '카우보이':['cowboy shot'], '상반신':['upper body','cowboy shot'],
+  '하반신':['lower body'], '전신':['full body'], '풀샷':['full body'], '얼굴':['portrait','close-up','face'],
+  '클로즈업':['close-up'], '초근접':['extreme close-up','close-up'], '와이드':['wide shot'], '원경':['wide shot'],
+  '1인칭':['pov','pov hands'], '시점':['pov'], '정면':['from front','straight-on'],
+  '측면':['from side','profile'], '옆에서':['from side'], '옆모습':['from side','profile'], '옆얼굴':['profile'],
+  '후방':['from behind'], '뒤에서':['from behind'], '뒷모습':['from behind'],
+  '부감':['from above','high angle'], '위에서':['from above','high angle'], '하이앵글':['from above','high angle'],
+  '로우앵글':['from below','low angle'], '아래서':['from below','low angle'], '아래에서':['from below','low angle'],
+  '기울임':['dutch angle'], '더치앵글':['dutch angle'], '아웃포커싱':['depth of field','blurry background'],
+  '보케':['bokeh','depth of field'], '어안':['fisheye'],
+
+  // 3) 의상 · 속옷 · 소품
+  '교복':['school uniform','serafuku'], '세라복':['serafuku'], '메이드':['maid','maid headdress'],
+  '바니걸':['playboy bunny','bunny girl'], '수영복':['swimsuit','bikini'], '비키니':['bikini'],
+  '스쿠미즈':['school swimsuit'], '레오타드':['leotard'], '기모노':['kimono','japanese clothes'],
+  '유카타':['yukata'], '치파오':['china dress'], '드레스':['dress'], '원피스':['dress'],
+  '정장':['suit','business suit'], '오피스':['office lady','pencil skirt'], '간호사':['nurse'],
+  '수녀':['nun'], '무녀':['miko'], '앞치마':['apron'], '갑옷':['armor'],
+  '속옷':['underwear','lingerie','panties','bra'], '란제리':['lingerie'], '팬티':['panties'], '브라':['bra'],
+  '스타킹':['pantyhose','thighhighs','stockings'], '검스':['black pantyhose','black thighhighs'], '흰스':['white pantyhose','white thighhighs'],
+  '니삭스':['thighhighs','kneehighs'], '망사':['fishnets','fishnet pantyhose'], '가터':['garter straps','garter belt'],
+  '초커':['choker'], '안경':['glasses'], '선글라스':['sunglasses'], '안대':['eyepatch','blindfold'], '마스크':['mouth mask','mask'],
+
+  // 4) 탈의 · 노출
+  '알몸':['nude','completely nude'], '전라':['completely nude','nude'], '누드':['nude'],
+  '상탈':['topless'], '상의탈의':['topless'], '하탈':['bottomless'], '하의탈의':['bottomless'],
+  '반탈의':['partially undressed','clothes pull'], '탈의':['undressing','partially undressed'],
+  '치마들침':['skirt lift'], '옷올림':['clothes lift','shirt lift'], '팬티젖힘':['panties aside'],
+  '팬티내림':['panty pull','panties down'], '노브라':['no bra'], '노팬티':['no panties'],
+  '찢어진옷':['torn clothes'], '시스루':['see-through clothes','see-through'], '젖은옷':['wet clothes'],
+  '흐트러짐':['disheveled clothes'], '유두노출':['nipples','nipple slip'], '가슴골':['cleavage'],
+
+  // 5) 표정 · 시선 · 입
+  '홍조':['blush'], '부끄':['blush','embarrassed'], '당황':['flustered','embarrassed'],
+  '아헤가오':['ahegao'], '떡실신':['ahegao','mind break','rolling eyes'], '절정':['orgasm','ahegao'],
+  '눈물':['tears','crying'], '울음':['crying','tears'], '미소':['smile'], '웃음':['smile','grin'],
+  '무표정':['expressionless'], '경멸':['disgust','looking down at viewer'], '혐오':['disgust'],
+  '반감은눈':['half-closed eyes'], '감은눈':['closed eyes'], '윙크':['one eye closed'],
+  '하트눈':['heart-shaped pupils'], '풀린눈':['empty eyes','rolling eyes'],
+  '혀내밀기':['tongue out'], '벌린입':['open mouth'], '입술깨물기':['biting own lip'],
+  '시선':['looking at viewer','looking back'], '뒤돌아보기':['looking back'], '정면시선':['looking at viewer'],
+
+  // 6) 동작 · 자세 · 팔다리
+  '다리벌림':['spread legs'], 'm자':['m legs','spread legs'], '네발':['all fours'],
+  '무릎꿇기':['kneeling'], '쪼그려':['squatting'], '눕기':['lying','on back'], '앉기':['sitting'],
+  '허리아치':['arched back'], '숙이기':['leaning forward','bent over'],
+  '양팔들기':['arms up','hands up'], '뒷짐':['arms behind back'], '팔짱':['crossed arms'],
+  '시트잡기':['grabbing sheets'], '가슴가리기':['covering breasts'], '브이':['peace sign','v'], '깍지':['interlocked fingers'],
+
+  // 7) 캐릭터 특성 · 종족 · 상대
+  '후타':['futanari'], '후타나리':['futanari'], '백합':['yuri'], '거유':['large breasts','huge breasts'],
+  '폭유':['huge breasts','gigantic breasts'], '빈유':['small breasts','flat chest'],
+  '가슴':['breasts','large breasts'], '엉덩이':['ass'], '허벅지':['thighs'], '발':['feet','barefoot'],
+  '임신':['pregnant'], '고양이귀':['cat ears','cat girl'], '여우귀':['fox ears','fox girl'],
+  '엘프':['elf','pointy ears'], '악마':['demon girl','demon horns'], '헤일로':['halo'],
+  '오크':['orc'], '고블린':['goblin'], '근육남':['muscular male'], '아저씨':['old man','ugly bastard'],
+  '거구':['giant','size difference'], '몬스터':['monster'], '슬라임':['slime'], '수인':['furry','furry male'],
+  '얼굴가림':['faceless male'],
+
+  // 8) 체액 · 효과 · 배경 · 조명 · UC
+  '땀':['sweat'], '정액':['cum'], '질내사정':['cum in pussy'], '얼굴사정':['facial','cum on face'],
+  '애액':['pussy juice'], '침':['saliva','drooling'], '타액':['saliva','saliva trail'], '김':['steam'],
+  '침대':['on bed','bed','bedroom'], '침실':['bedroom'], '호텔':['hotel room','love hotel'],
+  '욕실':['bathroom'], '화장실':['bathroom','toilet'], '교실':['classroom'], '온천':['onsen'],
+  '소파':['couch'], '책상':['desk'], '거울':['mirror'], '창문':['window'],
+  '역광':['backlighting'], '노을':['sunset'], '석양':['sunset'], '밤':['night'], '달빛':['moonlight'],
+  '비':['rain','wet'], '어두운조명':['dim lighting','dark'], '그림자':['dramatic shadows','shadow'],
+  '투명배경':['transparent background'], '단색배경':['simple background','white background'],
+  '모자이크':['mosaic censoring','censored'], '검열':['censored','bar censor'], '워터마크':['watermark']
   };
-  let smartIdxSource=null;
-  let smartIdx=[];
-  let smartByTag=new Map();
-  function ensureSmartIndex(){
-   if(!state.loaded)return [];
-   if(smartIdxSource===state.rows&&smartIdx.length)return smartIdx;
-   smartIdxSource=state.rows;
-   smartByTag=new Map();
-   smartIdx=state.rows.map(r=>{
-    const tag=String(r[0]||'').toLowerCase().replace(/_/g,' ').trim();
-    const tagNS=tag.replace(/[\s-]+/g,'');
-    const tagWords=tag.split(/[\s-]+/).filter(Boolean);
-    const kws=String(r[6]||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
-    const kwsNS=kws.map(s=>s.replace(/\s+/g,''));
-    const kwsCho=kws.map(toKoChosung).filter(Boolean);
-    const aliases=String(r[7]||'').split(',').map(s=>s.trim().toLowerCase().replace(/_/g,' ')).filter(Boolean);
-    const desc=String(r[5]||'').toLowerCase();
-    const descNS=desc.replace(/\s+/g,'');
-    const related=String(r[8]||'').split(',').map(s=>s.trim().replace(/_/g,' ')).filter(Boolean);
-    const pop=Math.log10((Number(r[4])||0)+10)*16;
-    const rec={r,tag,tagNS,tagWords,kws,kwsNS,kwsCho,aliases,desc,descNS,related,pop,cat:r[2],sub:r[3],cnt:Number(r[4])||0};
-    if(tag)smartByTag.set(tag,rec);
-    return rec;
-   });
-   return smartIdx;
+  const HARD_JUNK=/(?:^|_)(?:commentary|translation_request|translated|check_translation|partially_translated|bad_(?:id|pixiv_id|twitter_id|link|source)|source_request|non-web_source|commission|variant_set|image_sample|md5_mismatch|revision|rescan|upscaled|check_commentary|missing_commentary|untranslatable_commentary|photoshop_\(medium\)|clip_studio_paint|ibispaint|procreate|paid_reward|patreon_reward|fanbox_reward|gumroad_reward|skeb_commission|username|twitter_logo|weibo_logo|patreon_logo|web_address|credits|credits_page|creator_connection|artist_self-reference|check_character|tagme|third-party_edit|artist_request|copyright_request|absurd_filesize)(?:$|_)/;
+  const VIRTUAL_RULES=[
+   ['uc',/^(?:censored|bar_censor|mosaic_censoring|convenient_censoring|watermark|signature|artist_name|artist_logo|character_signature|dated|multiple_views|lowres|worst_quality|bad_quality|bad_anatomy|bad_hands|extra_digits|fewer_digits|extra_limbs|jpeg_artifacts|scan_artifacts)$/],
+   ['shot',/^(?:full_body|upper_body|lower_body|cowboy_shot|close-up|portrait|wide_shot|medium_shot|dutch_angle|from_(?:front|side|behind|above|below)|pov(?:_.*)?|.*_out_of_frame|cropped_.*|.*_focus|tachi-e|profile|straight-on|depth_of_field|blurry_background|fisheye)$/],
+   ['pose',/(?:^|_)(?:sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|fingering|fisting|spitroast|cowgirl|missionary|doggystyle|facesitting|penetration|threesome|foursome|gangbang|group_sex|irrumatio|frottage|grinding|masturbation|bondage|shibari|bound(?:_.*)?|restraint|tentacle_sex|after_sex|69|mating_press|piledriver|spooning|prone_bone|straddling|groping|spanking)(?:$|_)/],
+   ['pose',/^(?:grabbing_another's_.*|hand_on_another's_.*|hug_from_behind|kiss|french_kiss|holding_hands)$/],
+   ['undress',/(?:^|_)(?:nude|naked|topless|bottomless|undress(?:ed|ing)?|clothes_lift|skirt_lift|dress_lift|shirt_lift|panty_pull|pants_pull|shorts_pull|bra_pull|bra_lift|panties_aside|panties_down|open_clothes|open_shirt|open_jacket|unbuttoned|disheveled|torn_clothes|ripped_.*|no_bra|no_panties|underwear_only|areola_slip|nipple_slip|wardrobe_malfunction|crotchless|exposed_.*|bare_shoulders|off_shoulder|see-through)(?:$|_)/],
+   ['expr',/^(?:looking_(?:at_viewer|at_another|back|down|up|away|to_the_side|ahead)|eye_contact|averting_eyes|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
+   ['action',/^(?:hands_up|hands_behind_back|arm_up|arms_up|arms_behind_back|head_rest|leg_lock|grabbing_own_.*|grabbing_sheets|holding_(?!hands$).*|reaching_.*|hugging_object)$/],
+   ['fx',/^(?:blurry|blurry_foreground|motion_blur|motion_lines|speed_lines|chromatic_aberration|lens_flare|bokeh|wet|wet_clothes|wet_skin|steam|sweat|cum(?:_.*)?|pussy_juice(?:_.*)?|saliva(?:_.*)?|drooling|stomach_bulge|body_blush|hickey|bite_mark)$/],
+   ['cloth',/^(?:kimono|apron|armor|maid|fur_trim|buttons|detached_collar|dougi|school_uniform|lingerie|swimsuit|bikini)$/],
+   ['char',/^(?:halo|futanari|horse_girl|cat_girl|fox_girl|demon_girl|yuri|makeup|piercing|tattoo|.*_ears|.*_tail|.*_horns|.*_wings|erune|viera|zora|squirrel_girl)$/],
+   ['env',/^transparent_background$/],['light',/^(?:highres|absurdres|official_art)$/]
+  ];
+  const SUB_TAB={atmosphere:'light',style:'light',complexity:'light',era:'light',shading:'light',
+   interaction:'pose',camera:'shot',expression:'expr',eyes:'expr',gesture:'action',posture:'action',
+   kinetic:'action',combat:'action',physiological:'fx',layout:'uc',unclassified:'other',
+   anatomy:'char',hair:'char',demographics:'char',animal:'char',appearance:'char'};
+  function classifyTag(k,cat,sub){
+   const hit=VIRTUAL_RULES.find(([,re])=>re.test(k))?.[0];
+   const hard=HARD_JUNK.test(k)||cat==='other'&&(sub==='copyright'||sub==='character'&&/^(?:character_name|borrowed_character|name_connection|historical_name_connection|object_namesake|character_request)$/.test(k));
+   const base=cat==='clothing'?'cloth':k==='fur_dataset'?'char':SUB_TAB[sub]||'env';
+   const vtab=hit||(cat==='other'&&!SUB_TAB[sub]?'other':base);
+   const isJunk=hard?!['uc','env','light','char','cloth'].includes(hit):!hit&&cat==='other'&&['meta','character','artist','copyright'].includes(sub);
+   return {vtab,isJunk};
   }
+  let smartByTag=new Map();
+  const ensureSmartIndex=()=>state.loaded?state.idx:[];
+  const recentKey='mb_search_recent_v1';
+  let recent=[];
+  try{const a=JSON.parse(localStorage.getItem(recentKey));if(Array.isArray(a))recent=a.slice(0,50);}catch(_){}
+  function rememberTag(tag){
+   const key=dispTag(tag).toLowerCase();
+   recent=[key,...recent.filter(t=>t!==key)].slice(0,50);
+   try{localStorage.setItem(recentKey,JSON.stringify(recent));}catch(_){}
+  }
+  const choTargets=new Map();
+  for(const [key,tags] of Object.entries(KO_SYNONYM_MAP)){
+   const c=toKoChosung(key);
+   if(c.length>=2)choTargets.set(c,[...(choTargets.get(c)||[]),...tags]);
+  }
+
   function editDistLe2(a,b){
    const la=a.length,lb=b.length;
    if(Math.abs(la-lb)>2)return 3;
@@ -9214,101 +9331,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return prev[lb];
   }
   function searchCodexSmart(rawQuery,opts={}){
-   const idx=ensureSmartIndex();
-   if(!idx.length)return {rows:[],total:0,fuzzy:false};
-   const cats=Array.isArray(opts.cats)?opts.cats:[];
-   const subs=Array.isArray(opts.subs)?opts.subs:[];
-   const inTab=rec=>{
-    if(!cats.length&&!subs.length)return true;
-    if(subs.length)return subs.includes(rec.sub);
-    return cats.includes(rec.cat);
-   };
-   const q=String(rawQuery||'').trim().toLowerCase().replace(/_/g,' ');
-   if(!q){
-    const base=idx.filter(inTab).sort((a,b)=>b.cnt-a.cnt);
-    return {rows:base.map(x=>x.r),total:base.length,fuzzy:false};
+   const q=dispTag(rawQuery).toLowerCase(),ns=q.replace(/[\s-]+/g,''),jamo=ns.normalize('NFKD');
+   const cho=IS_CHO_ONLY_RE.test(q),tab=opts.tabId||opts.vtab||'all';
+   const syn=Object.hasOwn(KO_SYNONYM_MAP,ns)?KO_SYNONYM_MAP[ns]:choTargets.get(ns)||[];
+   const hits=[],others=[],seen=new Set(recent),idx=ensureSmartIndex();
+   const local=r=>tab==='all'||r.vtab===tab||tab==='char'&&(r.cat==='creature'||r.sub==='eyes');
+   function rank(r,tier){
+    const score=r.pop+(r.cat==='nai_v5'?35:0)-(r.vtab==='other'?40:0)-(r.cnt>0&&r.cnt<50?25:0)
+     +(seen.has(r.nai||r.tag)?25:0)+(syn[0]===r.tag?30:0)+(r.tag===q||r.nai&&r.nai===q?50:0);
+    (local(r)?hits:others).push({r,tier,score});
    }
-   const qNS=q.replace(/\s+/g,'');
-   const toks=q.split(/\s+/).filter(Boolean);
-   const isCho=IS_CHO_ONLY_RE.test(q);
-   const synTargets=new Set();
-   if(Object.hasOwn(KO_SYNONYM_MAP,qNS)){for(const t of KO_SYNONYM_MAP[qNS])synTargets.add(t);}
-   for(const tk of toks){
-    if(Object.hasOwn(KO_SYNONYM_MAP,tk)){for(const t of KO_SYNONYM_MAP[tk])synTargets.add(t);}
+   for(const r of idx){
+    if(r.isJunk&&(!q||q!==r.tag||!local(r))||tab==='uc'&&r.tag==='uncensored')continue;
+    if(!q){if(local(r))rank(r,1);continue;}
+    if(cho&&ns.length===1){if(r.kws.includes(q))rank(r,1);continue;}
+    if(r.tag===q||r.nai===q||r.kwsNS.includes(ns)||syn.includes(r.tag)||syn.includes(r.nai))rank(r,1);
+    else if(cho){if(r.kwsCho.some(c=>c.includes(ns)))rank(r,2);}
+    else if(r.tag.startsWith(q)||r.nai.startsWith(q)||ns&&r.tagNS.startsWith(ns)||r.kwsNS.some(w=>w.startsWith(ns)))rank(r,2);
+    else if(r.aliases.includes(q)||r.tagWords.includes(q))rank(r,3);
+    else if(r.tag.includes(q)||r.nai.includes(q)||ns&&(r.tagNS.includes(ns)||r.descNS.includes(ns)||r.kwsJamo.some(w=>w.includes(jamo)))||r.aliases.some(a=>a.includes(q)))rank(r,4);
    }
-   const scored=[];
-   const hasTabFilter=cats.length>0||subs.length>0;
-   for(const rec of idx){
-    let s=0;
-    if(synTargets.size&&synTargets.has(rec.tag)){
-     s=Math.max(s,980);
-    }
-    if(isCho){
-     let best=0;
-     for(const ch of rec.kwsCho){
-      if(ch===qNS){best=Math.max(best,900);break;}
-      if(ch.startsWith(qNS))best=Math.max(best,520);
-      else if(ch.includes(qNS))best=Math.max(best,240);
-     }
-     s=Math.max(s,best);
-    }else{
-     let matchedAll=true;
-     let tokSum=0;
-     for(const tk of toks){
-      const tkNS=tk.replace(/[\s-]+/g,'');
-      let ts=0;
-      if(rec.tag===tk||rec.tagNS===tkNS)ts=1200;
-      else if(rec.kws.includes(tk)||rec.kwsNS.includes(tkNS))ts=1180;
-      else if(rec.tag.startsWith(tk)||rec.tagNS.startsWith(tkNS))ts=620;
-      else if(rec.kws.some(k=>k.startsWith(tk))||rec.kwsNS.some(k=>k.startsWith(tkNS)))ts=580;
-      else if(rec.tagWords.includes(tk)||rec.aliases.includes(tk))ts=440;
-      else if(rec.aliases.some(a=>a.startsWith(tk)))ts=380;
-      else if(rec.tag.includes(tk)||rec.tagNS.includes(tkNS))ts=300;
-      else if(rec.kws.some(k=>k.includes(tk))||rec.kwsNS.some(k=>k.includes(tkNS)))ts=220;
-      else if(rec.aliases.some(a=>a.includes(tk)))ts=180;
-      else if(rec.desc.includes(tk)||rec.descNS.includes(tkNS))ts=45;
-      if(ts===0){matchedAll=false;break;}
-      tokSum+=ts;
-     }
-     if(matchedAll){
-      let baseScore=tokSum/toks.length;
-      if(rec.tag===q||rec.tagNS===qNS)baseScore+=300;
-      else if(rec.kws.includes(q)||rec.kwsNS.includes(qNS))baseScore+=280;
-      s=Math.max(s,baseScore);
-     }
-    }
-    if(s>0){
-     if(hasTabFilter&&inTab(rec))s+=130;
-     s+=rec.pop;
-     scored.push([s,rec.r]);
-    }
+   // Explicit synonym intent beats incidental local matches such as teardrop jewellery.
+   if(tab!=='all'&&syn.length&&others.some(h=>h.tier===1)&&!hits.some(h=>h.tier===1)){
+    hits.length=0;
    }
    let fuzzy=false;
-   if(scored.length<5&&/^[a-z0-9\s-]{3,}$/.test(q)){
-    const seen=new Set(scored.map(x=>x[1][0]));
-    const maxD=qNS.length>=6?2:1;
-    for(const rec of idx){
-     if(seen.has(rec.r[0]))continue;
-     let d=editDistLe2(qNS,rec.tagNS);
-     if(d>maxD){
-      for(const w of rec.tagWords){
-       if(Math.abs(w.length-qNS.length)<=maxD){
-        const wd=editDistLe2(qNS,w);
-        if(wd<d)d=wd;
-       }
-      }
-     }
-     if(d<=maxD){
-      fuzzy=true;
-      let fs=(d===1?360:220)+rec.pop;
-      if(hasTabFilter&&inTab(rec))fs+=80;
-      scored.push([fs,rec.r]);
-     }
+   if(ns.length>=3&&ns.length<=64&&hits.length+others.length<10){
+    const known=new Set([...hits,...others].map(h=>h.r)),ko=/[가-힣]/.test(ns);
+    const near=w=>editDistLe2(ko?jamo:ns,w)<=(ns.length<5?1:2);
+    for(const r of idx){
+     if(r.isJunk||known.has(r)||tab==='uc'&&r.tag==='uncensored')continue;
+     if(ko?r.kwsJamo.some(near):near(r.tagNS)||r.tagWords.some(near)){rank(r,5);fuzzy=true;}
     }
    }
-   scored.sort((a,b)=>b[0]-a[0]);
-   return {rows:scored.map(x=>x[1]),total:scored.length,fuzzy};
+   const rows=a=>a.sort((a,b)=>a.tier-b.tier||b.score-a.score).map(h=>h.r.r);
+   return {rows:rows(hits),fallbackRows:hits.length<3?rows(others):[],fuzzy};
   }
+
   function getKoForTag(tag,fallbackKo){
    if(fallbackKo)return fallbackKo;
    const k=String(tag||'').trim().toLowerCase().replace(/_/g,' ');
@@ -9324,28 +9383,77 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return '';
   }
   function getRelatedTagsFor(items,limit=8){
-   if(!state.loaded||!Array.isArray(items)||!items.length)return [];
-   ensureSmartIndex();
-   const existing=new Set(items.map(x=>String(x.tag||'').trim().toLowerCase()));
-   const out=[],seen=new Set();
-   for(let i=items.length-1;i>=0&&out.length<limit;i--){
-    const k=String(items[i].tag||'').trim().toLowerCase().replace(/_/g,' ');
-    const rec=smartByTag.get(k);
-    if(!rec||!rec.related.length)continue;
-    for(const rel of rec.related){
-     const rk=rel.toLowerCase();
-     if(existing.has(rk)||seen.has(rk))continue;
-     const relRec=smartByTag.get(rk);
-     /* Strict category guard: block cross-domain noise like cowboy shot -> cowboy hat */
-     if(!relRec)continue;
-     if(rec.sub&&relRec.sub!==rec.sub&&relRec.cat!==rec.cat)continue;
-     if(rec.sub==='camera'&&relRec.sub!=='camera'&&relRec.sub!=='layout')continue;
-     seen.add(rk);
-     out.push({tag:rel,ko:getKoForTag(rel)});
-     if(out.length>=limit)break;
+   const active=new Set(items.map(x=>smartByTag.get(dispTag(x.tag).toLowerCase())));
+   const out=new Set();
+   for(const r of active){
+    if(!r||r.isJunk)continue;
+    const extra=r.tag==='cowboy shot'?['full body']:r.tag==='full body'?['cowboy shot']:[];
+    for(const tag of [...r.related,...extra]){
+     const t=smartByTag.get(tag);
+     if(t&&!t.isJunk&&t.vtab===r.vtab&&!active.has(t))out.add(t);
     }
    }
-   return out;
+   return [...out].sort((a,b)=>b.pop-a.pop).slice(0,limit).map(r=>({tag:r.nai||r.tag,ko:getKoForTag(r.tag)}));
+  }
+  function mountGlobalSearch(dock,changed){
+   if(dock.querySelector('.mb540-global-search'))return;
+   const wrap=node('div',null,'mb540-global-search'),row=node('div',null,'mb540-row');
+   const q=node('input',null,'mb401-input'),results=node('div',null,'mb540-results mb510-codex-grid');
+   q.type='search';q.placeholder='전체 태그 검색';q.setAttribute('aria-label',q.placeholder);
+   let composing=false,limit=60;
+   function route(tag,weight=1,direct=false){
+    const r=smartByTag.get(dispTag(tag).toLowerCase()),id=r&&r.vtab!=='other'?r.vtab:'all';
+    const text=r?.nai||r?.tag||tag;
+    targetIds.delete(id);
+    if(direct&&getTabTags(id).some(t=>normKey(t.tag)===normKey(text)))return;
+    const added=toggleTabTag(id,text,weight);
+    window.rdToast?.((TAB_SEARCH_META[id]?.label||'캐릭터')+' · '+text+(added?' 추가':' 해제'));
+    changed();
+   }
+   const add=button('+ 직접담기',()=>{
+    if(composing)return;
+    for(const t of parseWeightedTags(q.value))route(t.tag,t.weight,true);
+    q.value='';paint();
+   });
+   const clear=button('✕',()=>{q.value='';paint();q.focus();});
+   clear.setAttribute('aria-label','검색 지우기');
+   row.append(q,add,clear);wrap.append(row,results);dock.prepend(wrap);
+   function paint(){
+    const query=q.value.trim();
+    dock.classList.toggle('mb540-searching',!!query);
+    results.hidden=!query;results.replaceChildren();
+    if(!query){
+     const pool=['all','char'].flatMap(tab=>getTabTags(tab).map(item=>[tab,item]));
+     results.hidden=!pool.length;
+     for(const [id,t] of pool){
+      const del=button(formatWeightedTag(t)+' ×',()=>{toggleTabTag(id,t.tag);changed();paint();});
+      del.className='mb510-codex-item active';results.append(del);
+     }
+     return;
+    }
+    if(!state.loaded){
+     results.textContent=state.error||'도감 불러오는 중…';
+     if(!state.error)loadCodex().then(()=>{if(wrap.isConnected&&state.loaded)paint();}).catch(()=>{results.textContent='도감을 불러오지 못했어요';});
+     return;
+    }
+    const rows=searchCodexSmart(query).rows;
+    if(!rows.length)results.textContent='일치하는 태그가 없어요';
+    for(const r of rows.slice(0,limit)){
+     const tag=dispTag(r[10]||r[0]),rec=smartByTag.get(tag.toLowerCase());
+     const id=rec?.vtab==='other'?'all':rec?.vtab;
+     const b=button('',()=>{route(tag);paint();});
+     const on=state.tabTags[id]?.some(t=>normKey(t.tag)===normKey(tag));
+     b.className='mb510-codex-item'+(on?' active':'');
+     b.setAttribute('aria-pressed',String(!!on));
+     b.append(node('strong',null,'mb510-ci-ko',getKoForTag(tag)||tag),node('small',null,'mb510-ci-en',tag));
+     results.append(b);
+    }
+    if(limit<rows.length)results.append(button('더 보기',()=>{limit+=60;paint();}));
+   }
+   q.addEventListener('compositionstart',()=>{composing=true;});
+   q.addEventListener('compositionend',()=>{composing=false;limit=60;paint();});
+   q.addEventListener('input',()=>{if(!composing){limit=60;paint();}});
+   paint();
   }
   function renderUnifiedTabSearch(host,tabId,opts={}){
    if(!host||!TAB_TAG_IDS.includes(tabId))return;
@@ -9353,6 +9461,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const onChange=typeof opts.onChange==='function'?opts.onChange:()=>{};
    const wrap=node('div',null,'mb510-tab-search');
    wrap.dataset.tabId=tabId;
+   if(personTabs.includes(tabId)&&castSlots.length>=2){
+    const bar=node('div',null,'mb540-target-bar');
+    bar.setAttribute('aria-label','적용 대상 슬롯');
+    [null,...castSlots].forEach((slot,i)=>{
+     const b=button(slot?i+'. '+getCastSlotLabel(slot,i-1):'전체(메인)',()=>{
+      if(slot)targetIds.set(tabId,slot.id);else targetIds.delete(tabId);
+      onChange(true);
+     });
+     b.setAttribute('aria-pressed',String((targetIds.get(tabId)||'')===(slot?.id||'')));
+     bar.append(b);
+    });
+    host.prepend(bar);
+   }
 
    /* 1) Selected Live Tags + Weight Controls + Save as Preset */
    const liveSec=node('div',null,'mb510-live-sec');
@@ -9431,7 +9552,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    wrap.append(liveSec,relSec,searchBar,quickSec,codexSec);
    host.append(wrap);
 
-   let filtered=[],shown=60,composing=false,timer=0,lastFuzzy=false;
+   let filtered=[],fallback=[],shown=60,composing=false,timer=0,lastFuzzy=false;
    const hasTag=tag=>{
     const k=String(tag||'').trim().toLowerCase();
     return getTabTags(tabId).some(x=>x.tag.toLowerCase()===k);
@@ -9497,23 +9618,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     const rawQ=(qInp.value||'').trim();
     if(reset||!filtered.length){
-     const res=searchCodexSmart(rawQ,{cats:meta.cats,subs:meta.subs});
-     filtered=res.rows;
+     const res=searchCodexSmart(rawQ,{tabId});
+     filtered=res.rows;fallback=res.fallbackRows;
      lastFuzzy=res.fuzzy;
     }
     statusLine.textContent=rawQ
      ?((lastFuzzy?'오타 보정 포함 · ':'')+'정확도순 '+filtered.length.toLocaleString()+'개')
      :((meta.cats.length||meta.subs.length?meta.label:'전체')+' 도감 · '+filtered.length.toLocaleString()+'개');
     resGrid.replaceChildren();
-    if(!filtered.length){
+    if(!filtered.length&&!fallback.length){
      resGrid.append(node('p',null,'mb504-empty-inline','검색 결과가 없어요. 위 [+ 직접담기]로 영문 태그를 바로 넣을 수 있어요.'));
      moreBtn.hidden=true;
      return;
     }
-    const slice=filtered.slice(0,shown);
     const frag=document.createDocumentFragment();
-    for(const r of slice){
-     const tag=dispTag(r[0]);
+    for(const r of filtered.concat(fallback).slice(0,shown)){
+     if(r===fallback[0])frag.append(node('strong',null,'mb540-fallback','전체 도감에서 찾은 결과'));
+     const tag=dispTag(r[10]||r[0]);
      const ko=String(r[6]||r[5]||'').trim()||getKoForTag(tag);
      const on=hasTag(tag);
      const b=button('',()=>{toggleTabTag(tabId,tag,1);paintAll();onChange();});
@@ -9523,8 +9644,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      frag.append(b);
     }
     resGrid.append(frag);
-    moreBtn.hidden=filtered.length<=shown;
-    if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,filtered.length-shown)+')';
+    moreBtn.hidden=filtered.length+fallback.length<=shown;
+    if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,filtered.length+fallback.length-shown)+')';
    };
    const paintAll=()=>{paintLive();paintQuick();paintCodex(false);};
    qInp.addEventListener('compositionstart',()=>{composing=true;clearTimeout(timer);});
@@ -9573,6 +9694,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       role:s?.role==='partner'?'partner':'female',
       charId:typeof s?.charId==='string'?s.charId:'',
       tags:Array.isArray(s?.tags)?s.tags.filter(x=>x&&typeof x.tag==='string'&&x.tag.trim()).map(x=>({tag:x.tag.trim(),weight:Number.isFinite(Number(x.weight))?Number(x.weight):1})):[],
+      targets:Object.fromEntries(personTabs.map(k=>[k,Array.isArray(s?.targets?.[k])?s.targets[k].filter(t=>typeof t?.tag==='string'&&t.tag.trim()).map(t=>({tag:t.tag,weight:Number.isFinite(t.weight)?t.weight:1})):[]])),
       presetIds:Array.isArray(s?.presetIds)?s.presetIds.filter(x=>typeof x==='string'):[]
      }));
     }
@@ -9588,7 +9710,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const pCnt=castSlots.filter(s=>s.role==='partner'&&!isTentacleOnlySlot(s)).length;
    const hasTent=castSlots.some(isTentacleOnlySlot);
    let target='1:1';
-   if(fCnt===1&&pCnt===0)target=hasTent?'tentacles':'solo';
+   if(fCnt>=2&&pCnt===0)target='solo';
+   else if(fCnt===1&&pCnt===0)target=hasTent?'tentacles':'solo';
    else if(pCnt>=1&&pCnt<=5)target='1:'+pCnt;
    const cur=typeof getActiveSingle==='function'?(getActiveSingle('group-count')||''):'';
    if(cur!==target){
@@ -9602,11 +9725,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const customMap=new Map(listCustomChips().map(c=>[c.id,c]));
    for(const pid of (slot.presetIds||[])){
     const ch=customMap.get(pid);
-    if(ch&&ch.tags)parts.push(ch.tags.trim());
+    if(typeof ch?.tags==='string'&&ch.tags.trim())parts.push(ch.tags.trim());
    }
    if(Array.isArray(slot.tags)&&slot.tags.length){
     const s=serializeWeightedTags(slot.tags);
     if(s)parts.push(s);
+   }
+   for(const tab of personTabs){
+    if(slot.targets?.[tab]?.length)parts.push(serializeWeightedTags(slot.targets[tab]));
    }
    return parts.filter(Boolean);
   }
@@ -9665,34 +9791,58 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function removeCastSlot(idx){
    if(castSlots.length<=1)return false;
-   castSlots.splice(idx,1);
+   if(!castSlots[idx])return false;
+   const first=castSlots.find(s=>s.role==='female');
+   const [removed]=castSlots.splice(idx,1);
+   for(const [k,v] of targetIds)if(v===removed.id||castSlots.length<2)targetIds.delete(k);
+   if(castSlots.length===1){
+    const last=castSlots[0];
+    for(const tab of personTabs){
+     if(last.targets?.[tab]?.length)state.tabTags[tab].push(...last.targets[tab]);
+    }
+    last.targets={};
+    const presets=listCustomChips().filter(c=>personTabs.includes(c.cat)&&last.presetIds.includes(c.id));
+    for(const p of presets)state.activeCustom.add(p.id);
+    last.presetIds=last.presetIds.filter(id=>!presets.some(p=>p.id===id));
+    if(presets.length)saveActiveCustom();
+    saveTabTags();
+   }
+   if(removed===first)syncFirstFemale();
+   if(activeCastIdx>idx)activeCastIdx--;
    if(activeCastIdx>=castSlots.length)activeCastIdx=castSlots.length-1;
    saveCastSlots();
    syncLegacyCountFromCast();
    window.generate?.();
    return true;
   }
+  function syncFirstFemale(){
+   const id=castSlots.find(s=>s.role==='female')?.charId||'';
+   const chips=[...document.querySelectorAll('#group-char .chip')];
+   const old=chips.find(c=>c.classList.contains('active')),next=chips.find(c=>id&&c.dataset.val===id);
+   if(old!==next)(next||old)?.click();
+   if((getActiveSingle('group-char')||'')!==(next?.dataset.val||'')){
+    for(const c of chips)c.classList.toggle('active',c===next);
+    updateAllDynamicFilters();
+   }
+  }
   function setCastSlotChar(idx,charId){
    const s=castSlots[idx];if(!s||s.role!=='female')return;
    s.charId=s.charId===charId?'':charId;
    saveCastSlots();
-   if(idx===0){
-    const cur=typeof getActiveSingle==='function'?(getActiveSingle('group-char')||''):'';
-    if(cur!==s.charId){
-     const chip=s.charId?document.querySelector('#group-char .chip[data-val="'+s.charId+'"]'):document.querySelector('#group-char .chip.active');
-     if(chip)chip.click();
-    }
-   }
+   if(s===castSlots.find(x=>x.role==='female'))syncFirstFemale();
    window.generate?.();
   }
   function toggleCastSlotTag(idx,tagStr,weight=1){
    const s=castSlots[idx];if(!s)return false;
-   const t=String(tagStr||'').trim();if(!t)return false;
+   const raw=String(tagStr||'').trim();
+   const t=smartByTag.get(dispTag(raw).toLowerCase())?.nai||raw;if(!t)return false;
    const k=t.toLowerCase();
-   const i=s.tags.findIndex(x=>x.tag.toLowerCase()===k);
+   if(s.role==='partner'&&['tentacles','monster','slime'].includes(k)&&s.tags.length===2&&['boy','faceless male'].every(t=>s.tags.some(x=>x.tag===t)))s.tags=[];
+   const i=s.tags.findIndex(x=>normKey(x.tag)===normKey(t)||normKey(x.tag)===normKey(raw));
    if(i>=0)s.tags.splice(i,1);
-   else s.tags.push({tag:t,weight:Number.isFinite(Number(weight))?Number(weight):1});
+   else {rememberTag(t);s.tags.push({tag:t,weight:Number.isFinite(Number(weight))?Number(weight):1});}
    saveCastSlots();
+   syncLegacyCountFromCast();
    window.generate?.();
    return i<0;
   }
@@ -9703,6 +9853,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!it)return;
    it.weight=Math.max(-3,Math.min(3,Math.round(Number(nextWeight)*20)/20));
    saveCastSlots();
+   syncLegacyCountFromCast();
    window.generate?.();
   }
   function clearCastSlotTags(idx){
@@ -9710,6 +9861,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!s.tags.length&&!s.presetIds.length)return;
    s.tags=[];s.presetIds=[];
    saveCastSlots();
+   syncLegacyCountFromCast();
    window.generate?.();
   }
   function toggleCastSlotPreset(idx,presetId){
@@ -9718,6 +9870,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(i>=0)s.presetIds.splice(i,1);
    else s.presetIds.push(presetId);
    saveCastSlots();
+   syncLegacyCountFromCast();
    window.generate?.();
   }
   function saveCastSlotAsPreset(idx,rawName){
@@ -9733,11 +9886,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    s.tags=[];
    if(!s.presetIds.includes(id))s.presetIds.push(id);
    saveCastSlots();
+   syncLegacyCountFromCast();
    window.generate?.();
    window.rdToast?.('슬롯 프리셋으로 저장했어요: '+name,'ok');
    return id;
   }
   function resetCastSlots(){
+   targetIds.clear();
    castSlots=defaultCastSlots();
    activeCastIdx=0;
    saveCastSlots();
@@ -9757,10 +9912,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function buildPartnerSlotText(slot){
    const extras=getSlotCombinedTags(slot);
-   const joined=extras.length?extras.join(', '):'boy, faceless male';
+   const joined=extras.join(', ');
    return window.rdSceneEngine?.dedupeNaiAst?window.rdSceneEngine.dedupeNaiAst(joined):joined;
   }
-  const LEGACY_COUNT_TOK_RE=/^(?:[1-9]\d*girls?|multiple\s+girls|[1-9]\d*boys?|multiple\s+boys|solo|tentacles|tentacle\s+sex)$/i;
+  const LEGACY_COUNT_TOK_RE=/^(?:[1-9]\d*girls?|multiple\s+girls|[1-9]\d*boys?|multiple\s+boys|solo|tentacles)$/i;
   function applyCastOverlay(promptObj){
    if(!promptObj||!Array.isArray(castSlots)||!castSlots.length)return promptObj;
    const fSlots=castSlots.filter(s=>s.role==='female');
@@ -9769,11 +9924,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const pActorSlots=actorSlots.filter(s=>s.role==='partner');
    const hasTent=tentSlots.length>0||castSlots.some(s=>/\btentacles?\b/i.test(getSlotCombinedTags(s).join(', ')));
    const hasFuta=fSlots.some(s=>/\bfutanari\b/i.test(getSlotCombinedTags(s).join(', ')));
-   const boyCount=pActorSlots.filter(s=>{
-    const txt=buildPartnerSlotText(s).toLowerCase();
-    return !/\b(1girl|girl|female)\b/.test(txt);
-   }).length;
-
+   const boyCount=pActorSlots.filter(s=>/\b(?:boy|male|man|orc|goblin|giant)\b/i.test(buildPartnerSlotText(s))).length;
+   const {dedupeNaiAst,filterNaiAst}=window.rdSceneEngine;
+   const merge=(...parts)=>dedupeNaiAst(parts.filter(Boolean).join(', '));
+   const ucChips=listCustomChips().filter(c=>c.cat==='uc'&&state.activeCustom.has(c.id));
+   const tabUc=merge(serializeWeightedTags(state.tabTags.uc),...ucChips.map(c=>c.tags));
+   const neg=tabUc?merge(promptObj.neg,tabUc):promptObj.neg;
    const headTags=[];
    if(fSlots.length===1)headTags.push('1girl');
    else if(fSlots.length>=2)headTags.push(fSlots.length+'girls','multiple girls');
@@ -9788,42 +9944,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    if(hasTent)headTags.push('tentacles');
 
-   let cleanPos=String(promptObj.pos||'');
-   if(window.rdSceneEngine?.filterNaiAst){
-    cleanPos=window.rdSceneEngine.filterNaiAst(cleanPos,nd=>nd.prefix?true:!LEGACY_COUNT_TOK_RE.test(nd.norm||nd.raw));
-   }else{
-    cleanPos=cleanPos.split(',').map(x=>x.trim()).filter(t=>t&&!LEGACY_COUNT_TOK_RE.test(t)).join(', ');
-   }
-
-   if(actorSlots.length<=1){
-    const soloSlot=actorSlots[0];
-    const soloExtra=soloSlot?(soloSlot.role==='female'?getSlotCombinedTags(soloSlot):[buildPartnerSlotText(soloSlot)]):[];
-    const merged=[...headTags,cleanPos,...soloExtra].filter(Boolean).join(', ');
-    const finalPos=window.rdSceneEngine?.dedupeNaiAst?window.rdSceneEngine.dedupeNaiAst(merged):merged;
-    return {...promptObj,pos:finalPos,chars:[]};
-   }
-
-   const model=(window.rdNai?.getOpts?.()?.model)||'nai-diffusion-5-full';
-   const autoPts=window.rdSceneEngine?.computeAutoCoords?window.rdSceneEngine.computeAutoCoords(actorSlots.length,model):[];
-   const chars=actorSlots.map((slot,i)=>{
-    const pt=autoPts[i]||null;
-    const cell=pt?{x:pt.x,y:pt.y}:null;
-    if(slot.role==='female'){
-     const text=buildFemaleCharText(slot);
-     const isFuta=/\bfutanari\b/i.test(text);
-     const uc=isFuta?'muscular male, beard, stubble, facial hair, bara':'muscular male, beard, stubble, facial hair, bara, penis';
-     return {text,uc,cell};
-    }
-    const text=buildPartnerSlotText(slot);
-    const uc='feminine face, lipstick, eyelashes, skirt, dress';
-    return {text,uc,cell};
+   const cleanPos=filterNaiAst(String(promptObj.pos||''),nd=>{
+    const t=nd.norm||nd.raw;
+    return nd.prefix||(!LEGACY_COUNT_TOK_RE.test(t)&&(boyCount>0||!/^hetero$/i.test(t)));
    });
-   const mergedPos=[...headTags,cleanPos].filter(Boolean).join(', ');
-   const finalPos=window.rdSceneEngine?.dedupeNaiAst?window.rdSceneEngine.dedupeNaiAst(mergedPos):mergedPos;
-   return {...promptObj,pos:finalPos,chars};
+   const pos=merge(...headTags,cleanPos,...tentSlots.flatMap(getSlotCombinedTags));
+   const first=fSlots[0],original=promptObj.chars?.[0];
+   const model=window.rdNai?.getOpts?.()?.model||'nai-diffusion-5-full';
+   const autoPts=actorSlots.length>1?window.rdSceneEngine.computeAutoCoords(actorSlots.length,model):[];
+   if(actorSlots.length<=1&&!original?.text){
+    return {...promptObj,neg,tabUc,pos:merge(pos,first?getSlotCombinedTags(first).join(', '):buildPartnerSlotText(actorSlots[0])),chars:[]};
+   }
+   const chars=actorSlots.map((slot,i)=>{
+    const pt=autoPts[i];
+    const cell=pt?{x:pt.x,y:pt.y}:original?.cell||null;
+    if(slot.role==='female'){
+     const base=slot===first?original:null;
+     const text=base?.text?merge(base.text,...getSlotCombinedTags(slot)):buildFemaleCharText(slot);
+     const hasMaleParts=/\b(?:futanari|penis|shemale|hermaphrodite)\b/i.test(text);
+     const uc=merge(base?.uc,'muscular male, beard, stubble, facial hair, bara',!hasMaleParts&&'penis');
+     return {...base,text,cell,uc:hasMaleParts?filterNaiAst(uc,n=>n.prefix||n.norm!=='penis'):uc};
+    }
+    return {text:buildPartnerSlotText(slot),uc:'feminine face, lipstick, eyelashes, skirt, dress',cell};
+   });
+   return {...promptObj,pos,neg,tabUc,chars};
   }
 
-  let castSearchQuery='';
   function renderCastSlotTagEditor(host,slotIdx,opts={}){
    const slot=castSlots[slotIdx];
    if(!host||!slot)return;
@@ -9833,17 +9979,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const quickList=isPartner?CAST_QUICK_PARTNER:CAST_QUICK_FEMALE;
    const wrap=node('div',null,'mb510-tab-search mb530-slot-editor');
 
+   const repaint=()=>{
+    wrap.remove();
+    renderCastSlotTagEditor(host,slotIdx,opts);
+    onChange(true);
+   };
    const savedPresets=listCustomChips().filter(c=>c&&c.cat===presetCat);
    if(savedPresets.length){
     const pSec=node('div',null,'mb510-quick-sec');
     const pGrid=node('div',null,'mb332-qgrid');
     for(const ch of savedPresets){
      const on=slot.presetIds.includes(ch.id);
-     const p=button('',()=>{toggleCastSlotPreset(slotIdx,ch.id);onChange(true);});
+     const p=button('',()=>{toggleCastSlotPreset(slotIdx,ch.id);repaint();});
      p.append(node('span',null,'mb333-qpill-txt',ch.name));
      p.className='mb332-qpill mb401-custom-pill'+(on?' active':'');
      p.setAttribute('aria-pressed',String(on));
-     pGrid.append(p);
+     const pair=node('div',null,'mb540-preset');
+     const del=button('×',async()=>{
+      if(!await rdConfirm({title:'프리셋 삭제',body:ch.name+' 프리셋을 삭제할까요?',confirmText:'삭제',danger:true})||!pair.isConnected)return;
+      if(!writeStorageWithUndo(CUSTOM_CHIPS_KEY,listCustomChips().filter(c=>c.id!==ch.id)))return;
+      for(const sl of castSlots)sl.presetIds=sl.presetIds.filter(id=>id!==ch.id);
+      saveCastSlots();syncLegacyCountFromCast();window.generate?.();repaint();
+     });
+     del.setAttribute('aria-label',ch.name+' 삭제');
+     pair.append(p,del);pGrid.append(pair);
     }
     pSec.append(node('span',null,'mb520-sec-lbl',isPartner?'내 상대 프리셋':'내 캐릭터 태그 프리셋'),pGrid);
     wrap.append(pSec);
@@ -9858,7 +10017,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!saveRow.hidden)saveInp.focus();
    });
    saveToggleBtn.className='mb510-mini-btn mb510-accent';
-   const clearBtn=button('비우기',()=>{clearCastSlotTags(slotIdx);paintAll();onChange(true);});
+   const clearBtn=button('비우기',()=>{clearCastSlotTags(slotIdx);repaint();});
    clearBtn.className='mb510-mini-btn';
    liveActs.append(saveToggleBtn,clearBtn);
    liveHead.append(liveTitle,liveActs);
@@ -9868,7 +10027,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const saveInp=node('input',null,'mb401-input');
    saveInp.type='text';saveInp.maxLength=28;saveInp.placeholder=isPartner?'예: 오크 근육남':'예: 후타나리 + 고양이귀';
    const saveGoBtn=button('저장',()=>{
-    if(saveCastSlotAsPreset(slotIdx,saveInp.value)){saveInp.value='';saveRow.hidden=true;onChange(true);}
+    if(saveCastSlotAsPreset(slotIdx,saveInp.value)){repaint();}
    });
    saveGoBtn.className='mb510-mini-btn mb510-accent';
    saveInp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();saveGoBtn.click();}});
@@ -9879,13 +10038,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const searchBar=node('div',null,'mb510-search-row');
    const qInp=node('input',null,'mb401-input mb510-search-inp');
    qInp.type='search';qInp.placeholder=isPartner?'종족 · 상대 태그 검색 (오크, 고블린, 수인…)':'이 캐릭터 전용 태그 검색 (후타나리, 귀, 체형…)';
-   qInp.value=castSearchQuery;
    const directAddBtn=button('+ 직접담기',()=>{
     const raw=qInp.value.trim();if(!raw)return;
     for(const p of parseWeightedTags(raw)){
      if(!slot.tags.some(x=>x.tag.toLowerCase()===p.tag.toLowerCase()))toggleCastSlotTag(slotIdx,p.tag,p.weight);
     }
-    qInp.value='';castSearchQuery='';
+    qInp.value='';
     paintAll();onChange();
    });
    directAddBtn.className='mb510-mini-btn';
@@ -9905,11 +10063,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    wrap.append(liveSec,searchBar,quickSec,codexSec);
    host.append(wrap);
 
-   let filtered=[],shown=40,composing=false,timer=0,lastFuzzy=false;
+   let filtered=[],fallback=[],shown=40,composing=false,timer=0,lastFuzzy=false;
    const hasTag=tag=>slot.tags.some(x=>x.tag.toLowerCase()===String(tag||'').trim().toLowerCase());
    const paintLive=()=>{
-    liveSec.hidden=!slot.tags.length;
-    liveTitle.textContent='이 슬롯 태그 ('+slot.tags.length+')';
+    liveSec.hidden=!slot.tags.length&&!slot.presetIds.length;
+    saveToggleBtn.hidden=!slot.tags.length;
+    liveTitle.textContent='이 슬롯 태그 ('+slot.tags.length+') · 프리셋 '+slot.presetIds.length;
     liveList.replaceChildren();
     for(const it of slot.tags){
      const row=node('div',null,'mb510-live-row');
@@ -9952,15 +10111,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      return;
     }
     if(reset||!filtered.length){
-     const res=searchCodexSmart(rawQ,{cats:['appearance','creature','other'],subs:[]});
-     filtered=res.rows;lastFuzzy=res.fuzzy;
+     const res=searchCodexSmart(rawQ,{tabId:'char'});
+     filtered=res.rows;fallback=res.fallbackRows;lastFuzzy=res.fuzzy;
     }
     statusLine.textContent=(lastFuzzy?'오타 보정 포함 · ':'')+'정확도순 '+filtered.length.toLocaleString()+'개';
     resGrid.replaceChildren();
-    if(!filtered.length){resGrid.append(node('p',null,'mb504-empty-inline','검색 결과가 없어요. 위 [+ 직접담기]로 바로 추가할 수 있어요.'));moreBtn.hidden=true;return;}
+    if(!filtered.length&&!fallback.length){resGrid.append(node('p',null,'mb504-empty-inline','검색 결과가 없어요. 위 [+ 직접담기]로 바로 추가할 수 있어요.'));moreBtn.hidden=true;return;}
     const frag=document.createDocumentFragment();
-    for(const r of filtered.slice(0,shown)){
-     const tag=dispTag(r[0]);
+    for(const r of filtered.concat(fallback).slice(0,shown)){
+     if(r===fallback[0])frag.append(node('strong',null,'mb540-fallback','전체 도감에서 찾은 결과'));
+     const tag=dispTag(r[10]||r[0]);
      const ko=String(r[6]||r[5]||'').trim()||getKoForTag(tag);
      const on=hasTag(tag);
      const b=button('',()=>{toggleCastSlotTag(slotIdx,tag,1);paintAll();onChange();});
@@ -9970,13 +10130,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      frag.append(b);
     }
     resGrid.append(frag);
-    moreBtn.hidden=filtered.length<=shown;
-    if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,filtered.length-shown)+')';
+    moreBtn.hidden=filtered.length+fallback.length<=shown;
+    if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,filtered.length+fallback.length-shown)+')';
    };
    const paintAll=()=>{paintLive();paintQuick();paintCodex(false);};
    qInp.addEventListener('compositionstart',()=>{composing=true;clearTimeout(timer);});
-   qInp.addEventListener('compositionend',()=>{composing=false;castSearchQuery=qInp.value;paintCodex(true);});
-   qInp.addEventListener('input',()=>{castSearchQuery=qInp.value;if(composing)return;clearTimeout(timer);timer=setTimeout(()=>paintCodex(true),100);});
+   qInp.addEventListener('compositionend',()=>{composing=false;paintCodex(true);});
+   qInp.addEventListener('input',()=>{if(composing)return;clearTimeout(timer);timer=setTimeout(()=>paintCodex(true),100);});
    paintLive();paintQuick();
    if(state.loaded)paintCodex(true);
    else loadCodex().then(()=>{if(wrap.isConnected){paintLive();paintCodex(true);}}).catch(()=>{});
@@ -9991,12 +10151,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   appendFilterResetCta,
   syncCustomChipsAfterUndo,
   getTabTags,
+  isTargetPresetActive:(tab,id)=>targetSlot(tab)?targetSlot(tab).presetIds.includes(id):state.activeCustom.has(id),
+  toggleTargetPreset:(tab,id)=>targetSlot(tab)?toggleCastSlotPreset(castSlots.indexOf(targetSlot(tab)),id):window.rdMb401Codex.toggleCustomChip(id),
+  tabCount:id=>(state.tabTags[id]?.length||0)+castSlots.reduce((n,s)=>n+(s.targets?.[id]?.length||0),0),
   toggleTabTag,
   setTabTagWeight,
   clearTabTags,
   saveTabTagsAsChip,
   renderUnifiedTabSearch,
-  searchCodexSmart,
+  searchCodexSmart,getRelatedTagsFor,mountGlobalSearch,
   getCastSlots:()=>castSlots,
   getActiveCastIdx:()=>activeCastIdx,
   setActiveCastIdx:i=>{activeCastIdx=Math.max(0,Math.min(castSlots.length-1,Number(i)||0));},
@@ -10109,6 +10272,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   isPoseModified,
   isShotModified
  };
+ const restoreCast=()=>{
+  try{if(!localStorage.getItem(CAST_SLOTS_KEY))return;}catch(_){return;}
+  syncLegacyCountFromCast();
+  syncFirstFemale();
+  window.generate?.();
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreCast,{once:true});
+ else queueMicrotask(restoreCast);
 })();
 
 /* v3.35.0: Android WebView 백그라운드 복귀 시 검은 화면(GPU 프레임 미갱신) 자동 리페인트 복구 */

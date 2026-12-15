@@ -173,14 +173,10 @@
     title.append(studioNode("b","메인 프롬프트"));
     const reset=studioNode("button","빌더 값으로 초기화","rd-nai-btn ghost");reset.type="button";reset.addEventListener("click",resetStudioFields);title.append(reset);host.append(title);
     const main=studioField(host,"긍정 프롬프트",p.pos,"main"),neg=studioField(host,"부정 프롬프트 (UC)",p.neg,"main");
-    const count=typeof getActiveSingle==="function"?getActiveSingle("group-count"):"";
-    const n=source?.chars?source.chars.length:(/^1:[1-5]$/.test(count)?Number(count.slice(2))+1:p.chars.length);
-    let slots=[];try{slots=Array.isArray(copySlots)?copySlots:[];}catch(_){}
-    const data=new Map();let ci=0;
-    for(const s of slots){if(s.name!=="메인"&&s.name!=="UC")data.set(s.name,p.chars[ci++]);}
+    const n=p.chars.length;
     const chars=[];
     for(let i=0;i<n;i++){
-      const name=i===0?"여":"남"+i;const c=(source?.chars?source.chars[i]:data.get(name))||{text:"",uc:"",cell:null};
+      const c=p.chars[i]||{text:"",uc:"",cell:null};
       const card=studioNode("section",undefined,"rd-v27-char-prompt");card.append(studioNode("b","캐릭터 "+(i+1)));host.append(card);
       const text=studioField(card,"긍정 프롬프트",c.text),uc=studioField(card,"부정 프롬프트 (UC)",c.uc);
       const lab=studioNode("label",undefined,"rd-v27-field"),select=studioNode("select");lab.append(studioNode("span","위치"));
@@ -688,6 +684,13 @@
           seenNeg.add(k);
           framingDedup.push(t);
           if(framingDedup.length>=8)break;
+        }
+        if(p.tabUc){
+          window.rdSceneEngine.filterNaiAst(p.tabUc,nd=>{
+            const k=normNegKey(nd.core||nd.raw);
+            if(k&&!seenNeg.has(k)){seenNeg.add(k);framingDedup.push(nd.raw);}
+            return true;
+          });
         }
         const blocks=[fmtNegBlock("-3::",extraDedup),fmtNegBlock("-2::",framingDedup)].filter(Boolean);
         if(blocks.length){

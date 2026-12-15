@@ -1,9 +1,9 @@
 {
-  "web": "5.3.0",
+  "web": "5.4.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-15",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.3.0 — 등장인물 다중 슬롯(+ 여캐 / + 상대, 최대 6명) 및 슬롯별 개별 태그·프리셋 컬렉션 도입(여캐 2명+후타나리, 오크·고블린·몬스터·촉수 등 이종족 자유 조합) · NAI V5 다중 캐릭터 슬롯(chars[]) 자동 무충돌 좌표 분배 및 applyCastOverlay 연동 · 보호 15종 0바이트 무변경 유지"
+  "note": "v5.4.0 — 다중 슬롯 및 프리셋 수정 · 상단 통합 검색과 4×3 탭 · 인물별 적용 대상 및 제외(UC) · 41개 분류 단일 인덱스와 5단계 검색"
 }
