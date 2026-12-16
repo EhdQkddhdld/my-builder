@@ -601,9 +601,24 @@ function buildCatalog() {
   const conflictGroups = stripUndefined(combinedEngineAndPoses.CONFLICT_GROUPS)
     .filter(g => Array.isArray(g) && g.length >= 2);
 
+  const finder = fs.readFileSync(path.join(ROOT, 'src/modules/pro-search-v56.js'), 'utf8');
+  const seedMatch = finder.match(/^const mb560FamilySeed=(\[.*\]);$/m);
+  assert(seedMatch, 'missing canonical search family seed');
+  const fam = JSON.parse(seedMatch[1]);
+  const tags = new Set(fam.flat());
+  assert(tags.size >= 150 && tags.size <= 250 && Buffer.byteLength(seedMatch[1]) <= 81920, 'invalid family size');
+  const codex = JSON.parse(fs.readFileSync(path.join(ROOT,'docs/codex/core_general_meta.json'),'utf8'));
+  const counts = new Map(codex.rows.map(r => [String(r[0]).replaceAll('_', ' '), Number(r[4])||0]));
+  const names = new Set([...counts.keys(), ...codex.rows.filter(r=>r[10]).map(r=>String(r[10]).replaceAll('_',' '))]);
+  for(const tag of tags)assert(names.has(tag), 'unknown tag-family entry: '+tag);
+  const familia = {fam, pop:Object.fromEntries([...tags].sort().map(tag=>{
+   const count=counts.get(tag)||0;
+   return [tag,count>0?Math.min(9,Math.max(1,Math.floor(Math.log10(count+1)*1.75))):8];
+  }))};
   const catalog = {
     schemaVersion: 5,
     sourceWebVersion: String(versionObj.web || '0.0.0'),
+    proSearch: familia,
     counts: {
       posesActive: activeCount,
       posesAfter: afterCount,
