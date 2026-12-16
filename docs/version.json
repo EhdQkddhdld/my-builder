@@ -1,9 +1,9 @@
 {
-  "web": "5.6.5",
+  "web": "5.7.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-16",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.6.5 · 전 탭 기능 위치 통일(검색·슬롯·카테고리·최근) · 좌우 스와이프 탭 전환 · 최근 비우기 우측 고정 · 캐릭터 슬롯 바/도감 한글 정리"
+  "note": "v5.7.0 · Variety+/Decrisp/Vibe Transfer · Director Tools·Enhance·프롬프트 Diff · 실시간 토큰 카운터·상충 경고 · 폴드 933px 재배치·검색 명사 100개·UC 묶음 프리셋·5초 Undo·도감 2단계 로딩"
 }

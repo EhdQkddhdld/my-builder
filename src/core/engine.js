@@ -11847,7 +11847,7 @@ function projectRows(){
 async function collectBackupSettings(){
   const artistThumbs=await rd210ExportThumbs();
   const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
-  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1"];
+  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1"];
   const appExtras={};
   for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
   try{appExtras.mb_refine_overrides_v1??=localStorage.getItem("mb_refine_overrides_v1")??"{}";}catch(_){appExtras.mb_refine_overrides_v1??="{}";}
@@ -12019,7 +12019,7 @@ function restoreBackup(data,validateOnly=false){
     pending.push([SEQUENCE_KEY,JSON.stringify(sequenceBackupPayload(data.sequence))]);
   }
   if(record(data.appExtras)){
-    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1"]);
+    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1"]);
     for(const [ek,ev] of Object.entries(data.appExtras)){
       if(ek==="mb_refine_overrides_v1"){
         if(typeof ev!=="string"||ev.length>200000)reject();

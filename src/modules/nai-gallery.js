@@ -13,7 +13,7 @@
   const SIZES=[["832x1216","세로 832×1216"],["1216x832","가로 1216×832"],["1024x1024","정사각 1024×1024"],["1024x1536","세로 대형 1024×1536 (Anlas)"],["1536x1024","가로 대형 1536×1024 (Anlas)"]];
   const SAMPLERS=[["k_euler_ancestral","Euler Ancestral"],["k_euler","Euler"],["k_dpmpp_2s_ancestral","DPM++ 2S Ancestral"],["k_dpmpp_2m_sde","DPM++ 2M SDE"],["k_dpmpp_2m","DPM++ 2M"],["k_dpmpp_sde","DPM++ SDE"],["ddim_v3","DDIM v3"]];
   const UC_PRESETS=[["none","없음"],["light","Light"],["heavy","Heavy"]];
-  const DEF={model:"nai-diffusion-5-full",effort:"high",v5mUcToNeg:true,inpaintV5:true,streamPreview:true,ucPreset:"none",qualityToggle:false,qualityPreset:"default",customQuality:"",customUc:"",size:"832x1216",autoSize:true,steps:24,stepsLock:false,scale:5.5,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
+  const DEF={model:"nai-diffusion-5-full",effort:"high",v5mUcToNeg:true,inpaintV5:true,streamPreview:true,varietyPlus:false,decrisp:false,ucPreset:"none",qualityToggle:false,qualityPreset:"default",customQuality:"",customUc:"",size:"832x1216",autoSize:true,steps:24,stepsLock:false,scale:5.5,scaleLock:false,sampler:"k_euler_ancestral",seed:"",seedLock:false,noise:"karras",rescale:0};
   const HEAVY_UC_OVERLAP=new Set(["lowres","worst quality","bad quality","very displeasing","artistic error","jpeg artifacts","scan artifacts","chromatic aberration","dithering","halftone","screentone","multiple views","negative space","blank page","logo","too many watermarks","blurry"]);
   function resolveUcPresetNum(model,preset){
     const key=preset==="heavy"||preset==="light"||preset==="none"?preset:"none";
@@ -226,7 +226,7 @@
 
 
   /* ---------- v3.38.0: MsgPack 스트리밍 디코더 · V5 정밀/의상 레퍼런스 · 2D 연속 좌표 패드 ---------- */
-  let preciseRefs=[], preciseRefSeq=1;
+  let preciseRefs=[], preciseRefSeq=1, vibeRefs=[];
   const customCoords=new Map();
   let streamPrevUrl=null;
   const REF_TYPES=[["character","캐릭터 (character)"],["style","화풍 (style)"],["character&style","캐릭터+화풍"],["costume","의상 (costume · V5)"]];
@@ -704,14 +704,14 @@
     const runModel=isV5Medium?"nai-diffusion-5-full-medium":o.model;
     const isV5Run=/^nai-diffusion-5/i.test(String(runModel||""));
     const runSampler=isV5Medium?"k_euler_ancestral":(isV5Run&&o.sampler==="ddim_v3"?"k_euler_ancestral":o.sampler);
-    const runNoise=isV5Run?"karras":(o.noise||"karras");
+    const runNoise=isV5Run?((o.noise==="native"||o.noise==="karras")?o.noise:"karras"):(o.noise||"karras");
     const runRescale=isV5Medium?0:+(o.rescale||0);
     const body={input:effectivePos,model:runModel,action:"generate",parameters:{
       params_version:4,width:w,height:h,scale:+o.scale,sampler:runSampler,steps:runSteps,seed,n_samples:1,
-      ucPreset:ucPresetNum,qualityToggle:false,dynamic_thresholding:false,controlnet_strength:1,legacy:false,
+      ucPreset:ucPresetNum,qualityToggle:false,dynamic_thresholding:(!isV5Run&&Boolean(o.decrisp)),controlnet_strength:1,legacy:false,
       add_original_image:false,cfg_rescale:runRescale,noise_schedule:runNoise,legacy_v3_extend:false,uncond_scale:1,
-      negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:[],reference_information_extracted_multiple:[],
-      reference_strength_multiple:[],extra_noise_seed:seed,
+      negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:(!isV5Run&&vibeRefs.length)?vibeRefs.map(v=>v.b64):[],reference_information_extracted_multiple:(!isV5Run&&vibeRefs.length)?vibeRefs.map(v=>Number(v.info??1)):[],
+      reference_strength_multiple:(!isV5Run&&vibeRefs.length)?vibeRefs.map(v=>Number(v.strength??0.6)):[],skip_cfg_above_sigma:(!isV5Run&&Boolean(o.varietyPlus))?(/nai-diffusion-4-5/i.test(runModel)?58:19):null,extra_noise_seed:seed,
       use_coords:useCoords,
       v4_prompt:{use_coords:useCoords,use_order:p.chars.length>0,caption:{base_caption:effectivePos,char_captions:cc}},
       legacy_uc:false,
@@ -781,7 +781,7 @@
       const t=await new Promise(r=>c.toBlob(r,"image/webp",.82));return t||blob;}catch(e){return blob;}
   }
   let idSeq=0;const HIST_CAP=500;
-  async function galAdd(blob,meta){
+  async function galAdd(blob,meta){try{window.AndroidBridge?.hapticKind?.("success","normal");}catch(_){}
     const id=Date.now()*100+(idSeq++%100);const thumb=await makeThumb(blob);
     const rec={id,ts:Date.now(),thumb,bytes:blob.size+thumb.size,meta,pinned:false};
     const d=await gdb();
@@ -1035,10 +1035,13 @@
             '<div id="mb338-coord-pad" class="mb338-coord-pad" aria-label="캐릭터 2D 좌표 배치 패드"></div></details>'+
           '<details class="rd-st-sec rd-st-adv"><summary><span>고급 설정</span><span class="rd-st-sum">샘플러 · 노이즈 · 스트리밍</span></summary><div class="rd-st-grid">'+
             '<label class="rd-nai-f rd-st-wide"><span>샘플러</span><select id="rd-nai-sampler">'+opt(SAMPLERS,o.sampler)+'</select></label>'+
-            '<label class="rd-nai-f rd-st-wide"><span>노이즈 스케줄</span><select id="rd-nai-noise">'+opt(NOISE,o.noise)+'</select></label>'+
+            '<label class="rd-nai-f rd-st-wide"><span>노이즈 스케줄 <em id="mb570-noise-hint" class="rd-nai-note" style="font-style:normal;margin-left:6px"></em></span><select id="rd-nai-noise">'+opt(NOISE,o.noise)+'</select></label>'+
             '<label class="rd-nai-f rd-st-wide"><span>CFG 리스케일 <b id="rd-nai-rescale-v">'+esc(o.rescale)+'</b></span><input id="rd-nai-rescale" type="range" min="0" max="1" step="0.02" value="'+esc(o.rescale)+'"></label>'+
+            '<label class="rd-nai-f rd-st-wide mb338-chk-row"><input id="rd-nai-variety" type="checkbox"'+(o.varietyPlus?' checked':'')+'><span>Variety+ (구도·얼굴 다양성 강화 · V4/V4.5 무료 · V5 자동)</span></label>'+
+            '<label class="rd-nai-f rd-st-wide mb338-chk-row"><input id="rd-nai-decrisp" type="checkbox"'+(o.decrisp?' checked':'')+'><span>Decrisp (고CFG 색 번짐·과포화 완화 · V4/V4.5)</span></label>'+
             '<label class="rd-nai-f rd-st-wide"><span>인페인트 엔진</span><select id="rd-nai-inpaint-v5"><option value="v5"'+(o.inpaintV5!==false?' selected':'')+'>V5 네이티브 인페인트 (권장)</option><option value="v45"'+(o.inpaintV5===false?' selected':'')+'>V4.5 인페인트 (호환 폴백)</option></select></label>'+
             '<label class="rd-nai-f rd-st-wide mb338-chk-row"><input id="rd-nai-stream" type="checkbox"'+(o.streamPreview!==false?' checked':'')+'><span>실시간 스트리밍 프리뷰 (생성 중 단계별 미리보기)</span></label>'+
+            '<div id="mb570-vibe-sec" class="rd-nai-f rd-st-wide mb570-vibe-sec"><span>🎨 Vibe Transfer (화풍·색감 전이 · V4/V4.5)</span><div class="mb338-ref-acts"><input id="mb570-vibe-file" type="file" accept="image/*" hidden><button type="button" id="mb570-vibe-add" class="rd-nai-btn ghost mb338-act-btn">+ 화풍 이미지 추가 (최대 2장)</button><button type="button" id="mb570-vibe-clear" class="rd-nai-btn ghost mb338-act-btn" hidden>비우기</button></div><div id="mb570-vibe-list" class="mb338-ref-list"></div></div>'+
           '</div></details>'+
         '</section>'+
       '</div>'+
@@ -1151,6 +1154,19 @@
       for(const id of ["rd-nai-sampler","rd-nai-rescale"]){const el=$(id);if(el)el.disabled=false;}
     }
     ["steps","scale","rescale"].forEach(n=>{const v=$("rd-nai-"+n+"-v"),i=$("rd-nai-"+n);if(v&&i)v.textContent=n==="steps"&&isV5M?"14 (V5M)":i.value;});
+    const isV5Any=/^nai-diffusion-5/i.test(String(o.model||""));
+    const nSel=$("rd-nai-noise"),nHint=$("mb570-noise-hint");
+    if(nSel){for(const optEl of nSel.options){optEl.disabled=isV5Any&&optEl.value!=="karras"&&optEl.value!=="native";}if(isV5Any&&nSel.value!=="karras"&&nSel.value!=="native")nSel.value="karras";}
+    if(nHint)nHint.textContent=isV5Any?"V5는 Karras·Native 지원":"";
+    const bGo=$("mb315-batch-go");
+    if(bGo&&!busy){
+      const freeNow=isFree(o)&&(!vibeRefs.length||isV5Any);
+      const baseTxt=batchAllShots?"샷 전체 생성":(batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성");
+      const costBadge=preciseRefs.length?(" · +"+(preciseRefs.length*5)+" Anlas"):(freeNow?" · 무료":" · Anlas");
+      bGo.textContent=baseTxt+costBadge;
+      bGo.dataset.costState=freeNow?"free":"paid";
+    }
+    if(typeof paintVibeRefs==="function")paintVibeRefs();
     const pb=$("rd-nai-param-badges"),pg=$("param-guide");
     if(pb&&pg){
       pb.replaceChildren(...[...pg.querySelectorAll(".step-badge")].map(s=>{const sp=document.createElement("span");sp.className="step-badge";sp.textContent=s.textContent;return sp;}));
@@ -1174,7 +1190,10 @@
     const inpaintV5=inpSel?inpSel.value!=="v45":(o.inpaintV5!==false);
     const stChk=$("rd-nai-stream");
     const streamPreview=stChk?Boolean(stChk.checked):(o.streamPreview!==false);
-    const n={model:g("rd-nai-model")||o.model,effort,v5mUcToNeg:o.v5mUcToNeg!==false,inpaintV5,streamPreview,ucPreset,qualityToggle:false,qualityPreset:o.qualityPreset||DEF.qualityPreset,customQuality:String(o.customQuality||""),customUc:String(o.customUc||""),size:g("rd-nai-size")||o.size,autoSize,
+    const varChk=$("rd-nai-variety"),decChk=$("rd-nai-decrisp");
+    const varietyPlus=varChk?Boolean(varChk.checked):Boolean(o.varietyPlus);
+    const decrisp=decChk?Boolean(decChk.checked):Boolean(o.decrisp);
+    const n={model:g("rd-nai-model")||o.model,effort,v5mUcToNeg:o.v5mUcToNeg!==false,inpaintV5,streamPreview,varietyPlus,decrisp,ucPreset,qualityToggle:false,qualityPreset:o.qualityPreset||DEF.qualityPreset,customQuality:String(o.customQuality||""),customUc:String(o.customUc||""),size:g("rd-nai-size")||o.size,autoSize,
       steps:stepsLock?o.steps:Math.max(1,Math.min(50,parseInt(g("rd-nai-steps"),10)||DEF.steps)),stepsLock,
       scale:scaleLock?o.scale:Math.max(0,Math.min(10,parseFloat(g("rd-nai-scale"))||0)),scaleLock,
       sampler:g("rd-nai-sampler")||o.sampler,seed:(g("rd-nai-seed")??o.seed??"").trim(),
@@ -2796,6 +2815,9 @@
             action("rd-gv-cprompt","📋 프롬프트 복사"," ghost"),
             action("rd-gv-cseed","시드 복사"," ghost"),
             action("rd-gv-lock-seed","🔒 이 시드 고정"," ghost"),
+            action("rd-gv-director","✨ 보정(Director)"," ghost"),
+            action("rd-gv-enhance","⚡ 향상(Img2Img)"," ghost"),
+            action("rd-gv-diff","🔍 프롬프트 비교"," ghost"),
             action("rd-gv-reuse","장면만 불러오기"," ghost"),
             action("rd-gv-reuse-seed","시드까지 불러오기"," ghost"),
             action("rd-gv-pin","📌 핀"," ghost",{"aria-pressed":"false"}),
@@ -3556,6 +3578,9 @@
       toast("🔒 시드 "+res.seed+" 고정했어요 (해제 전까지 유지)","ok");
       return;
     }
+    if(t.closest("#rd-gv-director")){openDirectorToolsModal(r);return;}
+    if(t.closest("#rd-gv-enhance")){openEnhanceModal(r);return;}
+    if(t.closest("#rd-gv-diff")){openPromptDiffModal(r);return;}
     if(t.closest("#rd-gv-reuse")){reuseSettings(r.meta,false,r.id);return;}
     if(t.closest("#rd-gv-reuse-seed")){reuseSettings(r.meta,true,r.id);return;}
     if(t.closest("#rd-gv-pin")){const rec=await galSetPinned(r.id,!r.pinned);if(!rec){toast("기록 또는 저장 상태를 확인해 주세요.","warn");return;}r.pinned=rec.pinned;if(cur&&cur.id===r.id){cur.pinned=r.pinned;syncPinBtn();}await galPaint();if(libMode==="gal"&&!r.pinned){if(!galItems.length){viewClose();return;}viewOpen(Math.min(galIdx,galItems.length-1));}else viewOpen(galItems.findIndex(x=>x.id===r.id));toast(r.pinned?"갤러리에 핀 했어요":"갤러리에서 뺐어요","ok");return;}
@@ -3812,7 +3837,177 @@
     }
   }
 
-  window.rdNai={jobs,cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{setOrigin(null);stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+
+  /* ---------- v5.7.0: Vibe Transfer UI + Director Tools + Enhance/Img2Img + Prompt Diff + Recent Thumbs ---------- */
+  function paintVibeRefs(){
+    const list=$("mb570-vibe-list"),clr=$("mb570-vibe-clear");
+    if(!list)return;
+    if(clr)clr.hidden=!vibeRefs.length;
+    list.replaceChildren();
+    vibeRefs.forEach((v,idx)=>{
+      const row=document.createElement("div");row.className="mb338-ref-item";
+      row.innerHTML='<img src="'+v.preview+'" alt="Vibe" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">'+
+        '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">'+
+        '<label style="font-size:11px;display:flex;align-items:center;gap:6px">강도 <input type="range" min="0.1" max="1" step="0.05" value="'+v.strength+'" data-vibe-str="'+idx+'" style="flex:1"><span>'+v.strength+'</span></label>'+
+        '<label style="font-size:11px;display:flex;align-items:center;gap:6px">정보량 <input type="range" min="0.1" max="1" step="0.05" value="'+v.info+'" data-vibe-info="'+idx+'" style="flex:1"><span>'+v.info+'</span></label></div>'+
+        '<button type="button" class="rd-nai-btn ghost" data-vibe-del="'+idx+'" aria-label="삭제">×</button>';
+      list.append(row);
+    });
+  }
+  document.addEventListener("click",ev=>{
+    const t=ev.target;if(!t||!t.closest)return;
+    if(t.closest("#mb570-vibe-add")){const fi=$("mb570-vibe-file");if(fi)fi.click();return;}
+    if(t.closest("#mb570-vibe-clear")){vibeRefs=[];paintVibeRefs();syncUI();return;}
+    const del=t.closest("[data-vibe-del]");if(del){vibeRefs.splice(Number(del.dataset.vibeDel),1);paintVibeRefs();syncUI();return;}
+  });
+  document.addEventListener("input",ev=>{
+    const t=ev.target;if(!t||!t.dataset)return;
+    if(t.dataset.vibeStr!=null){const v=vibeRefs[Number(t.dataset.vibeStr)];if(v){v.strength=Number(t.value);if(t.nextElementSibling)t.nextElementSibling.textContent=t.value;}}
+    if(t.dataset.vibeInfo!=null){const v=vibeRefs[Number(t.dataset.vibeInfo)];if(v){v.info=Number(t.value);if(t.nextElementSibling)t.nextElementSibling.textContent=t.value;}}
+  });
+  document.addEventListener("change",ev=>{
+    const t=ev.target;if(!t||t.id!=="mb570-vibe-file")return;
+    const f=t.files&&t.files[0];t.value="";if(!f)return;
+    if(vibeRefs.length>=2){toast("Vibe Transfer 이미지는 최대 2장까지 추가할 수 있어요.","warn");return;}
+    const fr=new FileReader();
+    fr.onload=()=>{const url=String(fr.result||"");const b64=url.split(",")[1]||"";if(!b64)return;vibeRefs.push({b64,preview:url,strength:0.6,info:1});paintVibeRefs();syncUI();};
+    fr.readAsDataURL(f);
+  });
+
+  async function blobToBase64Pure(blob){
+    return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||"").split(",")[1]||"");fr.onerror=rej;fr.readAsDataURL(blob);});
+  }
+  async function getImageDims(blob){
+    return new Promise(res=>{const u=URL.createObjectURL(blob);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res({w:im.naturalWidth||832,h:im.naturalHeight||1216});};im.onerror=()=>{URL.revokeObjectURL(u);res({w:832,h:1216});};im.src=u;});
+  }
+
+  function openDirectorToolsModal(rec){
+    if(!rec||!rec.blob){toast("이미지를 불러올 수 없어요.","warn");return;}
+    const k=getKey();if(!k){toast("먼저 설정에서 NovelAI API 키를 입력해 주세요.","warn");return;}
+    const old=$("mb570-director-dlg");if(old)old.remove();
+    const d=document.createElement("dialog");d.id="mb570-director-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;
+    d.innerHTML='<div class="mb570-dlg-hd"><strong>✨ Director Tools (NAI 공식 보정)</strong><button type="button" class="rd-nai-x" data-close aria-label="닫기">✕</button></div>'+
+      '<p class="rd-nai-note">배경 제거 외 기능은 Opus 구독자 1024×1024 이하 무료예요.</p>'+
+      '<label class="rd-nai-f"><span>도구 선택</span><select id="mb570-dir-type">'+
+      '<option value="bg-removal">배경 제거 (Remove BG · Anlas)</option>'+
+      '<option value="emotion">표정 변경 (Emotion)</option>'+
+      '<option value="declutter">텍스트·잡물 제거 (Declutter)</option>'+
+      '<option value="colorize">선화 채색 (Colorize)</option>'+
+      '<option value="lineart">선화 추출 (Line Art)</option>'+
+      '<option value="sketch">스케치 변환 (Sketch)</option></select></label>'+
+      '<label class="rd-nai-f" id="mb570-dir-prompt-wrap" hidden><span>추가 프롬프트 (표정/채색용)</span><input id="mb570-dir-prompt" type="text" placeholder="예: happy;; 또는 blue eyes, red hair"></label>'+
+      '<label class="rd-nai-f" id="mb570-dir-defry-wrap" hidden><span>강도 (Defry: 0 강함 ~ 5 약함)</span><input id="mb570-dir-defry" type="number" min="0" max="5" step="1" value="0"></label>'+
+      '<div class="mb570-dlg-ft"><button type="button" class="rd-nai-btn ghost" data-close>취소</button><button type="button" id="mb570-dir-run" class="rd-nai-btn">실행</button></div>';
+    document.body.append(d);d.showModal();d.focus();
+    const sel=d.querySelector("#mb570-dir-type"),pw=d.querySelector("#mb570-dir-prompt-wrap"),dw=d.querySelector("#mb570-dir-defry-wrap");
+    const syncDir=()=>{const v=sel.value;pw.hidden=!(v==="emotion"||v==="colorize");dw.hidden=!(v==="emotion"||v==="colorize");};
+    sel.addEventListener("change",syncDir);syncDir();
+    d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();d.remove();}});
+    d.querySelector("#mb570-dir-run").addEventListener("click",async()=>{
+      const btn=d.querySelector("#mb570-dir-run");btn.disabled=true;btn.textContent="처리 중…";
+      try{
+        const b64=await blobToBase64Pure(rec.blob);const {w,h}=await getImageDims(rec.blob);
+        const reqType=sel.value;const payload={req_type:reqType,width:w,height:h,image:b64};
+        if(reqType==="emotion"||reqType==="colorize"){
+          const pr=(d.querySelector("#mb570-dir-prompt").value||"").trim();
+          if(pr)payload.prompt=pr;
+          payload.defry=Math.max(0,Math.min(5,parseInt(d.querySelector("#mb570-dir-defry").value,10)||0));
+        }
+        const resp=await fetch("https://image.novelai.net/ai/augment-image",{method:"POST",headers:{"Authorization":"Bearer "+k,"Content-Type":"application/json","Accept":"*/*"},body:JSON.stringify(payload)});
+        if(!resp.ok)throw new Error("HTTP "+resp.status);
+        const ab=await resp.arrayBuffer();const raw=await unzipFirstImage(ab);
+        const outBlob=raw instanceof Blob?raw:new Blob([raw],{type:"image/png"});
+        const meta={...(rec.meta||{}),directorTool:reqType,createdAt:Date.now()};
+        const saved=await galAdd(outBlob,meta);
+        window.AndroidBridge?.hapticKind?.("success","normal");
+        toast("✨ Director Tools("+reqType+") 완료! 보관함에 저장됐어요.","ok");
+        d.close();d.remove();
+        if(saved){await galPaint();const idx=galItems.findIndex(x=>x.id===saved.id);if(idx>=0)viewOpen(idx);}
+      }catch(err){toast("Director Tools 실패: "+(err?.message||err),"warn");btn.disabled=false;btn.textContent="실행";}
+    });
+  }
+
+  function openEnhanceModal(rec){
+    if(!rec||!rec.blob){toast("이미지를 불러올 수 없어요.","warn");return;}
+    const k=getKey();if(!k){toast("먼저 설정에서 NovelAI API 키를 입력해 주세요.","warn");return;}
+    const old=$("mb570-enh-dlg");if(old)old.remove();
+    const d=document.createElement("dialog");d.id="mb570-enh-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;
+    d.innerHTML='<div class="mb570-dlg-hd"><strong>⚡ Enhance · Img2Img 보강</strong><button type="button" class="rd-nai-x" data-close aria-label="닫기">✕</button></div>'+
+      '<div class="mb570-preset-row"><button type="button" class="rd-nai-btn ghost" data-enh-p="0.35,0">가볍게 다듬기</button><button type="button" class="rd-nai-btn ghost" data-enh-p="0.5,0.05">디테일 보강</button><button type="button" class="rd-nai-btn ghost" data-enh-p="0.65,0.1">재구성</button></div>'+
+      '<label class="rd-nai-f"><span>변화 강도 (Strength) <b id="mb570-enh-sv">0.45</b></span><input id="mb570-enh-s" type="range" min="0.1" max="0.95" step="0.05" value="0.45"></label>'+
+      '<label class="rd-nai-f"><span>노이즈 (Noise) <b id="mb570-enh-nv">0</b></span><input id="mb570-enh-n" type="range" min="0" max="0.5" step="0.05" value="0"></label>'+
+      '<label class="rd-nai-f mb338-chk-row"><input id="mb570-enh-up" type="checkbox"><span>1.5배 고해상도 업스케일 (Anlas 소모)</span></label>'+
+      '<div class="mb570-dlg-ft"><button type="button" class="rd-nai-btn ghost" data-close>취소</button><button type="button" id="mb570-enh-run" class="rd-nai-btn">실행</button></div>';
+    document.body.append(d);d.showModal();d.focus();
+    const sEl=d.querySelector("#mb570-enh-s"),nEl=d.querySelector("#mb570-enh-n");
+    sEl.addEventListener("input",()=>{d.querySelector("#mb570-enh-sv").textContent=sEl.value;});
+    nEl.addEventListener("input",()=>{d.querySelector("#mb570-enh-nv").textContent=nEl.value;});
+    d.addEventListener("click",ev=>{
+      const p=ev.target.closest("[data-enh-p]");
+      if(p){const [sv,nv]=p.dataset.enhP.split(",");sEl.value=sv;nEl.value=nv;d.querySelector("#mb570-enh-sv").textContent=sv;d.querySelector("#mb570-enh-nv").textContent=nv;return;}
+      if(ev.target.closest("[data-close]")||ev.target===d){d.close();d.remove();}
+    });
+    d.querySelector("#mb570-enh-run").addEventListener("click",async()=>{
+      const btn=d.querySelector("#mb570-enh-run");btn.disabled=true;btn.textContent="생성 중…";
+      try{
+        const b64=await blobToBase64Pure(rec.blob);const {w,h}=await getImageDims(rec.blob);
+        const up=d.querySelector("#mb570-enh-up").checked;
+        const tw=up?Math.min(1536,Math.round(w*1.5/64)*64):w,th=up?Math.min(1536,Math.round(h*1.5/64)*64):h;
+        const o=getOpts();const seed=Math.floor(Math.random()*4294967295);
+        const body=buildBody({...o,size:tw+"x"+th,seed,_noRefs:true},rec.meta?.prompt||"");
+        body.action="img2img";body.parameters.image=b64;body.parameters.strength=Number(sEl.value);body.parameters.noise=Number(nEl.value);
+        const resp=await fetch(ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+k,"Content-Type":"application/json","Accept":"*/*"},body:JSON.stringify(body)});
+        if(!resp.ok)throw new Error("HTTP "+resp.status);
+        const ab=await resp.arrayBuffer();const raw=await unzipFirstImage(ab);
+        const outBlob=raw instanceof Blob?raw:new Blob([raw],{type:"image/png"});
+        const saved=await galAdd(outBlob,{...(rec.meta||{}),seed,size:tw+"x"+th,enhanced:true,createdAt:Date.now()});
+        window.AndroidBridge?.hapticKind?.("success","normal");
+        toast("⚡ Enhance 완료! 보관함에 저장됐어요.","ok");
+        d.close();d.remove();
+        if(saved){await galPaint();const idx=galItems.findIndex(x=>x.id===saved.id);if(idx>=0)viewOpen(idx);}
+      }catch(err){toast("Enhance 실패: "+(err?.message||err),"warn");btn.disabled=false;btn.textContent="실행";}
+    });
+  }
+
+  function openPromptDiffModal(rec){
+    if(!rec){return;}
+    const others=galItems.filter(x=>x.id!==rec.id);
+    if(!others.length){toast("비교할 다른 이미지가 보관함에 1장 이상 필요해요.","warn");return;}
+    const old=$("mb570-diff-dlg");if(old)old.remove();
+    const d=document.createElement("dialog");d.id="mb570-diff-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;
+    const optsHtml=others.slice(0,30).map((x,i)=>'<option value="'+x.id+'">#'+(i+1)+' · 시드 '+(x.meta?.seed||"?")+' · '+(x.meta?.model||"").replace("nai-diffusion-","")+'</option>').join("");
+    d.innerHTML='<div class="mb570-dlg-hd"><strong>🔍 프롬프트 · 설정 Diff 비교</strong><button type="button" class="rd-nai-x" data-close aria-label="닫기">✕</button></div>'+
+      '<label class="rd-nai-f"><span>비교 대상 이미지</span><select id="mb570-diff-sel">'+optsHtml+'</select></label>'+
+      '<div id="mb570-diff-body" class="mb570-diff-body"></div>';
+    document.body.append(d);d.showModal();d.focus();
+    const sel=d.querySelector("#mb570-diff-sel"),out=d.querySelector("#mb570-diff-body");
+    const splitTags=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
+    const renderDiff=()=>{
+      const other=others.find(x=>String(x.id)===sel.value)||others[0];
+      const aSet=new Set(splitTags(rec.meta?.prompt)),bSet=new Set(splitTags(other.meta?.prompt));
+      const added=[...aSet].filter(x=>!bSet.has(x)),removed=[...bSet].filter(x=>!aSet.has(x));
+      const metaDiff=[];
+      for(const [lbl,ka] of [["모델","model"],["크기","size"],["스텝","steps"],["CFG","scale"],["시드","seed"]]){
+        const va=rec.meta?.[ka]??"-",vb=other.meta?.[ka]??"-";
+        if(String(va)!==String(vb))metaDiff.push(lbl+": "+vb+" → "+va);
+      }
+      out.innerHTML='<div class="mb570-diff-sec"><strong>설정 변화</strong><p>'+(metaDiff.length?esc(metaDiff.join(" · ")):"동일함")+'</p></div>'+
+        '<div class="mb570-diff-sec"><strong style="color:#4ade80">+ 현재 이미지에 추가된 태그 ('+added.length+')</strong><div class="mb570-diff-chips">'+(added.length?added.map(x=>'<span class="mb570-dc add">+ '+esc(x)+'</span>').join(""):'<span class="rd-nai-note">없음</span>')+'</div></div>'+
+        '<div class="mb570-diff-sec"><strong style="color:#f87171">- 이전 이미지에서 빠진 태그 ('+removed.length+')</strong><div class="mb570-diff-chips">'+(removed.length?removed.map(x=>'<span class="mb570-dc rem">- '+esc(x)+'</span>').join(""):'<span class="rd-nai-note">없음</span>')+'</div></div>';
+    };
+    sel.addEventListener("change",renderDiff);renderDiff();
+    d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();d.remove();}});
+  }
+
+  async function listRecentThumbs(limit=4){
+    try{
+      const all=await galList();
+      return (all||[]).slice(0,limit).map(r=>({id:r.id,thumb:r.thumb||r.blob,meta:r.meta||{}}));
+    }catch(_){return [];}
+  }
+  function openGalleryItem(id){try{galOpen(id,"hist");}catch(_){}}
+
+  window.rdNai={listRecentThumbs,openGalleryItem,jobs,cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{setOrigin(null);stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true,seed:"",seedLock:false});
