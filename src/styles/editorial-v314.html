@@ -3217,7 +3217,7 @@ body.rd-v30 #rd-nai-modal :is(.mb332-qpill,.chip).mb401-edited::after{
 
 /* v4.0.11: 패널 헤더 칩 편집 모드 토글(1탭 편집) */
 /* v4.0.17~v4.0.18: #1 메인 1화면 맞춤 + 가이드 인라인 가중치 · 남캐 카드 · 추천 태그/UC */
-@media(max-width:839px),(max-height:700px){
+@media(max-width:839px),(max-width:900px) and (max-height:700px){
   body.rd-v30 #rd-v30-home{
     padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px))!important;
     gap:8px!important;
@@ -3951,7 +3951,7 @@ body.rd-v30 .mb510-live-ctrl{flex-wrap:wrap;max-width:100%}
 
 
 /* v5.5.1 */
-body.rd-v30 #mb332-dock-wrap :is(.mb551-next,.mb551-subcat-bar button,.mb551-sticky-top button,.mb550-active-tray button,.mb551-picked){transition:none!important}
+body.rd-v30 #mb332-dock-wrap :is(.mb551-next,.mb551-subcat-bar button,.mb551-sticky-top button,.mb550-active-tray button,.mb551-picked){transition:transform 110ms ease,background-color 120ms ease,border-color 120ms ease!important}
 body.rd-v30 #mb332-quick-sheet .mb510-search-row button:not(.mb551-picked){background:#26314b!important;color:#fff!important}
 body.rd-v30.rd-theme-light #mb332-quick-sheet .mb510-search-row button:not(.mb551-picked){background:#edf0ff!important;color:#172143!important}
 body.rd-v30 #mb332-quick-sheet :is(.mb510-live-sec,.mb510-save-row,.mb511-rel-sec,.mb551-pending-bar,.mb510-more-btn)[hidden],
@@ -4331,7 +4331,7 @@ dialog:focus-visible{outline:none !important;}
 .mb570-wt-snap button[aria-pressed="true"]{background:#6366f1;color:#fff;border-color:#818cf8;}
 
 /* 5s Undo Toast */
-.mb570-undo-toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:#1b1f2e;border:1px solid rgba(129,140,248,.45);color:#f1f5f9;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);}
+.mb570-undo-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:#1b1f2e;border:1px solid rgba(129,140,248,.45);color:#f1f5f9;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);}
 .mb570-undo-toast button{padding:5px 10px;border-radius:8px;border:none;background:#6366f1;color:#fff;font-size:12px;font-weight:700;cursor:pointer;}
 
 /* Swipe directional feedback */
@@ -4341,16 +4341,16 @@ dialog:focus-visible{outline:none !important;}
 .mb570-slide-r{animation:mb570SlideR 120ms ease-out;}
 
 /* Director Tools / Enhance / Diff modal */
-.mb570-tool-dlg{width:min(92vw,420px);max-height:84vh;overflow:auto;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#13151e;color:#f1f5f9;}
+.mb570-tool-dlg{width:min(92vw,420px);max-height:84vh;max-height:84dvh;overflow:auto;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#13151e;color:#f1f5f9;}
 .mb570-tool-dlg::backdrop{background:rgba(0,0,0,.68);backdrop-filter:blur(3px);}
 .mb570-dlg-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:15px;}
 .mb570-dlg-ft{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;}
 .mb570-preset-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px;}
 .mb570-diff-body{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
-.mb570-diff-sec strong{display:block;font-size:12px;margin-bottom:4px;}
-.mb570-diff-sec p{margin:0;font-size:12px;color:#cbd5e1;}
+.mb570-diff-sec strong{display:block;font-size:13px;margin-bottom:4px;}
+.mb570-diff-sec p{margin:0;font-size:13px;color:#cbd5e1;}
 .mb570-diff-chips{display:flex;flex-wrap:wrap;gap:5px;}
-.mb570-dc{padding:3px 8px;border-radius:8px;font-size:11px;font-weight:600;}
+.mb570-dc{padding:4px 8px;border-radius:8px;font-size:13px;font-weight:600;}
 .mb570-dc.add{background:rgba(74,222,128,.14);color:#86efac;border:1px solid rgba(74,222,128,.35);}
 .mb570-dc.rem{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.35);}
 
@@ -4368,4 +4368,86 @@ dialog:focus-visible{outline:none !important;}
   }
 }
 
+
+/* === My Builder v5.7.1 Finger-Tracking Swipe & 12-Tab Progress === */
+#mb332-quick-sheet{touch-action:pan-y;overflow-x:hidden;}
+.mb571-tab-progress{position:relative;width:100%;height:3px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:-2px 0 8px;flex:0 0 auto;}
+.mb571-tab-progress-bar{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#818cf8);transition:transform 220ms cubic-bezier(0.22,1,0.36,1);}
+.mb571-swipe-peek{position:fixed;top:50%;transform:translateY(-50%);z-index:9998;padding:8px 13px;border-radius:12px;background:rgba(20,23,34,.92);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:13px;font-weight:700;letter-spacing:-0.01em;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(6px);transition:background 120ms ease,border-color 120ms ease,color 120ms ease,transform 120ms ease;}
+.mb571-swipe-peek.left{left:calc(14px + env(safe-area-inset-left,0px));}
+.mb571-swipe-peek.right{right:calc(14px + env(safe-area-inset-right,0px));}
+.mb571-swipe-peek.armed{background:rgba(99,102,241,.92);border-color:#a5b4fc;color:#fff;transform:translateY(-50%) scale(1.04);}
+
+
+
+/* === My Builder v5.7.2 Wave 1: 344px Fold Cover + WCAG AA + 12-Tab Strip + Thumb Nav + Keyboard === */
+/* 1. 12-Tab Horizontal Quick-Jump Strip & Step Counter */
+.mb572-step-cnt{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:rgba(129,140,248,.18);color:#c7d2fe;font-size:13px;font-weight:700;vertical-align:middle;}
+.mb572-tab-strip{display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;margin:0 0 6px;flex:0 0 auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+.mb572-tab-strip::-webkit-scrollbar{display:none;}
+.mb572-tab-pill{position:relative;flex:0 0 auto;min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#cbd5e1;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,transform 100ms ease;}
+.mb572-tab-pill.has-val::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#818cf8;margin-left:5px;vertical-align:middle;}
+.mb572-tab-pill.active{background:#4c58e0;border-color:#818cf8;color:#fff;}
+.mb572-tab-pill.active.has-val::after{background:#e0e7ff;}
+.mb572-recent-focus{outline:2px solid #818cf8 !important;outline-offset:2px !important;}
+
+/* 2. Thumb-Zone Bottom Prev/Next Navigation Bar */
+.mb572-thumb-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:8px 0 2px;margin-top:6px;border-top:1px solid rgba(255,255,255,.08);flex:0 0 auto;background:inherit;}
+.mb572-thumb-nav .mb572-tn-prev,.mb572-thumb-nav .mb572-tn-next{min-height:44px !important;padding:0 12px !important;font-size:13px !important;font-weight:700 !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:10px !important;}
+.mb572-thumb-nav .mb572-tn-next{background:#4c58e0 !important;border-color:#6366f1 !important;color:#fff !important;}
+.mb572-tn-mid{font-size:13px;font-weight:700;color:#94a3b8;padding:0 4px;white-space:nowrap;}
+
+/* 3. Vault Dark-Mode WCAG AA Contrast Fixes (4/4 >= 4.5:1) */
+body.rd-v30 #rd-gal .mb335-gal-cta,body.rd-v30 .mb335-gal-cta,body.rd-v30 .mb336-pack-apply{background:#4c58e0 !important;border-color:#6366f1 !important;color:#ffffff !important;}
+body.rd-v30 #rd-gal .rd-nai-btn.ghost:disabled{opacity:1 !important;color:#a1a9ba !important;background:#1c1f28 !important;border-color:rgba(255,255,255,.12) !important;}
+body.rd-v30 #rd-gal .rd-nai-btn.ghost.danger:disabled{opacity:1 !important;color:#f5a3a3 !important;background:#261b1e !important;border-color:rgba(248,113,113,.28) !important;}
+
+/* 4. Cast Slot Delete 44px Touch Target & Codex Chip 2-Line Wrap */
+body.rd-v30 #mb332-quick-sheet .mb530-cast-del{min-width:44px !important;width:44px !important;min-height:44px !important;}
+body.rd-v30 #mb332-quick-sheet .mb510-codex-item .mb510-ci-ko{display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;white-space:normal !important;line-height:1.3 !important;overflow:hidden !important;}
+body.rd-v30 .mb401-credit-link{display:inline-flex !important;align-items:center !important;min-height:36px !important;padding:6px 4px !important;}
+
+/* 5. Mobile Keyboard Open: Reclaim +63px by Hiding Bottom Generate CTA */
+@media (max-width: 839px) {
+  body.rd-v30.mb313-keyboard #rd-nai-modal .rd-st-foot{display:none !important;}
+  body.rd-v30.mb313-keyboard #mb332-quick-sheet .mb332-qhead{padding:3px 8px !important;}
+  body.rd-v30.mb313-keyboard #mb332-quick-sheet .mb572-thumb-nav{display:none !important;}
+}
+
+/* 6. Fold Cover (<= 420px / 344x660) Home Hub, Vault, Lab, Settings Fixes */
+@media (max-width: 420px) {
+  body.rd-v30 .r25-home-head{flex-wrap:wrap !important;row-gap:10px !important;align-items:center !important;}
+  body.rd-v30 .r25-home-head .hf015-brand{flex:1 1 180px !important;min-width:0 !important;}
+  body.rd-v30 .r25-home-head h1{font-size:20px !important;white-space:nowrap !important;}
+  body.rd-v30 .r25-home-head .hf015-brand small{font-size:13px !important;white-space:normal !important;}
+  body.rd-v30 .r25-home-actions{grid-template-columns:repeat(2,auto) !important;gap:6px !important;width:auto !important;}
+  body.rd-v30 .r25-home-actions > button{padding:0 12px !important;min-width:44px !important;white-space:nowrap !important;}
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]) small{padding-right:46px !important;}
+  body.rd-v30 #rd-gal .mb315-gal-bar{grid-template-columns:1fr !important;row-gap:6px !important;}
+  body.rd-v30 #rd-gal .mb315-gal-bar .rd-lib-modes{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  body.rd-v30 #rd-gal .mb315-gal-bar .mb315-gal-cols{justify-self:end !important;}
+  body.rd-v30 .mb336-pack-apply{font-size:13px !important;white-space:nowrap !important;padding:0 10px !important;}
+  body.rd-v30 .mb335-basic-acts{grid-template-columns:1fr !important;gap:8px !important;}
+  body.rd-v30 .mb335-basic-acts > button{white-space:nowrap !important;font-size:13px !important;}
+}
+body.rd-v30 #rd-gal .mb315-gal-bar .rd-lib-modes button{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;}
+
+/* 7. Fold Unfolded (>= 840px / 933x612) Left Footer Alignment */
+@media (min-width: 840px) {
+  body.rd-v30 .rd-st-wrap .rd-st-foot{width:100% !important;max-width:none !important;left:0 !important;right:0 !important;position:sticky !important;bottom:0 !important;}
+}
+
+/* Wave 2: Search × clear button & In-search related rail */
+body.rd-v30 .mb510-search-row{position:relative !important;display:flex !important;align-items:center !important;gap:6px !important;width:100% !important;box-sizing:border-box !important;}
+body.rd-v30 .mb510-search-row .mb510-search-inp{flex:1 1 0 !important;min-width:0 !important;width:auto !important;}
+body.rd-v30 .mb510-search-row .mb510-mini-btn{flex:none !important;white-space:nowrap !important;padding:0 10px !important;}
+body.rd-v30 .mb572-search-clr{flex:none !important;min-width:34px !important;min-height:34px !important;width:34px !important;height:34px !important;border-radius:50% !important;border:1px solid rgba(255,255,255,.16) !important;background:rgba(255,255,255,.08) !important;color:#e4e8f0 !important;font-size:16px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;padding:0 !important;}
+body.rd-v30 .mb572-search-clr[hidden]{display:none !important;}
+body.rd-v30 .mb572-insearch-rel{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;gap:6px !important;align-items:center !important;padding:4px 0 !important;scrollbar-width:none !important;}
+body.rd-v30 .mb572-insearch-rel::-webkit-scrollbar{display:none !important;}
+body.rd-v30 .mb572-insearch-rel > strong{flex:none !important;font-size:13px !important;color:#93c5fd !important;margin-right:2px !important;}
+body.rd-v30 .mb511-rel-chip.is-cross{border-color:rgba(147,197,253,.35) !important;}
+
+/* 8. Remove dead duplicate char-body overflow rule & keep single scroll */
+body.rd-v30 #mb332-quick-sheet .mb563-char-body .wave-char-grid{max-height:none !important;overflow:visible !important;overscroll-behavior:auto !important;}
 </style>

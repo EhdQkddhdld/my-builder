@@ -249,8 +249,9 @@ function buildCameraCardsV312(pose,count,cfg,legacy) {
     if(pose.id==="1v1-lotus"){shotAddUc.push("lying","on back","doggystyle");if(lotusFemaleRear)shotAddUc.push("from side","side view","profile","side-by-side");}
     const doggyRearLookback=!otsRear&&dir==="R"&&!closeup&&(pose.id==="1v1-doggy"||pose.id==="1v1-lotus");
     const hideFace=dir==="P"||otsRear||doggyRearLookback?false:(backbone.hideFace&&subject!==CAMERA_CLOSEUP_V312.face);
-    const hideChest=dir==="P"||otsRear?false:(!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-lotus")?true:backbone.hideChest;
-    const hideHip=closeup&&subject===CAMERA_CLOSEUP_V312.face;
+    const isFaceClose=closeup&&(subject===CAMERA_CLOSEUP_V312.face||subjKey==="face"||code.endsWith("face"));
+    const hideChest=isFaceClose?true:(dir==="P"||otsRear?false:(!otsRear&&dir==="R"&&!closeup&&pose.id==="1v1-lotus")?true:backbone.hideChest);
+    const hideHip=isFaceClose;
     const frame={...backbone,hideFace,hideChest,hideHip};
     const allowedTouches=Array.isArray(backbone.allowedTouches)?patchPool(backbone.allowedTouches,cfg,frame):
       Object.fromEntries(Object.entries(backbone.allowedTouches).map(([role,pool])=>[role,patchPool(pool,cfg,frame)]));

@@ -201,10 +201,10 @@ body.rd302 #btn-quick-full-tight,body.rd302 #char-auto-change{display:none!impor
 body.rd302 .rd302-index{display:grid;gap:10px;margin:0 0 16px;grid-template-columns:minmax(0,1fr)}
 body.rd302 .rd302-index-card{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;background:var(--rd-ui-chip);border:1px solid var(--rd-ui-chip-border);color:var(--rd-ui-chip-text);border-radius:14px;padding:12px 14px;text-align:left;font:inherit;cursor:pointer}
 .rd302-index-text{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}.rd302-index-text b{font-size:16px}.rd302-index-text small{font-size:13px;line-height:1.4;color:var(--text-sec)}.rd302-arrow{font-size:24px;color:var(--accent);flex:none}
-body.rd302.rd302-detail-open #rd-shell{inset:56px 0 0 0!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+body.rd302.rd302-detail-open #rd-shell{inset:calc(56px + env(safe-area-inset-top,0px)) 0 0 0!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
 body.rd302.rd302-detail-open #rd-main>.section{display:none!important}
 body.rd302.rd302-detail-open #rd-v27-appbar,body.rd302.rd302-detail-open #step-nav,body.rd302.rd302-detail-open #rd-v30-nav,body.rd302.rd302-detail-open #rd-right,body.rd302.rd302-detail-open #rd-v30-preview-handle,body.rd302.rd302-detail-open #rd-v27-copy{display:none!important}
-#rd302-detail-bar{position:fixed;z-index:119;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:10px;padding:4px 12px;box-sizing:border-box;background:var(--surf-1);border-bottom:1px solid var(--outline)}
+#rd302-detail-bar{position:fixed;z-index:119;inset:0 0 auto 0;height:calc(56px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;padding:calc(4px + env(safe-area-inset-top,0px)) 12px 4px;box-sizing:border-box;background:var(--surf-1);border-bottom:1px solid var(--outline)}
 #rd302-detail-bar h2{font-size:17px;flex:1;min-width:0;margin:0;overflow-wrap:anywhere;line-height:1.25}#rd302-detail-bar button{font:inherit;color:var(--accent);background:var(--rd-ui-chip);border:1px solid var(--rd-ui-chip-border);border-radius:10px;min-width:44px;min-height:44px;padding:4px 12px;cursor:pointer}
 #rd-v30-detail{min-width:0;max-width:100%;display:grid;gap:14px;padding:10px 0 24px;box-sizing:border-box;overflow-wrap:anywhere}
 #rd-v30-detail{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}

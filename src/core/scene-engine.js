@@ -1746,18 +1746,19 @@
         grid: targetGrids[0] || "C3",
       });
 
-      // Character 2 (Second Female for 2:0 / 2:1)
+      // Additional Female Characters (2:0 / 2:1 / 3~4 female slots)
       let slotIdx = 1;
-      if (cast.f >= 2) {
-        const f2Raw = [
+      for (let fi = 1; fi < cast.f; fi++) {
+        const extraChar = fi === 1 ? resolved.char2 : (resolved.extraChars?.[fi - 2] || null);
+        const fExtraRaw = [
           "girl",
-          resolved.char2?.baseTags || "",
-          bodyTagFor(resolved.char2?.defaultBody || ""),
-          pose?.girl2Pose || "",
+          extraChar?.baseTags || "",
+          bodyTagFor(extraChar?.defaultBody || ""),
+          fi === 1 ? (pose?.girl2Pose || "") : "",
         ].filter(Boolean).join(", ");
         chars.push({
-          role: "f2",
-          prompt: dedupeNaiAst(isDot ? applyDotDietPure(f2Raw) : f2Raw),
+          role: "f" + (fi + 1),
+          prompt: dedupeNaiAst(isDot ? applyDotDietPure(fExtraRaw) : fExtraRaw),
           uc: "",
           center: targetCoords[slotIdx] || { x: 0.7, y: 0.5 },
           grid: targetGrids[slotIdx] || "D3",
@@ -1794,7 +1795,7 @@
     }
 
     // Assemble Base Prompt
-    const singleSlotBody = isSingleSlot
+    const singleSlotBody = (isSingleSlot && cast.total > 0)
       ? [
           resolved.char?.baseTags || "",
           bodyTag,

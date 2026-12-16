@@ -54,22 +54,32 @@ const mb560Query=(()=>{
    const tail=(t[0].slice(k.length).replace(/^색/,'')+t.slice(1).join('')).replace(/(?:을|를|은|는)$/,'');
    const noun=Object.hasOwn(nouns,tail)?nouns[tail]:null;
    if(!noun){
-    if((v==='wet'||v==='torn')&&t.length>=3){
+    if((v==='wet'||v==='torn'||v==='shiny'||v==='transparent'||v==='see-through')&&t.length>=2){
      const inner=compound(t.slice(1).join(' '),records);
      if(inner?.record)return {tags:[v,inner.record.nai||inner.record.tag]};
      if(inner?.tags)return {tags:[v,...inner.tags]};
     }
     continue;
    }
-   const names=[v+' '+noun];
-   const r=records.get(names[0]);if(r)return {record:r};
-   return {tags:names};
+   const direct=records.get(v+' '+noun);
+   if(direct)return {record:direct};
+   // Never invent fake non-existent compound tags (e.g. "silver short hair"); decompose into verified existing tags
+   if(noun.includes(' ')){
+    const parts=noun.split(' ');
+    const baseNoun=parts[parts.length-1];
+    const colorBase=records.get(v+' '+baseNoun);
+    const fullNoun=records.get(noun);
+    if(colorBase&&fullNoun)return {tags:[colorBase.nai||colorBase.tag,fullNoun.nai||fullNoun.tag]};
+   }
+   const modRec=records.get(v),nounRec=records.get(noun);
+   if(modRec&&nounRec)return {tags:[modRec.nai||modRec.tag,nounRec.nai||nounRec.tag]};
+   return null;
   }
   return null;
  }
  const popBucket=(cnt,major,tag)=>cnt>0?Math.min(9,Math.max(1,Math.floor(Math.log10(cnt+1)*1.75))):major?8:tag.length<24&&!/[()]/.test(tag)&&tag.split(' ').length<=2?5:2;
  async function buildSearchInvertedIndex(records,onYield){
-  const en2=new Map(),ko2=new Map(),cho2=new Map(),jamo2=new Map(),byTab=new Map();
+  const en2=new Map(),ko2=new Map(),cho2=new Map(),jamo2=new Map(),byTab=new Map(),revRelated=new Map();
   const add=(map,key,i)=>{if(!map.has(key))map.set(key,[]);const a=map.get(key);if(a.at(-1)!==i)a.push(i);};
   const grams=(map,s,i,one=false)=>{
    for(let k=0;k<s.length;k++){if(one)add(map,s[k],i);if(k+1<s.length)add(map,s.slice(k,k+2),i);}
@@ -81,10 +91,22 @@ const mb560Query=(()=>{
    for(const s of r.kwsNS)grams(ko2,s,i,true);
    for(const s of r.kwsCho)grams(cho2,s,i,true);
    for(const s of r.kwsJamo)grams(jamo2,s,i,true);
-   if(!r.isJunk){add(byTab,r.vtab,i);if(r.vtab!=='char'&&(r.cat==='creature'||r.sub==='eyes'))add(byTab,'char',i);}
+   if(!r.isJunk){
+    add(byTab,r.vtab,i);
+    if(r.vtab!=='char'&&(r.cat==='creature'||r.sub==='eyes'))add(byTab,'char',i);
+    if(r.related&&r.related.length){
+     for(const relTag of r.related){
+      const rk=fold(relTag);
+      if(!rk)continue;
+      if(!revRelated.has(rk))revRelated.set(rk,[]);
+      const arr=revRelated.get(rk);
+      if(arr.length<24)arr.push(r.tag);
+     }
+    }
+   }
    if((i&511)===511&&performance.now()-start>8){await onYield();start=performance.now();}
   }
-  return {en2,ko2,cho2,jamo2,byTab};
+  return {en2,ko2,cho2,jamo2,byTab,revRelated};
  }
  function posting(s,index,toJamo){
   const wide=/[가-힣]/.test(s),initial=/^[ㄱ-ㅎ]+$/.test(s),ko=wide||/[ㄱ-ㅎㅏ-ㅣ]/.test(s);
@@ -106,3 +128,15 @@ const mb560Query=(()=>{
 })();
 
 const mb560FamilySeed=[["sex from behind","doggystyle","prone bone","standing doggystyle","bent over","all fours","looking back","arched back"],["standing","standing on one leg","tiptoes","contrapposto","leaning forward","looking at viewer"],["sitting","sitting on lap","crossed legs","legs together","legs apart","holding hands"],["lying","on back","on side","on stomach","reclining","head rest"],["kneeling","squatting","arms up","hands up"],["walking","running","jumping","dancing","motion lines","wind"],["reaching","arms behind back","pointing","waving","outstretched arms"],["close-up","portrait","eye focus","depth of field","blurry background"],["upper body","cowboy shot","full body","feet out of frame","wide shot","distant","scenery"],["from side","from behind","from below","from above","dutch angle","perspective"],["pov","foreshortening","looking down","looking up","looking away"],["smile","grin","smirk","laughing","happy","closed mouth","raised eyebrows"],["crying","tears","frown","angry","sad","furrowed brow","expressionless"],["blush","flustered","embarrassed","open mouth","half-closed eyes","closed eyes"],["looking at viewer","eye contact","looking at another","looking to the side","glaring","wide-eyed","staring"],["shirt","white shirt","dress shirt","t-shirt","blouse","sweater","hoodie"],["jacket","leather jacket","coat","cardigan","suit jacket","open jacket","long sleeves"],["skirt","pleated skirt","miniskirt","long skirt","skirt lift","plaid skirt","pencil skirt"],["dress","red dress","black dress","white dress","sundress","evening gown"],["thighhighs","black thighhighs","white thighhighs","pantyhose","fishnet pantyhose","kneehighs","garter belt"],["shoes","boots","ankle boots","knee boots","high heels","sneakers","loafers"],["gloves","fingerless gloves","elbow gloves","white gloves","black gloves","bracelet","ring"],["hair","long hair","short hair","ponytail","braid","messy hair"],["hat","baseball cap","beret","sun hat","witch hat","hair ribbon","hair ornament"],["nude","partially undressed","open clothes","torn clothes","topless","bottomless","clothes lift"],["wet","wet clothes","wet shirt","sweat","sweatdrop","rain"],["backlighting","sunlight","sunset","sunbeam","lens flare","dappled sunlight"],["dim lighting","moonlight","candlelight","night","neon lights"],["bedroom","on bed","pillow","bed sheet","blanket","window","curtains"],["outdoors","garden","forest","park","grass","cloud"],["kitchen","bathroom","living room","couch","desk","chair"]];
+const mb572ExtraFamilies=[["outdoors","garden","forest","park","grass","cloud","blue sky","sunlight"],["kitchen","bathroom","living room","couch","desk","chair","indoors","table"],["school uniform","serafuku","sailor collar","pleated skirt","classroom","school desk","window","sunlight"],["classroom","school desk","chalkboard","window","sunlight","school uniform","curtains","after school"],["beach","ocean","wave","sand","blue sky","swimsuit","bikini","sunset","sunlight"],["swimsuit","bikini","one-piece swimsuit","school swimsuit","beach","pool","wet skin","sunlight"],["bikini","side-tie bikini bottom","string bikini","micro bikini","beach","ocean","sunglasses","sunscreen"],["pool","poolside","water","swimsuit","wet hair","sunlight","splash","reflection"],["onsen","hot spring","steam","towel","wet skin","wet hair","wood","outdoors"],["bathroom","bathtub","shower","steam","wet skin","towel","mirror","bubbles"],["maid","maid headdress","maid apron","frills","black dress","tray","indoors","mansion"],["kimono","yukata","obi","japanese clothes","festival","fireworks","night","lantern"],["hanbok","traditional clothes","hair ornament","ribbon","palace","cherry blossoms"],["china dress","qipao","side slit","hair bun","bun cover","red dress","gold trim","lantern"],["lingerie","bra","panties","lace","garter belt","stockings","bedroom","dim lighting"],["pajamas","nightgown","negligee","bed","pillow","messy hair","sleepy","morning"],["suit","business suit","necktie","dress shirt","blazer","pencil skirt","office","glasses"],["office","desk","chair","computer","window","suit","glasses","indoors"],["cafe","coffee","cup","table","window","casual","sweater","warm lighting"],["cyberpunk","neon lights","city","night","rain","glowing","futuristic","sci-fi"],["city","cityscape","skyscraper","street","night","neon lights","rain","puddle"],["rain","raining","umbrella","wet","puddle","raindrops","overcast","wet clothes"],["snow","snowing","winter","coat","scarf","gloves","visible breath","snowflakes"],["cherry blossoms","sakura","petals","spring","school uniform","blue sky","wind","sunlight"],["autumn","autumn leaves","maple leaf","park","sweater","scarf","sunset","warm lighting"],["forest","trees","sunbeam","dappled sunlight","moss","nature","fantasy","outdoors"],["night sky","starry sky","moon","full moon","milky way","moonlight","outdoors","balcony"],["sunset","orange sky","evening","dusk","twilight","backlighting","silhouette","clouds"],["fantasy","magic","glowing","sparkle","floating","cape","sword","ruins"],["armor","breastplate","pauldron","gauntlets","sword","cape","fantasy","battlefield"],["witch","witch hat","robe","broom","magic","night","moon","candles"],["angel","angel wings","halo","white dress","feathers","light rays","sky","glowing"],["demon","demon horns","demon wings","demon tail","black dress","red eyes","dark","glowing"],["cat girl","cat ears","cat tail","bell","collar","playful","paw pose","choker"],["fox girl","fox ears","fox tail","multiple tails","kimono","shrine","autumn leaves"],["bunny girl","playboy bunny","bunny ears","leotard","fishnet pantyhose","cuffs","bowtie"],["elf","pointy ears","long hair","forest","fantasy","dress","bow (weapon)"],["glasses","round eyewear","semi-rimless eyewear","adjusting eyewear","smart","book","library"],["sunglasses","beach","summer","cool","sunlight","hat","casual"],["headphones","around neck","music","hoodie","street","casual","city"],["choker","necklace","earrings","collarbone","bare shoulders","portrait","jewelry"],["ribbon","hair ribbon","neck ribbon","bow","frills","lace","cute"],["ponytail","high ponytail","side ponytail","hair tie","sporty","neck","bare shoulders"],["twintails","long hair","hair ribbon","cute","school uniform","frills"],["short hair","bob cut","pixie cut","hairpin","ears","neck","casual"],["long hair","very long hair","flowing hair","floating hair","wind","hair over shoulder"],["braid","single braid","twin braids","side braid","french braid","hair ornament"],["bun","hair bun","double bun","hairpin","yukata","china dress"],["blonde hair","blue eyes","sunlight","fair skin","long hair","princess"],["silver hair","white hair","red eyes","moonlight","cool","mysterious"],["black hair","long hair","hime cut","school uniform","kimono","red eyes"],["pink hair","twintails","cute","pastel","ribbon","smile"],["blue hair","aqua eyes","cool","water","short hair","night"],["red hair","green eyes","fiery","confident","ponytail","jacket"],["sweat","heavy breathing","flushed","blush","wet skin","steam","after sex"],["steam","fog","mist","haze","atmosphere","onsen","bathroom","backlighting"],["petals","flower","rose","cherry blossoms","falling petals","sparkle","wind"],["sparkle","light particles","glowing","bokeh","lens flare","magic","dreamy"],["fire","flames","sparks","embers","dramatic lighting","orange lighting","battle"],["water","water drop","splash","reflection","ripple","wet","ocean","pool"],["blood","wounded","bandage","dark","dramatic","battle","torn clothes"],["kiss","kissing","french kiss","hug","embrace","holding hands","couple","blush"],["hug","embrace","hug from behind","holding hands","warm","smile","couple"],["holding hands","interlocked fingers","walking","couple","sunset","smile"],["leaning","leaning back","leaning forward","leaning on wall","relaxed","casual"],["stretching","arms up","yawning","morning","bedroom","sunlight","pajamas"],["reading","book","library","glasses","sitting","window","quiet","tea"],["eating","food","cake","ice cream","cafe","smile","holding cup"],["mirror","reflection","bathroom","bedroom","looking at mirror","selfie"],["window","sitting in window","looking out window","window light","curtains","indoors"],["balcony","railing","night","cityscape","wind","moonlight","leaning forward"],["car","car interior","driving","night","city","window","rain"],["train","train interior","window","school uniform","sunset","sitting","headphones"],["rooftop","fence","sky","clouds","wind","school uniform","sunset","hair blowing"],["shrine","torii","japanese architecture","kimono","cherry blossoms","lantern","steps"],["library","bookshelf","book","glasses","warm lighting","desk","quiet"]];
+const mb560Antonyms=[
+ ["outdoors","indoors"],["day","night"],["sunlight","night"],["sunlight","moonlight"],
+ ["smile","frown"],["smile","crying"],["smile","angry"],["happy","sad"],["happy","crying"],
+ ["open mouth","closed mouth"],["open eyes","closed eyes"],["looking at viewer","looking away"],
+ ["standing","sitting"],["standing","lying"],["standing","kneeling"],["sitting","lying"],
+ ["short hair","long hair"],["short hair","very long hair"],["nude","fully clothed"],
+ ["monochrome","colorful"],["greyscale","colorful"],["wet","dry"],
+ ["close-up","wide shot"],["close-up","full body"],["portrait","full body"],["portrait","wide shot"],
+ ["solo","multiple girls"],["solo","multiple boys"],["solo","2girls"],["solo","group"],
+ ["from front","from behind"],["pov","third-person"]
+];

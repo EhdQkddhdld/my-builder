@@ -109,7 +109,7 @@ body.rd-v30 :is(input[type=number],input[type=range],output,.slider-val,.rd210-w
 .rd-fs-viewer[data-zoomed="true"] .rd-fs-nav{opacity:0;pointer-events:none}
 
 /* Wave 4 (v3.15.4): Design 01~04 Flow, Search & Fold8 One-Hand Polish */
-.mb313-stage-nav{border-bottom:1px solid rgba(255,255,255,.11)!important;background:rgba(14,15,20,.96)!important;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.32);z-index:20}
+.mb313-stage-nav{border-bottom:1px solid rgba(255,255,255,.11)!important;background:rgba(14,15,20,.96)!important;backdrop-box-shadow:0 4px 14px rgba(0,0,0,.32);z-index:20}
 .mb313-stage-nav button{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px!important;min-width:0}
 .mb315-nav-top{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;white-space:nowrap}
 .mb315-nav-chk{color:#7ee3b5;font-size:11px;font-weight:900;line-height:1}
@@ -129,7 +129,7 @@ body.rd-v30 :is(input[type=number],input[type=range],output,.slider-val,.rd210-w
 .mb312-shot-cards button,.d32-facet,.flow-recent-row button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mb315-quick-jump{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .mb315-quick-jump button{min-height:44px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:var(--ob-surface);color:var(--ob-text);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
-.mb315-shot-cta{position:sticky;bottom:0;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));margin-top:6px;border-top:1px solid rgba(255,255,255,.12);background:rgba(14,15,20,.96);backdrop-filter:blur(8px);border-radius:14px 14px 0 0}
+.mb315-shot-cta{position:sticky;bottom:0;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));margin-top:6px;border-top:1px solid rgba(255,255,255,.12);background:rgba(14,15,20,.96);backdrop-border-radius:14px 14px 0 0}
 .mb315-shot-cta-info{flex:1 1 auto;min-width:0;font-size:12px;color:#a8aeb9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mb315-shot-cta .mb313-design-cta{flex:0 0 auto;min-height:48px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:800;white-space:nowrap}
 .mb315-shot-cta[data-ready="true"] .mb313-design-cta{background:#f3f0ea;color:#151519;border-color:#f3f0ea}
@@ -181,7 +181,7 @@ body.mb313-keyboard .mb315-shot-cta,body.mb313-keyboard #rd-v30-nav{display:none
 .mb316-curtain-lbl{position:absolute;bottom:8px;padding:2px 8px;border-radius:999px;background:rgba(12,13,18,.82);color:#f3f0ea;font-size:11px;font-weight:800;pointer-events:none}
 .mb316-curtain-lbl.left{left:8px}
 .mb316-curtain-lbl.right{right:8px}
-@keyframes mb316Reveal{from{opacity:.45;filter:blur(8px);transform:scale(1.015)}to{opacity:1;filter:blur(0);transform:scale(1)}}
+@keyframes mb316Reveal{from{opacity:.45;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}
 .mb316-reveal{animation:mb316Reveal .28s cubic-bezier(.22,1,.36,1) both}
 html[data-ob-reduced] .mb316-reveal{animation:none!important}
 @media(prefers-reduced-motion:reduce){.mb316-reveal{animation:none!important}}

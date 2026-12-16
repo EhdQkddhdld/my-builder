@@ -69,290 +69,295 @@ const CLOTH_OPT = {
 function clothOf(){return Array.from(arguments).map(k=>CLOTH_OPT[k]);}
 
 const CHARACTERS = {
-  ef_endmin:{faction:"ef:endfield",name:"관리자 (여)",defaultBody:"medium",baseTags:"female endministrator (arknights), arknights: endfield, black hair, short hair, blue eyes, bangs",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"domino mask, black coat, open coat, black dress, sleeveless dress, belt, black pantyhose, black gloves, thigh strap, boots",nudeTags:"thigh strap",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","thigh","aside","nopan","mess","torn")}
+  ef_endmin:{faction:"ef:endfield",name:"관리자 (여)",defaultBody:"medium",baseTags:"female endministrator (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","thigh","aside","nopan","mess","torn")}
   }},
-  ef_perlica:{faction:"ef:endfield",name:"펠리카",defaultBody:"medium",baseTags:"perlica (arknights), arknights: endfield, grey hair, blonde hair, long hair, hair intakes, blue eyes",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"open jacket, off shoulder, black dress, sleeveless dress, thigh strap, black pantyhose, fingerless gloves, boots",nudeTags:"thigh strap",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  ef_perlica:{faction:"ef:endfield",name:"펠리카",defaultBody:"medium",baseTags:"perlica (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  ef_rossi:{faction:"ef:endfield",name:"로시",defaultBody:"small",baseTags:"rossi (arknights), arknights: endfield, blonde hair, medium hair, yellow eyes, diamond-shaped pupils, animal ears, wolf ears, wolf tail, tail",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"red hood, hood, red cape, black dress, sleeveless dress, belt, fingerless gloves, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
+  ef_rossi:{faction:"ef:endfield",name:"로시",defaultBody:"small",baseTags:"rossi (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
   }},
-  ef_yvonne:{faction:"ef:endfield",name:"이본",defaultBody:"voluptuous",baseTags:"yvonne (arknights), arknights: endfield, pink hair, long hair, twintails, drill hair, hair intakes, multicolored eyes, pink eyes, blue eyes, horns, dragon horns, pointy ears, dragon tail, tail, hairclip",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"crop top, sleeveless, bare shoulders, detached sleeves, midriff, belt, black leggings, gloves, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","aside","nopan","taut","mess","torn")}
+  ef_yvonne:{faction:"ef:endfield",name:"이본",defaultBody:"voluptuous",baseTags:"yvonne (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","aside","nopan","taut","mess","torn")}
   }},
-  ef_chen:{faction:"ef:endfield",name:"진천우",defaultBody:"medium",baseTags:"chen qianyu (arknights), arknights: endfield, black hair, long hair, twintails, black eyes, horns, dragon horns, dragon tail, tail",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"black jacket, cropped jacket, open jacket, white shirt, crop top, black shorts, short shorts, belt, gloves, thigh boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
+  ef_chen:{faction:"ef:endfield",name:"진천우",defaultBody:"medium",baseTags:"chen qianyu (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  ef_gilberta:{faction:"ef:rhodes",name:"질베르타",defaultBody:"voluptuous",baseTags:"gilberta (arknights), arknights: endfield, brown hair, long hair, twintails, red eyes, animal ears, fox ears, fox tail, tail",skins:{
-    default:{name:"로도스 아일랜드 파견",tags:"cropped jacket, open jacket, white shirt, collared shirt, pleated skirt, miniskirt, black thighhighs, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
+  ef_gilberta:{faction:"ef:rhodes",name:"질베르타",defaultBody:"voluptuous",baseTags:"gilberta (arknights), arknights: endfield",skins:{
+    default:{name:"로도스 아일랜드 파견",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  ef_fangyi:{faction:"ef:wuling",name:"장방이",defaultBody:"voluptuous",baseTags:"zhuang fangyi (arknights), arknights: endfield, black hair, streaked hair, very long hair, sidelocks, braid, green eyes, horns, red horns, pointy ears, dragon tail, tail, hairpin",skins:{
-    default:{name:"무릉 · 홍산과학원",tags:"chinese clothes, off shoulder, detached sleeves, white shirt, black pants, high-waist pants, belt, high heels",nudeTags:"hairpin",clothOptions:clothOf("nude","bottomless","topless","shirt","open","pants","aside","nopan","taut","mess","torn")}
+  ef_fangyi:{faction:"ef:wuling",name:"장방이",defaultBody:"voluptuous",baseTags:"zhuang fangyi (arknights), arknights: endfield",skins:{
+    default:{name:"무릉 · 홍산과학원",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","open","pants","aside","nopan","taut","mess","torn")}
   }},
-  ef_laevatain:{faction:"ef:rhodes",name:"레바테인",defaultBody:"voluptuous",baseTags:"laevatain (arknights), arknights: endfield, red hair, long hair, purple eyes, horns, demon horns, pointy ears",skins:{
-    default:{name:"로도스 아일랜드 파견",tags:"black jacket, off shoulder, black dress, sleeveless dress, belt, fingerless gloves, black thighhighs, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  ef_laevatain:{faction:"ef:rhodes",name:"레바테인",defaultBody:"voluptuous",baseTags:"laevatain (arknights), arknights: endfield",skins:{
+    default:{name:"로도스 아일랜드 파견",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  ef_tangtang:{faction:"ef:endfield",name:"탕탕",defaultBody:"small",baseTags:"tangtang (arknights), arknights: endfield, silver hair, white hair, medium hair, ahoge, purple eyes, animal ears, tiger ears, tiger tail, tail, eyepatch",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"cropped jacket, sleeveless, crop top, midriff, black shorts, short shorts, fingerless gloves, black kneehighs, sneakers",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
+  ef_tangtang:{faction:"ef:endfield",name:"탕탕",defaultBody:"small",baseTags:"tangtang (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  ef_fluorite:{faction:"ef:z7",name:"플루라이트",defaultBody:"medium",baseTags:"fluorite (arknights), arknights: endfield, green hair, long hair, high ponytail, green eyes, lizard tail, tail",skins:{
-    default:{name:"엔드필드 Z7 행동조",tags:"white hood, hooded jacket, open jacket, black bodysuit, tight bodysuit, leotard, belt, boots",nudeTags:"",clothOptions:clothOf("nude","topless","jacket","open","aside","nopan","taut","mess","torn")}
+  ef_fluorite:{faction:"ef:z7",name:"플루라이트",defaultBody:"medium",baseTags:"fluorite (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 Z7 행동조",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","jacket","open","aside","nopan","taut","mess","torn")}
   }},
-  ef_mifu:{faction:"ef:wuling",name:"미부",defaultBody:"voluptuous",baseTags:"mi fu (arknights), arknights: endfield, pink hair, long hair, hair intakes, red eyes, mole under eye, mole on breast, horns, blue horns, pointy ears, tail",skins:{
-    default:{name:"무릉 · 홍산과학원",tags:"chinese clothes, black dress, sleeveless dress, cleavage, gauntlets, thigh strap, black thighhighs, boots",nudeTags:"thigh strap",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  ef_mifu:{faction:"ef:wuling",name:"미부",defaultBody:"voluptuous",baseTags:"mi fu (arknights), arknights: endfield",skins:{
+    default:{name:"무릉 · 홍산과학원",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
   }},
-  ef_estella:{faction:"ef:z7",name:"에스텔라",defaultBody:"medium",baseTags:"estella (arknights), arknights: endfield, white hair, medium hair, blue eyes, animal ears, cat ears, cat tail, tail",skins:{
-    default:{name:"엔드필드 Z7 행동조",tags:"beanie, cropped jacket, black bodysuit, bodysuit, garter straps, bandages, white socks, boots",nudeTags:"",clothOptions:clothOf("nude","topless","jacket","open","aside","nopan","taut","mess","torn")}
+  ef_estella:{faction:"ef:z7",name:"에스텔라",defaultBody:"medium",baseTags:"estella (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 Z7 행동조",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","jacket","open","aside","nopan","taut","mess","torn")}
   }},
-  ef_lastrite:{faction:"ef:allies",name:"라스트 라이트",defaultBody:"voluptuous",baseTags:"last rite (arknights), arknights: endfield, blue hair, very long hair, purple eyes, horns, pointy ears, tail",skins:{
-    default:{name:"탈로스-II 협력 세력",tags:"tight bodysuit, black bodysuit, sleeveless, cleavage cutout, elbow gloves, thigh boots",nudeTags:"",clothOptions:clothOf("nude","topless","open","aside","nopan","taut","mess","torn")}
+  ef_lastrite:{faction:"ef:allies",name:"라스트 라이트",defaultBody:"voluptuous",baseTags:"last rite (arknights), arknights: endfield",skins:{
+    default:{name:"탈로스-II 협력 세력",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","open","aside","nopan","taut","mess","torn")}
   }},
-  ef_ardelia:{faction:"ef:rhodes",name:"아델리아",defaultBody:"small",baseTags:"ardelia (arknights), arknights: endfield, brown hair, medium hair, side ponytail, ahoge, pink eyes, horns, goat horns, animal ears, hairclip, hair ribbon",skins:{
-    default:{name:"로도스 아일랜드 파견",tags:"open coat, off shoulder, white dress, sleeveless dress, ribbon, fingerless gloves, black thighhighs, boots",nudeTags:"hair ribbon",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  ef_ardelia:{faction:"ef:rhodes",name:"아델리아",defaultBody:"small",baseTags:"ardelia (arknights), arknights: endfield",skins:{
+    default:{name:"로도스 아일랜드 파견",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  ef_xaihi:{faction:"ef:allies",name:"자이히",defaultBody:"small",baseTags:"xaihi (arknights), arknights: endfield, green hair, long hair, bangs, multicolored eyes, yellow eyes, blue eyes, white pupils, horns, pointy ears",skins:{
-    default:{name:"탈로스-II 협력 세력",tags:"nun, habit, head veil, white collar, black dress, shoulder cutout, detached sleeves, frilled sleeves, black thighhighs",nudeTags:"head veil",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  ef_xaihi:{faction:"ef:allies",name:"자이히",defaultBody:"small",baseTags:"xaihi (arknights), arknights: endfield",skins:{
+    default:{name:"탈로스-II 협력 세력",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  ef_avywenna:{faction:"ef:endfield",name:"아비웨나",defaultBody:"medium",baseTags:"avywenna (arknights), arknights: endfield, light brown hair, medium hair, blue eyes, animal ears, rabbit ears, rabbit tail",skins:{
-    default:{name:"엔드필드 공업 · 직속",tags:"black bodysuit, tight bodysuit, bare shoulders, detached sleeves, black gloves, black leggings, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","pants","aside","nopan","taut","mess","torn")}
+  ef_avywenna:{faction:"ef:endfield",name:"아비웨나",defaultBody:"medium",baseTags:"avywenna (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 공업 · 직속",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","pants","aside","nopan","taut","mess","torn")}
   }},
-  ef_snowshine:{faction:"ef:rhodes",name:"스노우샤인",defaultBody:"voluptuous",baseTags:"snowshine (arknights), arknights: endfield, white hair, short hair, blue eyes, animal ears, bear ears, animal ear fluff",skins:{
-    default:{name:"로도스 아일랜드 파견",tags:"winter coat, open jacket, crop top, cleavage, underboob, black shorts, high-waist shorts, black thighhighs, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","mess","torn")}
+  ef_snowshine:{faction:"ef:rhodes",name:"스노우샤인",defaultBody:"voluptuous",baseTags:"snowshine (arknights), arknights: endfield",skins:{
+    default:{name:"로도스 아일랜드 파견",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","mess","torn")}
   }},
-  ef_akekuri:{faction:"ef:z7",name:"아케쿠리",defaultBody:"small",baseTags:"akekuri (arknights), arknights: endfield, red hair, medium hair, yellow eyes, animal ears, dog ears, dog tail, fluffy tail",skins:{
-    default:{name:"엔드필드 Z7 행동조",tags:"white jacket, cropped jacket, open jacket, black shirt, pleated skirt, miniskirt, black thighhighs, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
+  ef_akekuri:{faction:"ef:z7",name:"아케쿠리",defaultBody:"small",baseTags:"akekuri (arknights), arknights: endfield",skins:{
+    default:{name:"엔드필드 Z7 행동조",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  ef_ember:{faction:"ef:allies",name:"엠버",defaultBody:"voluptuous",baseTags:"ember (arknights), arknights: endfield, red hair, aqua streaks, multicolored hair, long hair, hair intakes, red eyes, halo",skins:{
-    default:{name:"탈로스-II 협력 세력",tags:"black leotard, highleg leotard, bodysuit, sleeveless, shoulder armor, leg armor, gauntlets, thigh boots",nudeTags:"",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")}
+  ef_ember:{faction:"ef:allies",name:"엠버",defaultBody:"voluptuous",baseTags:"ember (arknights), arknights: endfield",skins:{
+    default:{name:"탈로스-II 협력 세력",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")}
   }},
-  ef_arclight:{faction:"ef:allies",name:"아크라이트",defaultBody:"medium",baseTags:"arclight (arknights), arknights: endfield, white hair, blue streaks, streaked hair, twin braids, ahoge, blue eyes, animal ears, horse ears, horse tail",skins:{
-    default:{name:"탈로스-II 협력 세력",tags:"black jacket, cropped jacket, open jacket, crop top, midriff, black shorts, short shorts, fingerless gloves, thigh strap, boots",nudeTags:"thigh strap",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
+  ef_arclight:{faction:"ef:allies",name:"아크라이트",defaultBody:"medium",baseTags:"arclight (arknights), arknights: endfield",skins:{
+    default:{name:"탈로스-II 협력 세력",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  belle:{faction:"zzz:cunning",name:"벨 (Belle)",defaultBody:"medium",baseTags:"belle (zenless zone zero), zenless zone zero, blue hair, short hair, green eyes, hair between eyes, red hairclip, earrings",skins:{
-    default:{name:"기본 Vibrant Store Manager",tags:"orange jacket, open jacket, sleeveless jacket, black dress, asymmetrical legwear, single black thighhigh",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},{val:"off shoulder",label:"어깨 흘러내림 (off shoulder)",default:false},{val:"dress lift",label:"원피스 들침 (dress lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]},
-    cloud:{name:"운규산 (Delicate Sunlight)",tags:"black shirt, yellow dress, chinese clothes, white pantyhose, thigh strap, tassel earrings",nudeTags:"tassel earrings",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"dress lift",label:"차이나 드레스 들침 (dress lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"스타킹/옷 찢어짐 (torn clothes)",default:false}]},
-    summer:{name:"여름 수영복 (Summer Skies)",tags:"black bucket hat, low twintails, sheer crop top, orange sports bikini, bikini under clothes, orange denim shorts, short shorts",nudeTags:"black bucket hat, low twintails",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"크롭탑 들침 (shirt lift)",default:false},{val:"swimsuit pull",label:"비키니 젖힘 (swimsuit pull)",default:false},{val:"pants pull",label:"반바지 내림 (pants pull)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false}]},
-    school:{name:"아우렐리아 교복 (Brilliance of Stars)",tags:"beret, white collar, yellow necktie, grey sweater, pleated skirt, legwear garter, black kneehighs",nudeTags:"beret",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"스웨터/셔츠 들침 (shirt lift)",default:false},{val:"skirt lift",label:"교복 치마 들침 (skirt lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"교복 흐트러짐 (disheveled)",default:false}]}
+  belle:{faction:"zzz:cunning",name:"벨 (Belle)",defaultBody:"medium",baseTags:"belle (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 Vibrant Store Manager",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},{val:"off shoulder",label:"어깨 흘러내림 (off shoulder)",default:false},{val:"dress lift",label:"원피스 들침 (dress lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]},
+    cloud:{name:"운규산 (Delicate Sunlight)",baseTagsOverride:"belle (delicate sunlight) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"dress lift",label:"차이나 드레스 들침 (dress lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"스타킹/옷 찢어짐 (torn clothes)",default:false}]},
+    summer:{name:"여름 수영복 (Summer Skies)",baseTagsOverride:"belle (summer skies) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"크롭탑 들침 (shirt lift)",default:false},{val:"swimsuit pull",label:"비키니 젖힘 (swimsuit pull)",default:false},{val:"pants pull",label:"반바지 내림 (pants pull)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false}]},
+    school:{name:"아우렐리아 교복 (Brilliance of Stars)",baseTagsOverride:"belle (brilliance of stars) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"스웨터/셔츠 들침 (shirt lift)",default:false},{val:"skirt lift",label:"교복 치마 들침 (skirt lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"교복 흐트러짐 (disheveled)",default:false}]}
   }},
-  ye_shunguang:{faction:"zzz:yunkui",name:"엽빛나 (Ye Shunguang)",defaultBody:"voluptuous",baseTags:"ye shunguang, zenless zone zero, very long hair, brown hair, black hair, red eyes, animal ears, fox ears, bushy tail, brown tail, white hairband, red ribbon",skins:{
-    default:{name:"기본 치파오 (Default Qipao)",tags:"white dress, qipao, detached sleeves, high heels, thigh marking",nudeTags:"thigh marking",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"open clothes",label:"앞섶 열림 (open clothes)",default:false},{val:"detached sleeves",label:"소매 흘러내림 (detached sleeves)",default:false},{val:"dress lift",label:"치파오 들침 (dress lift)",default:false},{val:"dress aside",label:"치파오 젖힘 (dress aside)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false},{val:"taut clothes",label:"의상 밀착 (taut clothes)",default:false}]},
-    casual:{name:"공식 사복 「따스한 빛을 모아」 (Touch of Dawnlight)",tags:"ye shunguang (touch of dawnlight), beige jacket, open jacket, white shirt, collared shirt, pleated skirt, brown skirt, necklace, bracelet, thigh marking",nudeTags:"necklace, bracelet, thigh marking",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"셔츠 들침 (shirt lift)",default:false},{val:"open jacket",label:"재킷 젖힘 (open jacket)",default:false},{val:"skirt lift",label:"스커트 들침 (skirt lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"사복 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]}
+  ye_shunguang:{faction:"zzz:yunkui",name:"엽빛나 (Ye Shunguang)",defaultBody:"voluptuous",baseTags:"ye shunguang, zenless zone zero",skins:{
+    default:{name:"기본 치파오 (Default Qipao)",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"open clothes",label:"앞섶 열림 (open clothes)",default:false},{val:"detached sleeves",label:"소매 흘러내림 (detached sleeves)",default:false},{val:"dress lift",label:"치파오 들침 (dress lift)",default:false},{val:"dress aside",label:"치파오 젖힘 (dress aside)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false},{val:"taut clothes",label:"의상 밀착 (taut clothes)",default:false}]},
+    casual:{name:"공식 사복 「따스한 빛을 모아」 (Touch of Dawnlight)",baseTagsOverride:"ye shunguang (touch of dawnlight), zenless zone zero",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"셔츠 들침 (shirt lift)",default:false},{val:"open jacket",label:"재킷 젖힘 (open jacket)",default:false},{val:"skirt lift",label:"스커트 들침 (skirt lift)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"disheveled clothes",label:"사복 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]}
   }},
-  nicole:{faction:"zzz:cunning",name:"니콜 데마라 (Nicole Demara)",defaultBody:"voluptuous",baseTags:"nicole demara (zenless zone zero), zenless zone zero, long hair, pink hair, black ribbons, green eyes, earrings",skins:{
-    default:{name:"기본 (Cunning Hares)",tags:"cropped black jacket, shoulder cutout, white tube top, micro shorts, asymmetrical legwear, thigh strap, black boots",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},{val:"jacket pull",label:"재킷 당김 (jacket pull)",default:false},{val:"shirt lift",label:"튜브탑 들침 (shirt lift)",default:false},{val:"tube top pull",label:"튜브탑 내림 (tube top pull)",default:false},{val:"pants pull",label:"반바지 내림 (pants pull)",default:false},{val:"shorts aside",label:"반바지 젖힘 (shorts aside)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"clothes pull",label:"허벅지 스트랩 당김 (clothes pull)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]},
-    cunning_cutie:{name:"공식 배포 코스튬 「깜찍한 교활」 (Cunning Cutie)",tags:"nicole demara (cunning cutie), red cropped jacket, open jacket, white crop top, denim shorts, black thighhighs, thigh strap",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"크롭탑 들침 (shirt lift)",default:false},{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},{val:"jacket pull",label:"재킷 당김 (jacket pull)",default:false},{val:"pants pull",label:"반바지 내림 (pants pull)",default:false},{val:"shorts aside",label:"반바지 젖힘 (shorts aside)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"thighhighs pull",label:"스타킹 내림 (thighhighs pull)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]}
+  nicole:{faction:"zzz:cunning",name:"니콜 데마라 (Nicole Demara)",defaultBody:"voluptuous",baseTags:"nicole demara (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Cunning Hares)",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},{val:"jacket pull",label:"재킷 당김 (jacket pull)",default:false},{val:"shirt lift",label:"튜브탑 들침 (shirt lift)",default:false},{val:"tube top pull",label:"튜브탑 내림 (tube top pull)",default:false},{val:"pants pull",label:"반바지 내림 (pants pull)",default:false},{val:"shorts aside",label:"반바지 젖힘 (shorts aside)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"clothes pull",label:"허벅지 스트랩 당김 (clothes pull)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]},
+    cunning_cutie:{name:"공식 배포 코스튬 「깜찍한 교활」 (Cunning Cutie)",baseTagsOverride:"nicole demara (cunning cutie), zenless zone zero",tags:"",nudeTags:"",clothOptions:[{val:"nude",label:"전라 (nude)",default:true},{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},{val:"topless",label:"상의 탈의 (topless)",default:false},{val:"shirt lift",label:"크롭탑 들침 (shirt lift)",default:false},{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},{val:"jacket pull",label:"재킷 당김 (jacket pull)",default:false},{val:"pants pull",label:"반바지 내림 (pants pull)",default:false},{val:"shorts aside",label:"반바지 젖힘 (shorts aside)",default:false},{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},{val:"no panties",label:"속옷 없음 (no panties)",default:false},{val:"thighhighs pull",label:"스타킹 내림 (thighhighs pull)",default:false},{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false}]}
   }},
-  anby:{faction:"zzz:cunning",name:"앤비 데마라 (Anby)",defaultBody:"medium",baseTags:"anby demara, zenless zone zero, grey hair, short hair, side braid, orange eyes",skins:{
-    default:{name:"기본 (Cunning Hares)",tags:"vest, green vest, detached sleeves, fingerless gloves, white crop top, pleated skirt, black skirt, bike shorts, black thighhighs, sneakers, headphones",nudeTags:"headphones",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
-    silver:{name:"0호 실버 솔져 (Silver Soldier)",baseTagsOverride:"anby demara (silver soldier), zenless zone zero, silver hair, short hair, yellow eyes, headband",tags:"anby demara (silver soldier), white shrug, layered dress, black thighhighs, knee boots, orange scarf",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","skirt","skirtPull","thigh","aside","nopan","taut","mess","torn","scarf")},
-    yum:{name:"공식 「오퍼레이션 얌」 (Operation Yum 2025)",tags:"anby demara (operation yum 2025), waitress, green shirt, collared shirt, short sleeves, white apron, maid apron, black skirt, pleated skirt, miniskirt, black thighhighs",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  anby:{faction:"zzz:cunning",name:"앤비 데마라 (Anby)",defaultBody:"medium",baseTags:"anby demara, zenless zone zero",skins:{
+    default:{name:"기본 (Cunning Hares)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
+    silver:{name:"0호 실버 솔져 (Silver Soldier)",baseTagsOverride:"anby demara (silver soldier), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","skirt","skirtPull","thigh","aside","nopan","taut","mess","torn","scarf")},
+    yum:{name:"공식 「오퍼레이션 얌」 (Operation Yum 2025)",baseTagsOverride:"anby demara (operation yum 2025), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  lucy:{faction:"zzz:calydon",name:"루시 (Lucy)",defaultBody:"medium",baseTags:"luciana de montefio, zenless zone zero, blonde hair, side ponytail, red eyes",skins:{
-    default:{name:"기본 (Sons of Calydon)",tags:"cropped jacket, black jacket, leather jacket, crop top, micro shorts, belt, knee boots, high heels, half gloves, pickelhaube",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")},
-    holiday:{name:"공식 「휴일의 공주」 (Princess on Holiday)",tags:"luciana de montefio (princess on holiday), white bikini, pink jacket, cropped jacket, pleated skirt, miniskirt, high heels, visor cap, ahoge, scrunchie, diving mask",nudeTags:"visor cap, ahoge, scrunchie",clothOptions:clothOf("nude","bottomless","topless","jacket","skirt","swim","aside","nopan","mess","torn")}
+  lucy:{faction:"zzz:calydon",name:"루시 (Lucy)",defaultBody:"medium",baseTags:"luciana de montefio, zenless zone zero",skins:{
+    default:{name:"기본 (Sons of Calydon)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")},
+    holiday:{name:"공식 「휴일의 공주」 (Princess on Holiday)",baseTagsOverride:"luciana de montefio (princess on holiday), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","skirt","swim","aside","nopan","mess","torn")}
   }},
-  miyabi:{faction:"zzz:section6",name:"미야비 (Hoshimi Miyabi)",defaultBody:"medium",baseTags:"hoshimi miyabi, zenless zone zero, long hair, black hair, blunt bangs, braid, red eyes, fox ears, fox girl, animal ears",skins:{
-    default:{name:"기본 (Section 6)",tags:"white shirt, dress shirt, black necktie, aqua jacket, jacket, gauntlet, pleated skirt, black skirt, high-waist skirt, black pantyhose, high heel boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
-    blossom:{name:"공식 「단아한 꽃」 (Dignified Blossom)",tags:"hoshimi miyabi (dignified blossom), japanese clothes, kimono, white dress, black skirt, bare shoulders, cleavage, detached sleeves, wide sleeves, floral print, hair ornament, black pantyhose, high heels",nudeTags:"hair ornament",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","skirt","thigh","aside","nopan","mess","torn")}
+  miyabi:{faction:"zzz:section6",name:"미야비 (Hoshimi Miyabi)",defaultBody:"medium",baseTags:"hoshimi miyabi, zenless zone zero",skins:{
+    default:{name:"기본 (Section 6)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
+    blossom:{name:"공식 「단아한 꽃」 (Dignified Blossom)",baseTagsOverride:"hoshimi miyabi (dignified blossom), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  astra:{faction:"zzz:lyra",name:"아스트라 야오 (Astra Yao)",defaultBody:"voluptuous",baseTags:"astra yao, zenless zone zero, long hair, straight hair, black hair, hair intakes, bangs, red eyes",skins:{
-    default:{name:"기본 (Stars of Lyra)",tags:"white dress, short dress, short shorts, white shorts, red shrug, frilled sleeves, pearl necklace, platform heels, black bow, bracelet, earrings, hair ornament, white hairband",nudeTags:"earrings, hair ornament, white hairband",clothOptions:clothOf("nude","bottomless","topless","dress","shorts","aside","nopan","mess","torn")},
-    chandelier:{name:"공식 「샹들리에」 (Chandelier)",tags:"astra yao (chandelier), short dress, two-tone dress, black dress, white dress, black bow, detached sleeves, cleavage cutout, short shorts, white shorts, bridal gauntlets, pearl necklace, neck ribbon, platform heels",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","shorts","aside","nopan","mess","torn")}
+  astra:{faction:"zzz:lyra",name:"아스트라 야오 (Astra Yao)",defaultBody:"voluptuous",baseTags:"astra yao, zenless zone zero",skins:{
+    default:{name:"기본 (Stars of Lyra)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","shorts","aside","nopan","mess","torn")},
+    chandelier:{name:"공식 「샹들리에」 (Chandelier)",baseTagsOverride:"astra yao (chandelier), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","shorts","aside","nopan","mess","torn")}
   }},
-  evelyn:{faction:"zzz:lyra",name:"이블린 (Evelyn Chevalier)",defaultBody:"voluptuous",baseTags:"evelyn chevalier, zenless zone zero, blonde hair, hair bun, braid, parted bangs, hair over one eye, hair intakes, purple eyes, mole under eye, butterfly hair ornament, hair ornament",skins:{
-    default:{name:"기본 (Stars of Lyra)",tags:"sleeveless shirt, collared shirt, white shirt, see-through clothes, cleavage, back cutout, necktie, jacket on shoulders, black jacket, latex pants, high-waist pants, black pants, uneven gloves, thigh strap, high heel boots, earpiece, black choker, chest harness",nudeTags:"earpiece, black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","aside","nopan","taut","mess","torn")}
+  evelyn:{faction:"zzz:lyra",name:"이블린 (Evelyn Chevalier)",defaultBody:"voluptuous",baseTags:"evelyn chevalier, zenless zone zero",skins:{
+    default:{name:"기본 (Stars of Lyra)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","aside","nopan","taut","mess","torn")}
   }},
-  trigger:{faction:"zzz:obol",name:"트리거 (Trigger)",defaultBody:"voluptuous",baseTags:"trigger (zenless zone zero), zenless zone zero, blonde hair, very long hair, high ponytail, hair ornament",skins:{
-    default:{name:"기본 (Obol Squad)",tags:"visor, covered eyes, cropped jacket, camouflage jacket, hooded jacket, crop top, chest harness, camouflage pants, black pants, thigh strap, fingerless gloves, black gloves, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","aside","nopan","mess","torn")}
+  trigger:{faction:"zzz:obol",name:"트리거 (Trigger)",defaultBody:"voluptuous",baseTags:"trigger (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Obol Squad)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","aside","nopan","mess","torn")}
   }},
-  seed:{faction:"zzz:obol",name:"시드 (Seed)",defaultBody:"medium",baseTags:"seed (zenless zone zero), zenless zone zero, aqua hair, long hair, braided ponytail, swept bangs, ahoge, aqua eyes, clover hair ornament",skins:{
-    default:{name:"기본 (Obol Squad)",tags:"sleeveless dress, multicolored dress, white dress, grey dress, bare shoulders, see-through cleavage, white thighhighs, stirrup legwear, elbow gloves, multicolored gloves, metal collar",nudeTags:"metal collar",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  seed:{faction:"zzz:obol",name:"시드 (Seed)",defaultBody:"medium",baseTags:"seed (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Obol Squad)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  orphie:{faction:"zzz:obol",name:"오피 (Orphie Magnusson)",defaultBody:"voluptuous",baseTags:"orphie magnusson, zenless zone zero, orange hair, very long hair, twintails, hair between eyes, hair intakes, green eyes, pointy ears, curled horns, mechanical tail",skins:{
-    default:{name:"기본 (Obol Squad)",tags:"black beret, hooded shrug, black jacket, two-tone dress, grey dress, turtleneck dress, zipper dress, chest belt, utility belt, garter straps, black thighhighs, asymmetrical gloves, fingerless gloves, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  orphie:{faction:"zzz:obol",name:"오피 (Orphie Magnusson)",defaultBody:"voluptuous",baseTags:"orphie magnusson, zenless zone zero",skins:{
+    default:{name:"기본 (Obol Squad)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
   }},
-  vivian:{faction:"zzz:lyra",name:"비비안 (Vivian Banshee)",defaultBody:"medium",baseTags:"vivian banshee, zenless zone zero, purple hair, multicolored hair, very long hair, drill hair, ahoge, red eyes, slit pupils, mole under eye, pointy ears",skins:{
-    default:{name:"기본 (Mockingbird)",tags:"frilled hairband, hair bow, white sleeveless shirt, white shrug, black corset, high-waist skirt, layered skirt, black dress, white dress, ascot, black pantyhose, platform heels",nudeTags:"frilled hairband",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","skirt","thigh","aside","nopan","mess","torn")},
-    iris:{name:"공식 「해안의 아이리스」 (Iris of the Shore)",tags:"vivian banshee (iris of the shore), frilled one-piece swimsuit, purple bowtie, wrist cuffs, thigh belt, high heel sandals",nudeTags:"",clothOptions:clothOf("nude","topless","swim","aside","nopan","taut","mess","torn")}
+  vivian:{faction:"zzz:lyra",name:"비비안 (Vivian Banshee)",defaultBody:"medium",baseTags:"vivian banshee, zenless zone zero",skins:{
+    default:{name:"기본 (Mockingbird)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","skirt","thigh","aside","nopan","mess","torn")},
+    iris:{name:"공식 「해안의 아이리스」 (Iris of the Shore)",baseTagsOverride:"vivian banshee (iris of the shore), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","swim","aside","nopan","taut","mess","torn")}
   }},
-  yixuan:{faction:"zzz:yunkui",name:"의현 (Yixuan)",defaultBody:"voluptuous",baseTags:"yixuan (zenless zone zero), zenless zone zero, white hair, long hair, braid, ahoge, yellow eyes, hair ornament",skins:{
-    default:{name:"기본 (Yunkui Summit)",tags:"yellow jacket, open jacket, jacket on shoulders, white shirt, cleavage cutout, black corset, high-waist shorts, belt, black fingerless gloves, asymmetrical legwear, single thighhigh, thigh strap, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","mess","torn")},
-    ink:{name:"공식 「먹의 자취」 (Trails of Ink)",tags:"yixuan (trails of ink) (zenless zone zero), black suit jacket, black dress, detached sleeves, black pantyhose",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","thigh","aside","nopan","mess","torn")}
+  yixuan:{faction:"zzz:yunkui",name:"의현 (Yixuan)",defaultBody:"voluptuous",baseTags:"yixuan (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Yunkui Summit)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","mess","torn")},
+    ink:{name:"공식 「먹의 자취」 (Trails of Ink)",baseTagsOverride:"yixuan (trails of ink) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","thigh","aside","nopan","mess","torn")}
   }},
-  jufufu:{faction:"zzz:yunkui",name:"귤복복 (Ju Fufu)",defaultBody:"small",baseTags:"ju fufu, zenless zone zero, blonde hair, long hair, green eyes, animal ears, tiger ears, animal ear fluff, tiger tail, tail bow",skins:{
-    default:{name:"기본 (Yunkui Summit)",tags:"yellow jacket, cropped jacket, open jacket, black shirt, collared shirt, black shorts, high-waist shorts, black fingerless gloves, thigh strap, white socks, sneakers",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
+  jufufu:{faction:"zzz:yunkui",name:"귤복복 (Ju Fufu)",defaultBody:"small",baseTags:"ju fufu, zenless zone zero",skins:{
+    default:{name:"기본 (Yunkui Summit)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  yuzuha:{faction:"zzz:spook",name:"유즈하 (Ukinami Yuzuha)",defaultBody:"medium",baseTags:"ukinami yuzuha, zenless zone zero, long hair, red hair, low twintails, twin braids, hair bow, white bow, green eyes",skins:{
-    default:{name:"기본 (Spook Shack)",tags:"black choker, sailor collar, white bowtie, pink cardigan, long sleeves, pleated skirt, black skirt, red skirt, striped thighhighs, asymmetrical legwear, kneehighs, black boots",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
-    tanuki:{name:"공식 「대낮의 너구리」 (Tanuki in Broad Daylight)",tags:"ukinami yuzuha (tanuki in broad daylight), swimsuit, bikini top, bikini bottom, sleeveless, short dress, white skirt, pleated skirt, bare shoulders, bracelet, sandals",nudeTags:"bracelet",clothOptions:clothOf("nude","bottomless","topless","swim","skirt","aside","nopan","mess","torn")}
+  yuzuha:{faction:"zzz:spook",name:"유즈하 (Ukinami Yuzuha)",defaultBody:"medium",baseTags:"ukinami yuzuha, zenless zone zero",skins:{
+    default:{name:"기본 (Spook Shack)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
+    tanuki:{name:"공식 「대낮의 너구리」 (Tanuki in Broad Daylight)",baseTagsOverride:"ukinami yuzuha (tanuki in broad daylight), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","skirt","aside","nopan","mess","torn")}
   }},
-  alice:{faction:"zzz:spook",name:"앨리스 (Alice Thymefield)",defaultBody:"medium",baseTags:"alice thymefield, zenless zone zero, blonde hair, long hair, low twintails, hair ornament, heterochromia, yellow eyes, red eyes, rabbit ears, rabbit tail, animal ears",skins:{
-    default:{name:"기본 (Spook Shack)",tags:"white shirt, long sleeves, pleated skirt, black skirt, green skirt, high-waist skirt, fingerless gloves, black pantyhose, white boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
-    thyme:{name:"공식 「타임의 바다」 (Sea of Thyme)",tags:"alice thymefield (sea of thyme), white choker, white hairband, pink collar, bikini, bikini top, bikini bottom, sleeveless, bare shoulders, white skirt, pink skirt, bracelet, thigh strap, sandals",nudeTags:"white choker, white hairband, bracelet, thigh strap",clothOptions:clothOf("nude","bottomless","topless","swim","skirt","aside","nopan","mess","torn")}
+  alice:{faction:"zzz:spook",name:"앨리스 (Alice Thymefield)",defaultBody:"medium",baseTags:"alice thymefield, zenless zone zero",skins:{
+    default:{name:"기본 (Spook Shack)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
+    thyme:{name:"공식 「타임의 바다」 (Sea of Thyme)",baseTagsOverride:"alice thymefield (sea of thyme), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","skirt","aside","nopan","mess","torn")}
   }},
-  lucia:{faction:"zzz:spook",name:"루시아 (Lucia Elowen)",defaultBody:"medium",baseTags:"lucia elowen, zenless zone zero, long hair, blue hair, twin braids, pointy ears, goat ears, goat tail, animal ears",skins:{
-    default:{name:"기본 (Spook Shack)",tags:"unitard, bodysuit, detached sleeves, hood, cape, green cape, thigh strap, kneehighs, asymmetrical legwear, black boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","aside","nopan","mess","torn")}
+  lucia:{faction:"zzz:spook",name:"루시아 (Lucia Elowen)",defaultBody:"medium",baseTags:"lucia elowen, zenless zone zero",skins:{
+    default:{name:"기본 (Spook Shack)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","aside","nopan","mess","torn")}
   }},
-  sunna:{faction:"zzz:angels",name:"수나 (Sunna)",defaultBody:"small",baseTags:"sunna (zenless zone zero), zenless zone zero, green hair, medium hair, side ponytail, green eyes, multicolored eyes, x hair ornament, hairclip, musical note earrings",skins:{
-    default:{name:"기본 (Angels of Delusion)",tags:"black choker, white shirt, collared shirt, puffy short sleeves, red necktie, striped arm warmers, black skirt, fur-trimmed skirt, asymmetrical legwear, single thighhigh, thigh strap, striped leg warmers",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
-    tea:{name:"공식 「애프터눈 티 브레이크」 (Afternoon Tea Break)",tags:"sunna (afternoon tea break) (zenless zone zero), maid, maid headdress, animal ear hairband, fake animal ears, black dress, frilled dress, white apron, neck bell, black garter straps, white thighhighs",nudeTags:"neck bell",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
-    business:{name:"공식 「비즈니스 망상」 (Delusions in Business)",tags:"sunna (delusions in business) (zenless zone zero), black choker, pink shirt, blue shorts, short shorts, striped arm warmers, white thighhighs",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","shorts","thigh","aside","nopan","mess","torn")}
+  sunna:{faction:"zzz:angels",name:"수나 (Sunna)",defaultBody:"small",baseTags:"sunna (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Angels of Delusion)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
+    tea:{name:"공식 「애프터눈 티 브레이크」 (Afternoon Tea Break)",baseTagsOverride:"sunna (afternoon tea break) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    business:{name:"공식 「비즈니스 망상」 (Delusions in Business)",baseTagsOverride:"sunna (delusions in business) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","shorts","thigh","aside","nopan","mess","torn")}
   }},
-  nangong:{faction:"zzz:angels",name:"남궁우 (Nangong Yu)",defaultBody:"small",baseTags:"nangong yu, zenless zone zero, black hair, pink hair, two-tone hair, multicolored hair, blunt bangs, twintails, red eyes, halo, white wings, hair bow",skins:{
-    default:{name:"기본 (Angels of Delusion)",tags:"black choker, white dress, short dress, navel cutout, red necktie, detached collar, detached sleeves, fur-trimmed sleeves, black thighhighs, platform shoes",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
-    muse:{name:"공식 「랩소디의 뮤즈」 (Rhapsody's Muse)",tags:"nangong yu (rhapsody's muse), black choker, pink bow, black dress, short dress, navel cutout, detached sleeves, fur-trimmed sleeves, black skirt, miniskirt, black shorts, frilled shorts, black thighhighs, black boots",nudeTags:"black choker, pink bow",clothOptions:clothOf("nude","bottomless","topless","dress","skirt","shorts","thigh","aside","nopan","mess","torn")},
-    heart:{name:"공식 「진심의 서포트」 (Heartfelt Support)",tags:"nangong yu (heartfelt support), black choker, pink shirt, crop top, sleeveless, bare shoulders, arm warmers, white skirt, miniskirt, pleated skirt, thighhighs, sneakers",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  nangong:{faction:"zzz:angels",name:"남궁우 (Nangong Yu)",defaultBody:"small",baseTags:"nangong yu, zenless zone zero",skins:{
+    default:{name:"기본 (Angels of Delusion)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    muse:{name:"공식 「랩소디의 뮤즈」 (Rhapsody's Muse)",baseTagsOverride:"nangong yu (rhapsody's muse), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","skirt","shorts","thigh","aside","nopan","mess","torn")},
+    heart:{name:"공식 「진심의 서포트」 (Heartfelt Support)",baseTagsOverride:"nangong yu (heartfelt support), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  cissia:{faction:"zzz:extra",name:"시시아 (Cissia)",defaultBody:"medium",baseTags:"cissia (zenless zone zero), zenless zone zero, red eyes, long hair, blonde hair, braid, side ponytail, ahoge",skins:{
-    default:{name:"기본 (Metropolitan Order)",tags:"leotard, highleg leotard, detached sleeves, frills, microskirt, black thighhighs, black boots, collar, handcuffs",nudeTags:"collar",clothOptions:clothOf("nude","bottomless","topless","dress","skirt","thigh","aside","nopan","mess","torn")}
+  cissia:{faction:"zzz:extra",name:"시시아 (Cissia)",defaultBody:"medium",baseTags:"cissia (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Metropolitan Order)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  velina:{faction:"zzz:extra",name:"벨리나 (Velina Airgid)",defaultBody:"voluptuous",baseTags:"velina airgid, zenless zone zero, purple eyes, pointy ears, very long hair, white hair",skins:{
-    default:{name:"기본 (External Strategy)",tags:"blue dress, ascot, white thighhighs, high heels",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","thigh","aside","nopan","mess","torn")},
-    leisure:{name:"공식 「여가의 그늘」 (Shade of Leisure)",tags:"velina airgid (shade of leisure), black dress, slit dress, side slit, bare shoulders, cleavage, black skirt, black pantyhose, high heels",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","skirt","thigh","aside","nopan","mess","torn")}
+  velina:{faction:"zzz:extra",name:"벨리나 (Velina Airgid)",defaultBody:"voluptuous",baseTags:"velina airgid, zenless zone zero",skins:{
+    default:{name:"기본 (External Strategy)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","thigh","aside","nopan","mess","torn")},
+    leisure:{name:"공식 「여가의 그늘」 (Shade of Leisure)",baseTagsOverride:"velina airgid (shade of leisure), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  norma:{faction:"zzz:extra",name:"노르마 (Norma Hollowell)",defaultBody:"medium",baseTags:"norma hollowell, zenless zone zero, heterochromia, blue eyes, purple eyes, very long hair, blonde hair, blunt bangs, sidelocks, twin braids",skins:{
-    default:{name:"기본 (External Strategy)",tags:"open coat, blue coat, blue dress, white dress, white gloves, white thighhighs, garter straps, high heel boots, shako cap",nudeTags:"shako cap",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","thigh","aside","nopan","mess","torn")}
+  norma:{faction:"zzz:extra",name:"노르마 (Norma Hollowell)",defaultBody:"medium",baseTags:"norma hollowell, zenless zone zero",skins:{
+    default:{name:"기본 (External Strategy)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","thigh","aside","nopan","mess","torn")}
   }},
-  remielle:{faction:"zzz:extra",name:"레미엘 (Remielle Dan)",defaultBody:"voluptuous",baseTags:"remielle dan, zenless zone zero, pink hair, medium hair, hair intakes, ahoge, pink eyes, white pupils, pointy ears, white wings, feathered wings",skins:{
-    default:{name:"기본 (Covenant of Dayat)",tags:"white dress, detached sleeves, hair ornament, hairband, white thighhighs, high heels",nudeTags:"hair ornament, hairband",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
-    moonlight:{name:"공식 「달빛의 속삭임」 (Moonlight Whispers)",tags:"remielle dan (moonlight whispers), black dress, back cutout, chest belt, black thighhighs, lace-trimmed thighhighs, garter straps, hair ornament, hair ribbon, mouth mask",nudeTags:"hair ornament, hair ribbon",baseTagsOverride:"remielle dan, zenless zone zero, pink hair, medium hair, hair intakes, ahoge, pink eyes, white pupils, pointy ears, low wings",clothOptions:clothOf("nude","bottomless","topless","dress","thigh","aside","nopan","mess","torn")},
-    tea:{name:"공식 「즐거운 애프터눈 티」 (A Lovely Afternoon Tea)",baseTagsOverride:"remielle dan, zenless zone zero, pink hair, medium hair, hair intakes, ahoge, pink eyes, white pupils, pointy ears, low wings",tags:"remielle dan (a lovely afternoon tea), maid, maid headdress, black hairband, black dress, frilled dress, maid apron, white apron, white thighhighs",nudeTags:"maid headdress, black hairband",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  remielle:{faction:"zzz:extra",name:"레미엘 (Remielle Dan)",defaultBody:"voluptuous",baseTags:"remielle dan, zenless zone zero",skins:{
+    default:{name:"기본 (Covenant of Dayat)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    moonlight:{name:"공식 「달빛의 속삭임」 (Moonlight Whispers)",baseTagsOverride:"remielle dan (moonlight whispers), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","thigh","aside","nopan","mess","torn")},
+    tea:{name:"공식 「즐거운 애프터눈 티」 (A Lovely Afternoon Tea)",baseTagsOverride:"remielle dan (a lovely afternoon tea), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  dialyn:{faction:"zzz:krampus",name:"다이아린 (Dialyn)",defaultBody:"small",baseTags:"dialyn (zenless zone zero), zenless zone zero, black hair, white hair, split-color hair, multicolored hair, long hair, twin braids, double bun, ahoge, yellow eyes, hair ornament, earrings",skins:{
-    default:{name:"기본 (Krampus)",tags:"white dress, chinese clothes, qipao, bare shoulders, detached sleeves, wide sleeves, necktie, white thighhighs, bell",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  dialyn:{faction:"zzz:krampus",name:"다이아린 (Dialyn)",defaultBody:"small",baseTags:"dialyn (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Krampus)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
   }},
-  zhao:{faction:"zzz:krampus",name:"자오 (Zhao)",defaultBody:"small",baseTags:"zhao (zenless zone zero), zenless zone zero, pink hair, long hair, twin braids, double bun, ahoge, red eyes, white pupils, animal ears, rabbit ears, animal ear fluff, rabbit tail, furry female, white fur, earrings",skins:{
-    default:{name:"기본 (Krampus)",tags:"chinese clothes, aqua shirt, long sleeves, black dress, sleeveless dress, black apron, thigh strap, anklet, bell",nudeTags:"anklet",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","aside","nopan","mess","torn")}
+  zhao:{faction:"zzz:krampus",name:"자오 (Zhao)",defaultBody:"small",baseTags:"zhao (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Krampus)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","aside","nopan","mess","torn")}
   }},
-  phoenix:{faction:"zzz:krampus",name:"피닉스 (Phoenix Reffaella)",defaultBody:"small",baseTags:"phoenix reffaella, zenless zone zero, yellow eyes, long hair, blonde hair",skins:{
-    default:{name:"기본 (Krampus)",tags:"white shirt, puffy sleeves, short sleeves, leotard, white leotard, detached sleeves, detached wings, white thighhighs, garter straps, high heel boots",nudeTags:"detached wings",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","thigh","aside","nopan","mess","torn")},
-    daydream:{name:"공식 「백일몽」 (Daydream Complex)",tags:"phoenix reffaella (daydream complex), sailor collar, white shirt, short sleeves, blue bodysuit, leotard, detached wings, white thighhighs, garter straps, high heel boots",nudeTags:"detached wings",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","thigh","aside","nopan","taut","mess","torn")},
-    illness:{name:"공식 「삶이라는 병」 (The Illness Called Life)",tags:"phoenix reffaella (the illness called life), sailor collar, black shirt, short sleeves, white bodysuit, white leotard, detached wings, black thighhighs, garter straps, high heel boots",nudeTags:"detached wings",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","thigh","aside","nopan","taut","mess","torn")}
+  phoenix:{faction:"zzz:krampus",name:"피닉스 (Phoenix Reffaella)",defaultBody:"small",baseTags:"phoenix reffaella, zenless zone zero",skins:{
+    default:{name:"기본 (Krampus)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","thigh","aside","nopan","mess","torn")},
+    daydream:{name:"공식 「백일몽」 (Daydream Complex)",baseTagsOverride:"phoenix reffaella (daydream complex), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","thigh","aside","nopan","taut","mess","torn")},
+    illness:{name:"공식 「삶이라는 병」 (The Illness Called Life)",baseTagsOverride:"phoenix reffaella (the illness called life), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","thigh","aside","nopan","taut","mess","torn")}
   }},
-  ellen:{faction:"zzz:victoria",name:"엘렌 조 (Ellen Joe)",defaultBody:"voluptuous",baseTags:"ellen joe, zenless zone zero, black hair, red hair, colored inner hair, short hair, red eyes, sharp teeth, shark tail, shark girl, ear piercing, hairclip",skins:{
-    default:{name:"기본 (Victoria Housekeeping)",tags:"maid, maid headdress, spiked collar, black dress, puffy short sleeves, maid apron, wrist cuffs, black pantyhose, argyle pantyhose",nudeTags:"spiked collar",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
-    school:{name:"공식 교복 (On Campus)",tags:"ellen joe (on campus), white shirt, collared shirt, black choker, pleated skirt, black skirt, black pantyhose, x hair ornament",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  ellen:{faction:"zzz:victoria",name:"엘렌 조 (Ellen Joe)",defaultBody:"voluptuous",baseTags:"ellen joe, zenless zone zero",skins:{
+    default:{name:"기본 (Victoria Housekeeping)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    school:{name:"공식 교복 (On Campus)",baseTagsOverride:"ellen joe (on campus), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  zhuyuan:{faction:"zzz:neps",name:"주연 (Zhu Yuan)",defaultBody:"voluptuous",baseTags:"zhu yuan, zenless zone zero, black hair, red hair, streaked hair, long hair, ponytail, ahoge, orange eyes, hair ornament",skins:{
-    default:{name:"기본 (N.E.P.S.)",tags:"police uniform, blue jacket, cropped jacket, collared shirt, green necktie, black vest, black gloves, high-waist pants, black pants, belt, thigh strap, knee pads",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","aside","nopan","taut","mess","torn")}
+  zhuyuan:{faction:"zzz:neps",name:"주연 (Zhu Yuan)",defaultBody:"voluptuous",baseTags:"zhu yuan, zenless zone zero",skins:{
+    default:{name:"기본 (N.E.P.S.)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","aside","nopan","taut","mess","torn")}
   }},
-  janedoe:{faction:"zzz:neps",name:"제인 도 (Jane Doe)",defaultBody:"voluptuous",baseTags:"jane doe (zenless zone zero), zenless zone zero, black hair, red hair, short hair, blunt bangs, hair intakes, blue eyes, mouse ears, animal ears, mouse tail, earrings",skins:{
-    default:{name:"기본 (N.E.P.S.)",tags:"fur-trimmed jacket, cropped jacket, black crop top, necktie, black fingerless gloves, black shorts, high-waist shorts, asymmetrical legwear, single garter strap, single thighhigh, torn pantyhose, high heel boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","mess","torn")},
-    nocturne:{name:"공식 「빛의 녹턴」 (Nocturne of Light)",tags:"jane doe (nocturne of light), o-ring choker, one-piece swimsuit, detached sleeves, fishnet sleeves, black sarong, bracelet, high heel sandals",nudeTags:"o-ring choker, bracelet",clothOptions:clothOf("nude","topless","swim","skirt","aside","nopan","taut","mess","torn")}
+  janedoe:{faction:"zzz:neps",name:"제인 도 (Jane Doe)",defaultBody:"voluptuous",baseTags:"jane doe (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (N.E.P.S.)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","mess","torn")},
+    nocturne:{name:"공식 「빛의 녹턴」 (Nocturne of Light)",baseTagsOverride:"jane doe (nocturne of light), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","swim","skirt","aside","nopan","taut","mess","torn")}
   }},
-  burnice:{faction:"zzz:calydon",name:"버니스 화이트 (Burnice White)",defaultBody:"voluptuous",baseTags:"burnice white, zenless zone zero, blonde hair, short twintails, red eyes, hair ornament",skins:{
-    default:{name:"기본 (Sons of Calydon)",tags:"eyewear on head, sunglasses, black jacket, cropped jacket, leather jacket, red halterneck, black tube top, cleavage cutout, black skirt, pleated skirt, miniskirt, belt, black fingerless gloves, thigh strap, black thighhighs, high heel boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
+  burnice:{faction:"zzz:calydon",name:"버니스 화이트 (Burnice White)",defaultBody:"voluptuous",baseTags:"burnice white, zenless zone zero",skins:{
+    default:{name:"기본 (Sons of Calydon)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  yanagi:{faction:"zzz:section6",name:"츠키시로 야나기 (Tsukishiro Yanagi)",defaultBody:"voluptuous",baseTags:"tsukishiro yanagi, zenless zone zero, pink hair, long hair, hair between eyes, pink eyes, semi-rimless eyewear, glasses, earpiece",skins:{
-    default:{name:"기본 (Section 6)",tags:"white shirt, dress shirt, collared shirt, frilled sleeves, black neck ribbon, shoulder armor, underbust, belt, black skirt, high-waist skirt, pencil skirt, black gloves, id card, high heels",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","aside","nopan","taut","mess","torn")}
+  yanagi:{faction:"zzz:section6",name:"츠키시로 야나기 (Tsukishiro Yanagi)",defaultBody:"voluptuous",baseTags:"tsukishiro yanagi, zenless zone zero",skins:{
+    default:{name:"기본 (Section 6)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","aside","nopan","taut","mess","torn")}
   }},
-  caesar:{faction:"zzz:calydon",name:"카이사르 킹 (Caesar King)",defaultBody:"voluptuous",baseTags:"caesar king (zenless zone zero), zenless zone zero, green hair, long hair, hair intakes, sidelocks, yellow eyes, hair ornament",skins:{
-    default:{name:"기본 (Sons of Calydon)",tags:"fur-trimmed jacket, black jacket, open jacket, short dress, black dress, cleavage cutout, black shorts, belt, black gloves, elbow gloves, garter straps, black thighhighs, boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","shorts","thigh","aside","nopan","mess","torn")}
+  caesar:{faction:"zzz:calydon",name:"카이사르 킹 (Caesar King)",defaultBody:"voluptuous",baseTags:"caesar king (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Sons of Calydon)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","shorts","thigh","aside","nopan","mess","torn")}
   }},
-  qingyi:{faction:"zzz:neps",name:"청의 (Qingyi)",defaultBody:"small",baseTags:"qingyi (zenless zone zero), zenless zone zero, green hair, very long hair, twintails, yellow eyes, sphere hair ornament, android",skins:{
-    default:{name:"기본 (N.E.P.S.)",tags:"black choker, sleeveless, crop top, midriff, black shorts, short shorts, black gloves, fingerless gloves, elbow gloves, knee boots",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","shorts","aside","nopan","mess","torn")}
+  qingyi:{faction:"zzz:neps",name:"청의 (Qingyi)",defaultBody:"small",baseTags:"qingyi (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (N.E.P.S.)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","shorts","aside","nopan","mess","torn")}
   }},
-  grace:{faction:"zzz:belobog",name:"그레이스 하워드 (Grace Howard)",defaultBody:"voluptuous",baseTags:"grace howard, zenless zone zero, black hair, short hair, low ponytail, ahoge, orange eyes",skins:{
-    default:{name:"기본 (Belobog)",tags:"goggles on head, black choker, black crop top, sleeveless, bare shoulders, midriff, detached sleeves, black gloves, fingerless gloves, belt, black pants, knee pads, sneakers",nudeTags:"goggles on head, black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","aside","nopan","taut","mess","torn")}
+  grace:{faction:"zzz:belobog",name:"그레이스 하워드 (Grace Howard)",defaultBody:"voluptuous",baseTags:"grace howard, zenless zone zero",skins:{
+    default:{name:"기본 (Belobog)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","aside","nopan","taut","mess","torn")}
   }},
-  rina:{faction:"zzz:victoria",name:"리나 (Alexandrina Sebastiane)",defaultBody:"voluptuous",baseTags:"alexandrina sebastiane, zenless zone zero, white hair, very long hair, hime cut, hair between eyes, red eyes",skins:{
-    default:{name:"기본 (Victoria Housekeeping)",tags:"maid, maid headdress, black dress, long sleeves, puffy sleeves, maid apron, white bowtie, black gloves, fingerless gloves, asymmetrical legwear, single thighhigh, single leg pantyhose",nudeTags:"maid headdress",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  rina:{faction:"zzz:victoria",name:"리나 (Alexandrina Sebastiane)",defaultBody:"voluptuous",baseTags:"alexandrina sebastiane, zenless zone zero",skins:{
+    default:{name:"기본 (Victoria Housekeeping)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  soldier11:{faction:"zzz:obol",name:"11호 (Soldier 11)",defaultBody:"medium",baseTags:"soldier 11 (zenless zone zero), zenless zone zero, grey hair, ponytail, hair between eyes, orange eyes",skins:{
-    default:{name:"기본 (Obol Squad)",tags:"goggles, orange-tinted eyewear, black scarf, short dress, black dress, sleeveless dress, orange shirt, detached sleeves, black gloves, black pants, armored boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","pants","scarf","aside","nopan","mess","torn")}
+  soldier11:{faction:"zzz:obol",name:"11호 (Soldier 11)",defaultBody:"medium",baseTags:"soldier 11 (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Obol Squad)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","dress","pants","scarf","aside","nopan","mess","torn")}
   }},
-  nekomata:{faction:"zzz:cunning",name:"네코마타 (Nekomiya Mana)",defaultBody:"small",baseTags:"nekomiya mana, zenless zone zero, black hair, long hair, ponytail, red eyes, dark skin, animal ears, cat ears, two tails, cat tail, forehead mark",skins:{
-    default:{name:"기본 (Cunning Hares)",tags:"red hairband, neck bell, red leotard, leotard under clothes, detached sleeves, black shorts, black thighhighs, boots",nudeTags:"neck bell, red hairband",clothOptions:clothOf("nude","bottomless","topless","open","pants","shorts","thigh","aside","nopan","mess","torn")}
+  nekomata:{faction:"zzz:cunning",name:"네코마타 (Nekomiya Mana)",defaultBody:"small",baseTags:"nekomiya mana, zenless zone zero",skins:{
+    default:{name:"기본 (Cunning Hares)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","pants","shorts","thigh","aside","nopan","mess","torn")}
   }},
-  corin:{faction:"zzz:victoria",name:"코린 (Corin Wickes)",defaultBody:"small",baseTags:"corin wickes, zenless zone zero, green hair, long hair, twintails, purple eyes, black ribbon",skins:{
-    default:{name:"기본 (Victoria Housekeeping)",tags:"maid, maid headdress, black dress, frilled dress, puffy short sleeves, maid apron, white apron, wrist cuffs, black boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  corin:{faction:"zzz:victoria",name:"코린 (Corin Wickes)",defaultBody:"small",baseTags:"corin wickes, zenless zone zero",skins:{
+    default:{name:"기본 (Victoria Housekeeping)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
   }},
-  koleda:{faction:"zzz:belobog",name:"콜레다 (Koleda Belobog)",defaultBody:"small",baseTags:"koleda belobog, zenless zone zero, red hair, very long hair, low twintails, ahoge, red eyes, eyepatch",skins:{
-    default:{name:"기본 (Belobog)",tags:"animal ear hairband, black hairband, metal collar, black crop top, sleeveless, flame print, bare shoulders, fingerless gloves, single elbow glove, white pants, baggy pants, jacket around waist, belt, boots",nudeTags:"metal collar",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","aside","nopan","mess","torn")}
+  koleda:{faction:"zzz:belobog",name:"콜레다 (Koleda Belobog)",defaultBody:"small",baseTags:"koleda belobog, zenless zone zero",skins:{
+    default:{name:"기본 (Belobog)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","aside","nopan","mess","torn")}
   }},
-  piper:{faction:"zzz:calydon",name:"파이퍼 (Piper Wheel)",defaultBody:"small",baseTags:"piper wheel, zenless zone zero, blonde hair, long hair, single hair bun, green eyes, hair ornament, earrings",skins:{
-    default:{name:"기본 (Sons of Calydon)",tags:"goggles around neck, black choker, black camisole, crop top, bare shoulders, detached sleeves, orange gloves, black shorts, short shorts, detached pants, orange thigh boots",nudeTags:"black choker, goggles around neck",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","shorts","thigh","aside","nopan","mess","torn")}
+  piper:{faction:"zzz:calydon",name:"파이퍼 (Piper Wheel)",defaultBody:"small",baseTags:"piper wheel, zenless zone zero",skins:{
+    default:{name:"기본 (Sons of Calydon)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","shorts","thigh","aside","nopan","mess","torn")}
   }},
-  soukaku:{faction:"zzz:section6",name:"소우카쿠 (Soukaku)",defaultBody:"small",baseTags:"soukaku (zenless zone zero), zenless zone zero, white hair, short hair, red eyes, blue skin, oni, horns, pointy ears, ear piercing",skins:{
-    default:{name:"기본 (Section 6)",tags:"black choker, green jacket, open jacket, white shirt, collared shirt, black necktie, black skirt, pleated skirt",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")}
+  soukaku:{faction:"zzz:section6",name:"소우카쿠 (Soukaku)",defaultBody:"small",baseTags:"soukaku (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Section 6)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")}
   }},
-  pulchra:{faction:"zzz:calydon",name:"풀크라 (Pulchra Fellini)",defaultBody:"voluptuous",baseTags:"pulchra fellini, zenless zone zero, blonde hair, long hair, ponytail, green eyes, animal ears, animal ear fluff, cat tail, furry female, orange fur, body fur",skins:{
-    default:{name:"기본 (Sons of Calydon)",tags:"mouth mask, black choker, black jacket, cropped jacket, open jacket, detached sleeves, white shirt, crop top, criss-cross halter, black fingerless gloves, denim shorts, short shorts, belt, thigh strap",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
+  pulchra:{faction:"zzz:calydon",name:"풀크라 (Pulchra Fellini)",defaultBody:"voluptuous",baseTags:"pulchra fellini, zenless zone zero",skins:{
+    default:{name:"기본 (Sons of Calydon)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  yidhari:{faction:"zzz:spook",name:"이드하리 (Yidhari Murphy)",defaultBody:"voluptuous",baseTags:"yidhari (zenless zone zero), zenless zone zero, blonde hair, black hair, streaked hair, short hair, ahoge, purple eyes, ringed eyes, mole under mouth, tentacle tail, multiple tails",skins:{
-    default:{name:"기본 (Spook Shack)",tags:"black beret, halter shirt, two-tone shirt, cleavage cutout, detached sleeves, black shorts, high-waist shorts, half-skirt, yellow skirt, single garter strap, single thighhigh, torn thighhighs, high heels",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","pants","shorts","thigh","aside","nopan","mess","torn")}
+  yidhari:{faction:"zzz:spook",name:"이드하리 (Yidhari Murphy)",defaultBody:"voluptuous",baseTags:"yidhari (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Spook Shack)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","pants","shorts","thigh","aside","nopan","mess","torn")}
   }},
-  aria:{faction:"zzz:angels",name:"아리아 (Aria)",defaultBody:"small",baseTags:"aria (zenless zone zero), zenless zone zero, pink hair, aqua streaks, streaked hair, quad tails, blue eyes, pink pupils, black bow, hair bow, headphones, low wings, angel wings",skins:{
-    default:{name:"기본 (Angels of Delusion)",tags:"white collar, white dress, strapless dress, layered dress, frilled sleeves, puffy sleeves, pink fingerless gloves, striped socks, white boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")},
-    discordant:{name:"공식 「불협화음」 (Discordant Note)",tags:"aria (discordant note) (zenless zone zero), black choker, pink camisole, black corset, layered skirt, black skirt, elbow gloves, lace gloves, asymmetrical legwear, single thighhigh, black thighhighs, platform shoes",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  aria:{faction:"zzz:angels",name:"아리아 (Aria)",defaultBody:"small",baseTags:"aria (zenless zone zero), zenless zone zero",skins:{
+    default:{name:"기본 (Angels of Delusion)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")},
+    discordant:{name:"공식 「불협화음」 (Discordant Note)",baseTagsOverride:"aria (discordant note) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  sigrid:{faction:"zzz:extra",name:"시그리드 (Sigrid de L'Azur)",defaultBody:"voluptuous",baseTags:"sigrid de l'azur, zenless zone zero, blonde hair, high ponytail, green eyes, animal ears, horse ears, horse tail, hair ribbon",skins:{
-    default:{name:"기본 (Airspace Patrol)",tags:"leotard, blue necktie, detached sleeves, fingerless gloves, elbow gloves, white thighhighs, hairband",nudeTags:"hairband",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")}
+  sigrid:{faction:"zzz:extra",name:"시그리드 (Sigrid de L'Azur)",defaultBody:"voluptuous",baseTags:"sigrid de l'azur, zenless zone zero",skins:{
+    default:{name:"기본 (Airspace Patrol)",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")}
   }},
-  hsr_stelle:{faction:"hsr:express",name:"스텔라 (Stelle)",defaultBody:"medium",baseTags:"stelle (honkai: star rail), honkai: star rail, grey hair, long hair, hair between eyes, yellow eyes",skins:{
-    default:{name:"기본 (개척자)",tags:"black jacket, open jacket, long sleeves, white shirt, sleeveless shirt, yellow ribbon, black gloves, black skirt, miniskirt, thigh strap, black boots",nudeTags:"thigh strap",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")}
+  hsr_stelle:{faction:"hsr:express",name:"스텔라 (Stelle)",defaultBody:"medium",baseTags:"stelle (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (개척자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")},
+    yellow_purple:{name:"공식 「옐로 퍼플 스타일」 (Yellow-Purple Style)",baseTagsOverride:"stelle (yellow-purple style) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")}
   }},
-  hsr_march7th:{faction:"hsr:express",name:"Mar. 7th · 삼칠이 (March 7th)",defaultBody:"medium",baseTags:"march 7th (honkai: star rail), honkai: star rail, pink hair, short hair, hair between eyes, blue eyes, pink eyes, gradient eyes",skins:{
-    default:{name:"기본 (보존)",tags:"black choker, white shirt, blue jacket, cropped jacket, off shoulder, blue skirt, pleated skirt, partially fingerless gloves, single thigh strap, earrings",nudeTags:"black choker, earrings",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")},
-    hunt:{name:"선주 수렵 (검칠이)",tags:"march 7th (hunt) (honkai: star rail), chinese clothes, hair ribbon, white dress, red jacket, open jacket, detached sleeves, black shorts, fingerless gloves, thighhighs, high heel boots",nudeTags:"hair ribbon",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","shorts","thigh","aside","nopan","mess","torn")},
-    evernight:{name:"에버나이트 (Evernight)",tags:"hair flower, black dress, black jacket, detached sleeves, black gloves, thigh strap, high heel boots",nudeTags:"hair flower",baseTagsOverride:"evernight (honkai: star rail), honkai: star rail, pink hair, very long hair, low twintails, hair between eyes, red eyes",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","aside","nopan","mess","torn")}
+  hsr_march7th:{faction:"hsr:express",name:"Mar. 7th · 삼칠이 (March 7th)",defaultBody:"medium",baseTags:"march 7th (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (보존)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")},
+    hunt:{name:"선주 수렵 (검칠이)",baseTagsOverride:"march 7th (hunt) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","shorts","thigh","aside","nopan","mess","torn")},
+    evernight:{name:"에버나이트 (Evernight)",baseTagsOverride:"evernight (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","aside","nopan","mess","torn")},
+    nascent_spring:{name:"공식 「겨울이 가고 찾아온 봄」 (Nascent Spring)",baseTagsOverride:"march 7th (nascent spring) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")}
   }},
-  hsr_kafka:{faction:"hsr:hunters",name:"카프카 (Kafka)",defaultBody:"voluptuous",baseTags:"kafka (honkai: star rail), honkai: star rail, purple hair, long hair, bangs, sidelocks, purple eyes",skins:{
-    default:{name:"기본 (스텔라론 헌터)",tags:"sunglasses, eyewear on head, black coat, coat on shoulders, white shirt, collared shirt, shoulder cutout, chest harness, purple gloves, high-waist shorts, black shorts, black pantyhose, thigh strap, boots",nudeTags:"sunglasses, eyewear on head",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","taut","mess","torn")}
+  hsr_kafka:{faction:"hsr:hunters",name:"카프카 (Kafka)",defaultBody:"voluptuous",baseTags:"kafka (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (스텔라론 헌터)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","thigh","aside","nopan","taut","mess","torn")}
   }},
-  hsr_firefly:{faction:"hsr:hunters",name:"반디 (Firefly)",defaultBody:"medium",baseTags:"firefly (honkai: star rail), honkai: star rail, grey hair, gradient hair, very long hair, hair intakes, blue eyes, pink eyes, multicolored eyes, black hairband, hair bow",skins:{
-    default:{name:"기본 (스텔라론 헌터)",tags:"white shirt, collared shirt, orange neckerchief, cropped jacket, capelet, detached sleeves, green skirt, pleated skirt, miniskirt, thighhighs, high heel boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
-    plugsuit:{name:"SAM 플러그슈트 (Plugsuit)",tags:"white bodysuit, tight bodysuit, plugsuit, green lines",nudeTags:"",clothOptions:clothOf("nude","taut","mess","torn")}
+  hsr_firefly:{faction:"hsr:hunters",name:"반디 (Firefly)",defaultBody:"medium",baseTags:"firefly (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (스텔라론 헌터)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
+    plugsuit:{name:"SAM 플러그슈트 (Plugsuit)",tags:"plugsuit",nudeTags:"",clothOptions:clothOf("nude","taut","mess","torn")},
+    spring_missive:{name:"공식 「봄날의 선물」 (Spring Missive)",baseTagsOverride:"firefly (spring missive) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
   }},
-  hsr_silverwolf:{faction:"hsr:hunters",name:"은랑 (Silver Wolf)",defaultBody:"small",baseTags:"silver wolf (honkai: star rail), honkai: star rail, grey hair, long hair, drill hair, ponytail, grey eyes, hair ribbon",skins:{
-    default:{name:"기본 (스텔라론 헌터)",tags:"sunglasses, eyewear on head, black choker, black jacket, cropped jacket, open jacket, crop top, white shirt, midriff, navel, black shorts, short shorts, fishnets, asymmetrical legwear, fingerless gloves, black gloves, thigh strap, boots",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
+  hsr_silverwolf:{faction:"hsr:hunters",name:"은랑 (Silver Wolf)",defaultBody:"small",baseTags:"silver wolf (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (스텔라론 헌터)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  hsr_acheron:{faction:"hsr:penacony",name:"아케론 (Acheron)",defaultBody:"voluptuous",baseTags:"acheron (honkai: star rail), honkai: star rail, purple hair, very long hair, hair over one eye, streaked hair, purple eyes, hair ornament, leg tattoo",skins:{
-    default:{name:"기본 (자멸자)",tags:"black choker, halterneck, black bra, cleavage, midriff, navel, white coat, open coat, single wide sleeve, shoulder armor, black shorts, short shorts, asymmetrical gloves, elbow gloves, asymmetrical legwear, single thigh boot",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","bra","jacket","pants","shorts","aside","nopan","mess","torn")}
+  hsr_acheron:{faction:"hsr:penacony",name:"아케론 (Acheron)",defaultBody:"voluptuous",baseTags:"acheron (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (자멸자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","bra","jacket","pants","shorts","aside","nopan","mess","torn")}
   }},
-  hsr_blackswan:{faction:"hsr:penacony",name:"블랙 스완 (Black Swan)",defaultBody:"voluptuous",baseTags:"black swan (honkai: star rail), honkai: star rail, purple hair, long hair, purple eyes, yellow pupils, gradient eyes, earrings",skins:{
-    default:{name:"기본 (기억의 정원)",tags:"purple veil, head veil, lace choker, halterneck, purple dress, black leotard, cleavage, bare shoulders, detached sleeves, black gloves, elbow gloves, belt, garter straps, black thighhighs, thigh boots",nudeTags:"purple veil, head veil, lace choker",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  hsr_blackswan:{faction:"hsr:penacony",name:"블랙 스완 (Black Swan)",defaultBody:"voluptuous",baseTags:"black swan (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (기억의 정원)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
   }},
-  hsr_sparkle:{faction:"hsr:penacony",name:"스파클 (Sparkle)",defaultBody:"small",baseTags:"sparkle (honkai: star rail), honkai: star rail, black hair, long hair, twintails, red eyes, magenta eyes, hair bow, red ribbon",skins:{
-    default:{name:"기본 (가면의 우인)",tags:"fox mask, mask on head, black choker, bell, red dress, japanese clothes, kimono, bare shoulders, cleavage cutout, obi, detached sleeves, wide sleeves, thigh strap, red sandals, bandages",nudeTags:"fox mask, mask on head, black choker, bell",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
+  hsr_sparkle:{faction:"hsr:penacony",name:"스파클 (Sparkle)",defaultBody:"small",baseTags:"sparkle (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (가면의 우인)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
   }},
-  hsr_robin:{faction:"hsr:penacony",name:"로빈 (Robin)",defaultBody:"medium",baseTags:"robin (honkai: star rail), honkai: star rail, blue hair, grey hair, long hair, hair between eyes, hair intakes, green eyes, head wings, halo, earrings",skins:{
-    default:{name:"기본 (페나코니 디바)",tags:"choker, detached collar, white dress, purple dress, strapless dress, bare shoulders, cleavage, detached sleeves, white gloves, bracelet, high heels",nudeTags:"choker, bracelet",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  hsr_robin:{faction:"hsr:penacony",name:"로빈 (Robin)",defaultBody:"medium",baseTags:"robin (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (페나코니 디바)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
   }},
-  hsr_ruanmei:{faction:"hsr:genius",name:"완·매 (Ruan Mei)",defaultBody:"voluptuous",baseTags:"ruan mei (honkai: star rail), honkai: star rail, black hair, long hair, half updo, hair bun, aqua eyes, green eyes, hair ornament, hair flower",skins:{
-    default:{name:"기본 (지니어스 클럽)",tags:"pearl necklace, detached collar, white capelet, china dress, aqua dress, strapless dress, bare shoulders, black corset, pelvic curtain, side slit, green gloves, elbow gloves, thigh strap, high heels",nudeTags:"pearl necklace, thigh strap",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
+  hsr_ruanmei:{faction:"hsr:genius",name:"완·매 (Ruan Mei)",defaultBody:"voluptuous",baseTags:"ruan mei (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (지니어스 클럽)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")},
+    plumblossom:{name:"공식 「눈 속 매화의 서신」 (Plumblossom Letter)",baseTagsOverride:"ruan mei (plumblossom letter) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
-  hsr_theherta:{faction:"hsr:genius",name:"더 헤르타 (The Herta)",defaultBody:"medium",baseTags:"the herta (honkai: star rail), honkai: star rail, grey hair, brown hair, very long hair, sidelocks, ahoge, purple eyes, earrings",skins:{
-    default:{name:"기본 (지니어스 클럽 마녀)",tags:"witch hat, hat flower, black choker, white ascot, purple dress, black dress, strapless dress, bare shoulders, detached sleeves, long sleeves, fingerless gloves, elbow gloves, grey pantyhose, thigh strap, high heel boots",nudeTags:"witch hat, black choker",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  hsr_theherta:{faction:"hsr:genius",name:"더 헤르타 (The Herta)",defaultBody:"medium",baseTags:"the herta (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (지니어스 클럽 마녀)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  hsr_feixiao:{faction:"hsr:xianzhou",name:"비소 (Feixiao)",defaultBody:"voluptuous",baseTags:"feixiao (honkai: star rail), honkai: star rail, white hair, aqua hair, multicolored hair, very long hair, high ponytail, blue eyes, animal ears, fox ears, animal ear fluff, forehead mark, earrings",skins:{
-    default:{name:"기본 (천격장군)",tags:"chinese clothes, white coat, open coat, long sleeves, blue shirt, sleeveless, bare shoulders, black shorts, belt, black gloves, thigh strap, knee boots",nudeTags:"thigh strap",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","taut","mess","torn")}
+  hsr_feixiao:{faction:"hsr:xianzhou",name:"비소 (Feixiao)",defaultBody:"voluptuous",baseTags:"feixiao (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (천격장군)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","pants","shorts","aside","nopan","taut","mess","torn")}
   }},
-  hsr_jingliu:{faction:"hsr:xianzhou",name:"경류 (Jingliu)",defaultBody:"voluptuous",baseTags:"jingliu (honkai: star rail), honkai: star rail, white hair, very long hair, low ponytail, red eyes, hair ornament, hair ribbon",skins:{
-    default:{name:"기본 (전임 검수)",tags:"black blindfold, chinese clothes, blue dress, black dress, bare shoulders, cleavage cutout, detached sleeves, black gloves, black pantyhose, ankle boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  hsr_jingliu:{faction:"hsr:xianzhou",name:"경류 (Jingliu)",defaultBody:"voluptuous",baseTags:"jingliu (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (전임 검수)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  hsr_fuxuan:{faction:"hsr:xianzhou",name:"부현 (Fu Xuan)",defaultBody:"small",baseTags:"fu xuan (honkai: star rail), honkai: star rail, pink hair, very long hair, low twintails, hair rings, yellow eyes, forehead jewel, forehead mark",skins:{
-    default:{name:"기본 (태복사 태복)",tags:"chinese clothes, black dress, pink dress, sleeveless dress, bare shoulders, detached sleeves, wide sleeves, white pantyhose, black high heels",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  hsr_fuxuan:{faction:"hsr:xianzhou",name:"부현 (Fu Xuan)",defaultBody:"small",baseTags:"fu xuan (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (태복사 태복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  hsr_tingyun:{faction:"hsr:xianzhou",name:"정운 / 망귀인 (Tingyun / Fugue)",defaultBody:"voluptuous",baseTags:"tingyun (honkai: star rail), honkai: star rail, brown hair, long hair, orange eyes, animal ears, fox ears, animal ear fluff, fox tail, earrings",skins:{
-    default:{name:"기본 (정운)",tags:"chinese clothes, red dress, black dress, sleeveless dress, bare shoulders, cleavage, detached sleeves, wide sleeves, armlet, thigh strap, high heels",nudeTags:"armlet",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","taut","mess","torn")},
-    fugue:{name:"망귀인 (Fugue)",tags:"chinese clothes, white dress, red dress, bare shoulders, cleavage, detached sleeves, wide sleeves, hair ornament",nudeTags:"hair ornament",baseTagsOverride:"fugue (honkai: star rail), honkai: star rail, brown hair, long hair, orange eyes, animal ears, fox ears, animal ear fluff, fox tail, multiple tails, earrings",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","taut","mess","torn")}
+  hsr_tingyun:{faction:"hsr:xianzhou",name:"정운 / 망귀인 (Tingyun / Fugue)",defaultBody:"voluptuous",baseTags:"tingyun (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (정운)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","taut","mess","torn")},
+    fugue:{name:"망귀인 (Fugue)",baseTagsOverride:"fugue (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
-  hsr_topaz:{faction:"hsr:ipc",name:"토파즈 (Topaz)",defaultBody:"voluptuous",baseTags:"topaz (honkai: star rail), honkai: star rail, grey hair, red hair, streaked hair, short hair, blue eyes, mole on thigh, earrings",skins:{
-    default:{name:"기본 (전략투자부)",tags:"hair ornament, black leotard, sleeveless, bare shoulders, cleavage cutout, white jacket, cropped jacket, open jacket, black shorts, short shorts, black gloves, thigh strap, high heel boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","open","pants","shorts","aside","nopan","taut","mess","torn")}
+  hsr_topaz:{faction:"hsr:ipc",name:"토파즈 (Topaz)",defaultBody:"voluptuous",baseTags:"topaz (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (전략투자부)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","open","pants","shorts","aside","nopan","taut","mess","torn")}
   }},
-  hsr_jade:{faction:"hsr:ipc",name:"제이드 (Jade)",defaultBody:"voluptuous",baseTags:"jade (honkai: star rail), honkai: star rail, purple hair, very long hair, green eyes, slit pupils, earrings",skins:{
-    default:{name:"기본 (전략투자부)",tags:"black hat, wide-brimmed hat, black choker, purple dress, black dress, bare shoulders, cleavage, side slit, detached sleeves, black gloves, elbow gloves, high heels",nudeTags:"black hat, black choker",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
+  hsr_jade:{faction:"hsr:ipc",name:"제이드 (Jade)",defaultBody:"voluptuous",baseTags:"jade (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (전략투자부)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
-  hsr_aglaea:{faction:"hsr:amphoreus",name:"아글라이아 (Aglaea)",defaultBody:"voluptuous",baseTags:"aglaea (honkai: star rail), honkai: star rail, blonde hair, short hair, wavy hair, green eyes, laurel crown, hair ornament",skins:{
-    default:{name:"기본 (황금의 후예)",tags:"gold choker, necklace, white dress, greek clothes, strapless dress, bare shoulders, cleavage, side slit, pelvic curtain, detached sleeves, armlet, bracelet, thigh strap, sandals",nudeTags:"gold choker, armlet, bracelet",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
+  hsr_aglaea:{faction:"hsr:amphoreus",name:"아글라이아 (Aglaea)",defaultBody:"voluptuous",baseTags:"aglaea (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
-  hsr_castorice:{faction:"hsr:amphoreus",name:"카스토리스 (Castorice)",defaultBody:"medium",baseTags:"castorice (honkai: star rail), honkai: star rail, purple hair, grey hair, gradient hair, very long hair, low twintails, purple eyes, white pupils, pointy ears, black tiara, hair flower, black hair bow",skins:{
-    default:{name:"기본 (황금의 후예)",tags:"white dress, bandage dress, strapless dress, bare shoulders, butterfly ornament, asymmetrical gloves, purple gloves, elbow gloves, white thighhighs, white thigh boots",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  hsr_castorice:{faction:"hsr:amphoreus",name:"카스토리스 (Castorice)",defaultBody:"medium",baseTags:"castorice (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    gossamer:{name:"공식 「춤추는 유몽」 (Gossamer Flutter)",baseTagsOverride:"castorice (gossamer flutter) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
-  hsr_cipher:{faction:"hsr:amphoreus",name:"사이퍼 (Cipher)",defaultBody:"voluptuous",baseTags:"cipher (honkai: star rail), honkai: star rail, grey hair, medium hair, braid, blue eyes, animal ears, cat ears, cat tail, mole on breast",skins:{
-    default:{name:"기본 (황금의 후예)",tags:"black hood, animal hood, black choker, black bodysuit, cleavage cutout, clothing cutout, bare shoulders, detached sleeves, black shorts, short shorts, black gloves, thighhighs, thigh strap",nudeTags:"black choker",clothOptions:clothOf("nude","bottomless","topless","open","pants","shorts","thigh","aside","nopan","taut","mess","torn")}
+  hsr_cipher:{faction:"hsr:amphoreus",name:"사이퍼 (Cipher)",defaultBody:"voluptuous",baseTags:"cipher (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","pants","shorts","thigh","aside","nopan","taut","mess","torn")}
   }}
 };
 
@@ -376,6 +381,16 @@ const COMMON_OUTFITS = {
   boyfriend:   {name:"와이셔츠 한 장 (oversized)",tags:"oversized shirt, white shirt, collared shirt, unbuttoned, no pants",nudeTags:"",clothOptions:clothOf("nude","shirt","open","aside","nopan","mess")}
 };
 const ANIMAL_EARS_RE = /\b(?:animal ears|fox ears|rabbit ears|cat ears|dog ears|wolf ears|goat ears|bear ears|tiger ears|mouse ears|rat ears|horse ears|lion ears|deer ears|cow ears|sheep ears)\b/i;
+const BUILTIN_ANIMAL_EAR_IDS = new Set(["miyabi","ellen","nekomata","jane_doe","pulchra","zhao","lycaon","ben","ju_fufu","tingyun","fugue","feixiao","jiaoqiu","yukong","cipher","lingyang","yae_miko","tighnari","kirara","lynette"]);
+const BUILTIN_FURRY_IDS = new Set(["pulchra","zhao","lycaon","ben"]);
+const BUILTIN_EYE_COVER_IDS = new Set(["trigger"]);
+function charHasBuiltinId(charObj, idSet){
+  if(!charObj)return false;
+  const cid=String(charObj.id||"").toLowerCase();
+  if(cid&&idSet.has(cid))return true;
+  const activeId=typeof getActiveSingle==="function"?String(getActiveSingle("group-char")||"").toLowerCase():"";
+  return Boolean(activeId&&idSet.has(activeId)&&getEffectiveCharacters?.()?.[activeId]===charObj);
+}
 const MALE_BUILD_MAP = {
   slim:     {ko:"슬림",en:"slender male, lean",full:"slender male, lean",crop:"slender male, lean"},
   average:  {ko:"표준 체격",en:"average build, toned",full:"average build, toned",crop:"toned"},
@@ -463,7 +478,7 @@ function resolveActiveOutfitObj(charObj) {
 function resolveOutfitObjForState(charObj,commonId,selectedSkin) {
   if (commonId && Object.hasOwn(COMMON_OUTFITS, commonId)) {
     const outfit = {...COMMON_OUTFITS[commonId],isCommon:true,id:commonId};
-    if (commonId === "bunny" && ANIMAL_EARS_RE.test((charObj?.baseTags || "").replace(/_/g, " "))) {
+    if (commonId === "bunny" && (ANIMAL_EARS_RE.test((charObj?.baseTags || "").replace(/_/g, " ")) || charHasBuiltinId(charObj, BUILTIN_ANIMAL_EAR_IDS))) {
       const stripCsv = (text, drops) => text.split(", ").filter(tag => !drops.includes(tag)).join(", ");
       outfit.tags = stripCsv(outfit.tags, ["rabbit ears","playboy bunny"]);
       outfit.nudeTags = stripCsv(outfit.nudeTags, ["rabbit ears"]);
@@ -550,8 +565,8 @@ function getFemaleReactionContext(activePose,shot,isAfterSex,customCharText,addo
   const features=[baseTags,skinTags,bindUse,customCharText].join(", ").replace(/_/g," ");
   const addonRules=evaluateOutfitAddonRules({shot,outfit,cloth,baseFeaturesWithoutAddons:features});
   const addonRes=resolveOutfitAddons(addonIds,addonRules);
-  const hasEyeCover=!shot?.hideFace&&(EYE_COVER_RE.test(features)||addonRes.coversEyes);
-  const isFurryChar=/\bfurry\b|\bbody fur\b/i.test(features);
+  const hasEyeCover=!shot?.hideFace&&(EYE_COVER_RE.test(features)||addonRes.coversEyes||charHasBuiltinId(character,BUILTIN_EYE_COVER_IDS));
+  const isFurryChar=/\bfurry\b|\bbody fur\b/i.test(features)||charHasBuiltinId(character,BUILTIN_FURRY_IDS);
   const helplessTags=resolveEffectiveHelplessTags(activePose,isAfterSex,hasEyeCover,onDrop);
   return {baseTags,skinTags,bindUse,hasEyeCover,isFurryChar,helplessTags,outfit,cloth,addonRules,addonRes};
 }
@@ -4597,7 +4612,7 @@ const CUM_FLUID_CHIPS = new Set([
   "cum in pussy", "cum in ass", "cumdrip, cum string", "cum on body, cum on breasts"
 ]);
 const V360_CUT_IN_NOTICE = "풀밀착 구도에서는 얼굴·결합부가 한 화면에 공존하므로 확대창(cut-in)이 자동 보류돼요.";
-const V360_HIDE_HIP_NOTICE = "상반신·얼굴 샷(hideHip)에서는 결합 해제 하체 태그가 자동 보류돼요.";
+const V360_HIDE_HIP_NOTICE = "상반신·얼굴 샷에서는 결합 해제 하체 태그가 자동 보류돼요.";
 
 function isLowerCropShot(shot) {
   return Boolean(shot && shot.isCrop && (shot.distTag === CROP.CROTCH || shot.distTag === CROP.ASS));
@@ -5780,6 +5795,7 @@ function stripHiddenSubjectFeatures(text,shotObj,opts={},onDrop=null){
     if(shotObj.hideChest&&/\b(?:small breasts|medium breasts|large breasts|breasts?|boobs|nipples?|areolae|cleavage|sideboob|underboob|flat chest|bare chest|chest focus|bosom|lactation)\b/i.test(norm))return reject("가슴 차폐(hideChest)");
     if(shotObj.hideChest&&shotObj.hideHip&&/\bcum on body\b/i.test(norm))return reject("하체 차폐(hideHip)");
     if(shotObj.hideHip&&(HIDE_HIP_ALWAYS_RE.test(norm)||(!penisVisible&&HIDE_HIP_NO_PENIS_RE.test(norm))))return reject("하체 차폐(hideHip)");
+    if(shotObj.isCrop&&shotObj.hideHip&&/\b(?:skirt|miniskirt|pleated skirt|pencil skirt|pants|jeans|shorts|hotpants|leggings|tights|pantyhose|stockings|thighhighs|kneehighs|socks|garter belt|garter straps|panties|underwear|bikini bottom)\b/i.test(norm))return reject("상반신 크롭 하의 정리");
     if(!shotObj.fullTight&&!shotObj.keepFocusTags&&dist!==CROP.CROTCH&&dist!==CROP.ASS&&/\b(?:crotch focus|pussy focus)\b/i.test(norm))return reject("샷 포커스 정규화");
     if(!shotObj.fullTight&&!shotObj.keepFocusTags&&dist!==CROP.ASS&&(shotObj.isCrop||isFullOrWide||isSide)&&/\b(?:ass focus|hip focus)\b/i.test(norm))return reject("샷 포커스 정규화");
     if(dist!==CROP.BREAST&&(shotObj.isCrop||isFullOrWide)&&/\bbreast focus\b/i.test(norm))return reject("샷 포커스 정규화");
@@ -10218,7 +10234,9 @@ function captureState(){
     toneIdx:document.getElementById("rng-tone").value,
     place:getActiveSingle("group-place"),light:getActiveSingle("group-light"),fluids:getActiveValues("group-fluids"),
     activeRefineTags:window.rdMb401Codex?.getActiveRefineTagIds?.()||[],
-    activeCustom:window.rdMb401Codex?.getActiveCustomIds?.()||[]
+    activeCustom:window.rdMb401Codex?.getActiveCustomIds?.()||[],
+    castSlots:window.rdMb401Codex?.exportCastSlots?.()||null,
+    tabTags:window.rdMb401Codex?.exportTabTags?.()||null
   };
 }
 const PRESETS_KEY="nai_v5_gem_presets_v310";
@@ -10245,7 +10263,7 @@ function captureUndoSnapshot(storageKey=null,viewOnly=false){
       poseFavOnly,copySlotKeep,seqIntroMode,
       showPoseVariations,testCopyMode,selectedPreset,presetName:document.getElementById("preset-name")?.value||"",
       artistMixerSlots:artistMixerSlots.map(slot=>({...slot})),artistMixerLastPool,artistMixerQuickCursor},
-    sequence:cloneSequenceState(),viewOnly};
+    sequence:cloneSequenceState(),manualEdits:typeof exportManualEdits==="function"?exportManualEdits():null,copiedKeys:typeof exportCopiedKeys==="function"?exportCopiedKeys():null,viewOnly};
 }
 function pushUndoSnapshot(snap){
   if(!snap||ignoreUndo)return;
@@ -10358,9 +10376,13 @@ function loadStandaloneState(state){
   paintSequenceUI();
 }
 
+let undoBusy=false;
 window.undoLast=async function(){
+  if(undoBusy)return;
   clearTrayUndoNotice();
   if(!undoStack.length)return;
+  undoBusy=true;
+  try{
   const snap=undoStack[undoStack.length-1];
   const {state,storage,view,sequence,viewOnly}=snap;
   if(snap.artistThumb){if(rd210ThumbWriting)return;try{await rd210WritePhoto(snap.artistThumb.key,snap.artistThumb.blob,false);}catch(e){window.rdToast?.(e.message,"warn");return;}const index=undoStack.indexOf(snap);if(index>=0)undoStack.splice(index,1);window.rdV28UndoChanged?.();paintUndoButton();return;}
@@ -10415,6 +10437,7 @@ window.undoLast=async function(){
   if(restoredKey===PROJECT_KEY)window.rdOnProjectsRestored?.();
   if(viewOnly){paintAutoRollToggle();paintCopybar();}
   paintUndoButton();
+  }finally{undoBusy=false;}
 };
 
 const LEGACY_TOUCH_MAP = {
@@ -10510,7 +10533,8 @@ function applyState(inputState,opts={}){
     }
     paintChaosLocks();
     paintChaosNotice();
-    stabilizeWeights=false;
+    stabilizeWeights=Boolean(s.stabilizeWeights);
+    if(Object.hasOwn(s,"femaleFocusCrop"))femaleFocusCrop=Boolean(s.femaleFocusCrop);
     selectedArtId=resolved;
     paintStabilizeWeights();
     artEditorNewMode=false;
@@ -10528,7 +10552,7 @@ function applyState(inputState,opts={}){
     setChip("group-common-outfit",typeof s.commonOutfit==="string"?s.commonOutfit:"");
     setChip("group-male-build",typeof s.maleBuild==="string"?s.maleBuild:"");
     setChip("group-male-size",typeof s.maleSize==="string"?s.maleSize:"");
-    setChip("group-skin-balance","");
+    setChip("group-skin-balance",typeof s.skinBalance==="string"?s.skinBalance:"");
     const quick=typeof s.maleQuick==="string"&&Object.hasOwn(MALE_QUICK_PRESETS,s.maleQuick)?MALE_QUICK_PRESETS[s.maleQuick]:null;
     setChip("group-male-quick",quick&&quick.syncBuild===s.maleBuild?s.maleQuick:"");
     setChip("group-female-hand",typeof s.femaleHand==="string"&&Object.hasOwn(FEMALE_HAND_MAP,s.femaleHand)?s.femaleHand:"");
@@ -10579,6 +10603,8 @@ function applyState(inputState,opts={}){
     const retainedHelpless=helpless.filter(tag=>tag!=="looking away");
     setChipsMulti("group-helpless",retainedHelpless);
     if(Array.isArray(s.activeRefineTags)||Array.isArray(s.activeCustom))window.rdMb401Codex?.restoreActiveSets?.(s.activeRefineTags,s.activeCustom);
+    if(Array.isArray(s.castSlots))window.rdMb401Codex?.restoreCastSlots?.(s.castSlots);
+    if(s.tabTags&&typeof s.tabTags==="object")window.rdMb401Codex?.restoreTabTags?.(s.tabTags);
     document.getElementById("helpless-fold").open=Boolean(retainedHelpless.length);
     setChipsMulti("group-bind",Array.isArray(s.bind)?s.bind:[]);
     setChip("group-light",typeof s.light==="string"?s.light:"");
@@ -12100,6 +12126,7 @@ window.importSettings=async function(input){
   const file=input?.files?.[0];if(!file)return;if(rd210ThumbWriting||rd210Importing||cardThumbs.writing()){window.rdToast?.("사진 저장이 끝난 뒤 복구해 주세요.","warn");input.value="";return;}rd210Importing=true;
   closeSettingsForBackupNotice();
   try{const data=JSON.parse(await file.text());
+    if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("올바른 백업 JSON 형식이 아니에요.");
     const sumParts=[];
     if(Array.isArray(data.artStyles))sumParts.push("화풍 "+data.artStyles.length+"종");
     if(Array.isArray(data.presets))sumParts.push("장면 프리셋 "+data.presets.filter(Boolean).length+"개");
@@ -12438,6 +12465,7 @@ function saveCharEditor() {
   data.overrides[id] = {...data.overrides[id],...values};
   if(!writeStorageWithUndo(CHAR_CUSTOM_KEY,data))return;
   refreshCharacters(id);
+  window.rdMb401Codex?.syncCharEditorChange?.(id,false);
   document.getElementById("char-edit-status").textContent = "저장 완료 · "+values.name;
 }
 
@@ -12450,6 +12478,7 @@ async function deleteCharEditor() {
   delete data.overrides[id];
   if (Object.hasOwn(CHARACTERS,id) && !data.deletedBuiltins.includes(id)) data.deletedBuiltins.push(id);
   if(!writeStorageWithUndo(CHAR_CUSTOM_KEY,data))return;
+  window.rdMb401Codex?.syncCharEditorChange?.(id,true);
   refreshCharacters("");
 }
 
@@ -13046,8 +13075,8 @@ function sanitizeV356CutOptions(state,pose,shot,count,isAfterSex,cloth,activeTou
   if(typeof state.maleQuick!=="string"||!Object.hasOwn(MALE_QUICK_PRESETS,state.maleQuick)||
     MALE_QUICK_PRESETS[state.maleQuick].syncBuild!==state.maleBuild)state.maleQuick="";
   state.skinBalance="";
-  return {hasEyeCover:!shot?.hideFace&&(addonRules.hasExternalEyeCover||addons.coversEyes),
-    isFurryChar:/\bfurry\b|\bbody fur\b/i.test(features)};
+  return {hasEyeCover:!shot?.hideFace&&(addonRules.hasExternalEyeCover||addons.coversEyes||BUILTIN_EYE_COVER_IDS.has(String(state.char||"").toLowerCase())),
+    isFurryChar:/\bfurry\b|\bbody fur\b/i.test(features)||BUILTIN_FURRY_IDS.has(String(state.char||"").toLowerCase())};
 }
 
 function deriveIntroCloth(baseCloth,supportedCloth,insertType){

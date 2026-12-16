@@ -244,7 +244,7 @@ function v29Teardown(){
 }
 function initV29Motion(){
  v29SyncAllPills(true);
- const pressSel=".chip:not(.locked):not(.dimmed),.d32-facet,.flow-refine-cat,.d3-foot button,#r25-tabs button,.mb314-glass-btn,.rd-v30-launch button,.mb313-design-cta,.mb314-side-go,#mb315-batch-go";
+ const pressSel=".chip:not(.locked):not(.dimmed),.d32-facet,.flow-refine-cat,.d3-foot button,#r25-tabs button,.mb314-glass-btn,.rd-v30-launch button,.mb313-design-cta,.mb314-side-go,#mb315-batch-go,.mb332-dock-btn,.mb332-qpill,.mb563-chip,.mb510-codex-item,.mb551-next,.mb520-back-btn,#mb332-home-hero,.mb530-cast-slot,.mb572-tab-pill,.mb572-thumb-nav button";
  document.addEventListener("pointerdown",e=>{
   if(reduce()||e.button>0||dialog)return;
   const t=e.target?.closest?.(pressSel);
@@ -286,7 +286,7 @@ function init(){
  initV29Motion();
  document.addEventListener("click",e=>{
  if(!e.isTrusted||dialog||window.rd210PoseBusy?.())return;
- const c=e.target.closest?.(".chip:not(.locked):not(.dimmed):not(.hidden),#rd-v30-nav button,#rd-v30-home .rd-v30-launch button,#step-nav button,#rd-v27-undo,#rd-v30-back,#rd-v30-preview-handle,.rd302-index-card,#rd302-detail-bar button,#rd304-detail-done");
+ const c=e.target.closest?.(".chip:not(.locked):not(.dimmed):not(.hidden),#rd-v30-nav button,#rd-v30-home .rd-v30-launch button,#step-nav button,#rd-v27-undo,#rd-v30-back,#rd-v30-preview-handle,.rd302-index-card,#rd302-detail-bar button,#rd304-detail-done,.mb332-dock-btn,.mb332-qpill,.mb563-chip,.mb510-codex-item,.mb551-next,.mb520-back-btn,#mb332-home-hero,.mb530-cast-slot,.mb572-tab-pill,.mb572-thumb-nav button");
  if(!c||c.disabled||c.closest("[inert],[hidden],#rd-v28-dialog")||c.getAttribute("aria-disabled")==="true")return;
  if(c.matches("[aria-current=page],[aria-current=step]"))return;
  window.rdHaptic("tap");
