@@ -1,9 +1,9 @@
 {
-  "web": "5.6.4",
+  "web": "5.6.5",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-16",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.6.4 · 스튜디오 상단 배터리바·전체 프롬프트 정리 · 이전/다음 탭·최근 비우기 · 캐릭터/도감 UI 및 핵심 버그 수정"
+  "note": "v5.6.5 · 전 탭 기능 위치 통일(검색·슬롯·카테고리·최근) · 좌우 스와이프 탭 전환 · 최근 비우기 우측 고정 · 캐릭터 슬롯 바/도감 한글 정리"
 }

@@ -4233,7 +4233,7 @@ body.rd-v30 #mb332-quick-sheet .mb332-qpill:not(.mb563-chip){
  border-radius:10px!important
 }
 body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb530-cast-bar{
- display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;
+ display:flex!important;flex:0 0 auto!important;min-height:44px!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;
  gap:6px!important;margin-block:0 6px!important;padding-right:10px!important;overscroll-behavior-x:contain;align-items:center!important
 }
 body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb530-cast-slot-wrap{flex:none!important;gap:0!important}
@@ -4259,7 +4259,7 @@ body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body .mb530-cast-slot-
  color:#9b2635!important
 }
 body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb564-cast-add-row{
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ display:grid!important;flex:0 0 auto!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  gap:8px!important;margin-block:0 12px!important
 }
 body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb564-cast-add-row .mb530-cast-add{
@@ -4269,6 +4269,9 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb564-cast-add-row .mb530-cast-
 }
 body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body .mb564-cast-add-row .mb530-cast-add{
  background:rgba(63,84,209,.06)!important;color:#1e265a!important
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > :is(.mb336-qsearch-wrap,.mb551-sticky-top){
+ position:sticky;top:0;z-index:4;flex:0 0 auto;background:var(--mb563-surface,#14161b);padding:0 0 10px;margin:0
 }
 body.rd-v30 #mb332-quick-sheet .mb563-char-hint{margin-top:-6px}
 
@@ -4321,4 +4324,13 @@ body.rd-v30.rd-theme-light .mb332-qrecent-lbl{color:#475475!important}
 body.rd-v30.rd-theme-light :is(#mb332-canvas-dock,#mb332-quick-sheet) :is(button.mb551-picked,.mb550-recent-row button[aria-pressed=true],.mb561-chip-rail button[aria-pressed=true],button.mb510-qchip.active) .mb562-tag-secondary:not(.mb510-ci-en){color:#2d3a6e!important}
 body.rd-v30.rd-theme-light #mb332-quick-sheet .mb503-count-jump{background:rgba(63,84,209,.10)!important;border-color:rgba(63,84,209,.40)!important;color:#1e265a!important}
 
+
+/* v5.6.5: Pinned '비우기' button on recent rows with inner horizontal scroll rail */
+body.rd-v30 :is(#mb332-canvas-dock,#mb332-quick-sheet) :is(.mb550-recent-row,.mb332-qrecent){
+ display:flex!important;align-items:center!important;gap:6px!important;overflow:hidden!important;padding-right:0!important
+}
+body.rd-v30 :is(#mb332-canvas-dock,#mb332-quick-sheet) .mb565-recent-rail{
+ display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding-right:4px
+}
+body.rd-v30 :is(#mb332-canvas-dock,#mb332-quick-sheet) .mb565-recent-rail::-webkit-scrollbar{display:none}
 </style>
