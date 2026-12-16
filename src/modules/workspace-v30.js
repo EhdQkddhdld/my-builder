@@ -2305,7 +2305,10 @@ function installStudioTools(){
    });
    subV5mBtn.id='mb3372-sub-v5m';subV5mBtn.className='mb3372-sub-v5m';subV5mBtn.hidden=true;
    subBar.append(subChip,subV5mBtn);
-   media.prepend(subBar);
+   const topAppbar=$('rd-v27-appbar'),menuAnchor=$('mb313-menu');
+   if(topAppbar&&menuAnchor)topAppbar.insertBefore(subBar,menuAnchor);
+   else if(topAppbar)topAppbar.append(subBar);
+   else media.prepend(subBar);
   }
  }
 }
@@ -2418,7 +2421,7 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.9'),APP_DATE='2026-12-15';
+  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.9'),APP_DATE='2026-12-16';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));
@@ -4951,7 +4954,18 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        headBtns.append(dotHeadBtn);
       }
      }
-     const next=mb332Tools[mb332Tools.indexOf(meta)+1];
+     const curIdx=mb332Tools.indexOf(meta);
+     const prev=curIdx>0?mb332Tools[curIdx-1]:null;
+     const next=mb332Tools[curIdx+1];
+     if(prev){
+      const prevBtn=button('‹ 이전',()=>{
+       mb332ActiveTool=prev.id;
+       mb332RenderQuickSheet({keepScroll:false});
+      });
+      prevBtn.className='mb551-next mb564-prev';
+      prevBtn.setAttribute('aria-label','이전 탭: '+prev.label);
+      headBtns.append(prevBtn);
+     }
      const nextBtn=button(next?next.label+' →':'완료 ✓',()=>{
       mb332ActiveTool=next?.id||'';
       mb332RenderQuickSheet({keepScroll:false});
@@ -5166,7 +5180,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        }
        castBar.append(sw);
       }
+      body.append(castBar);
       if(slots.length<6){
+       const addRow=node('div',null,'mb564-cast-add-row');
        const addF=button('+ 캐릭',()=>{
         if(batch()||busy())return;
         if(api401?.addCastSlot?.('female')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
@@ -5177,9 +5193,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         if(api401?.addCastSlot?.('partner')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
        });
        addP.className='mb530-cast-add';
-       castBar.append(addF,addP);
+       addRow.append(addF,addP);
+       body.append(addRow);
       }
-      body.append(castBar);
       const kindHost=node('div',null,'mb563-kind-host');
       body.append(kindHost);
       if(activeSlot.role==='partner'){
@@ -5282,6 +5298,14 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         if(recent.length){
          recentWrap.append(node('span',null,'mb332-qrecent-lbl','최근'));
          for(const rc of recent)recentWrap.append(makeCharPill(rc));
+         const clrChar=button('비우기',()=>{
+          try{localStorage.removeItem(MB332_RECENT_CHARS_KEY);}catch(_){}
+          paintCharGrid();
+          window.rdToast?.('최근 캐릭터 기록을 비웠어요','ok');
+         });
+         clrChar.className='mb564-recent-clear';
+         clrChar.setAttribute('aria-label','최근 캐릭터 기록 비우기');
+         recentWrap.append(clrChar);
         }
         const matched=allChars.filter(c=>{
          return searching?tokens.every(tok=>searchIndex.get(c).includes(tok)):inGame(c);
@@ -6303,7 +6327,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const value=extras[key];
    if(typeof value!=='string'||value.length>2000000)throw new Error('설정 백업 형식 오류');
    const parsed=key===HIDDEN_KEY?parseHidden(value):JSON.parse(value);
-   if(key===CAST_SLOTS_KEY?(!Array.isArray(parsed)||parsed.length>6):(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('설정 백업 형식 오류');
+   if(key===CAST_SLOTS_KEY?(!Array.isArray(parsed)||!parsed.length||parsed.length>6):(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('설정 백업 형식 오류');
    pending.set(key,key===HIDDEN_KEY?JSON.stringify(parsed):value);
   }
   if(validateOnly)return [...restoreOriginal(data,true),...pending.keys()];
@@ -9624,13 +9648,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
   }
 
+  const GENERIC_RECENT_KO=new Set(['성행위','소매','손자세','팔자세','다리자세','앉기','서기','눕기','체위','망토','테두리']);
+  function cleanKoTokens(raw,tag){
+   const foldTag=mb560Query.fold(tag||'');
+   const seen=new Set(),out=[];
+   for(const part of String(raw||'').split(',')){
+    const t=part.trim();
+    if(!t)continue;
+    const fk=mb560Query.fold(t);
+    if(!fk||(foldTag&&fk===foldTag)||seen.has(fk))continue;
+    seen.add(fk);out.push(t);
+   }
+   return out;
+  }
   function getKoForTag(tag,fallbackKo){
-   if(fallbackKo)return fallbackKo;
+   if(fallbackKo){
+    const cleaned=cleanKoTokens(fallbackKo,tag);
+    if(cleaned.length)return cleaned[0];
+    return fallbackKo;
+   }
    const k=String(tag||'').trim().toLowerCase().replace(/_/g,' ');
    const rec=smartByTag.get(k);
    if(rec){
-    const kw=String(rec.r[6]||'').split(',')[0]?.trim();
-    if(kw)return kw;
+    const toks=cleanKoTokens(rec.r[6],tag);
+    if(toks.length)return toks[0];
     const d=String(rec.r[5]||'').trim();
     if(d)return d.slice(0,24);
    }
@@ -9701,9 +9742,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function mountActiveTray(dock,wrap,changed){
    const tray=node('div',null,'mb550-active-tray');
    const list=node('div',null,'mb551-tray-list');
-   const summary=button('',()=>{list.hidden=!list.hidden;paintTray();});
+   const summary=button('',()=>{
+    list.hidden=!list.hidden;
+    paintTray();
+    if(!list.hidden&&!state.loaded)loadCodex().then(()=>{if(dock.isConnected&&!list.hidden)paintTray();}).catch(()=>{});
+   });
    summary.className='mb551-tray-summary';
-   list.hidden=true;tray.append(summary,list);wrap.after(tray);
+   list.hidden=true;tray.append(summary,list);if(wrap)wrap.after(tray);else dock.prepend(tray);
    function paintTray(){
     if(!dock.isConnected)return;
     const items=TAB_TAG_IDS.flatMap(id=>(state.tabTags[id]||[]).map(item=>({item,id,arr:state.tabTags[id]})));
@@ -9735,9 +9780,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const row=node('div',null,'mb551-tray-row');
      row.dataset.tab=id;
      if(id==='uc')row.classList.add('mb550-tray-uc');
-     const ko=chip?'':getKoForTag(item.tag);
-     const label=prefix+(chip?chip.name+' · '+(chip.tags||chip.neg||''):(ko?ko+' · ':'')+item.tag);
-     row.append(node('span',null,'mb551-tray-name',label));
+     const nameEl=node('div',null,'mb551-tray-name');
+     if(chip){
+      nameEl.append(node('span',null,'mb562-tag-primary',prefix+chip.name));
+      const sub=chip.tags||chip.neg||'';
+      if(sub)nameEl.append(node('small',null,'mb562-tag-secondary',sub));
+     }else{
+      appendSearchTagLabel(nameEl,item.tag,getKoForTag(item.tag),{prefix,displayTag:formatWeightedTag(item)});
+     }
+     row.append(nameEl);
      const act=fn=>()=>{
       if(!row.isConnected||arr&&!arr.includes(item))return;
       pushUndo(slotNo?CAST_SLOTS_KEY:chip?CUSTOM_ACTIVE_KEY:TAB_TAGS_KEY,true);
@@ -9747,20 +9798,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }else{fn();saveTabTags();window.generate?.();}
       changed();window.rdRefreshCanvasQuickSheet?.();
      };
+     const weighted=!chip&&Math.abs(item.weight-1)>=0.005;
      const controls=chip?[]:[
-      ['−','가중치 내리기',()=>{item.weight=setLiveWeight(stepWeight(item,-0.05));}],
-      [item.weight.toFixed(2),'기본 가중치로 되돌리기',()=>{item.weight=1;}],
-      ['+','가중치 올리기',()=>{item.weight=setLiveWeight(stepWeight(item,0.05));}]
+      ['−','가중치 내리기',()=>{item.weight=setLiveWeight(stepWeight(item,-0.05));},'mb564-tray-wt-btn'],
+      [item.weight.toFixed(2),'기본 가중치로 되돌리기',()=>{item.weight=1;},'mb564-tray-wt-val'+(weighted?' is-weighted':'')],
+      ['+','가중치 올리기',()=>{item.weight=setLiveWeight(stepWeight(item,0.05));},'mb564-tray-wt-btn']
      ];
-     controls.push(['×',chip?'프리셋 해제':'태그 삭제',()=>arr.splice(arr.indexOf(item),1)]);
-     for(const [txt,aria,fn] of controls){
+     controls.push(['×',chip?'프리셋 해제':'태그 삭제',()=>arr.splice(arr.indexOf(item),1),'mb564-tray-del']);
+     for(const [txt,aria,fn,cls] of controls){
       const ctl=button(txt,act(fn));ctl.setAttribute('aria-label',aria);
+      if(cls)ctl.className=cls;
       if(txt!=='×')ctl.disabled=item.weight===(txt==='−'?stepWeight(item,-0.05):txt==='+'?stepWeight(item,0.05):1);
       row.append(ctl);
      }
      list.append(row);
     }
-    summary.textContent='담긴 태그 '+items.length+(list.hidden?' ▾':' ▴')+' · '+labels.join(', ');
+    summary.textContent='전체 프롬프트'+(list.hidden?' ▾':' ▴');
+    summary.setAttribute('aria-label','전체 프롬프트 ('+items.length+'개 태그 '+(list.hidden?'펼치기':'접기')+')');
     summary.setAttribute('aria-expanded',String(!list.hidden));
     list.scrollTop=scroll;
    }
@@ -9798,7 +9852,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const headers={'Content-Type':'application/json'};
      if(cfg.key)headers.Authorization='Bearer '+cfg.key;
      res=await fetch(cfg.endpoint,{method:'POST',headers,signal:abort.signal,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',
-      body:JSON.stringify({model:cfg.model,messages:[
+      body:JSON.stringify({model:cfg.model,stream:false,messages:[
        {role:'system',content:'Return only a JSON array of at most 8 short English illustration tags. Each element is either a tag string or an object {tag, slot, role}. Optional slot is 1–6 and optional role is source, target, or mutual. No explanations.'},
        {role:'user',content:String(query).slice(0,500)}
       ],temperature:0.2})});
@@ -9823,7 +9877,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     try{
      const o=JSON.parse(txt),content=o?.choices?.[0]?.message?.content;
      if(typeof content!=='string')throw new Error();
-     list=JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
+     const cleaned=content.replace(/<think>[\s\S]*?<\/think>/gi,'').trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
+     try{list=JSON.parse(cleaned);}catch(_){
+      const m=cleaned.match(/\[[\s\S]*\]/);
+      if(!m)throw new Error();
+      list=JSON.parse(m[0]);
+     }
      if(!Array.isArray(list))throw new Error();
     }catch(_){throw new Error('AI가 태그 배열을 보내지 않았어요');}
     const suggestions=new Map();
@@ -9954,18 +10013,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     suggestions.append(sec);
    }
+   const aiCartTag=x=>x.role&&!/^(?:source|target|mutual)#/i.test(x.tag)?x.role+'#'+x.tag:x.tag;
    function renderAi(){
     ai.replaceChildren();ai.hidden=!aiResults.length;
     for(const x of aiResults){
-     const b=cart.result(x.tag,cart.hasCurrent(x.tag));
+     const tag=aiCartTag(x);
+     const b=cart.result(tag,cart.hasCurrent(tag));
      const info=(x.known?'도감 확인':'직접 태그')+(x.slot?' · 슬롯 '+x.slot:'')+(x.role?' · '+x.role:'');
      const label=searchChipName(x.tag,getKoForTag(x.tag));
      b.setAttribute('aria-label',label+' · '+x.tag+' · '+info);
      ai.append(paintSearchPill(b,label+' · '+info,x.tag+' · '+info));
     }
    }
+   let activeGoBtn=null;
+   function syncGoBtn(){
+    if(!activeGoBtn)return;
+    activeGoBtn.disabled=!!request;
+    if(activeGoBtn.firstElementChild)activeGoBtn.firstElementChild.textContent=request?'AI 응답 기다리는 중…':'AI 문장 분해';
+   }
    function clearAi(){
-    request?.abort();request=null;aiResults=[];ai.replaceChildren();ai.hidden=true;
+    request?.abort();request=null;aiResults=[];ai.replaceChildren();ai.hidden=true;syncGoBtn();
    }
    function paint(next,res){
     const config=loadAiConfig();
@@ -10001,26 +10068,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      pickChips('이 탭 인기 추천',res?.popular||[],'mb560-zero-rescue');
     }
     const showAi=config&&next&&(next.length>=10||next.split(/\s+/).length>=3||noResults);
+    activeGoBtn=null;
     if(showAi){
      const go=button('',async()=>{
       clearAi();
       const active=new AbortController();request=active;
       const captured=query,version=aiConfigGeneration;
-      go.disabled=true;goFace.textContent='AI 응답 기다리는 중…';
+      syncGoBtn();
       try{
        const res=await aiQuery(config,captured,active.signal);
        if(active.signal.aborted||version!==aiConfigGeneration||captured!==input.value.trim()||!panel.isConnected)return;
        aiResults=res;
-       for(const x of res)cart.setPicked(x.tag,true);
+       for(const x of res)cart.setPicked(aiCartTag(x),true);
        renderAi();
       }catch(e){
        if(!active.signal.aborted&&panel.isConnected)window.rdToast?.(e.message,'warn');
-      }finally{if(request===active){request=null;go.disabled=false;goFace.textContent='AI 문장 분해';}}
+      }finally{if(request===active){request=null;syncGoBtn();}}
      });
      go.className='mb560-ai-go';
      paintSearchPill(go,'AI 문장 분해');
-     const goFace=go.firstElementChild;
-     if(request){go.disabled=true;goFace.textContent='AI 응답 기다리는 중…';}
+     activeGoBtn=go;
+     syncGoBtn();
      suggestions.append(go);
     }else if(aiResults.length)clearAi();
     panel.hidden=!suggestions.childElementCount&&ai.hidden;
@@ -10029,51 +10097,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
   function mountGlobalSearch(dock,changed){
-   if(dock.querySelector('.mb540-global-search'))return;
-   const wrap=node('div',null,'mb540-global-search'),row=node('div',null,'mb540-row');
-   const q=node('input',null,'mb401-input'),results=node('div',null,'mb540-results mb510-codex-grid');
-   q.type='search';q.placeholder='전체 태그 검색';q.setAttribute('aria-label',q.placeholder);
-   let limit=60;
-   const target=tag=>{
-    const r=smartByTag.get(dispTag(tag).toLowerCase());
-    return r&&r.vtab!=='other'?r.vtab:'all';
-   };
-   const current=()=>Object.values(state.tabTags).flat();
-   const cart=makeCart(row,q,current,TAB_TAGS_KEY,(tag,weight)=>toggleTabTag(target(tag),tag,weight,true,true),n=>{
-    if(n){saveTabTags();window.generate?.();changed();}paint();
-   });
-   const add=cart.add;
-   const pro=makeProPanel(cart,q,changed);
-   const clear=button('✕',()=>{q.value='';paint();q.focus();});
-   clear.setAttribute('aria-label','검색 지우기');
-   row.append(clear);wrap.append(cart.top,pro.panel,results);dock.prepend(wrap);
-   const paintTray=mountActiveTray(dock,wrap,changed);
-   function paint(){
-    const query=q.value.trim();
-    dock.classList.toggle('mb540-searching',!!query);
-    results.hidden=!query;results.replaceChildren();
-    if(!query){pro.paint('',null);return;}
-    if(!state.loaded){
-     results.textContent=state.error||'도감 불러오는 중…';
-     if(!state.error)loadCodex().then(()=>{if(wrap.isConnected&&state.loaded)paint();}).catch(()=>{results.textContent='도감을 불러오지 못했어요';});
-     return;
-    }
-    const found=searchCodexSmart(query),rows=found.rows;
-    pro.paint(query,found);
-    const active=activeSearchTags(cart.pending());
-    if(!rows.length&&!pro.hasRescue())results.textContent='일치하는 태그가 없어요';
-    for(const r of rows.slice(0,limit)){
-     const tag=dispTag(r[10]||r[0]);
-     const b=cart.result(tag,cart.hasCurrent(tag));
-     appendSearchTagLabel(b,tag,getKoForTag(tag),{card:true});
-     results.append(proResultRow(b,tag,active));
-    }
-    if(limit<rows.length)results.append(button('더 보기',()=>{limit+=60;paint();}));
-   }
-   bindLiveTagSearch(q,()=>{limit=60;paint();},()=>add.click(),pro.invalidate);
+   if(dock.querySelector('.mb550-active-tray'))return;
+   const paintTray=mountActiveTray(dock,null,changed);
    window.rdMb401Codex.syncActiveTray=paintTray;
-   window.rdMb401Codex.syncGlobalSearch=()=>{paint();paintTray();};
-   paint();paintTray();
+   window.rdMb401Codex.syncGlobalSearch=()=>{paintTray();};
+   paintTray();
   }
   function resultCount(filtered,fallback,fuzzy){
    if(fallback.length)return '이 탭 '+filtered.length.toLocaleString()+'개 · 전체 도감 '+fallback.length.toLocaleString()+'개';
@@ -10312,12 +10340,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     recentRow.replaceChildren();recentRow.hidden=!records.length;
     if(!records.length)return;
     recentRow.append(node('span',null,'mb550-recent-title','최근'));
-    for(const r of records){
-     const tag=r.nai||r.tag,ko=getKoForTag(tag);
+    const firstCounts=new Map();
+    const tokLists=records.map(r=>{
+     const tag=r.nai||r.tag;
+     const toks=cleanKoTokens(r.r[6],tag);
+     const f=toks[0]||getKoForTag(tag);
+     if(f)firstCounts.set(f,(firstCounts.get(f)||0)+1);
+     return {r,tag,toks,first:f};
+    });
+    for(const {tag,toks,first} of tokLists){
+     let ko=first;
+     if(ko&&(GENERIC_RECENT_KO.has(ko)||(firstCounts.get(ko)||0)>1)){
+      if(toks[1])ko=toks[1];
+      else if((firstCounts.get(ko)||0)>1)ko=ko+' ('+tag+')';
+     }
      const b=button('',()=>{toggleTabTag(tabId,tag);paintAll();onChange();});
      b.setAttribute('aria-pressed',String(hasTag(tag)));
      recentRow.append(paintSearchPill(b,searchChipName(tag,ko),tag));
     }
+    const clrRecent=button('비우기',()=>{
+     recent.length=0;
+     try{localStorage.removeItem('mb_search_recent_v1');}catch(_){}
+     paintRecent();
+     window.rdToast?.('최근 태그 기록을 비웠어요','ok');
+    });
+    clrRecent.className='mb564-recent-clear';
+    clrRecent.setAttribute('aria-label','최근 태그 기록 비우기');
+    recentRow.append(clrRecent);
    };
    const paintQuick=()=>{
     quickGrid.replaceChildren();
@@ -10538,7 +10587,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!slot)return '슬롯 '+(idx+1);
    if(slot.role==='female'){
     const cat=typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{};
-    const baseName=(slot.charId&&cat[slot.charId]?.name)||('캐릭 '+(idx+1));
+    const rawName=(slot.charId&&cat[slot.charId]?.name)||('캐릭 '+(idx+1));
+    const baseName=rawName.replace(/\s*\([^)]*\)\s*$/,'').trim()||rawName;
     const blob=getSlotCombinedTags(slot).join(', ').toLowerCase();
     return /\bfutanari\b/.test(blob)?(baseName+'(후타)'):baseName;
    }
@@ -10697,7 +10747,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return window.rdSceneEngine?.dedupeNaiAst?window.rdSceneEngine.dedupeNaiAst(joined):joined;
   }
   const LEGACY_COUNT_TOK_RE=/^(?:[1-9]\d*girls?|multiple\s+girls|[1-9]\d*boys?|multiple\s+boys|solo|tentacles)$/i;
-  function applyCastOverlay(promptObj){
+  function applyCastOverlay(promptObj,opts={}){
    if(!promptObj||!Array.isArray(castSlots)||!castSlots.length)return promptObj;
    const fSlots=castSlots.filter(isFemaleCastSlot);
    const tentSlots=castSlots.filter(isTentacleOnlySlot);
@@ -10731,26 +10781,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    });
    const pos=merge(...headTags,cleanPos,...tentSlots.flatMap(getSlotCombinedTags).map(stripSlotRoles));
    const first=fSlots.find(s=>s.role==='female'),original=promptObj.chars?.[0];
+   const origMales=Array.isArray(promptObj.chars)?promptObj.chars.slice(1):[];
+   let origMaleIdx=0;
+   const useCoords=opts?.includeBuilderGrid!==false;
    const model=window.rdNai?.getOpts?.()?.model||'nai-diffusion-5-full';
-   const autoPts=actorSlots.length>1?window.rdSceneEngine.computeAutoCoords(actorSlots.length,model):[];
+   const autoPts=useCoords&&actorSlots.length>1?window.rdSceneEngine.computeAutoCoords(actorSlots.length,model):[];
    if(actorSlots.length<=1&&!original?.text){
     return {...promptObj,neg,tabUc,pos:merge(pos,stripSlotRoles(actorSlots[0]?getSlotCombinedTags(actorSlots[0]).join(', '):'')),chars:[]};
    }
-   const chars=actorSlots.map((slot,i)=>{
+   const chars=[];
+   for(let i=0;i<actorSlots.length;i++){
+    const slot=actorSlots[i];
     const pt=autoPts[i];
-    const cell=pt?{x:pt.x,y:pt.y}:original?.cell||null;
     if(isFemaleCastSlot(slot)){
      const base=slot===first?original:null;
+     const cell=useCoords?(pt?{x:pt.x,y:pt.y}:base?.cell||null):null;
      const joined=base?.text?merge(base.text,...getSlotCombinedTags(slot)):buildFemaleCharText(slot);
      const text=actorSlots.length<2?stripSlotRoles(joined):joined;
      const hasMaleParts=/\b(?:futanari|penis|shemale|hermaphrodite)\b/i.test(text);
      const uc=merge(base?.uc,'muscular male, beard, stubble, facial hair, bara',!hasMaleParts&&'penis');
-     return {...base,text,cell,uc:hasMaleParts?filterNaiAst(uc,n=>n.prefix||n.norm!=='penis'):uc};
+     chars.push({...base,text,cell,uc:hasMaleParts?filterNaiAst(uc,n=>n.prefix||n.norm!=='penis'):uc});
+    }else{
+     const isMale=inferPartnerKind(slot)==='male'||slotHasTag(slot,HUMAN_MALE_TAG);
+     const origMale=isMale?(origMales[origMaleIdx++]||null):null;
+     const extra=buildPartnerSlotText(slot);
+     const joined=origMale?.text?merge(origMale.text,extra):extra;
+     const text=actorSlots.length<2?stripSlotRoles(joined):joined;
+     if(!text)continue;
+     const cell=useCoords?(pt?{x:pt.x,y:pt.y}:origMale?.cell||null):null;
+     const uc=isMale?merge(origMale?.uc,'feminine face, lipstick, eyelashes, skirt, dress'):(origMale?.uc||'');
+     chars.push({...origMale,text,uc,cell});
     }
-    const text=buildPartnerSlotText(slot);
-    return {text:actorSlots.length<2?stripSlotRoles(text):text,
-     uc:inferPartnerKind(slot)==='male'?'feminine face, lipstick, eyelashes, skirt, dress':'',cell};
-   });
+   }
    return {...promptObj,pos,neg,tabUc,chars};
   }
 

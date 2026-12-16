@@ -47,12 +47,14 @@ async function thumbGet(id){
   const d=await tdb();if(!d)return null;
   return new Promise(res=>{try{const q=d.transaction("thumbs").objectStore("thumbs").get(id);q.onsuccess=()=>{const v=q.result||null;if(v)mem.set(id,v);res(v);};q.onerror=()=>res(null);}catch(e){res(null);}});
 }
-async function thumbPut(rec){mem.set(rec.poseId,rec);const d=await tdb();if(!d)return;return new Promise(res=>{const t=d.transaction("thumbs","readwrite");t.objectStore("thumbs").put(rec);t.oncomplete=()=>res(true);t.onerror=()=>res(false);});}
+async function thumbPut(rec){mem.set(rec.poseId,rec);if(urls.has(rec.poseId)){try{URL.revokeObjectURL(urls.get(rec.poseId));}catch(_){}urls.delete(rec.poseId);}const d=await tdb();if(!d)return;return new Promise(res=>{const t=d.transaction("thumbs","readwrite");t.objectStore("thumbs").put(rec);t.oncomplete=()=>res(true);t.onerror=()=>res(false);});}
 async function thumbAll(){
   const d=await tdb();if(!d)return [...mem.values()];
   return new Promise(res=>{try{const q=d.transaction("thumbs").objectStore("thumbs").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([]);}catch(e){res([]);}});
 }
 const urls=new Map();
+function releaseThumbUrls(){for(const u of urls.values()){try{URL.revokeObjectURL(u);}catch(_){}}urls.clear();}
+window.addEventListener("pagehide",releaseThumbUrls);
 function thumbSrc(rec){if(!rec||!rec.blob)return "";if(urls.has(rec.poseId))return urls.get(rec.poseId);const u=URL.createObjectURL(rec.blob);urls.set(rec.poseId,u);return u;}
 async function decoratePoses(){
   const chips=[...document.querySelectorAll("#group-pose-preset .chip[data-val]")];

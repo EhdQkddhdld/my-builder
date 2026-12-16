@@ -124,7 +124,7 @@
       return {text:String(s.text||""),uc:String(s.charUC||""),cell:builderPromptCell(badge,includeBuilderGrid)};
     });
     const res={pos:String(main.text||""),neg,chars};
-    return window.rdMb401Codex?.applyCastOverlay?window.rdMb401Codex.applyCastOverlay(res):res;
+    return window.rdMb401Codex?.applyCastOverlay?window.rdMb401Codex.applyCastOverlay(res,{includeBuilderGrid}):res;
   }
 
   /* v2.7 request-local editor; never writes to builder state or storage. */
@@ -2098,6 +2098,7 @@
     if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;
     if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;
     $("rd-nai-meta").textContent="";
+    window.rdCloseCanvasQuickSheet?.();window.rdCloseCanvasRefine?.();
     window.rdOpenDesignTab?.("result");
     const stage=$("rd-nai-stage");
     stage.className="rd-nai-stage load";
@@ -2214,7 +2215,7 @@
         plan.next=index+1;
         jobs.complete(rec);
         showRec(rec,blob,{reveal:true});galRefreshCount();syncPinBtn();window.rdV28Complete?.("studio");window.rdV3372RefreshSub?.(false,{afterGen:true});
-        if(window.rdV30Current?.()==="studio")window.rdOpenDesignTab?.("result");
+        if(window.rdV30Current?.()==="studio"){window.rdCloseCanvasQuickSheet?.();window.rdCloseCanvasRefine?.();window.rdOpenDesignTab?.("result");}
         stage.scrollIntoView({block:"start"});
         toast(rec.temporary?"생성 완료 · 이번 세션에만 보관":rec.saved?(isMulti?("생성 완료 ("+(index+1)+"/"+requests.length+")"):"생성 완료 · 기록에 저장"):"생성 완료 · 기록 저장 실패",rec.saved&&!rec.temporary?"ok":"warn");
       }
