@@ -1,9 +1,9 @@
 {
-  "web": "5.6.0",
+  "web": "5.6.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-16",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.6.0 · 도감 역인덱스 및 다중 검색 · 조합과 태그 패밀리 · 검색 취향 · 선택형 로컬 AI"
+  "note": "v5.6.1 · 2열 검색 카드 정렬 · 상단 연관 추천 · 한 줄 추천 레일"
 }
