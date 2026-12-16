@@ -9598,9 +9598,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(m?.desc)return String(m.desc).slice(0,24);
    return '';
   }
+  function appendSearchTagLabel(b,tag,ko,{card=false,prefix='',detail='',displayTag=tag}={}){
+   const translated=/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ko||'')&&mb560Query.fold(ko)!==mb560Query.fold(tag);
+   b.append(node(card?'strong':'span',null,'mb562-tag-primary'+(card?' mb510-ci-ko':''),prefix+(translated?ko:displayTag)));
+   const secondary=translated?displayTag+(detail?' · '+detail:''):detail;
+   if(secondary)b.append(node('small',null,'mb562-tag-secondary'+(card?' mb510-ci-en':''),secondary));
+  }
   function getRelatedTagsFor(items,limit=8){
    const active=new Set(items.map(x=>smartByTag.get(dispTag(x.tag).toLowerCase())));
+   const seen=new Set(items.map(x=>mb560Query.fold(x.tag)));
+   const curated=[];
    const out=new Set();
+   const push=(tag,r)=>{
+    const key=mb560Query.fold(tag);
+    if(seen.has(key)||!r||r.isJunk||active.has(r))return;
+    seen.add(key);curated.push({tag:r.nai||r.tag,ko:getKoForTag(r.tag)});
+   };
+   for(const item of items){
+    const family=familyMap.get(mb560Query.fold(item.tag));
+    if(!family)continue;
+    for(const tag of [...family.parent,...family.variants,...family.pairings]){
+     push(tag,smartByTag.get(tag));
+     if(curated.length===limit)return curated;
+    }
+   }
    for(const r of active){
     if(!r||r.isJunk)continue;
     const extra=r.tag==='cowboy shot'?['full body']:r.tag==='full body'?['cowboy shot']:[];
@@ -9609,7 +9630,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(t&&!t.isJunk&&t.vtab===r.vtab&&!active.has(t))out.add(t);
     }
    }
-   return [...out].sort((a,b)=>b.pop-a.pop).slice(0,limit).map(r=>({tag:r.nai||r.tag,ko:getKoForTag(r.tag)}));
+   return curated.concat([...out].filter(r=>!seen.has(mb560Query.fold(r.tag))&&!seen.has(mb560Query.fold(r.nai)))
+    .sort((a,b)=>b.pop-a.pop).slice(0,limit-curated.length).map(r=>({tag:r.nai||r.tag,ko:getKoForTag(r.tag)})));
   }
   function bindLiveTagSearch(input,paint,enter,immediate=()=>{}){
    let composing=false,timer=0;
@@ -9879,15 +9901,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const sec=node('div',null,'mb560-recommend '+extraClass);
     sec.append(node('strong',null,'',title));
     for(const tag of items){
-     const b=cart.result(tag,cart.hasCurrent(tag));b.textContent=tag;sec.append(b);
+     const b=cart.result(tag,cart.hasCurrent(tag));appendSearchTagLabel(b,tag,getKoForTag(tag));sec.append(b);
     }
     suggestions.append(sec);
    }
    function renderAi(){
     ai.replaceChildren();ai.hidden=!aiResults.length;
     for(const x of aiResults){
-     const b=cart.result(x.tag,cart.hasCurrent(x.tag));b.append(node('span',null,'',getKoForTag(x.tag)||x.tag),
-      node('small',null,'',x.tag+' · '+(x.known?'도감 확인':'직접 태그')+(x.slot?' · 슬롯 '+x.slot:'')+(x.role?' · '+x.role:'')));
+     const b=cart.result(x.tag,cart.hasCurrent(x.tag));
+     appendSearchTagLabel(b,x.tag,getKoForTag(x.tag),{detail:(x.known?'도감 확인':'직접 태그')+(x.slot?' · 슬롯 '+x.slot:'')+(x.role?' · '+x.role:'')});
      ai.append(b);
     }
    }
@@ -9987,7 +10009,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(const r of rows.slice(0,limit)){
      const tag=dispTag(r[10]||r[0]);
      const b=cart.result(tag,cart.hasCurrent(tag));
-     b.append(node('strong',null,'mb510-ci-ko',getKoForTag(tag)||tag),node('small',null,'mb510-ci-en',tag));
+     appendSearchTagLabel(b,tag,getKoForTag(tag),{card:true});
      results.append(proResultRow(b,tag,active));
     }
     if(limit<rows.length)results.append(button('더 보기',()=>{limit+=60;paint();}));
@@ -10015,10 +10037,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   function makeCart(row,input,current,undoKey,insert,finish){
    const pendingTags=new Map(),top=node('div',null,'mb551-sticky-top'),bar=node('div',null,'mb551-pending-bar');
-   const related=node('div',null,'mb561-related-bar'),rail=node('div',null,'mb561-chip-rail');
-   related.setAttribute('role','group');
-   related.setAttribute('aria-label','선택 태그 연관 추천');
-   related.append(node('span',null,'mb561-related-label','연관'),rail);
    const add=button('+ 직접담기',()=>{
     const selected=pendingTags.size;
     if(!selected&&!input.value.trim())return;
@@ -10037,33 +10055,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(selected)window.rdToast?.(count+'개 추가','ok');
    });
    add.className='mb510-mini-btn';
-   row.append(input,add);top.append(row,bar,related);
+   row.append(input,add);top.append(row,bar);
    function mark(b,tag){
     const picked=pendingTags.has(tag);
     b.classList.toggle('mb551-picked',picked);
     b.setAttribute('aria-pressed',String(picked||b.disabled));
     b.querySelector('.mb551-check')?.remove();
     if(picked)b.prepend(node('span',null,'mb551-check','✓'));
-   }
-   function paintRelated(){
-    const used=new Set([...pendingTags.keys(),...current().map(x=>x.tag)].map(mb560Query.fold));
-    const tags=[];
-    for(const selected of [...pendingTags.values()].reverse()){
-     const family=familyMap.get(mb560Query.fold(selected));
-     if(!family)continue;
-     for(const tag of [...family.parent,...family.variants,...family.pairings]){
-      const key=mb560Query.fold(tag);
-      if(used.has(key))continue;
-      used.add(key);tags.push(tag);
-      if(tags.length===10)break;
-     }
-     if(tags.length===10)break;
-    }
-    related.hidden=!tags.length;
-    if(tags.length===rail.childElementCount&&tags.every((tag,i)=>rail.children[i].dataset.tag===tag))return;
-    rail.replaceChildren(...tags.map(tag=>{
-     const chip=result(tag,false);chip.textContent=tag;return chip;
-    }));
    }
    function paint(){
     for(const tag of pendingTags.keys())if(current().some(x=>normKey(x.tag)===normKey(tag)))pendingTags.delete(tag);
@@ -10075,7 +10073,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       setPicked(tag,false);
      }));
     }
-    paintRelated();
    }
    const hasCurrent=tag=>current().some(x=>normKey(x.tag)===normKey(tag));
    function setPicked(tag,on){
@@ -10226,8 +10223,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(const item of rels){
      const b=button('',()=>{toggleTabTag(tabId,item.tag,1);paintAll();onChange();});
      b.className='mb511-rel-chip';
-     if(item.ko)b.append(node('span',null,'mb520-chip-ko','+ '+item.ko),node('small',null,'mb520-chip-en',item.tag));
-     else b.append(node('span',null,'mb520-chip-ko','+ '+item.tag));
+     appendSearchTagLabel(b,item.tag,item.ko,{prefix:'+ '});
      relGrid.append(b);
     }
    };
@@ -10239,9 +10235,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(const it of items){
      const row=node('div',null,'mb510-live-row');
      const info=node('div',null,'mb510-live-info');
-     const ko=getKoForTag(it.tag);
-     info.append(node('strong',null,'mb510-live-en',formatWeightedTag(it)));
-     if(ko)info.append(node('small',null,'mb510-live-ko',ko));
+     appendSearchTagLabel(info,it.tag,getKoForTag(it.tag),{displayTag:formatWeightedTag(it)});
      const ctrl=node('div',null,'mb510-live-ctrl');
      const dec=button('−',()=>{setTabTagWeight(tabId,it.tag,stepWeight(it,-0.05));paintLive();onChange();});
      dec.className='mb401-wt-btn';
@@ -10269,7 +10263,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const tag=r.nai||r.tag,ko=getKoForTag(tag);
      const b=button('',()=>{toggleTabTag(tabId,tag);paintAll();onChange();});
      b.setAttribute('aria-pressed',String(hasTag(tag)));
-     b.append(node('span',null,'',ko||tag),node('small',null,'',tag));recentRow.append(b);
+     appendSearchTagLabel(b,tag,ko);recentRow.append(b);
     }
    };
    const paintQuick=()=>{
@@ -10281,7 +10275,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const b=button('',()=>{toggleTabTag(tabId,qt,1);paintAll();onChange();});
      b.className='mb510-qchip'+(on?' active':'');
      b.setAttribute('aria-pressed',String(on));
-     b.append(node('span',null,'mb520-chip-ko',ko||qt),node('small',null,'mb520-chip-en',qt));
+     appendSearchTagLabel(b,qt,ko);
      quickGrid.append(b);
     }
    };
@@ -10317,7 +10311,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const tag=dispTag(r[10]||r[0]);
      const ko=String(r[6]||r[5]||'').trim()||getKoForTag(tag);
      const b=cart.result(tag,hasTag(tag));
-     b.append(node('strong',null,'mb510-ci-ko',ko||tag),node('small',null,'mb510-ci-en',tag));
+     appendSearchTagLabel(b,tag,ko,{card:true});
      frag.append(proResultRow(b,tag,active));
     }
     resGrid.append(frag);
@@ -10822,9 +10816,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(const it of slot.tags){
      const row=node('div',null,'mb510-live-row');
      const info=node('div',null,'mb510-live-info');
-     const ko=getKoForTag(it.tag);
-     info.append(node('strong',null,'mb510-live-en',formatWeightedTag(it)));
-     if(ko)info.append(node('small',null,'mb510-live-ko',ko));
+     appendSearchTagLabel(info,it.tag,getKoForTag(it.tag),{displayTag:formatWeightedTag(it)});
      const ctrl=node('div',null,'mb510-live-ctrl');
      const dec=button('−',()=>{setCastSlotTagWeight(slotIdx,it.tag,stepWeight(it,-0.05));paintLive();onChange();});
      dec.className='mb401-wt-btn';
@@ -10847,7 +10839,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const b=button('',()=>{toggleCastSlotTag(slotIdx,qt,1);paintAll();onChange();});
      b.className='mb510-qchip'+(on?' active':'');
      b.setAttribute('aria-pressed',String(on));
-     b.append(node('span',null,'mb520-chip-ko',ko),node('small',null,'mb520-chip-en',qt));
+     appendSearchTagLabel(b,qt,ko);
      quickGrid.append(b);
     }
    };
@@ -10879,7 +10871,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const tag=dispTag(r[10]||r[0]);
      const ko=String(r[6]||r[5]||'').trim()||getKoForTag(tag);
      const b=cart.result(tag,hasTag(tag));
-     b.append(node('strong',null,'mb510-ci-ko',ko||tag),node('small',null,'mb510-ci-en',tag));
+     appendSearchTagLabel(b,tag,ko,{card:true});
      frag.append(proResultRow(b,tag,active));
     }
     resGrid.append(frag);
