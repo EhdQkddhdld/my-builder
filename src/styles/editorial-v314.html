@@ -5302,5 +5302,11 @@ body.rd-v30 #mb332-quick-sheet .mb332-qgrid .mb401-custom-pill{
   min-height:36px!important;
   padding:6px 12px!important;
 }
+/* Match the selected filter chip's solid accent in both themes. */
+body.rd-v30 #mb332-quick-sheet .mb401-custom-pill:is(.active,[aria-pressed=true]){
+  background:var(--mb563-accent)!important;
+  border-color:transparent!important;
+  color:#fff!important;
+}
 }
 </style>

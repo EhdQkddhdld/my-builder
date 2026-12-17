@@ -1,9 +1,9 @@
 {
-  "web": "5.9.2",
+  "web": "5.9.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.9.2 · 자유 슬롯 이름 유지 · 커스텀 칩 너비 조정 · 토큰 배지 실시간 동기화 · 체위 탭 슬롯 타깃"
+  "note": "v5.9.3 · 스튜디오 커스텀 칩 선택색 통일"
 }
