@@ -5302,11 +5302,32 @@ body.rd-v30 #mb332-quick-sheet .mb332-qgrid .mb401-custom-pill{
   min-height:36px!important;
   padding:6px 12px!important;
 }
-/* Match the selected recent chip's tint, border and foreground. */
+/* Strengthen only the selected preset outline, without changing its size. */
 body.rd-v30 #mb332-quick-sheet .mb401-custom-pill:is(.active,[aria-pressed=true]){
+  --mb596-preset-line:rgba(128,150,255,.66);
   background:var(--mb563-tint)!important;
-  border:1px solid var(--mb563-tint-line)!important;
+  border:1px solid var(--mb596-preset-line)!important;
+  box-shadow:inset 0 0 0 1px var(--mb596-preset-line)!important;
   color:var(--mb563-fg)!important;
 }
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb401-custom-pill:is(.active,[aria-pressed=true]){
+  --mb596-preset-line:rgba(63,84,209,.55);
+}
+}
+/* Keep chip-editor search suggestions compact and usable with the keyboard open. */
+body.rd-v30 .mb401-ed-dialog :is(.mb596-query-completions,.mb596-editor-rel){
+  display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;padding:2px 0;
+  overscroll-behavior-inline:contain;
+}
+body.rd-v30 .mb401-ed-dialog :is(.mb596-query-completions,.mb596-editor-rel) strong{
+  flex:none;color:var(--mb-text-2);font-size:13px;
+}
+body.rd-v30 .mb401-ed-dialog :is(.mb596-query-completions,.mb596-editor-rel) button{
+  flex:none;min-height:44px;white-space:nowrap;border:1px solid var(--mb-border-ctrl);
+  background:var(--mb-bg-2);color:var(--mb-text-1);border-radius:10px;padding:0 10px;
+}
+body.rd-v30 .mb401-ed-dialog .mb401-sug-item:disabled{opacity:.76}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-item{
+  background:var(--mb-bg-2);color:var(--mb-text-1);border-color:var(--mb-border-ctrl);
 }
 </style>
