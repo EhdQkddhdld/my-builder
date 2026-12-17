@@ -1,9 +1,9 @@
 {
-  "web": "5.9.4",
+  "web": "5.9.5",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.9.4 · 프리셋만 적용해도 해당 스튜디오 탭 선택점 표시"
+  "note": "v5.9.5 · 선택한 프리셋 칩을 선택한 최근 태그 칩과 같은 색으로 표시"
 }
