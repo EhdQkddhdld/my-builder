@@ -11870,16 +11870,36 @@ function projectRows(){
   if(!validProjects(rows))throw new Error("프로젝트 저장 내용을 확인해 주세요.");
   return rows;
 }
+const BACKUP_V3_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_android_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1","mb_tag_cooccur_v1","mb_rel_mode_v1","mb_cast_slots_v1","mb_tab_tags_v1","mb_hidden_builtins_v1","mb_codex_recent_v1","mb_ai_search_cfg_v1","rd_recent_chars_v1","rd_builder_last_tab_v1","mb_tab_sort_v1","rd_v5_transparent_v1"];
+function computeBackupChecksum(obj){
+  const canonicalize=(v,isTop=false)=>{
+    if(v===null||typeof v!=="object")return v;
+    if(Array.isArray(v))return v.map(x=>canonicalize(x,false));
+    const out={};
+    for(const k of Object.keys(v).sort()){
+      if(isTop&&k==="checksum")continue;
+      if(v[k]!==undefined)out[k]=canonicalize(v[k],false);
+    }
+    return out;
+  };
+  const str=JSON.stringify(canonicalize(obj,true));
+  let h=0x811c9dc5;
+  for(let i=0;i<str.length;i++){
+    h^=str.charCodeAt(i);
+    h=Math.imul(h,0x01000193)>>>0;
+  }
+  return h.toString(16).padStart(8,"0");
+}
 async function collectBackupSettings(){
   const artistThumbs=await rd210ExportThumbs();
   const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
-  const BACKUP_V2_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_android_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1","mb_tag_cooccur_v1","mb_rel_mode_v1"];
   const appExtras={};
-  for(const ek of BACKUP_V2_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
+  for(const ek of BACKUP_V3_EXTRA_KEYS){try{const v=localStorage.getItem(ek);if(v!==null)appExtras[ek]=v;}catch(_){}}
   try{appExtras.mb_refine_overrides_v1??=localStorage.getItem("mb_refine_overrides_v1")??"{}";}catch(_){appExtras.mb_refine_overrides_v1??="{}";}
-  const data={version:(document.querySelector("meta[name=rd-version]")?.content||"4.0.9"),backupSchema:2,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
+  const data={version:(document.querySelector("meta[name=rd-version]")?.content||"4.0.9"),backupSchema:3,cardCovers,labSets,artStyles:readArtStyles(),artistVault:readArtistVault(),charCustom:readCharCustom(),favorites:readFavorites(),presets:readPresets(),sequence:serializeSequenceForStorage(),mixRecipes:rd210ReadRecipes(),promptOverrides:readPromptOverrides(),artistThumbs,appExtras,timestamp:new Date().toISOString()};
   data.projects=projectRows();
   const dataPatch=readDataPatch();if(dataPatch)data.dataPatch=dataPatch;
+  data.checksum=computeBackupChecksum(data);
   return data;
 }
 window.exportSettings=async function(){
@@ -11935,6 +11955,9 @@ function restoreBackup(data,validateOnly=false){
   const strings=value=>Array.isArray(value)&&value.every(v=>typeof v==="string");
   const reject=()=>{throw new Error("올바른 백업 데이터가 필요합니다.");};
   if(!record(data))reject();
+  if(data.backupSchema===3&&typeof data.checksum==="string"){
+    if(data.checksum!==computeBackupChecksum(data))reject();
+  }
   const hasArt=Object.hasOwn(data,"artStyles");
   const hasOldArt=Object.hasOwn(data,"customArt");
   const hasPresets=Object.hasOwn(data,"presets");
@@ -12045,7 +12068,7 @@ function restoreBackup(data,validateOnly=false){
     pending.push([SEQUENCE_KEY,JSON.stringify(sequenceBackupPayload(data.sequence))]);
   }
   if(record(data.appExtras)){
-    const ALLOW_EXTRAS=new Set(["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_android_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1","mb_tag_cooccur_v1","mb_rel_mode_v1"]);
+    const ALLOW_EXTRAS=new Set(BACKUP_V3_EXTRA_KEYS);
     for(const [ek,ev] of Object.entries(data.appExtras)){
       if(ek==="mb_refine_overrides_v1"){
         if(typeof ev!=="string"||ev.length>200000)reject();
@@ -12060,12 +12083,18 @@ function restoreBackup(data,validateOnly=false){
         }
       }
       if(!ALLOW_EXTRAS.has(ek)||typeof ev!=="string"||ev.length>200000)continue;
-      if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"||ek==="mb_refine_tags_active_v1"){
+      if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"||ek==="mb_refine_tags_active_v1"||ek==="mb_cast_slots_v1"||ek==="mb_codex_recent_v1"||ek==="rd_recent_chars_v1"){
         try{if(!Array.isArray(JSON.parse(ev)))continue;}catch(_){continue;}
-      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"||ek==="mb_tag_cooccur_v1"||ek==="rd_android_haptic_v1"){
+      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"||ek==="mb_tag_cooccur_v1"||ek==="rd_android_haptic_v1"||ek==="mb_tab_tags_v1"||ek==="mb_hidden_builtins_v1"||ek==="mb_ai_search_cfg_v1"){
         try{if(!record(JSON.parse(ev)))continue;}catch(_){continue;}
       }else if(ek==="mb_rel_mode_v1"){
         if(ev!=="mix"&&ev!=="tab")continue;
+      }else if(ek==="mb_tab_sort_v1"){
+        if(ev!=="pop"&&ev!=="recent"&&ev!=="ko")continue;
+      }else if(ek==="rd_v5_transparent_v1"){
+        if(ev!=="0"&&ev!=="1")continue;
+      }else if(ek==="rd_builder_last_tab_v1"){
+        if(!ev||ev.length>64)continue;
       }
       pending.push([ek,ev]);
     }

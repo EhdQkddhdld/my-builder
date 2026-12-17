@@ -1653,6 +1653,19 @@ function mb313Menu(trigger, initialTab='basic'){
   proxyToggles.push([origCb,cb]);
   studioOptCard.append(makeOptRow(title,desc,cb));
  }
+ const transCb=node('input','mb580-opt-transparent');transCb.type='checkbox';
+ try{transCb.checked=localStorage.getItem('rd_v5_transparent_v1')==='1';}catch(_){transCb.checked=false;}
+ transCb.addEventListener('change',()=>{
+  try{localStorage.setItem('rd_v5_transparent_v1',transCb.checked?'1':'0');}catch(_){}
+  const curModel=String(window.rdNai?.getOpts?.()?.model||'');
+  if(transCb.checked&&!/^nai-diffusion-5/i.test(curModel)){
+   window.rdToast?.('V5 모델에서 적용돼요','info');
+  }else{
+   window.rdToast?.(transCb.checked?'V5 투명 배경을 켰어요':'V5 투명 배경을 껐어요','ok');
+  }
+  window.rdNai?.updateCost?.();
+ });
+ studioOptCard.append(makeOptRow('투명 배경 (V5 알파)','V5 모델 생성 시 투명 배경 자동 적용 · V4.5는 안내만',transCb));
  if(proxyToggles.length){
   const syncProxyToggles=()=>{for(const [o,c] of proxyToggles){c.checked=Boolean(o.checked);c.disabled=Boolean(o.disabled);}};
   const modelSel=$('rd-nai-model');
@@ -6561,7 +6574,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const data=await collectOriginal(...args);
   data.appExtras[CAST_SLOTS_KEY]=JSON.stringify(castSlots);
   data.appExtras[TAB_TAGS_KEY]=JSON.stringify(state.tabTags);
-  data.appExtras[HIDDEN_KEY]=JSON.stringify(hidden);return data;
+  data.appExtras[HIDDEN_KEY]=JSON.stringify(hidden);if(typeof computeBackupChecksum==='function')data.checksum=computeBackupChecksum(data);return data;
  };
  restoreBackup=function(data,validateOnly=false){
   const pending=new Map(),extras=data?.appExtras||{};
@@ -7130,14 +7143,42 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   state.loading=(async()=>{
    const cached=await readCodexCache();
    if(cached&&cached.v===1&&Array.isArray(cached.rows)&&cached.rows.length>1000){
-    try{return await indexCodex(cached);}catch(_){}
+    try{
+     const n=await indexCodex(cached);
+     if(navigator.onLine&&location.protocol!=='file:'){
+      (async()=>{
+       try{
+        const hr=await fetch(CODEX_URL,{method:'HEAD',cache:'no-cache'});
+        if(!hr.ok)return;
+        const sig=(hr.headers.get('etag')||hr.headers.get('last-modified')||'').trim();
+        let prevSig='';
+        try{prevSig=localStorage.getItem('mb_codex_etag_v1')||'';}catch(_){}
+        if(sig&&sig!==prevSig){
+         const fr=await fetch(CODEX_URL,{cache:'no-cache'});
+         if(!fr.ok)return;
+         const fresh=await fr.json();
+         if(fresh&&fresh.v===1&&Array.isArray(fresh.rows)&&fresh.rows.length>1000){
+          await indexCodex(fresh);
+          writeCodexCache(fresh);
+          try{localStorage.setItem('mb_codex_etag_v1',sig);}catch(_){}
+         }
+        }else if(sig&&!prevSig){
+         try{localStorage.setItem('mb_codex_etag_v1',sig);}catch(_){}
+        }
+       }catch(_){}
+      })();
+     }
+     return n;
+    }catch(_){}
    }
    try{
     const res=await fetch(CODEX_URL,{cache:'default'});
     if(!res.ok)throw new Error('HTTP '+res.status);
+    const sig=(res.headers.get('etag')||res.headers.get('last-modified')||'').trim();
     const data=await res.json();
     const n=await indexCodex(data);
     writeCodexCache(data);
+    if(sig){try{localStorage.setItem('mb_codex_etag_v1',sig);}catch(_){}}
     return n;
    }catch(e){
     state.error='오프라인 또는 로컬 파일 환경에서는 도감 JSON을 불러올 수 없어요. 아래에서 도감 파일(core_general_meta.json)을 한 번 선택하면 브라우저에 영구 캐시돼요.';
@@ -10877,18 +10918,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const codexSec=node('div',null,'mb510-codex-sec');
    const codexHead=node('div',null,'mb579-codex-head');
    const statusLine=node('div',null,'mb510-codex-status','');
-   let sortMode='pop';
+   const TAB_SORT_KEY='mb_tab_sort_v1';
    const SORT_CYCLE=[['pop','인기순'],['recent','최근 사용'],['ko','가나다순']];
-   const sortBtn=button('인기순',()=>{
+   let sortMode=(()=>{try{const v=localStorage.getItem(TAB_SORT_KEY);return (v==='recent'||v==='ko')?v:'pop';}catch(_){return 'pop';}})();
+   const curSortMeta=SORT_CYCLE.find(([k])=>k===sortMode)||SORT_CYCLE[0];
+   const sortBtn=button(curSortMeta[1],()=>{
     const cur=SORT_CYCLE.findIndex(([k])=>k===sortMode);
     const next=SORT_CYCLE[(cur+1)%SORT_CYCLE.length];
     sortMode=next[0];
+    try{localStorage.setItem(TAB_SORT_KEY,sortMode);}catch(_){}
     sortBtn.textContent=next[1];
     sortBtn.dataset.sort=sortMode;
     paintCodex(true);
    });
    sortBtn.className='mb579-sort-btn';
-   sortBtn.dataset.sort='pop';
+   sortBtn.dataset.sort=sortMode;
    sortBtn.setAttribute('aria-label','태그 정렬 방식 전환');
    codexHead.append(statusLine,sortBtn);
    const resGrid=node('div',null,'mb510-codex-grid');

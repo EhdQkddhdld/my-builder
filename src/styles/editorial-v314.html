@@ -5142,4 +5142,64 @@ body.rd-v30 .mb314-ratio-btn{min-width:0!important;padding:8px 4px!important;}
   }
 }
 
+/* === My Builder v5.8.0: Pre-Generation Linter Bar === */
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-foot{
+  flex-wrap:wrap;
+  row-gap:4px;
+}
+.mb580-pregen-lint{
+  flex:1 0 100%;
+  width:100%;
+  min-width:0;
+  min-height:26px;
+  height:26px;
+  padding:0 10px;
+  border-radius:8px;
+  border:1px solid rgba(148,163,184,.24);
+  background:rgba(30,41,59,.72);
+  color:#cbd5e1;
+  font-size:12px;
+  font-weight:600;
+  line-height:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  cursor:pointer;
+  box-sizing:border-box;
+}
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] .rd-st-foot .mb580-pregen-lint{
+  min-height:26px;
+  min-width:0;
+  font-size:12px;
+}
+.mb580-pregen-lint[data-tok-warn="near"]{
+  border-color:rgba(245,158,11,.45);
+  color:#fde68a;
+}
+.mb580-pregen-lint[data-tok-warn="over"],
+.mb580-pregen-lint[data-has-conflict="1"]{
+  border-color:rgba(248,113,113,.55);
+  background:rgba(127,29,29,.42);
+  color:#fecaca;
+}
+body.rd-v30.rd-theme-light .mb580-pregen-lint{
+  background:#f1f5f9;
+  border-color:rgba(15,23,42,.18);
+  color:#1e293b;
+}
+body.rd-v30.rd-theme-light .mb580-pregen-lint[data-tok-warn="near"]{
+  background:#fef3c7;
+  border-color:#d97706;
+  color:#78350f;
+}
+body.rd-v30.rd-theme-light .mb580-pregen-lint[data-tok-warn="over"],
+body.rd-v30.rd-theme-light .mb580-pregen-lint[data-has-conflict="1"]{
+  background:#fee2e2;
+  border-color:#dc2626;
+  color:#7f1d1d;
+}
+
 </style>
