@@ -646,7 +646,7 @@
         if(FULL_UNDRESS_RE.test(clean)||TOP_UNDRESS_RE.test(clean)||BOT_UNDRESS_RE.test(clean))return true;
         return !re.test(clean);
       };
-      if(window.rdSceneEngine?.filterNaiAst)return window.rdSceneEngine.filterNaiAst(String(text),keepTag);
+      if(window.rdSceneEngine?.filterNaiAst)return window.rdSceneEngine.filterNaiAst(String(text),nd=>keepTag((nd.prefix||"")+(nd.norm||nd.core||nd.raw||"")));
       return String(text).split(",").map(s=>s.trim()).filter(keepTag).join(", ");
     };
     const normPosForStrip=String(p.pos||"").replace(/_/g," ");
@@ -795,6 +795,50 @@
     if(e.method===0)return {name:e.name,data:raw.slice()};
     if(e.method===8)return {name:e.name,data:await inflateRaw(raw)};
     throw new Error("지원하지 않는 ZIP 압축 방식("+e.method+")");
+  }
+  async function unzipDirectorImage(buf,reqType){
+    const u8=new Uint8Array(buf), dv=new DataView(buf);
+    if(u8[0]===0x89&&u8[1]===0x50&&u8[2]===0x4E&&u8[3]===0x47)return {name:"image.png",data:u8};
+    if(reqType!=="bg-removal")return unzipFirstImage(buf);
+    let eocd=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+    if(eocd<0)return unzipFirstImage(buf);
+    const n=dv.getUint16(eocd+10,true);let p=dv.getUint32(eocd+16,true);const entries=[];
+    for(let k=0;k<n;k++){
+      if(p+46>u8.length||dv.getUint32(p,true)!==0x02014b50)break;
+      const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+      if(p+46+nl>u8.length)break;
+      const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+      if(/\.(png|webp|jpe?g)$/i.test(name))entries.push({name,method,csize,off});
+      p+=46+nl+el+cl;
+    }
+    if(!entries.length)return unzipFirstImage(buf);
+    const nonMask=entries.filter(x=>!/mask/i.test(x.name));
+    const pool=nonMask.length?nonMask:entries;
+    const decodeEntry=async e=>{
+      if(e.off+30>u8.length||dv.getUint32(e.off,true)!==0x04034b50)return null;
+      const start=e.off+30+dv.getUint16(e.off+26,true)+dv.getUint16(e.off+28,true);
+      if(start+e.csize>u8.length)return null;
+      const raw=u8.subarray(start,start+e.csize);
+      const data=e.method===0?raw.slice():e.method===8?await inflateRaw(raw):null;
+      return data?{name:e.name,data}:null;
+    };
+    let first=null;
+    for(const e of pool){
+      const dec=await decodeEntry(e);
+      if(!dec)continue;
+      if(!first)first=dec;
+      if(pool.length===1)return dec;
+      try{
+        const bmp=await createImageBitmap(new Blob([dec.data],{type:mimeOf(dec.name)}));
+        const cv=document.createElement("canvas");cv.width=64;cv.height=64;
+        const cx=cv.getContext("2d");cx.drawImage(bmp,0,0,64,64);bmp.close?.();
+        const px=cx.getImageData(0,0,64,64).data;
+        let hasAlpha=false;
+        for(let i=3;i<px.length;i+=4){if(px[i]<250){hasAlpha=true;break;}}
+        if(hasAlpha)return dec;
+      }catch(_){}
+    }
+    return first||unzipFirstImage(buf);
   }
   const mimeOf=n=>/\.webp$/i.test(n)?"image/webp":/\.jpe?g$/i.test(n)?"image/jpeg":"image/png";
 
@@ -2429,9 +2473,9 @@
     if(/^rd-nai-(steps|scale|rescale|seed)(-r)?$/.test(t.id))refreshSettings();
   });
   document.addEventListener("change",ev=>{
-    const t=ev.target;if(t&&t.id&&/^rd-nai-(model|ucpreset|size|steps|scale|sampler|seed|noise|rescale|inpaint-v5|stream)(-r)?$/.test(t.id)){
+    const t=ev.target;if(t&&t.id&&/^rd-nai-(model|ucpreset|size|steps|scale|sampler|seed|noise|rescale|inpaint-v5|stream|variety|decrisp)(-r)?$/.test(t.id)){
       saveOpts(readForm());refreshSettings();
-      if(t.id==="rd-nai-model"){if(typeof paintTokenGauge==="function")paintTokenGauge();if(typeof paintWeightWarn==="function")paintWeightWarn();window.rdV3372SyncSubSuggest?.();}}
+      if(t.id==="rd-nai-model"){if(typeof paintTokenGauge==="function")paintTokenGauge();if(typeof paintWeightWarn==="function")paintWeightWarn();window.rdV3372SyncSubSuggest?.();window.rdMb401Codex?.syncActiveTray?.();}}
   });
   document.addEventListener("click",ev=>{
     const eb=ev.target instanceof Element?ev.target.closest(".mb336-effort-btn"):null;
@@ -3532,7 +3576,7 @@
     viewClose();galClose();
     setOrigin(restoredBuilder?recordId:null,"reuse");
     window.rdV30Route?.("studio");
-    if(!restoredBuilder&&m.prompt&&studioFields?.pos){studioFields.pos.value=String(m.prompt);if(studioFields.neg&&m.uc)studioFields.neg.value=String(m.uc);}
+    if(!restoredBuilder&&m.prompt){selectStudioMode("manual");if(studioFields?.main){studioFields.main.value=String(m.prompt);if(studioFields.neg)studioFields.neg.value=String(m.uc||"");}}
     toast(lockSeed?"장면과 시드("+m.seed+")까지 고정해서 불러왔어요":restoredBuilder?"장면과 설정만 불러왔어요 (새 시드)":"생성 설정과 프롬프트를 불러왔어요","ok");
   }
   document.addEventListener("click",async ev=>{
@@ -3652,23 +3696,25 @@
       return;
     }
     if(t.closest("#rd-gv-inpaint")){
-      const r=galItems[viewIdx];if(!r)return;
       const blob=await galFull(r.id)||r.thumb;if(!blob){toast("이미지를 불러올 수 없어요.","warn");return;}
+      const targetId=r.id;
       viewClose();galClose();
-      showFromGallery(r.id);
       window.rdV30Route?.("studio");
-      setTimeout(()=>{$("mb334-inpaint-btn")?.click();},180);
+      await showFromGallery(targetId,true,{scrollStage:false});
+      if(cur?.id===targetId&&$("rd-nai-img")&&!busy)$("mb334-inpaint-btn")?.click();
       return;
     }
     if(t.closest("#rd-gv-to-vibe")){
-      const r=galItems[viewIdx];if(!r)return;
       const blob=await galFull(r.id)||r.thumb;if(!blob){toast("이미지를 불러올 수 없어요.","warn");return;}
       const ok=await addVibeRefFromBlob(blob);
-      if(ok){viewClose();galClose();window.rdV30Route?.("studio");toast("화풍 전이(Vibe) 이미지로 등록했어요","ok");}
+      if(ok){
+        viewClose();galClose();window.rdV30Route?.("studio");
+        const isV5=/^nai-diffusion-5/i.test(String(getOpts().model||""));
+        toast(isV5?"화풍 전이(Vibe) 이미지로 등록했어요 (V5 모델은 미지원 · V4.5에서 적용돼요)":"화풍 전이(Vibe) 이미지로 등록했어요",isV5?"warn":"ok");
+      }
       return;
     }
     if(t.closest("#rd-gv-to-ref")){
-      const r=galItems[viewIdx];if(!r)return;
       const blob=await galFull(r.id)||r.thumb;if(!blob){toast("이미지를 불러올 수 없어요.","warn");return;}
       const ok=await addPreciseRefFromBlob(blob,"character");
       if(ok){viewClose();galClose();window.rdV30Route?.("studio");toast("정밀 레퍼런스 이미지로 등록했어요","ok");}
@@ -4002,8 +4048,14 @@
   }
   async function addPreciseRefFromBlob(blob,type="character",label="보관함 이미지"){
     if(!blob)return false;
+    if(preciseRefs.length>=3){toast("레퍼런스는 최대 3장까지 추가할 수 있어요","warn");return false;}
     try{
-      await addPreciseRefItem(blob,type,label);
+      const enc=await encodeRefImageTo1MP(blob);
+      const ok=addPreciseRefItem({b64:enc.b64,thumbUrl:enc.thumbUrl,type,strength:1.0,label});
+      if(!ok){
+        if(enc.thumbUrl&&enc.thumbUrl.startsWith("blob:")){try{URL.revokeObjectURL(enc.thumbUrl);}catch(_){}}
+        return false;
+      }
       refreshSettings();
       return true;
     }catch(e){toast(e?.message||"레퍼런스 추가에 실패했어요.","warn");return false;}
@@ -4038,7 +4090,7 @@
     if(!rec||!srcBlob){toast("원본 이미지를 불러올 수 없어요.","warn");return;}
     const k=getKey();if(!k){toast("먼저 설정에서 NovelAI API 키를 입력해 주세요.","warn");return;}
     const old=$("mb570-director-dlg");if(old)old.remove();
-    const d=document.createElement("dialog");d.id="mb570-director-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;
+    const d=document.createElement("dialog");d.id="mb570-director-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;d.setAttribute("data-nai-ephemeral","");
     d.innerHTML='<div class="mb570-dlg-hd"><strong>NAI 공식 보정 (Director Tools)</strong><button type="button" class="rd-nai-x" data-close aria-label="닫기">✕</button></div>'+
       '<p class="rd-nai-note">배경 제거 외 기능은 Opus 구독자 1024×1024 이하 무료예요.</p>'+
       '<label class="rd-nai-f"><span>도구 선택</span><select id="mb570-dir-type">'+
@@ -4056,8 +4108,8 @@
     const sel=d.querySelector("#mb570-dir-type"),pw=d.querySelector("#mb570-dir-prompt-wrap"),dw=d.querySelector("#mb570-dir-defry-wrap");
     const syncDir=()=>{const v=sel.value;pw.hidden=!(v==="emotion"||v==="colorize");dw.hidden=!(v==="emotion"||v==="colorize");};
     sel.addEventListener("change",syncDir);syncDir();
-    d.addEventListener("close",()=>{try{dirAC?.abort();}catch(_){}});
-    d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();d.remove();}});
+    d.addEventListener("close",()=>{try{dirAC?.abort();}catch(_){}d.remove();},{once:true});
+    d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();}});
     d.querySelector("#mb570-dir-run").addEventListener("click",async()=>{
       if(busy||window.rd210PoseBusy?.()){toast("현재 다른 생성 작업이 진행 중이에요.","warn");return;}
       if(navigator.onLine===false){toast("오프라인 상태예요. 네트워크 연결을 확인해 주세요.","warn");return;}
@@ -4078,14 +4130,14 @@
           let tx="";try{tx=await resp.text();}catch(_){}
           throw new Error(errMsg(resp.status,tx));
         }
-        const ab=await resp.arrayBuffer();const raw=await unzipFirstImage(ab);
+        const ab=await resp.arrayBuffer();const raw=await unzipDirectorImage(ab,reqType);
         const outBlob=raw instanceof Blob?raw:new Blob([raw.data],{type:mimeOf(raw.name||"image.png")});
         const meta={...(rec.meta||{}),width:w,height:h,size:w+"x"+h,directorTool:reqType,lineage:{parentId:rec.id,kind:"director"},createdAt:Date.now()};
         const saved=await galAdd(outBlob,meta);
         galRefreshCount();
         window.AndroidBridge?.hapticKind?.("success","normal");
         toast("NAI 공식 보정("+reqType+") 완료 · 보관함에 저장됐어요.","ok");
-        d.close();d.remove();
+        d.close();
         if(saved){await galPaint();const idx=galItems.findIndex(x=>x.id===saved.id);if(idx>=0)viewOpen(idx);}
       }catch(err){
         if(err?.name==="AbortError"){if(d.open)toast("응답이 너무 늦거나 취소됐어요.","warn");}
@@ -4101,7 +4153,7 @@
     if(!rec||!srcBlob){toast("원본 이미지를 불러올 수 없어요.","warn");return;}
     const k=getKey();if(!k){toast("먼저 설정에서 NovelAI API 키를 입력해 주세요.","warn");return;}
     const old=$("mb570-enh-dlg");if(old)old.remove();
-    const d=document.createElement("dialog");d.id="mb570-enh-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;
+    const d=document.createElement("dialog");d.id="mb570-enh-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;d.setAttribute("data-nai-ephemeral","");
     d.innerHTML='<div class="mb570-dlg-hd"><strong>화질 보강 (Enhance · Img2Img)</strong><button type="button" class="rd-nai-x" data-close aria-label="닫기">✕</button></div>'+
       '<div class="mb570-preset-row"><button type="button" class="rd-nai-btn ghost" data-enh-p="0.35,0">가볍게 다듬기</button><button type="button" class="rd-nai-btn ghost" data-enh-p="0.5,0.05">디테일 보강</button><button type="button" class="rd-nai-btn ghost" data-enh-p="0.65,0.1">재구성</button></div>'+
       '<label class="rd-nai-f"><span>변화 강도 <b id="mb570-enh-sv">0.45</b></span><input id="mb570-enh-s" type="range" min="0.1" max="0.95" step="0.05" value="0.45"></label>'+
@@ -4113,11 +4165,11 @@
     const sEl=d.querySelector("#mb570-enh-s"),nEl=d.querySelector("#mb570-enh-n");
     sEl.addEventListener("input",()=>{d.querySelector("#mb570-enh-sv").textContent=sEl.value;});
     nEl.addEventListener("input",()=>{d.querySelector("#mb570-enh-nv").textContent=nEl.value;});
-    d.addEventListener("close",()=>{try{enhAC?.abort();}catch(_){}});
+    d.addEventListener("close",()=>{try{enhAC?.abort();}catch(_){}d.remove();},{once:true});
     d.addEventListener("click",ev=>{
       const p=ev.target.closest("[data-enh-p]");
       if(p){const [sv,nv]=p.dataset.enhP.split(",");sEl.value=sv;nEl.value=nv;d.querySelector("#mb570-enh-sv").textContent=sv;d.querySelector("#mb570-enh-nv").textContent=nv;return;}
-      if(ev.target.closest("[data-close]")||ev.target===d){d.close();d.remove();}
+      if(ev.target.closest("[data-close]")||ev.target===d){d.close();}
     });
     d.querySelector("#mb570-enh-run").addEventListener("click",async()=>{
       if(busy||window.rd210PoseBusy?.()){toast("현재 다른 생성 작업이 진행 중이에요.","warn");return;}
@@ -4141,11 +4193,11 @@
         }
         const ab=await resp.arrayBuffer();const raw=await unzipFirstImage(ab);
         const outBlob=raw instanceof Blob?raw:new Blob([raw.data],{type:mimeOf(raw.name||"image.png")});
-        const saved=await galAdd(outBlob,{...(rec.meta||{}),seed,width:tw,height:th,size:tw+"x"+th,enhanced:true,lineage:{parentId:rec.id,kind:"enhance"},createdAt:Date.now()});
+        const saved=await galAdd(outBlob,{...(rec.meta||{}),model:body.model,width:tw,height:th,size:tw+"x"+th,steps:body.parameters.steps,scale:body.parameters.scale,sampler:body.parameters.sampler,noise:body.parameters.noise_schedule,rescale:body.parameters.cfg_rescale,seed,enhanced:true,lineage:{parentId:rec.id,kind:"enhance"},createdAt:Date.now()});
         galRefreshCount();
         window.AndroidBridge?.hapticKind?.("success","normal");
         toast("화질 보강 완료 · 보관함에 저장됐어요.","ok");
-        d.close();d.remove();
+        d.close();
         if(saved){await galPaint();const idx=galItems.findIndex(x=>x.id===saved.id);if(idx>=0)viewOpen(idx);}
       }catch(err){
         if(err?.name==="AbortError"){if(d.open)toast("응답이 너무 늦거나 취소됐어요.","warn");}
@@ -4160,13 +4212,17 @@
     const others=galItems.filter(x=>x.id!==rec.id);
     if(!others.length){toast("비교할 다른 이미지가 보관함에 1장 이상 필요해요.","warn");return;}
     const old=$("mb570-diff-dlg");if(old)old.remove();
-    const d=document.createElement("dialog");d.id="mb570-diff-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;
-    const optsHtml=others.slice(0,30).map((x,i)=>'<option value="'+x.id+'">#'+(i+1)+' · 시드 '+(x.meta?.seed||"?")+' · '+(x.meta?.model||"").replace("nai-diffusion-","")+'</option>').join("");
+    const d=document.createElement("dialog");d.id="mb570-diff-dlg";d.className="mb570-tool-dlg";d.tabIndex=-1;d.setAttribute("data-nai-ephemeral","");
     d.innerHTML='<div class="mb570-dlg-hd"><strong>프롬프트 · 설정 차이 비교</strong><button type="button" class="rd-nai-x" data-close aria-label="닫기">✕</button></div>'+
-      '<label class="rd-nai-f"><span>비교 대상 이미지</span><select id="mb570-diff-sel">'+optsHtml+'</select></label>'+
+      '<label class="rd-nai-f"><span>비교 대상 이미지</span><select id="mb570-diff-sel"></select></label>'+
       '<div id="mb570-diff-body" class="mb570-diff-body"></div>';
-    document.body.append(d);d.showModal();d.focus();
+    document.body.append(d);
     const sel=d.querySelector("#mb570-diff-sel"),out=d.querySelector("#mb570-diff-body");
+    others.slice(0,30).forEach((x,i)=>{
+      const lbl='#'+(i+1)+' · 시드 '+(x.meta?.seed??"?")+' · '+String(x.meta?.model||"").replace("nai-diffusion-","");
+      sel.append(new Option(lbl,String(x.id)));
+    });
+    d.showModal();d.focus();
     const splitTags=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
     const fmtSize=m=>(m?.width&&m?.height)?(m.width+"×"+m.height):(m?.size||"-");
     const renderDiff=()=>{
@@ -4184,7 +4240,8 @@
         '<div class="mb570-diff-sec"><strong style="color:#f87171">- 이전 이미지에서 빠진 태그 ('+removed.length+')</strong><div class="mb570-diff-chips">'+(removed.length?removed.map(x=>'<span class="mb570-dc rem">- '+esc(x)+'</span>').join(""):'<span class="rd-nai-note">없음</span>')+'</div></div>';
     };
     sel.addEventListener("change",renderDiff);renderDiff();
-    d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();d.remove();}});
+    d.addEventListener("close",()=>{d.remove();},{once:true});
+    d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();}});
   }
 
   async function listRecentThumbs(limit=4){
@@ -4216,6 +4273,8 @@
       const em=$("rd-nai-effort-medium");if(em)em.setAttribute("aria-pressed","false");
       const iv=$("rd-nai-inpaint-v5");if(iv)iv.value="v5";
       const st=$("rd-nai-stream");if(st)st.checked=true;
+      const vr=$("rd-nai-variety");if(vr)vr.checked=false;
+      const dc=$("rd-nai-decrisp");if(dc)dc.checked=false;
       clearPreciseRefs();vibeRefs=[];paintVibeRefs();clearCustomCoords();
       paintSizes();refreshSettings();if(cur?.meta)paintStageMeta(cur.meta,poseShotABLabel(cur.meta));if(typeof paintTokenGauge==="function")paintTokenGauge();if(typeof paintWeightWarn==="function")paintWeightWarn();window.rdFlowSyncStudioBadges?.();window.rdFlowSyncRefine?.(cur);window.rdV3372SyncSubSuggest?.();
       return next;
