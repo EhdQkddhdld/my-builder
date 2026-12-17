@@ -5282,4 +5282,25 @@ body.rd-v30 #mb332-quick-sheet .mb510-qchip{
   padding:6px 12px;
   min-height:36px;
 }
+/* v5.9.2: Fit custom chips to their labels without resizing codex results. */
+body.rd-v30 #mb332-quick-sheet .mb332-qgrid:has(.mb401-custom-pill){
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:6px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb332-qgrid > .mb540-preset:has(.mb401-custom-pill){
+  display:flex;
+  align-items:center;
+  flex:0 0 auto;
+  max-width:100%;
+}
+@layer mb-v41-override {
+body.rd-v30 #mb332-quick-sheet .mb332-qgrid .mb401-custom-pill{
+  flex:0 0 auto!important;
+  width:fit-content!important;
+  min-width:auto!important;
+  min-height:36px!important;
+  padding:6px 12px!important;
+}
+}
 </style>

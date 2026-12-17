@@ -1007,6 +1007,7 @@ function setSpace(next,restoreView=false){
  if(next==='builder'){window.rdV27SyncNav?.();window.rdV30BuilderSummary?.();atelier?.paint();}
  const p=pos();if(p)p.scrollTop=positions.get(posKey())??(next==='builder'?window.rdV28StepPosition?.(B.dataset.rdStep)||0:0);
  if(next==='studio'){
+  window.rdNai?.updateCost?.();
   const sb=document.querySelector('.rd-st-body');if(sb&&(previousSpace==='builder'||previousSpace==='gallery'))sb.scrollTop=savedStudioScroll;
   const f=document.querySelector('.rd-st-form');if(f)f.scrollTop=positions.get('studio-form')||0;
  }
@@ -5108,6 +5109,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     window.addEventListener('resize',mb332FitSheet,{passive:true});
     window.visualViewport?.addEventListener('resize',mb332FitSheet,{passive:true});
     function mb332AfterSelect(){
+     window.rdNai?.updateCost?.();
      window.rdSyncCanvasDock?.();
      window.rdFlowSyncStudioBadges?.();
      window.rdFlowSyncGenTop?.();
@@ -5400,13 +5402,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const curSlots=api401?.getCastSlots?.()||slots;
        for(const item of slotBtnMap){
         const sl=curSlots[item.idx];
-        if(sl)item.btn.textContent=(item.idx+1)+'. '+(api401?.getCastSlotLabel?.(sl,item.idx)||('슬롯 '+(item.idx+1)));
+        if(sl)item.btn.textContent=api401?.getCastSlotLabel?.(sl,item.idx)||(item.idx===0?'캐릭':'캐릭'+(item.idx+1));
        }
       };
       for(let i=0;i<slots.length;i++){
        const sl=slots[i];
        const sw=node('div',null,'mb530-cast-slot-wrap');
-       const lbl=(i+1)+'. '+(api401?.getCastSlotLabel?.(sl,i)||('슬롯 '+(i+1)));
+       const lbl=api401?.getCastSlotLabel?.(sl,i)||(i===0?'캐릭':'캐릭'+(i+1));
        const sb=button(lbl,()=>{
         if(batch()||busy())return;
         api401?.setActiveCastIdx?.(i);
@@ -5446,7 +5448,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const kindHost=node('div',null,'mb563-kind-host');
       body.append(kindHost);
       if(activeSlot.role==='partner'){
-       if(title?.lastChild)title.lastChild.textContent=' '+(activeIdx+1)+'. '+(api401?.getCastSlotLabel?.(activeSlot,activeIdx)||'자유')+' · 태그';
+       if(title?.lastChild)title.lastChild.textContent=' '+(api401?.getCastSlotLabel?.(activeSlot,activeIdx)||(activeIdx===0?'캐릭':'캐릭'+(activeIdx+1)))+' · 태그';
       }else{
        mb563ManagingChars=false;
        body.classList.remove('mb563-managing');
@@ -9478,7 +9480,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     cats:[],subs:[]
    }
   };
-  const personTabs=['cloth','undress','expr','action','fx'];
+  const personTabs=['cloth','undress','pose','expr','action','fx'];
   let sharedTargetId='';
   const targetIds=new Map();
   function targetSlot(tab){
@@ -9535,15 +9537,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const items=getTabTags(tabId);
    if(!items.length)return null;
    const tags=serializeWeightedTags(items);
-   const tagStr=targetSlot(tabId)?tags:stripSlotRoles(tags);
+   const slot=targetSlot(tabId);
+   const tagStr=slot?tags:stripSlotRoles(tags);
    if(!tagStr)return null;
    const name=String(rawName||'').trim().slice(0,28)||(items[0].tag.slice(0,20)+' 프리셋');
    const list=listCustomChips();
    tabChipSeq+=1;
    const id='c_'+Date.now().toString(36)+'_'+tabChipSeq;
-   const chip={id,cat:tabId,name,tags:tagStr,neg:'',createdAt:Date.now()};
-   if(targetSlot(tabId)&&tagStr!==stripSlotRoles(tagStr))chip.slotRoles=true;
-   if(tabId==='pose'){
+   const cat=tabId==='pose'&&slot?(slot.role==='partner'?'cast_partner':'cast_female'):tabId;
+   const chip={id,cat,name,tags:tagStr,neg:'',createdAt:Date.now()};
+   if(slot&&tagStr!==stripSlotRoles(tagStr))chip.slotRoles=true;
+   if(tabId==='pose'&&!slot){
     const cnt=(countVal&&countVal!=='2:0'&&countVal!=='2:1')?countVal:((typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1');
     const floorBase=cnt==='1:1'?'hetero':cnt==='1:2'?'hetero, threesome, group sex':/^1:[3-5]$/.test(cnt)?'hetero, group sex':cnt==='tentacles'?'tentacles':'';
     const fullMain=floorBase?[floorBase,tagStr].join(', '):tagStr;
@@ -9557,8 +9561,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    rememberPresetTags(tagStr);
    items.length=0;
    saveTabTags();
-   if(targetSlot(tabId)){
-    toggleCastSlotPreset(castSlots.indexOf(targetSlot(tabId)),id);
+   if(slot){
+    toggleCastSlotPreset(castSlots.indexOf(slot),id);
    }else if(tabId==='pose'){
     updateOptionsByCount(id);
     updateAllDynamicFilters();
@@ -10768,13 +10772,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   function makeCart(row,input,current,undoKey,insert,finish,remove){
    const top=node('div',null,'mb551-sticky-top');
+   const captureCartUndo=()=>captureUndoSnapshot(typeof undoKey==='function'?undoKey():undoKey,true);
    const add=button('+ 직접담기',()=>{
     if(!input.value.trim())return;
     if(/(?:^|\s)[!-][^\s\d.]/.test(input.value)){
      window.rdToast?.('검색 결과를 선택하거나 제외(UC) 바로 담기를 눌러 주세요','warn');return;
     }
     const tags=parseWeightedTags(input.value);
-    const snap=captureUndoSnapshot(undoKey,true);
+    const snap=captureCartUndo();
     let count=0;
     for(const p of tags){
      const tag=smartByTag.get(dispTag(p.tag).toLowerCase())?.nai||p.tag;
@@ -10803,7 +10808,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    function toggleTagNow(tag,btn){
     const isOn=hasCurrent(tag);
-    const snap=captureUndoSnapshot(undoKey,true);
+    const snap=captureCartUndo();
     if(!isOn){
      if(insert(tag,1)){
       pushUndoSnapshot(snap);
@@ -10940,7 +10945,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const qInp=node('input',null,'mb401-input mb510-search-inp');
    qInp.type='search';qInp.placeholder=meta.placeholder+' · 초성/오타 지원';qInp.value=tabSearchQueries[tabId]||'';
    qInp.setAttribute('aria-label',meta.label+' 태그 검색');
-   const cart=makeCart(searchBar,qInp,()=>getTabTags(tabId),targetSlot(tabId)?CAST_SLOTS_KEY:TAB_TAGS_KEY,
+   const cart=makeCart(searchBar,qInp,()=>getTabTags(tabId),()=>targetSlot(tabId)?CAST_SLOTS_KEY:TAB_TAGS_KEY,
     (tag,weight)=>toggleTabTag(tabId,tag,weight,false,true),(count,keepQuery)=>{
      if(!keepQuery)tabSearchQueries[tabId]='';
      if(!count){if(!keepQuery)paintAll(true);return;}
@@ -11374,9 +11379,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const blob=getSlotCombinedTags(slot).join(', ').toLowerCase();
     return /\bfutanari\b/.test(blob)?(baseName+'(후타)'):baseName;
    }
-   const customMap=new Map(listCustomChips().map(c=>[c.id,c]));
-   const firstPreset=(slot.presetIds||[]).map(id=>customMap.get(id)?.name).find(Boolean);
-   if(firstPreset)return firstPreset;
    return defLbl;
   }
   function getCastSummary(){
