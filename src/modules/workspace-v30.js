@@ -5113,12 +5113,27 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       mb332SyncDockLabels();
      };
      const head=node('div',null,'mb332-qhead');
-     const backBtn=button('← 전체',()=>switchToTool('',null));
-     backBtn.className='mb520-back-btn';
-     backBtn.setAttribute('aria-label','전체 탭으로 돌아가기');
-     const title=node('strong',null,'mb332-qtitle');
-     const stepTag=node('span',null,'mb572-step-cnt',(curIdx+1)+'/'+mb332Tools.length);
-     title.append(mb332Svg(meta?.id||'style',16),document.createTextNode(' '+(meta?.label||'')+' '),stepTag);
+     const backBtn=button('←',()=>switchToTool('',null));
+     backBtn.className='mb520-back-btn mb332-qback';
+     backBtn.setAttribute('aria-label','전체 도구로 돌아가기');
+     const title=null;
+     const tabStrip=node('div',null,'mb572-tab-strip');
+     tabStrip.setAttribute('role','tablist');
+     tabStrip.setAttribute('aria-label','빠른 탭 이동');
+     const curFilled=mb332StateSummary().filled;
+     mb332Tools.forEach((t,idx)=>{
+      const isAct=t.id===mb332ActiveTool;
+      const tileEl=mb332Dock.querySelector('[data-tool="'+CSS.escape(String(t.id))+'"]');
+      const hasSel=Boolean(curFilled[t.id]||tileEl?.dataset.filled==='true');
+      const pill=button(t.label,()=>{
+       if(isAct)return;
+       switchToTool(t.id,idx>curIdx?'left':'right');
+      });
+      pill.className='mb572-tab-pill'+(isAct?' active':'')+(hasSel?' has-val':'');
+      pill.setAttribute('role','tab');
+      pill.setAttribute('aria-selected',String(isAct));
+      tabStrip.append(pill);
+     });
      const headBtns=node('div',null,'mb332-qhead-btns');
      if(mb332ActiveTool==='style'){
       const dotSrc=$('dot-toggle');
@@ -5137,7 +5152,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        headBtns.append(dotHeadBtn);
       }
      }
-     head.append(backBtn,title,headBtns);
+     head.append(backBtn,tabStrip,headBtns);
      mb332Sheet.append(head);
 
      if(curIdx>=0){
@@ -5149,25 +5164,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       track.append(bar);
       mb332Sheet.append(track);
      }
-
-     const tabStrip=node('div',null,'mb572-tab-strip');
-     tabStrip.setAttribute('role','tablist');
-     tabStrip.setAttribute('aria-label','빠른 탭 이동');
-     const curFilled=mb332StateSummary().filled;
-     mb332Tools.forEach((t,idx)=>{
-      const isAct=t.id===mb332ActiveTool;
-      const tileEl=mb332Dock.querySelector('[data-tool="'+CSS.escape(String(t.id))+'"]');
-      const hasSel=Boolean(curFilled[t.id]||tileEl?.dataset.filled==='true');
-      const pill=button(t.label,()=>{
-       if(isAct)return;
-       switchToTool(t.id,idx>curIdx?'left':'right');
-      });
-      pill.className='mb572-tab-pill'+(isAct?' active':'')+(hasSel?' has-val':'');
-      pill.setAttribute('role','tab');
-      pill.setAttribute('aria-selected',String(isAct));
-      tabStrip.append(pill);
-     });
-     mb332Sheet.append(tabStrip);
      requestAnimationFrame(()=>{
       const actPill=tabStrip.querySelector('.mb572-tab-pill.active');
       if(actPill&&actPill.scrollIntoView)try{actPill.scrollIntoView({inline:'center',block:'nearest',behavior:'auto'});}catch(_){}
@@ -5400,7 +5396,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const kindHost=node('div',null,'mb563-kind-host');
       body.append(kindHost);
       if(activeSlot.role==='partner'){
-       title.lastChild.textContent=' '+(activeIdx+1)+'. '+(api401?.getCastSlotLabel?.(activeSlot,activeIdx)||'자유')+' · 태그';
+       if(title?.lastChild)title.lastChild.textContent=' '+(activeIdx+1)+'. '+(api401?.getCastSlotLabel?.(activeSlot,activeIdx)||'자유')+' · 태그';
       }else{
        const charHead=node('div',null,'mb563-char-head');
        const manage=button(mb563ManagingChars?'완료':'관리',()=>{
@@ -5513,7 +5509,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         const matched=allChars.filter(c=>{
          return searching?tokens.every(tok=>searchIndex.get(c).includes(tok)):inGame(c);
         });
-        title.lastChild.textContent=' 캐릭터('+(activeIdx+1)+'번) · '+matched.length;
+        if(title?.lastChild)title.lastChild.textContent=' 캐릭터('+(activeIdx+1)+'번) · '+matched.length;
         gridWrap.replaceChildren();
         if(!matched.length){
          const message=searching?'검색 결과가 없어요':'이 작품에 표시할 캐릭터가 없어요';

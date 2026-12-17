@@ -1,9 +1,9 @@
 {
-  "web": "5.7.5",
+  "web": "5.7.6",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-17",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.7.5 · 라이트 모드 전체 셸/크롬·대비 통일, 폴드 커버 캐릭터 탭 밀도·스크롤바 여백·favicon 404 수정"
+  "note": "v5.7.6 · 상단 스튜디오 바 슬림화, 퀵시트 단일행 헤더 통합, 하단 페이저·푸터 경량화 및 라이트모드 대비 보정"
 }
