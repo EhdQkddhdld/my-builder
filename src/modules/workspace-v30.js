@@ -4966,7 +4966,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const tabTagCnt=id=>api401?.tabCount?.(id)||0;
      const tabCustomCnt=id=>(api401?.listCustomChips?.()||[]).filter(c=>c.cat===id&&api401.isCustomChipActive?.(c.id)).length;
      const styleHas=Boolean(document.querySelector('#group-style .chip.active:not(.hidden):not([hidden])'));
-     const styleSub=($('dot-toggle')?.getAttribute('aria-pressed')==='true'?'도트·':'')+mb332ActiveChipLabel('group-style','기본');
+     const styleSub=mb332ActiveChipLabel('group-style','기본');
      const castSlotsNow=api401?.getCastSlots?.()||[];
      const charHas=castSlotsNow.some(s=>s.charId||(s.tags&&s.tags.length)||(s.presetIds&&s.presetIds.length))||castSlotsNow.length>1||Boolean(document.querySelector('#group-char .chip.active:not(.hidden):not([hidden])'));
      const charRaw=api401?.getCastSummary?.()||mb332ActiveChipLabel('group-char','선택');
@@ -5135,23 +5135,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       tabStrip.append(pill);
      });
      const headBtns=node('div',null,'mb332-qhead-btns');
-     if(mb332ActiveTool==='style'){
-      const dotSrc=$('dot-toggle');
-      if(dotSrc){
-       const isDot=dotSrc.getAttribute('aria-pressed')==='true';
-       const isDis=Boolean(dotSrc.disabled);
-       const dotLbl=isDis?'도트 전용':(isDot?'도트 ON':'도트 OFF');
-       const dotHeadBtn=button(dotLbl,()=>{
-        if(batch()||busy()||dotSrc.disabled)return;
-        dotSrc.click();
-        queueMicrotask(()=>{mb332AfterSelect();mb332RenderQuickSheet({keepScroll:true});});
-       });
-       dotHeadBtn.disabled=isDis;
-       dotHeadBtn.className='mb332-qfull mb335-dot-head-btn'+(isDot?' active':'');
-       dotHeadBtn.setAttribute('aria-pressed',String(isDot));
-       headBtns.append(dotHeadBtn);
-      }
-     }
      head.append(backBtn,tabStrip,headBtns);
      mb332Sheet.append(head);
 
@@ -10041,65 +10024,160 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    try{localStorage.setItem(COOCCUR_KEY,JSON.stringify(Object.fromEntries(tagCooccur)));}catch(_){}
   }
+  const REL_MODE_KEY='mb_rel_mode_v1';
+  const relRefreshers=new Set();
+  function getRelMode(){
+   try{return localStorage.getItem(REL_MODE_KEY)==='tab'?'tab':'mix';}catch(_){return 'mix';}
+  }
+  function setRelMode(next){
+   const mode=next==='tab'?'tab':'mix';
+   try{localStorage.setItem(REL_MODE_KEY,mode);}catch(_){}
+   for(const entry of [...relRefreshers]){
+    if(!entry?.host?.isConnected){relRefreshers.delete(entry);continue;}
+    try{entry.refresh();}catch(_){}
+   }
+   return mode;
+  }
+  const GENERIC_REL_PENALTY=new Set(['1girl','solo','looking at viewer','smile','long hair','short hair','simple background','white background','highres','absurdres','masterpiece','best quality','blush','open mouth','closed mouth','upper body','outdoors','indoors','sky','clouds','blue sky','sunlight','window','night','cute','casual']);
+  const REL_STEM_STOP=new Set(['in','on','of','to','at','by','from','with','and','or','the','a','an','up','down','out','off','over','under','own','one','two','girl','girls','boy','boys','position','view','focus','shot','style','clothes','dress','shirt','skirt','hair','eyes','legs','arms','hands']);
+  function relStemOf(tag){
+   const words=mb560Query.fold(tag).split(/[\s_-]+/).filter(w=>w.length>=3&&!REL_STEM_STOP.has(w));
+   return words[0]||mb560Query.fold(tag);
+  }
+  function isRelLocalTab(r,curTab){
+   if(!curTab||curTab==='all')return true;
+   if(!r)return false;
+   if(r.vtab===curTab)return true;
+   if(curTab==='char'&&(r.cat==='creature'||r.sub==='eyes'))return true;
+   return false;
+  }
   function getRelatedTagsFor(items,limit=8,opts={}){
    const curTab=opts.tabId||'';
-   const active=new Set(items.map(x=>smartByTag.get(dispTag(x.tag).toLowerCase())).filter(Boolean));
-   const activeKeys=new Set(items.map(x=>mb560Query.fold(x.tag)));
+   const rawMode=opts.mode||getRelMode();
+   const mode=curTab==='uc'?'tab':(!curTab||curTab==='all')?'mix':rawMode;
+   const rawList=(items||[]).filter(Boolean);
+   if(!rawList.length)return [];
+   const seeds=opts.fromSearch?rawList.slice(0,3):rawList.slice(-6).reverse();
+   const RECENCY_W=[1.0,0.78,0.62,0.50,0.42,0.36];
+   const activeKeys=new Set(rawList.map(x=>mb560Query.fold(x.tag)).filter(Boolean));
+   if(opts.activeTags){
+    for(const t of opts.activeTags){const k=mb560Query.fold(t);if(k)activeKeys.add(k);}
+   }
    const blocked=new Set(activeKeys);
+   if(opts.excludeTags){
+    for(const t of opts.excludeTags){const k=mb560Query.fold(t);if(k)blocked.add(k);}
+   }
    for(const k of activeKeys){
     for(const opp of (proConflicts.get(k)||[]))blocked.add(opp);
    }
-   const seen=new Set(activeKeys);
-   const picked=[];
-   const push=(tag,r,tier)=>{
-    if(!r||r.isJunk||active.has(r))return false;
-    const key=mb560Query.fold(r.tag),naiKey=mb560Query.fold(r.nai);
-    if(seen.has(key)||(naiKey&&seen.has(naiKey))||blocked.has(key)||(naiKey&&blocked.has(naiKey)))return false;
-    seen.add(key);if(naiKey)seen.add(naiKey);
-    const cross=Boolean(curTab&&r.vtab&&r.vtab!==curTab&&TAB_SEARCH_META[r.vtab]);
-    picked.push({tag:r.nai||r.tag,ko:getKoForTag(r.tag),vtab:r.vtab,crossLabel:cross?TAB_SEARCH_META[r.vtab].label:'',tier});
+   if(curTab==='uc')blocked.add('uncensored');
+   const allowCross=mode==='mix'&&Boolean(curTab&&curTab!=='all'&&curTab!=='uc');
+   const cand=new Map();
+   const addScore=(r,delta,tier,direct=false)=>{
+    if(!r||r.isJunk||!delta)return;
+    const k=mb560Query.fold(r.tag),nk=mb560Query.fold(r.nai);
+    if(blocked.has(k)||(nk&&blocked.has(nk)))return;
+    let e=cand.get(r);
+    if(!e){e={r,score:0,hits:0,direct:false,tier:3};cand.set(r,e);}
+    e.score+=delta;
+    e.hits+=1;
+    if(direct)e.direct=true;
+    if(tier<e.tier)e.tier=tier;
+   };
+   const resolveRec=tag=>{
+    if(!tag)return null;
+    const k=mb560Query.fold(tag);
+    return smartByTag.get(dispTag(tag).toLowerCase())||smartByTag.get(k)||null;
+   };
+   for(let si=0;si<seeds.length;si++){
+    const item=seeds[si];
+    const w=RECENCY_W[si]||0.36;
+    const sk=mb560Query.fold(item.tag);
+    const sr=resolveRec(item.tag);
+    // 1) Curated directed family & scene synergy
+    const fam=familyMap.get(sk)||(sr?familyMap.get(sr.tag):null);
+    if(fam){
+     for(const tag of (fam.same||[]))addScore(resolveRec(tag),36*w,1,true);
+     for(const tag of (fam.parent||[]))addScore(resolveRec(tag),20*w,1,true);
+     if(allowCross||!curTab||curTab==='all'){
+      for(const tag of (fam.cross||[]))addScore(resolveRec(tag),26*w,1,true);
+     }
+    }
+    // 2) Codex bidirectional graph
+    if(sr&&!sr.isJunk){
+     const fwdSet=new Set((sr.related||[]).map(t=>mb560Query.fold(t)));
+     const extra=sr.tag==='cowboy shot'?['full body']:sr.tag==='full body'?['cowboy shot']:[];
+     const rev=(searchIndex?.revRelated?.get(sr.tag)||[]).slice(0,16);
+     const seenGraph=new Set();
+     for(const tag of [...(sr.related||[]),...extra,...rev]){
+      const t=resolveRec(tag);
+      if(!t||t.isJunk||t===sr||seenGraph.has(t))continue;
+      seenGraph.add(t);
+      const isFwd=fwdSet.has(t.tag);
+      const isRev=(t.related||[]).some(x=>mb560Query.fold(x)===sr.tag);
+      let base=(isFwd&&isRev)?22:isFwd?15:10;
+      if(t.sub&&sr.sub&&t.sub===sr.sub)base+=6;
+      if(t.vtab&&sr.vtab&&t.vtab===sr.vtab)base+=5;
+      addScore(t,base*w,2,false);
+     }
+    }
+    // 3) Personal co-occurrence
+    const coMap=tagCooccur.get(sk)||(sr?tagCooccur.get(sr.tag):null);
+    if(coMap){
+     for(const [other,cnt] of Object.entries(coMap)){
+      const t=resolveRec(other);
+      if(t)addScore(t,Math.min(30,Math.log2(cnt+1)*12)*w,3,false);
+     }
+    }
+   }
+   const scored=[];
+   for(const e of cand.values()){
+    const r=e.r;
+    const local=isRelLocalTab(r,curTab);
+    if(mode==='tab'&&curTab&&curTab!=='all'&&!local)continue;
+    let s=e.score+(r.pop*1.4);
+    if(local)s+=10;
+    if(e.hits>=2)s+=6*Math.min(3,e.hits-1);
+    const deg=searchIndex?.revDeg?.get(r.tag)||0;
+    if(deg>=60)s-=Math.min(26,Math.log2(deg/40)*10);
+    if(GENERIC_REL_PENALTY.has(r.tag)&&!(r.tag==='blush'&&(curTab==='expr'||e.direct)))s-=28;
+    scored.push({r,score:s,local,direct:e.direct,tier:e.tier});
+   }
+   scored.sort((a,b)=>(b.score-a.score)||(b.r.pop-a.r.pop)||a.r.tag.localeCompare(b.r.tag));
+   // Root stem diversity cap (max 2 per stem before deferring)
+   const stemCnt=new Map(),primary=[],deferred=[];
+   for(const x of scored){
+    const st=relStemOf(x.r.tag);
+    const c=stemCnt.get(st)||0;
+    if(c<2){stemCnt.set(st,c+1);primary.push(x);}
+    else deferred.push(x);
+   }
+   const ordered=[...primary,...deferred];
+   const seenOut=new Set();
+   const chosen=[];
+   const tryPush=x=>{
+    const r=x.r;
+    const k=mb560Query.fold(r.tag),nk=mb560Query.fold(r.nai);
+    if(seenOut.has(k)||(nk&&seenOut.has(nk)))return false;
+    seenOut.add(k);if(nk)seenOut.add(nk);
+    const cross=Boolean(!x.local&&curTab&&curTab!=='all'&&r.vtab&&TAB_SEARCH_META[r.vtab]);
+    chosen.push({tag:r.nai||r.tag,ko:getKoForTag(r.tag),vtab:r.vtab,crossLabel:cross?TAB_SEARCH_META[r.vtab].label:'',tier:x.tier});
     return true;
    };
-   // Tier 1: Curated 107-family & cross-tab scene pairings
-   for(const item of items){
-    const family=familyMap.get(mb560Query.fold(item.tag));
-    if(!family)continue;
-    for(const tag of [...family.parent,...family.variants,...family.pairings]){
-     push(tag,smartByTag.get(tag),1);
-     if(picked.length>=limit)return picked;
-    }
+   if(allowCross){
+    const locals=ordered.filter(x=>x.local);
+    const crosses=ordered.filter(x=>!x.local&&(x.direct||x.score>=22));
+    const maxCross=Math.min(2,crosses.length,Math.max(1,Math.floor(limit/3)));
+    const localTarget=Math.max(0,limit-maxCross);
+    for(const x of locals){if(chosen.length>=localTarget)break;tryPush(x);}
+    let cAdded=0;
+    for(const x of crosses){if(chosen.length>=limit||cAdded>=maxCross)break;if(tryPush(x))cAdded++;}
+    for(const x of locals){if(chosen.length>=limit)break;tryPush(x);}
+    for(const x of crosses){if(chosen.length>=limit||cAdded>=2)break;if(tryPush(x))cAdded++;}
+   }else{
+    for(const x of ordered){if(chosen.length>=limit)break;tryPush(x);}
    }
-   // Tier 2: Forward r.related + Reverse revRelated (fills 24.8% gap in top-1000)
-   const graphCand=new Map();
-   for(const r of active){
-    if(!r||r.isJunk)continue;
-    const extra=r.tag==='cowboy shot'?['full body']:r.tag==='full body'?['cowboy shot']:[];
-    const rev=(searchIndex?.revRelated?.get(r.tag)||[]).slice(0,12);
-    for(const tag of [...r.related,...extra,...rev]){
-     const t=smartByTag.get(tag);
-     if(!t||t.isJunk||active.has(t))continue;
-     const sameTab=t.vtab===r.vtab?1:0;
-     const score=(graphCand.get(t)||0)+(sameTab?10:4)+t.pop;
-     graphCand.set(t,score);
-    }
-   }
-   for(const [t] of [...graphCand.entries()].sort((a,b)=>b[1]-a[1])){
-    push(t.tag,t,2);
-    if(picked.length>=limit)return picked;
-   }
-   // Tier 3: Local co-occurrence
-   const coCand=new Map();
-   for(const k of activeKeys){
-    const m=tagCooccur.get(k);
-    if(!m)continue;
-    for(const [other,cnt] of Object.entries(m))coCand.set(other,(coCand.get(other)||0)+cnt);
-   }
-   for(const [other] of [...coCand.entries()].sort((a,b)=>b[1]-a[1])){
-    const t=smartByTag.get(other);
-    if(t)push(t.tag,t,3);
-    if(picked.length>=limit)return picked;
-   }
-   return picked;
+   return chosen;
   }
   function bindLiveTagSearch(input,paint,enter,immediate=()=>{}){
    let composing=false,timer=0;
@@ -10372,16 +10450,48 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     catch(_){window.rdToast?.('검색 취향 기록을 지우지 못했어요','warn');}
    });preferenceReset.className='mb560-reset-preference';api.append(preferenceReset);
   }
+  const AMBIENT_SEED_STOP=new Set(['sunlight','window','night','smile','cute','casual','indoors','outdoors','wind','water','long hair','short hair','blue sky','clouds','sky','warm lighting','dim lighting','blush','wet','sitting','standing','looking at viewer','couple','dress','black dress','red dress','white dress','sweater','glasses','book','desk','chair','bed','pillow','rain','sunset','moonlight','city','park','forest','school uniform','kimono','glowing','dark','cool','morning','evening']);
   const familyMap=new Map();
+  const ensureFam=k=>{
+   let f=familyMap.get(k);
+   if(!f){f={same:[],cross:[],parent:[]};familyMap.set(k,f);}
+   return f;
+  };
+  const pushUniq=(arr,val,front=false,cap=8)=>{
+   if(!val||arr.includes(val))return;
+   if(front)arr.unshift(val);else arr.push(val);
+   if(arr.length>cap)arr.length=cap;
+  };
   for(const group of [...mb560FamilySeed,...(typeof mb572ExtraFamilies!=='undefined'?mb572ExtraFamilies:[])]){
-   const parent=group[0];
-   for(const [i,tag] of group.entries()){
-    const primary=tag==='doggystyle'?['prone bone','standing doggystyle','bent over']:group.slice(1,4).filter(t=>t!==tag);
-    const pairs=(tag==='doggystyle'?['all fours','grabbing hips','looking back','arched back']:group.slice(4)).filter(t=>t!==tag);
-    const old=familyMap.get(tag)||{};
-    familyMap.set(tag,{parent:[...new Set([...(old.parent||[]),...(i?[parent]:[])])],
-     variants:[...new Set([...(old.variants||[]),...primary])].slice(0,5),
-     pairings:[...new Set([...(old.pairings||[]),...pairs])].slice(0,5)});
+   const parent=mb560Query.fold(group[0]);
+   if(!parent)continue;
+   const close=group.slice(1,4).map(mb560Query.fold).filter(Boolean);
+   const tail=group.slice(4).map(mb560Query.fold).filter(Boolean);
+   const pf=ensureFam(parent);
+   for(const c of close)if(c!==parent)pushUniq(pf.same,c,false,8);
+   for(const t of tail)if(t!==parent&&!AMBIENT_SEED_STOP.has(t))pushUniq(pf.cross,t,false,8);
+   for(const c of close){
+    if(c===parent||AMBIENT_SEED_STOP.has(c))continue;
+    const cf=ensureFam(c);
+    if(!AMBIENT_SEED_STOP.has(parent))pushUniq(cf.parent,parent,false,4);
+    for(const s of close)if(s!==c&&!AMBIENT_SEED_STOP.has(s))pushUniq(cf.same,s,false,8);
+   }
+  }
+  if(typeof mb577SceneFamilies!=='undefined'){
+   for(const [rawAnchor,rawSame,rawCross] of mb577SceneFamilies){
+    const anchor=mb560Query.fold(rawAnchor);
+    if(!anchor)continue;
+    const sameList=(rawSame||[]).map(mb560Query.fold).filter(t=>t&&t!==anchor);
+    const crossList=(rawCross||[]).map(mb560Query.fold).filter(t=>t&&t!==anchor);
+    const af=ensureFam(anchor);
+    for(let i=sameList.length-1;i>=0;i--)pushUniq(af.same,sameList[i],true,10);
+    for(let i=crossList.length-1;i>=0;i--)pushUniq(af.cross,crossList[i],true,10);
+    for(const sib of sameList.slice(0,2)){
+     if(AMBIENT_SEED_STOP.has(sib))continue;
+     const sf=ensureFam(sib);
+     if(!AMBIENT_SEED_STOP.has(anchor))pushUniq(sf.parent,anchor,true,4);
+     for(const o of sameList.slice(0,3))if(o!==sib&&!AMBIENT_SEED_STOP.has(o))pushUniq(sf.same,o,true,8);
+    }
    }
   }
   function activeSearchTags(pending){
@@ -10484,14 +10594,35 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     pickChips('문장 분해 추천',res?.extracted||[]);
     if(queryValid&&res?.rows?.length){
      const seedItems=res.rows.slice(0,2).map(r=>({tag:dispTag(r[10]||r[0])}));
-     const inSearchRel=getRelatedTagsFor(seedItems,6,{tabId:res.tabId||''});
-     if(inSearchRel.length){
+     const relTabId=res.tabId||'';
+     const relMode=getRelMode();
+     const excl=new Set(res.rows.slice(0,12).map(r=>mb560Query.fold(dispTag(r[10]||r[0]))));
+     const actSet=activeSearchTags(cart.pending());
+     const inSearchRel=getRelatedTagsFor(seedItems,6,{tabId:relTabId,mode:relMode,activeTags:actSet,excludeTags:excl,fromSearch:true});
+     const hasMixFallback=!inSearchRel.length&&relMode==='tab'&&relTabId&&relTabId!=='all'&&relTabId!=='uc'&&getRelatedTagsFor(seedItems,2,{tabId:relTabId,mode:'mix',activeTags:actSet,excludeTags:excl,fromSearch:true}).length>0;
+     if(inSearchRel.length||hasMixFallback){
       const sec=node('div',null,'mb560-recommend mb572-insearch-rel');
-      sec.append(node('strong',null,'','함께 쓰면 좋은 연관 태그'));
-      for(const item of inSearchRel){
-       const b=cart.result(item.tag,cart.hasCurrent(item.tag));
-       const lbl=searchChipName(item.tag,item.ko)+(item.crossLabel?' · '+item.crossLabel:'');
-       sec.append(paintSearchPill(b,lbl,item.tag));
+      const rHead=node('div',null,'mb577-rel-head');
+      rHead.append(node('strong',null,'','함께 쓰면 좋은 연관 태그'));
+      if(relTabId&&relTabId!=='all'&&relTabId!=='uc'){
+       const modeBtn=button(relMode==='tab'?'이 탭만':'혼합',()=>{
+        setRelMode(getRelMode()==='tab'?'mix':'tab');
+        paint(query,res);
+       });
+       modeBtn.className='mb577-rel-mode-btn'+(relMode==='tab'?' is-tab':'');
+       modeBtn.setAttribute('aria-pressed',String(relMode==='tab'));
+       modeBtn.setAttribute('aria-label','연관 추천 범위 전환');
+       rHead.append(modeBtn);
+      }
+      sec.append(rHead);
+      if(inSearchRel.length){
+       for(const item of inSearchRel){
+        const b=cart.result(item.tag,cart.hasCurrent(item.tag));
+        const lbl=searchChipName(item.tag,item.ko)+(item.crossLabel?' · '+item.crossLabel:'');
+        sec.append(paintSearchPill(b,lbl,item.tag));
+       }
+      }else{
+       sec.append(node('p',null,'mb577-rel-empty','이 탭 연관 태그가 없어요 · 혼합으로 전환하면 다른 탭 시너지 태그를 볼 수 있어요'));
       }
       suggestions.append(sec);
      }
@@ -10683,8 +10814,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    /* 2) Verified Same-Category Related Tag Recommendations */
    const relSec=node('div',null,'mb511-rel-sec');
    relSec.hidden=true;
+   const relHead=node('div',null,'mb577-rel-head');
+   const relLbl=node('span',null,'mb511-rel-lbl','연관 추천');
+   const relModeBtn=button('',()=>{setRelMode(getRelMode()==='tab'?'mix':'tab');});
+   relModeBtn.className='mb577-rel-mode-btn';
+   relModeBtn.setAttribute('aria-label','연관 추천 범위 전환');
+   relModeBtn.hidden=(tabId==='all'||tabId==='uc');
+   relHead.append(relLbl,relModeBtn);
    const relGrid=node('div',null,'mb511-rel-grid');
-   relSec.append(node('span',null,'mb511-rel-lbl','연관 추천'),relGrid);
+   relSec.append(relHead,relGrid);
 
    /* 3) Search Bar (Promoted above Quick Chips for immediate search) */
    const searchBar=node('div',null,'mb510-search-row');
@@ -10747,9 +10885,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    };
    const paintRelated=()=>{
     const items=getTabTags(tabId);
-    const rels=getRelatedTagsFor(items,8,{tabId});
-    relSec.hidden=!rels.length;
+    const curMode=getRelMode();
+    relModeBtn.hidden=(tabId==='all'||tabId==='uc');
+    relModeBtn.textContent=curMode==='tab'?'이 탭만':'혼합';
+    relModeBtn.classList.toggle('is-tab',curMode==='tab');
+    relModeBtn.setAttribute('aria-pressed',String(curMode==='tab'));
+    const actSet=activeSearchTags([]);
+    const rels=getRelatedTagsFor(items,8,{tabId,mode:curMode,activeTags:actSet});
+    const hasMixFallback=!rels.length&&items.length>0&&curMode==='tab'&&tabId!=='all'&&tabId!=='uc'&&getRelatedTagsFor(items,2,{tabId,mode:'mix',activeTags:actSet}).length>0;
+    relSec.hidden=!rels.length&&!hasMixFallback;
     relGrid.replaceChildren();
+    if(hasMixFallback){
+     relGrid.append(node('p',null,'mb577-rel-empty','이 탭 연관 태그가 없어요 · 혼합으로 전환하면 다른 탭 시너지 태그를 볼 수 있어요'));
+     return;
+    }
     for(const item of rels){
      const b=button('',()=>{
       const dstTab=(item.crossLabel&&item.vtab&&TAB_TAG_IDS.includes(item.vtab))?item.vtab:tabId;
@@ -10763,6 +10912,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      relGrid.append(paintSearchPill(b,lbl,item.tag));
     }
    };
+   relRefreshers.add({host:relSec,refresh:paintRelated});
    const paintLive=()=>{
     const items=getTabTags(tabId);
     liveSec.hidden=!items.length;if(!items.length)saveRow.hidden=true;
@@ -10810,7 +10960,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(toks[1])ko=toks[1];
       else if((firstCounts.get(ko)||0)>1)ko=ko+' ('+tag+')';
      }
-     const b=button('',()=>{toggleTabTag(tabId,tag);paintAll();onChange();});
+     const b=button('',()=>{const added=toggleTabTag(tabId,tag);if(added){const cur=getTabTags(tabId);if(cur.length>=2)learnCooccurrence(cur.map(x=>x.tag));}paintAll();onChange();});
      b.setAttribute('aria-pressed',String(hasTag(tag)));
      recentRail.append(paintSearchPill(b,searchChipName(tag,ko),tag));
     }
@@ -10861,7 +11011,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const qt=Array.isArray(entry)?entry[0]:entry;
      const ko=Array.isArray(entry)?entry[1]:getKoForTag(qt);
      const on=hasTag(qt);
-     const b=button('',()=>{toggleTabTag(tabId,qt,1);paintAll();onChange();});
+     const b=button('',()=>{const added=toggleTabTag(tabId,qt,1);if(added){const cur=getTabTags(tabId);if(cur.length>=2)learnCooccurrence(cur.map(x=>x.tag));}paintAll();onChange();});
      b.className='mb510-qchip'+(on?' active':'');
      b.setAttribute('aria-pressed',String(on));
      quickGrid.append(paintSearchPill(b,searchChipName(qt,ko),qt));

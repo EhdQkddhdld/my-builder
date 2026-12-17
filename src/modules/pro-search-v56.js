@@ -79,7 +79,8 @@ const mb560Query=(()=>{
  }
  const popBucket=(cnt,major,tag)=>cnt>0?Math.min(9,Math.max(1,Math.floor(Math.log10(cnt+1)*1.75))):major?8:tag.length<24&&!/[()]/.test(tag)&&tag.split(' ').length<=2?5:2;
  async function buildSearchInvertedIndex(records,onYield){
-  const en2=new Map(),ko2=new Map(),cho2=new Map(),jamo2=new Map(),byTab=new Map(),revRelated=new Map();
+  const en2=new Map(),ko2=new Map(),cho2=new Map(),jamo2=new Map(),byTab=new Map(),revRelated=new Map(),revDeg=new Map();
+  const byRevPop=(a,b)=>(records[b].cnt-records[a].cnt)||(records[b].pop-records[a].pop)||records[a].k.localeCompare(records[b].k);
   const add=(map,key,i)=>{if(!map.has(key))map.set(key,[]);const a=map.get(key);if(a.at(-1)!==i)a.push(i);};
   const grams=(map,s,i,one=false)=>{
    for(let k=0;k<s.length;k++){if(one)add(map,s[k],i);if(k+1<s.length)add(map,s.slice(k,k+2),i);}
@@ -97,16 +98,22 @@ const mb560Query=(()=>{
     if(r.related&&r.related.length){
      for(const relTag of r.related){
       const rk=fold(relTag);
-      if(!rk)continue;
+      if(!rk||rk===r.tag)continue;
+      revDeg.set(rk,(revDeg.get(rk)||0)+1);
       if(!revRelated.has(rk))revRelated.set(rk,[]);
       const arr=revRelated.get(rk);
-      if(arr.length<24)arr.push(r.tag);
+      arr.push(i);
+      if(arr.length>=96){arr.sort(byRevPop);arr.length=48;}
      }
     }
    }
    if((i&511)===511&&performance.now()-start>8){await onYield();start=performance.now();}
   }
-  return {en2,ko2,cho2,jamo2,byTab,revRelated};
+  for(const [rk,arr] of revRelated){
+   arr.sort(byRevPop);
+   revRelated.set(rk,arr.slice(0,24).map(idx=>records[idx].tag));
+  }
+  return {en2,ko2,cho2,jamo2,byTab,revRelated,revDeg};
  }
  function posting(s,index,toJamo){
   const wide=/[가-힣]/.test(s),initial=/^[ㄱ-ㅎ]+$/.test(s),ko=wide||/[ㄱ-ㅎㅏ-ㅣ]/.test(s);
@@ -139,4 +146,93 @@ const mb560Antonyms=[
  ["close-up","wide shot"],["close-up","full body"],["portrait","full body"],["portrait","wide shot"],
  ["solo","multiple girls"],["solo","multiple boys"],["solo","2girls"],["solo","group"],
  ["from front","from behind"],["pov","third-person"]
+];
+
+const mb577SceneFamilies=[
+ // pose
+ ["missionary",["mating press","leg lock","legs up","spread legs","on back"],["ahegao","sweat","cum in pussy","pov","from above"]],
+ ["doggystyle",["sex from behind","prone bone","standing doggystyle","all fours","bent over"],["arched back","looking back","ass focus","from behind","cum in pussy"]],
+ ["cowgirl position",["reverse cowgirl position","girl on top","straddling","sitting on lap"],["arched back","breast focus","from below","sweat","ahegao"]],
+ ["reverse cowgirl position",["cowgirl position","girl on top","straddling","squatting"],["ass focus","looking back","from behind","arched back","sweat"]],
+ ["mating press",["missionary","folded","legs up","leg lock","spread legs"],["ahegao","cum in pussy","sweat","heart-shaped pupils","pussy juice"]],
+ ["standing sex",["standing doggystyle","wall sex","leg lift","carried sex","bent over"],["sweat","arched back","from behind","open mouth","partially undressed"]],
+ ["spooning",["lying","on side","hugging from behind","leg lift"],["blush","half-closed eyes","sweat","looking back","intimate"]],
+ ["lotus position",["sitting on lap","girl on top","hugging","leg lock"],["blush","kiss","sweat","half-closed eyes","close-up"]],
+ ["fellatio",["deepthroat","irrumatio","licking penis","kneeling","handjob"],["saliva","looking up","pov","tears","facial"]],
+ ["paizuri",["breast press","cleavage","kneeling","fellatio"],["breast focus","saliva","looking up","pov","cum on breasts"]],
+ ["handjob",["fellatio","stroking","kneeling","sitting"],["looking at viewer","blush","saliva","pov","cum"]],
+ ["cunnilingus",["spread legs","lying","facesitting","oral"],["pussy juice","ahegao","arched back","blush","sweat"]],
+ ["footjob",["barefoot","feet","sitting","lying"],["pov","foot focus","smirk","looking at viewer","cum"]],
+ ["facesitting",["straddling","sitting","cunnilingus","squatting"],["ass focus","from below","smirk","looking down","pussy juice"]],
+ ["double penetration",["spitroast","threesome","anal","vaginal"],["ahegao","sweat","cum","tongue out","tears"]],
+ ["spitroast",["double penetration","doggystyle","fellatio","all fours"],["ahegao","saliva","sweat","tears","cum"]],
+ ["anal",["doggystyle","all fours","spread ass","sex from behind"],["cum in ass","ass focus","ahegao","sweat","tears"]],
+ ["tentacle sex",["tentacles","all tied up","suspended","bondage"],["ahegao","saliva","sweat","torn clothes","tears"]],
+ ["masturbation",["fingering","spread legs","lying","on back"],["blush","pussy juice","half-closed eyes","sweat","embarrassed"]],
+ ["bondage",["shibari","tied up","arms behind back","blindfold","gag"],["sweat","tears","embarrassed","blush","partially undressed"]],
+ ["after sex",["lying","on back","exhausted","panting"],["cum","sweat","pussy juice","messy hair","half-closed eyes"]],
+ ["69",["fellatio","cunnilingus","lying","oral"],["saliva","pussy juice","sweat","from side","nude"]],
+ // undress
+ ["nude",["completely nude","topless","bottomless","undressing"],["sweat","wet skin","blush","from behind","full body"]],
+ ["topless",["bare breasts","open shirt","shirt lift","nipples","undressing"],["breast focus","blush","sweat","embarrassed","half-closed eyes"]],
+ ["bottomless",["no panties","panty pull","skirt lift","bare legs"],["crotch focus","ass focus","blush","embarrassed","pussy juice"]],
+ ["skirt lift",["pleated skirt","miniskirt","panties","panty peek","panty pull"],["crotch focus","from below","blush","embarrassed","looking at viewer"]],
+ ["clothes lift",["shirt lift","skirt lift","underboob","stomach","navel"],["blush","embarrassed","breast focus","from below","sweat"]],
+ ["shirt lift",["clothes lift","underboob","bra","bare breasts","navel"],["breast focus","blush","embarrassed","looking at viewer","sweat"]],
+ ["panty pull",["panties aside","panties around one leg","skirt lift","bottomless"],["crotch focus","blush","embarrassed","pussy juice","from below"]],
+ ["panties aside",["panty pull","panties","bottomless","skirt lift"],["crotch focus","pussy juice","blush","embarrassed","spread legs"]],
+ ["partially undressed",["open clothes","shirt lift","panty pull","clothes pull","undressing"],["blush","sweat","embarrassed","messy hair","half-closed eyes"]],
+ ["torn clothes",["battle damage","shredded clothes","partially undressed","open clothes"],["sweat","wet skin","blush","embarrassed","messy hair"]],
+ ["open clothes",["open shirt","open jacket","cleavage","partially undressed"],["breast focus","blush","sweat","looking at viewer","cowboy shot"]],
+ ["see-through",["wet clothes","sheer","translucent","lingerie","white shirt"],["wet skin","sweat","blush","backlighting","nipples"]],
+ // expr
+ ["ahegao",["torogao","rolling eyes","tongue out","heart-shaped pupils","half-closed eyes"],["saliva","sweat","tears","blush","close-up"]],
+ ["torogao",["ahegao","half-closed eyes","blush","open mouth","heart-shaped pupils"],["sweat","saliva","blush","close-up","arched back"]],
+ ["blush",["full-face blush","embarrassed","flustered","shy","looking away"],["sweat","half-closed eyes","close-up","biting own lip","tears"]],
+ ["embarrassed",["blush","flustered","covering breasts","looking away","shy"],["sweat","tears","skirt lift","partially undressed","close-up"]],
+ ["half-closed eyes",["torogao","bedroom eyes","heavy breathing","open mouth","blush"],["sweat","saliva","close-up","arched back","messy hair"]],
+ ["tears",["crying","tearing up","blush","trembling","half-closed eyes"],["ahegao","saliva","sweat","close-up","embarrassed"]],
+ ["biting own lip",["blush","half-closed eyes","embarrassed","parted lips"],["close-up","sweat","looking at viewer","arched back","flustered"]],
+ ["tongue out",["ahegao","saliva","licking","open mouth","heart-shaped pupils"],["saliva","sweat","close-up","fellatio","facial"]],
+ ["heart-shaped pupils",["ahegao","torogao","blush","tongue out","half-closed eyes"],["saliva","sweat","close-up","mating press","cum"]],
+ ["looking back",["looking over shoulder","glancing back","eye contact","blush"],["from behind","doggystyle","ass focus","arched back","cowboy shot"]],
+ // action
+ ["arched back",["bending back","on back","all fours","stretching"],["ahegao","sweat","half-closed eyes","doggystyle","cowgirl position"]],
+ ["spread legs",["legs apart","legs up","m-legs","lying","sitting"],["crotch focus","pussy juice","blush","bottomless","missionary"]],
+ ["legs up",["spread legs","leg lock","on back","mating press"],["missionary","sweat","ahegao","crotch focus","cum in pussy"]],
+ ["all fours",["on hands and knees","bent over","kneeling","doggystyle"],["from behind","ass focus","arched back","looking back","sex from behind"]],
+ ["grabbing sheets",["gripping","on bed","lying","arched back"],["sweat","ahegao","tears","half-closed eyes","bed sheet"]],
+ ["arms up",["hands up","stretching","armpits","arms behind head"],["breast focus","shirt lift","cowboy shot","sweat","blush"]],
+ ["arms behind back",["bound wrists","tied up","leaning forward","standing"],["bondage","from behind","blush","embarrassed","cowboy shot"]],
+ ["covering breasts",["covering body","arm cover","hands on chest","embarrassed"],["topless","nude","blush","embarrassed","looking away"]],
+ // fx
+ ["cum",["cum in pussy","cum on body","cum on breasts","facial","excessive cum"],["ahegao","sweat","after sex","pussy juice","saliva"]],
+ ["cum in pussy",["creampie","cum overflow","cum","pussy juice"],["mating press","missionary","doggystyle","ahegao","crotch focus"]],
+ ["cum in ass",["anal","cum overflow","cum","spread ass"],["doggystyle","ass focus","from behind","ahegao","sweat"]],
+ ["facial",["cum on face","cum in mouth","cum on tongue","cum"],["ahegao","tongue out","saliva","close-up","fellatio"]],
+ ["pussy juice",["wet","dripping","cum in pussy","crotch"],["spread legs","crotch focus","bottomless","masturbation","ahegao"]],
+ ["saliva",["saliva trail","drooling","tongue out","open mouth"],["ahegao","fellatio","kiss","close-up","sweat"]],
+ ["sweat",["sweatdrop","glistening skin","wet skin","steaming body"],["after sex","arched back","half-closed eyes","ahegao","wet clothes"]],
+ ["wet skin",["sweat","wet hair","water drop","glistening skin"],["wet clothes","see-through","nude","swimsuit","backlighting"]],
+ // shot
+ ["cowboy shot",["upper body","full body","thighs","knees up"],["looking at viewer","open clothes","arms up","school uniform","lingerie"]],
+ ["close-up",["portrait","face focus","eye focus","depth of field"],["blush","ahegao","half-closed eyes","saliva","biting own lip"]],
+ ["from below",["low angle","looking down","foreshortening","upskirt"],["skirt lift","cowgirl position","facesitting","crotch focus","full body"]],
+ ["from above",["high angle","looking up","bird's-eye view","pov"],["missionary","mating press","fellatio","lying","spread legs"]],
+ ["from behind",["back","looking back","over shoulder","ass focus"],["doggystyle","all fours","standing sex","arched back","nude"]],
+ ["pov",["first-person view","pov hands","looking at viewer","foreshortening"],["missionary","fellatio","paizuri","handjob","cowgirl position"]],
+ ["ass focus",["from behind","hip focus","panties","spread ass"],["doggystyle","reverse cowgirl position","all fours","looking back","bottomless"]],
+ ["breast focus",["cleavage","paizuri","underboob","sideboob"],["topless","shirt lift","lingerie","cowgirl position","sweat"]],
+ ["crotch focus",["panties","panty peek","pussy","spread legs"],["skirt lift","panty pull","panties aside","pussy juice","cum in pussy"]],
+ // cloth
+ ["school uniform",["serafuku","pleated skirt","blazer","necktie","white shirt"],["skirt lift","panty peek","classroom","cowboy shot","blush"]],
+ ["lingerie",["bra","panties","babydoll","garter belt","lace trim"],["bedroom","on bed","breast focus","blush","partially undressed"]],
+ ["black pantyhose",["pantyhose","torn pantyhose","thighhighs","garter belt"],["skirt lift","office lady","high heels","legs up","crotch focus"]],
+ ["garter belt",["thighhighs","lingerie","stockings","black pantyhose"],["bedroom","partially undressed","crotch focus","cowboy shot","blush"]],
+ ["maid",["maid headdress","maid apron","frills","thighhighs"],["skirt lift","blush","looking at viewer","curtsy","cowboy shot"]],
+ ["bunny girl",["playboy bunny","bunny ears","leotard","black pantyhose","wrist cuffs"],["breast focus","ass focus","looking back","blush","cowboy shot"]],
+ ["swimsuit",["bikini","one-piece swimsuit","micro bikini","school swimsuit"],["wet skin","sweat","beach","poolside","cowboy shot"]],
+ ["china dress",["qipao","side slit","high slit","bare thighs"],["ass focus","looking back","cowboy shot","blush","thighhighs"]],
+ ["office lady",["pencil skirt","dress shirt","blazer","black pantyhose","high heels"],["skirt lift","open shirt","glasses","cowboy shot","desk"]],
+ ["kimono",["yukata","obi","open kimono","japanese clothes"],["partially undressed","off shoulder","blush","traditional room","looking back"]]
 ];

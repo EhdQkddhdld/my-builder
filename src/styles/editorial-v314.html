@@ -2880,7 +2880,6 @@ body.rd-v30 dialog.mb400-dialog .mb313-picker-body :is(#mb400-new,#mb400-save,.m
 
 /* v4.0.1: 태그 도감 · 스튜디오 칩 편집 · 가중치 · 커스텀 칩 */
 body.rd-v30 .mb332-qpill.mb401-edited{position:relative!important;box-shadow:none!important}
-body.rd-v30 .mb332-qpill.mb401-edited::after{content:''!important;position:absolute!important;top:6px!important;right:6px!important;width:6px!important;height:6px!important;border-radius:50%!important;background:#76ddba!important;pointer-events:none!important}
 .mb401-studio-bar{margin-top:12px;padding-top:10px;border-top:1px solid #303548;display:grid;gap:8px}
 .mb401-studio-bar-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mb401-studio-bar-title{font-size:13px;font-weight:700;color:#c6cbdd}
@@ -3194,10 +3193,6 @@ body.rd-v30 .flow-refine-drawer .mb409-preset-pill.active{
 
 /* v4.0.9 FINAL: 모바일 메인 5탭 오픈 시 rd-st-view 3행 레거시 그리드 완전 덮어쓰기 (상단 5탭 고정 + 하단 100% 풀스크린) + 수정됨 6px 민트 점 우선순위 보강 */
 body.rd-v30 #rd-nai-modal :is(.mb332-qpill,.chip).mb401-edited{position:relative!important;box-shadow:none!important;}
-body.rd-v30 #rd-nai-modal :is(.mb332-qpill,.chip).mb401-edited::after{
-  content:''!important;display:block!important;position:absolute!important;top:6px!important;right:6px!important;
-  width:6px!important;height:6px!important;border-radius:50%!important;background:#76ddba!important;pointer-events:none!important;
-}
 @media(max-width:839px){
   body.rd-v30[data-rd-workspace=studio][data-studio-tab=image]:is(:not(.mb313-keyboard),.mb313-keyboard) #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) .rd-st-view.flow-refine-layout:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)){
     display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;
@@ -4974,6 +4969,100 @@ body.rd-v30.rd-theme-light .mb332-vf-hint{
     color:#161822!important;
     border-top:1px solid rgba(22,24,34,.12)!important;
     box-shadow:0 -4px 16px rgba(15,23,42,.06)!important;
+  }
+}
+
+/* === My Builder v5.7.7: Related Tags v2 + Dot/Green-Dot Cleanup + Split Quick-Sheet Cards + Fullscreen Codex === */
+.mb577-rel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;width:100%;}
+.mb577-rel-head .mb511-rel-lbl,.mb577-rel-head strong{margin:0;flex:1 1 auto;min-width:0;}
+.mb577-rel-mode-btn{
+  flex:0 0 auto;min-height:44px;min-width:56px;padding:0 12px;border-radius:999px;
+  border:1px solid rgba(148,163,184,.36);background:#1b2033;color:#e2e8f0;
+  font-size:13px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.mb577-rel-mode-btn.is-tab,
+.mb577-rel-mode-btn[aria-pressed="true"]{
+  background:#4338ca;border-color:#818cf8;color:#ffffff;
+}
+.mb577-rel-empty{margin:4px 0 2px;font-size:13px;line-height:1.45;color:#cbd5e1;width:100%;}
+body.rd-v30.rd-theme-light .mb577-rel-mode-btn{
+  background:#f1f5f9;border-color:rgba(15,23,42,.24);color:#1e293b;
+}
+body.rd-v30.rd-theme-light .mb577-rel-mode-btn.is-tab,
+body.rd-v30.rd-theme-light .mb577-rel-mode-btn[aria-pressed="true"]{
+  background:#3730a3;border-color:#3730a3;color:#ffffff;
+}
+body.rd-v30.rd-theme-light .mb577-rel-empty{color:#334155;}
+
+/* Hide Dot UI & mb401-edited green dots */
+body.rd-v30 #dot-toggle,
+body.rd-v30 .mb335-dot-head-btn{display:none!important;}
+body.rd-v30 .mb401-edited::after{content:none!important;display:none!important;}
+
+/* Split #mb332-quick-sheet into transparent outer wrapper + independent qhead/qbody cards */
+body.rd-v30 #mb332-quick-sheet,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet:not([hidden]){
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  gap:6px!important;
+  padding:0 10px 6px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb332-qhead,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet .mb332-qhead{
+  position:relative!important;
+  border-radius:14px!important;
+  background:#141724!important;
+  border:1px solid rgba(255,255,255,.10)!important;
+  padding:4px 8px 6px!important;
+  overflow:hidden!important;
+}
+body.rd-v30 #mb332-quick-sheet #mb571-tab-progress{
+  height:2px!important;
+  margin:-8px 6px 0!important;
+  border-radius:99px!important;
+  z-index:2!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb332-qbody,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet .mb332-qbody{
+  border-radius:14px!important;
+  background:#0e1018!important;
+  border:1px solid rgba(255,255,255,.09)!important;
+  padding:8px 8px 16px!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet,
+body.rd-v30.rd-theme-light[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet:not([hidden]){
+  background:transparent!important;
+  border:0!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb332-qhead,
+body.rd-v30.rd-theme-light[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet .mb332-qhead{
+  background:#ffffff!important;
+  border:1px solid rgba(21,29,58,.12)!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb332-qbody,
+body.rd-v30.rd-theme-light[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet .mb332-qbody{
+  background:#ffffff!important;
+  border:1px solid rgba(21,29,58,.10)!important;
+}
+
+@media (max-width: 839px) {
+  body.rd-v30 dialog.mb401-codex-dialog{
+    inset:0!important;
+    width:100vw!important;
+    max-width:none!important;
+    height:100dvh!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    border-radius:0!important;
+    border:0!important;
+    padding-top:max(12px, env(safe-area-inset-top))!important;
+    padding-bottom:max(12px, env(safe-area-inset-bottom))!important;
+  }
+  body.rd-v30 #rd-v30-home{
+    padding-inline:12px!important;
+    max-width:none!important;
   }
 }
 
