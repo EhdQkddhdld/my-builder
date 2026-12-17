@@ -10,6 +10,11 @@ on:
       - "tools/check_build.cjs"
       - "tools/check_index.py"
       - "tools/scan_secrets.py"
+      - "tools/check_protected.cjs"
+      - "tools/check_engine_v5.cjs"
+      - "tools/test_scene_engine.cjs"
+      - "tools/extract_catalog_v5.cjs"
+      - "tools/golden_v5_50.json"
       - ".github/workflows/check.yml"
   pull_request:
     branches: [main]
@@ -20,6 +25,11 @@ on:
       - "tools/check_build.cjs"
       - "tools/check_index.py"
       - "tools/scan_secrets.py"
+      - "tools/check_protected.cjs"
+      - "tools/check_engine_v5.cjs"
+      - "tools/test_scene_engine.cjs"
+      - "tools/extract_catalog_v5.cjs"
+      - "tools/golden_v5_50.json"
       - ".github/workflows/check.yml"
   workflow_dispatch:
 
@@ -33,6 +43,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: "22.16.0"
@@ -43,6 +55,21 @@ jobs:
           if [[ -f src/app.html || -f src/poses.json || -f tools/build_app.cjs || -f tools/check_build.cjs ]]; then
             node tools/check_build.cjs
           fi
+      - name: Protected blocks (15/15)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git show HEAD~1:docs/index.html > /tmp/base_index.html 2>/dev/null; then
+            node --expose-internals tools/check_protected.cjs /tmp/base_index.html docs/index.html
+          else
+            node --expose-internals tools/check_protected.cjs docs/index.html docs/index.html
+          fi
+      - name: Engine V5 golden tests (50/50)
+        run: node tools/check_engine_v5.cjs
+      - name: Scene engine tests (13/13)
+        run: node tools/test_scene_engine.cjs
+      - name: Catalog V5 schema drift check
+        run: node --expose-internals tools/extract_catalog_v5.cjs --check
       - name: Secret scan (repo)
         run: python3 tools/scan_secrets.py
       - name: HTML, contracts, JS syntax
