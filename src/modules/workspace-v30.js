@@ -8260,48 +8260,77 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const sug=node('div',null,'mb401-sug-list');
     addBox.append(searchRow,sug);
 
-    let st=0;
+    let waiting=false;
+    const addSuggested=(tag,row=null)=>{
+     const cand={tag,weight:1};
+     if(hasDuplicateTag(sec.items,cand))return;
+     sec.items.push(cand);
+     inp.value='';sug.replaceChildren();
+     paintList();
+     if(Array.isArray(row?.[9])&&row[9].length)window.rdToast?.('추천 선행 의상: '+row[9].map(dispTag).join(', '));
+    };
     const renderSug=()=>{
      sug.replaceChildren();
      const q=inp.value.trim();
      if(!q)return;
      if(!state.loaded){
       sug.append(node('p',null,'mb401-empty','도감 로딩 중… (직접 추가는 바로 가능해요)'));
-      loadCodex().then(()=>{if(inp.isConnected&&inp.value.trim()){if(state.loaded)renderSug();else sug.textContent='도감 연결 실패 · 직접 추가할 수 있어요.';}});
+      if(!waiting){
+       waiting=true;
+       loadCodex().then(()=>{
+        waiting=false;
+        if(!inp.isConnected||!ui.d.open||!inp.value.trim())return;
+        if(state.loaded)renderSug();
+        else sug.textContent='도감 연결 실패 · 직접 추가할 수 있어요.';
+       });
+      }
       return;
      }
-     const res=searchCodex(q,'all',10);
-     if(!res.length){
-      sug.append(node('p',null,'mb401-empty','도감에 일치하는 태그가 없어요. [+ 추가]로 직접 넣을 수 있어요.'));
+     const res=searchCodexSmart(q);
+     appendQueryCompletions(sug,inp,res);
+     const rows=new Map();
+     for(const row of res.rows){
+      const tag=row[10]||dispTag(row[0]),key=normKey(tag);
+      if(!rows.has(key))rows.set(key,{tag,row});
+      if(rows.size>=8)break;
+     }
+     const activeTags=sec.items.map(x=>x.tag);
+     const related=res.relatedSeeds.length?getRelatedTagsFor(res.relatedSeeds.map(tag=>({tag})),5,{tabId:'all',fromSearch:true,activeTags,excludeTags:[...rows.values()].map(x=>x.tag)}):[];
+     if(related.length){
+      const rail=node('div',null,'mb560-recommend mb596-editor-rel');
+      rail.append(node('strong',null,'','연관 태그'));
+      for(const item of related){
+       if(hasDuplicateTag(sec.items,{tag:item.tag,weight:1}))continue;
+       rail.append(paintSearchPill(button('',()=>addSuggested(item.tag)),searchChipName(item.tag,item.ko),item.tag));
+      }
+      if(rail.childElementCount>1)sug.append(rail);
+     }
+     if(!rows.size){
+      for(const tag of res.synth||res.extracted){
+       const row=smartByTag.get(mb560Query.fold(tag))?.r;
+       if(row)rows.set(normKey(tag),{tag,row});
+      }
+     }
+     if(!rows.size){
+      if(!sug.childElementCount)sug.append(node('p',null,'mb401-empty','도감에 일치하는 태그가 없어요. [+ 추가]로 직접 넣을 수 있어요.'));
       return;
      }
-     for(const r of res){
-      const finalTag=r[10]?r[10]:dispTag(r[0]);
-      const sb=button('',()=>{
-       const cand={tag:finalTag,weight:1};
-       if(hasDuplicateTag(sec.items,cand)){window.rdToast?.('이미 포함된 태그예요','warn');return;}
-       sec.items.push(cand);
-       inp.value='';sug.replaceChildren();
-       paintList();
-       if(Array.isArray(r[9])&&r[9].length){
-        window.rdToast?.('추천 선행 의상: '+r[9].map(dispTag).join(', '));
-       }
-      });
-      sb.className='mb401-sug-item';
+     for(const {tag,row} of rows.values()){
+      const sb=button('',()=>addSuggested(tag,row));
+      sb.className='mb401-sug-item';sb.dataset.tag=tag;
+      const added=hasDuplicateTag(sec.items,{tag,weight:1});
+      sb.disabled=added;
       const top=node('span',null,'mb401-sug-top');
-      top.append(node('strong',null,null,finalTag));
-      if(r[10])top.append(node('em',null,'mb401-badge','V5 치환'));
-      else if(r[1]===9)top.append(node('em',null,'mb401-badge','V5 전용'));
-      sb.append(top);
-      if(r[5])sb.append(node('small',null,'mb401-sug-desc',r[5]));
+      const ko=cleanKoTokens(row[6],tag)[0]||getKoForTag(tag);
+      top.append(node('strong',null,null,searchChipName(tag,ko)));
+      if(added)top.append(node('em',null,'mb401-badge','이미 포함'));
+      else if(row[10])top.append(node('em',null,'mb401-badge','V5 치환'));
+      else if(row[1]===9)top.append(node('em',null,'mb401-badge','V5 전용'));
+      sb.append(top,node('small',null,'mb401-sug-desc',tag));
       sug.append(sb);
      }
     };
-    inp.addEventListener('input',e=>{if(e.isComposing)return;clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},60);});
-    inp.addEventListener('compositionend',()=>{clearTimeout(st);st=setTimeout(()=>{if(inp.isConnected)renderSug();},40);});
-    inp.addEventListener('keydown',e=>{
-     if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();directBtn.click();}
-    });
+    bindLiveTagSearch(inp,renderSug,()=>directBtn.click(),()=>{if(!inp.value.trim())sug.replaceChildren();},75);
     card.append(addBox);
     bodyHost.append(card);
    }
@@ -9822,7 +9851,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    return prev[lb];
   }
-  const proSyn={__proto__:null,...UNIFIED_KO_SYN,'서서':['standing','standing doggystyle'],'서':['standing','standing doggystyle'],
+  const proSyn={__proto__:null,...UNIFIED_KO_SYN,'누빔':['quilted jacket','quilted coat','padded coat'],'서서':['standing','standing doggystyle'],'서':['standing','standing doggystyle'],
    'ㅅㅅ':['standing','standing doggystyle',...(choTargets.get('ㅅㅅ')||[])],
    'ㄷㄱ':['doggystyle','standing doggystyle',...(choTargets.get('ㄷㄱ')||[])],
    '도기':['doggystyle','sex from behind','standing doggystyle'],'도기자세':['doggystyle']};
@@ -9890,7 +9919,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   function searchCodexSmart(rawQuery,opts={}){
    const tab=opts.tabId||opts.vtab||'all',raw=mb560Query.fold(rawQuery);
-   const result={rows:[],fallbackRows:[],fuzzy:false,extracted:[],synth:null,uc:null,corrections:[],popular:[],tabId:tab};
+   const result={rows:[],fallbackRows:[],fuzzy:false,extracted:[],synth:null,uc:null,corrections:[],popular:[],completions:[],relatedSeeds:[],tabId:tab};
    const idx=ensureSmartIndex();if(!idx.length||!searchIndex)return result;
    const local=r=>tab==='all'||r.vtab===tab||tab==='char'&&(r.cat==='creature'||r.sub==='eyes');
    const ok=r=>!(tab==='uc'&&r.tag==='uncensored')&&(!r.isJunk||tab==='all'&&r.tag===raw);
@@ -9913,12 +9942,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const k=mb560Query.compact(alt);
      for(const i of mb560Query.posting(k,searchIndex,toCompatJamo))ids.add(i);
     }
-    const strongest=proSyn[word]?.[0]||proSyn[mb560Query.keyboard(word)]?.[0];
+    const preferred=proSyn[word]||proSyn[mb560Query.keyboard(word)]||[];
+    const strongest=preferred.find(key=>smartByTag.has(key));
     return {targets,ids,exact,strongest,norm:mb560Query.compact(word),word,jamo:toCompatJamo(mb560Query.compact(word))};
    }
    function scoreTerm(r,t){
     if(r.tag===t.word||r.nai===t.word)return 1;
     const isKo=/[가-힣]/.test(t.word);
+    if(isKo&&t.strongest&&(r.tag===t.strongest||r.nai===t.strongest))return 1.25;
     if(isKo&&r.kwsNS.includes(t.norm))return 1.5;
     if(t.exact.has(r))return 2;
     if(IS_CHO_ONLY_RE.test(t.word))return r.kwsCho.some(k=>k===t.norm)?2.5:r.kwsCho.some(k=>k.startsWith(t.norm))?3:r.kwsCho.some(k=>k.includes(t.norm))?4:0;
@@ -10005,12 +10036,54 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    const inTab=matches.filter(h=>local(h.rec));
    const outside=matches.filter(h=>!local(h.rec));
-   if(inTab.length&&outside.length&&outside[0].tier<inTab[0].tier&&outside[0].tier<=2){
+   if(outside.length&&outside[0].tier<=2&&(!inTab.length||outside[0].tier<inTab[0].tier)){
     result.rows=outside.slice(0,1).concat(inTab).map(h=>h.rec.r);
     result.fallbackRows=outside.slice(1,60).map(h=>h.rec.r);
    }else{
     result.rows=inTab.map(h=>h.rec.r);
     result.fallbackRows=inTab.length<3?outside.slice(0,60).map(h=>h.rec.r):[];
+   }
+   const first=matches[0];
+   if(/^[가-힣]{1,2}$/.test(raw)&&(raw.length===1||!first||first.tier>1.5)){
+    const names=new Map();
+    const addName=name=>{
+     const firstWord=name.split(/\s+/)[0];
+     const key=mb560Query.compact(firstWord);
+     if(name!==raw&&name.startsWith(raw)&&!names.has(key))names.set(key,name);
+    };
+    const orderedRows=[...result.rows.slice(0,10),...result.fallbackRows.slice(0,6)];
+    const byPopularity=(a,b)=>b.rec.cnt-a.rec.cnt||b.rec.pop-a.rec.pop||a.key.localeCompare(b.key,'ko');
+    const curated=[];
+    for(const [key,,values] of proSynEntries){
+     if(key===raw||!key.startsWith(raw))continue;
+     const rec=values.map(v=>smartByTag.get(v)).find(r=>r&&allow(r));
+     if(rec)curated.push({key,rec});
+    }
+    curated.sort(byPopularity);
+    const localBest=curated.find(x=>local(x.rec));
+    const outsideChoices=curated.filter(x=>!local(x.rec));
+    if(localBest)addName(localBest.key);
+    for(const x of outsideChoices.slice(0,2))addName(x.key);
+    if(tab==='all'&&curated.length>1)addName(curated[1].key);
+    for(const row of orderedRows){
+     for(const name of cleanKoTokens(row[6],dispTag(row[0]))){
+      addName(name);
+      if(names.size>=5)break;
+     }
+     if(names.size>=5)break;
+    }
+    if(names.size<3){
+     for(const [key,,values] of proSynEntries){
+      if(key.startsWith(raw)&&values.some(v=>{const r=smartByTag.get(v);return r&&allow(r);}))addName(key);
+      if(names.size>=5)break;
+     }
+    }
+    result.completions=[...names.values()];
+   }
+   const short=/^[가-힣ㄱ-ㅎㅏ-ㅣa-z0-9]$/i.test(raw);
+   if(first&&!p.uc.length&&(!short||first.tier<=1.5)){
+    const seeds=matches.filter(h=>h.tier<=Math.min(3.5,first.tier+0.5));
+    result.relatedSeeds=[...new Set(seeds.slice(0,first.tier<=2?2:1).map(h=>h.rec.nai||h.rec.tag))];
    }
    result.popular=popular().filter(allow).slice(0,4).map(r=>r.nai||r.tag);
    return result;
@@ -10260,7 +10333,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    return chosen;
   }
-  function bindLiveTagSearch(input,paint,enter,immediate=()=>{}){
+  function appendQueryCompletions(host,input,result){
+   if(!result?.completions?.length)return;
+   const row=node('div',null,'mb560-recommend mb596-query-completions');
+   row.append(node('strong',null,'','검색어 완성'));
+   for(const value of result.completions){
+    const b=button('',()=>{
+     input.value=value;
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+     input.focus({preventScroll:true});
+    });
+    b.addEventListener('mousedown',e=>e.preventDefault());
+    row.append(paintSearchPill(b,value));
+   }
+   host.append(row);
+  }
+  function bindLiveTagSearch(input,paint,enter,immediate=()=>{},delay=120){
    let composing=false,timer=0,lastQuery=null;
    const schedule=(fromCompEnd=false)=>{
     if(fromCompEnd&&input.value===lastQuery)return;
@@ -10271,7 +10359,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(fromCompEnd&&input.value===lastQuery)return;
      lastQuery=input.value;
      paint();
-    },120);
+    },delay);
    };
    input.addEventListener('compositionstart',()=>{composing=true;});
    input.addEventListener('compositionend',()=>{composing=false;schedule(true);});
@@ -10679,8 +10767,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      suggestions.append(paintSearchPill(combined,label));
     }
     pickChips('문장 분해 추천',res?.extracted||[]);
-    if(queryValid&&res?.rows?.length){
-     const seedItems=res.rows.slice(0,2).map(r=>({tag:dispTag(r[10]||r[0])}));
+    if(queryValid)appendQueryCompletions(suggestions,input,res);
+    if(queryValid&&res?.relatedSeeds?.length){
+     const seedItems=res.relatedSeeds.map(tag=>({tag}));
      const relTabId=res.tabId||'';
      const relMode=getRelMode();
      const excl=new Set(res.rows.slice(0,12).map(r=>mb560Query.fold(dispTag(r[10]||r[0]))));
