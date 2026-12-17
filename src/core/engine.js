@@ -11155,7 +11155,7 @@ const TRAY_SLIDERS=[
   ["tone","분위기","2"],["tier","수위","5"],["fluid","체액량","2"],
   ["sweat","땀","0"],["motion","모션","2"]
 ];
-const femaleFocusCrop=true;
+let femaleFocusCrop=true;
 
 function paintChaosLocks(root=document, locks=chaosLocks){
   for(const button of root.querySelectorAll(".lock-btn[data-lock]")){

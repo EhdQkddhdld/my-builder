@@ -1,9 +1,9 @@
 {
-  "web": "5.7.2",
+  "web": "5.7.3",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-17",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.7.2 · 홈 화면 '최근 생성' 썸네일 미리보기 제거 (프라이버시 보호 · 보관함 원본 유지)"
+  "note": "v5.7.3 · 재방문 시 femaleFocusCrop 재할당 TypeError 수정"
 }
