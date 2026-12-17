@@ -1,9 +1,9 @@
 {
-  "web": "5.9.3",
+  "web": "5.9.4",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.9.3 · 스튜디오 커스텀 칩 선택색 통일"
+  "note": "v5.9.4 · 프리셋만 적용해도 해당 스튜디오 탭 선택점 표시"
 }

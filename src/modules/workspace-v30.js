@@ -5000,21 +5000,23 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     function mb332StateSummary(){
      const api401=window.rdMb401Codex;
      const tabTagCnt=id=>api401?.tabCount?.(id)||0;
-     const tabCustomCnt=id=>(api401?.listCustomChips?.()||[]).filter(c=>c.cat===id&&api401.isCustomChipActive?.(c.id)).length;
+     const castSlotsNow=api401?.getCastSlots?.()||[];
+     const slotPresetIds=new Set(castSlotsNow.flatMap(s=>s.presetIds||[]));
+     const activePresets=(api401?.listCustomChips?.()||[]).filter(c=>slotPresetIds.has(c.id)||api401.isCustomChipActive?.(c.id));
+     const tabCustomCnt=id=>activePresets.filter(c=>(c.sourceTab||c.cat)===id).length;
      const styleHas=Boolean(document.querySelector('#group-style .chip.active:not(.hidden):not([hidden])'));
      const styleSub=mb332ActiveChipLabel('group-style','기본');
-     const castSlotsNow=api401?.getCastSlots?.()||[];
      const charHas=castSlotsNow.some(s=>s.charId||(s.tags&&s.tags.length)||(s.presetIds&&s.presetIds.length))||castSlotsNow.length>1||Boolean(document.querySelector('#group-char .chip.active:not(.hidden):not([hidden])'));
      const charRaw=api401?.getCastSummary?.()||mb332ActiveChipLabel('group-char','선택');
      const charSub=tabTagCnt('char')?charRaw+' · '+tabTagCnt('char'):charRaw.length>8?charRaw.slice(0,8)+'…':charRaw;
      const poseObj=getCurrentPoseObj();
-     const poseLive=tabTagCnt('pose')+tabTagCnt('action')+tabCustomCnt('action');
+     const poseLive=tabTagCnt('pose')+tabTagCnt('action')+tabCustomCnt('pose')+tabCustomCnt('action');
      const poseHas=Boolean(poseObj)||poseLive>0;
      const poseOvLbl=poseObj&&!poseObj.customPose&&typeof window.rdReadPromptOverrides==='function'?(window.rdReadPromptOverrides()?.poses?.[poseObj.id]?.label||'').trim():'';
      const poseRaw=poseObj?(poseOvLbl||MB332_POSE_SHORT[poseObj.id]||poseObj.label.split(' (')[0].trim()):(poseLive?('태그 '+poseLive):'선택');
      const poseSub=poseRaw.length>7?poseRaw.slice(0,7)+'…':poseRaw;
      const shotObj=getCurrentShot();
-     const shotLive=tabTagCnt('shot');
+     const shotLive=tabTagCnt('shot')+tabCustomCnt('shot');
      const shotHas=Boolean(shotObj)||shotLive>0;
      const shotChipLbl=mb332ActiveChipLabel('group-shot','');
      const shotRaw=shotChipLbl||(shotObj?shortShotLabel(shotObj.label):(shotLive?('태그 '+shotLive):'선택'));
@@ -5072,6 +5074,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       btn.dataset.active=active?'true':'false';
       btn.dataset.filled=sum.filled[id]?'true':'false';
      }
+     for(const pill of mb332Sheet.querySelectorAll('.mb572-tab-pill[data-tool]'))pill.classList.toggle('has-val',Boolean(sum.filled[pill.dataset.tool]));
      mb332PaintEmptyStage();
     }
     function mb332CollectChips(gid){
@@ -5169,13 +5172,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const curFilled=mb332StateSummary().filled;
      mb332Tools.forEach((t,idx)=>{
       const isAct=t.id===mb332ActiveTool;
-      const tileEl=mb332Dock.querySelector('[data-tool="'+CSS.escape(String(t.id))+'"]');
-      const hasSel=Boolean(curFilled[t.id]||tileEl?.dataset.filled==='true');
+      const hasSel=Boolean(curFilled[t.id]);
       const pill=button(t.label,()=>{
        if(isAct)return;
        switchToTool(t.id,idx>curIdx?'left':'right');
       });
       pill.className='mb572-tab-pill'+(isAct?' active':'')+(hasSel?' has-val':'');
+      pill.dataset.tool=t.id;
       pill.setAttribute('role','tab');
       pill.setAttribute('aria-selected',String(isAct));
       tabStrip.append(pill);
@@ -9546,6 +9549,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const id='c_'+Date.now().toString(36)+'_'+tabChipSeq;
    const cat=tabId==='pose'&&slot?(slot.role==='partner'?'cast_partner':'cast_female'):tabId;
    const chip={id,cat,name,tags:tagStr,neg:'',createdAt:Date.now()};
+   if(cat!==tabId)chip.sourceTab=tabId;
    if(slot&&tagStr!==stripSlotRoles(tagStr))chip.slotRoles=true;
    if(tabId==='pose'&&!slot){
     const cnt=(countVal&&countVal!=='2:0'&&countVal!=='2:1')?countVal:((typeof getActiveSingle==='function'?getActiveSingle('group-count'):'')||'1:1');
