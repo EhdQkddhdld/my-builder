@@ -1152,20 +1152,26 @@
     }
     const allShotPick=studioNode("button","샷전체","mb315-batch-btn mb315-batch-allshots");allShotPick.type="button";
     allShotPick.dataset.batch="all-shots";allShotPick.setAttribute("aria-pressed","false");batchSeg.append(allShotPick);
-    const batchGo=studioNode("button","이미지 생성","rd-st-go");batchGo.type="button";batchGo.id="mb315-batch-go";
-    batchSeg.hidden=true;
-    batchGo.addEventListener("click",()=>{batchCount=1;batchAllShots=false;generateConfigured();});batchRow.append(batchSeg,batchGo);
-    const pregenLint=studioNode("button","","mb580-pregen-lint");pregenLint.type="button";pregenLint.id="mb580-pregen-lint";
-    pregenLint.setAttribute("aria-label","생성 전 프롬프트 상태 점검");
-    pregenLint.addEventListener("click",()=>{
-      const pairs=pregenLint._conflicts||[];
+    const batchGo=studioNode("button","","rd-st-go");batchGo.type="button";batchGo.id="mb315-batch-go";
+    const goPill=studioNode("span","~0 토큰 · 무료","mb590-go-pill");
+    goPill.dataset.tokWarn="ok";goPill.dataset.hasConflict="0";
+    goPill.setAttribute("role","button");goPill.setAttribute("tabindex","0");
+    goPill.setAttribute("aria-label","프롬프트 토큰·비용·충돌 점검");
+    const showGoLintToast=()=>{
+      const pairs=goPill._conflicts||[];
       if(pairs.length){
         toast("충돌 태그: "+pairs.slice(0,4).map(([a,b])=>a+" ↔ "+b).join(", "),"warn");
       }else{
-        toast(pregenLint.textContent||"프롬프트 점검 완료","info");
+        toast("프롬프트 점검: "+(goPill.textContent||"정상"),"info");
       }
-    });
-    m.querySelector(".rd-st-foot").prepend(pregenLint,batchRow);
+    };
+    goPill.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();showGoLintToast();});
+    goPill.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.stopPropagation();e.preventDefault();showGoLintToast();}});
+    const goLabel=studioNode("span","이미지 생성","mb590-go-label");
+    batchGo.append(goPill,goLabel);
+    batchSeg.hidden=true;
+    batchGo.addEventListener("click",()=>{batchCount=1;batchAllShots=false;generateConfigured();});batchRow.append(batchSeg,batchGo);
+    m.querySelector(".rd-st-foot").prepend(batchRow);
     const dlBtn=$("rd-nai-dl");
     if(dlBtn){
       const fsBtn=studioNode("button","⛶","rd-st-ic rd-st-res-act");
@@ -1262,33 +1268,35 @@
     if(nHint)nHint.textContent=isV5Any?"V5는 Karras·Native 지원":"";
     const bGo=$("mb315-batch-go");
     const freeNow=isFree(o)&&(!vibeRefs.length||isV5Any);
-    if(bGo&&!busy){
-      const baseTxt=batchAllShots?"샷 전체 생성":(batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성");
-      const costBadge=preciseRefs.length?(" · +"+(preciseRefs.length*5)+" Anlas"):(freeNow?" · 무료":" · Anlas");
-      bGo.textContent=baseTxt+costBadge;
-      bGo.dataset.costState=freeNow?"free":"paid";
-    }
-    const lintEl=$("mb580-pregen-lint");
-    if(lintEl){
-      const pNow=typeof readPrompt==="function"?readPrompt():{pos:"",chars:[]};
-      const allPos=[pNow.pos||"",...(pNow.chars||[]).map(c=>c.text||"")].filter(Boolean).join(", ");
-      const words=allPos.trim()?allPos.trim().split(/[\s,]+/).filter(Boolean).length:0;
-      const estTok=words?Math.max(1,Math.round(words*1.25)):0;
-      const tokLvl=estTok>450?"over":estTok>225?"near":"ok";
-      const costTxt=preciseRefs.length?("정밀참조 +"+(preciseRefs.length*5)+" Anlas"):(freeNow?"Opus 무료":"유료 해상도·스텝");
-      const tagSet=new Set(allPos.toLowerCase().replace(/_/g," ").split(",").map(s=>s.replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean));
-      const pairs=[];
-      const ants=(typeof mb560Antonyms!=="undefined"&&Array.isArray(mb560Antonyms))?mb560Antonyms:[];
-      for(const [a,b] of ants){
-        const na=String(a||"").toLowerCase().replace(/_/g," "),nb=String(b||"").toLowerCase().replace(/_/g," ");
-        if(na&&nb&&tagSet.has(na)&&tagSet.has(nb))pairs.push([a,b]);
+    if(bGo){
+      if(!busy){
+        const baseTxt=batchAllShots?"샷 전체 생성":(batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성");
+        const lblEl=bGo.querySelector(".mb590-go-label");
+        if(lblEl)lblEl.textContent=baseTxt;
+        bGo.dataset.costState=freeNow?"free":"paid";
       }
-      lintEl._conflicts=pairs;
-      lintEl.dataset.tokWarn=tokLvl;
-      lintEl.dataset.hasConflict=pairs.length?"1":"0";
-      const parts=["~"+estTok+" 토큰",costTxt];
-      if(pairs.length)parts.push("충돌 "+pairs.length+"건");
-      lintEl.textContent=parts.join(" · ");
+      const pillEl=bGo.querySelector(".mb590-go-pill");
+      if(pillEl){
+        const pNow=typeof readPrompt==="function"?readPrompt():{pos:"",chars:[]};
+        const allPos=[pNow.pos||"",...(pNow.chars||[]).map(c=>c.text||"")].filter(Boolean).join(", ");
+        const words=allPos.trim()?allPos.trim().split(/[\s,]+/).filter(Boolean).length:0;
+        const estTok=words?Math.max(1,Math.round(words*1.25)):0;
+        const tokLvl=estTok>450?"over":estTok>225?"near":"ok";
+        const costTxt=preciseRefs.length?("+"+(preciseRefs.length*5)+" Anlas"):(freeNow?"무료":"유료");
+        const tagSet=new Set(allPos.toLowerCase().replace(/_/g," ").split(",").map(s=>s.replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean));
+        const pairs=[];
+        const ants=(typeof mb560Antonyms!=="undefined"&&Array.isArray(mb560Antonyms))?mb560Antonyms:[];
+        for(const [a,b] of ants){
+          const na=String(a||"").toLowerCase().replace(/_/g," "),nb=String(b||"").toLowerCase().replace(/_/g," ");
+          if(na&&nb&&tagSet.has(na)&&tagSet.has(nb))pairs.push([a,b]);
+        }
+        pillEl._conflicts=pairs;
+        pillEl.dataset.tokWarn=tokLvl;
+        pillEl.dataset.hasConflict=pairs.length?"1":"0";
+        const parts=["~"+estTok+" 토큰",costTxt];
+        if(pairs.length)parts.push("충돌 "+pairs.length+"건");
+        pillEl.textContent=parts.join(" · ");
+      }
     }
     if(typeof paintVibeRefs==="function")paintVibeRefs();
     const pb=$("rd-nai-param-badges"),pg=$("param-guide");
@@ -2439,7 +2447,7 @@
       });
       const shotCnt=availableBatchShots().length;
       const go=$("rd-nai-go");if(go&&!busy)go.textContent=batchAllShots?(shotCnt>0?"샷 전체 ("+shotCnt+"장)":"샷 전체 생성"):(batchCount>1?"생성 ×"+batchCount:"생성");
-      const activeGo=$("mb315-batch-go");if(activeGo)activeGo.textContent=batchAllShots?(shotCnt>0?"샷 전체 생성 ("+shotCnt+"장)":"샷 전체 생성"):(batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성");
+      const activeGo=$("mb315-batch-go"),activeGoLbl=activeGo?.querySelector(".mb590-go-label");if(activeGoLbl)activeGoLbl.textContent=batchAllShots?(shotCnt>0?"샷 전체 생성 ("+shotCnt+"장)":"샷 전체 생성"):(batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성");
       return;
     }
     if(t.closest("#mb315-stop-rest")){

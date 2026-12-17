@@ -1,26 +1,3 @@
-const DOT_POS = "3.5::pixel_art::, 2::aliasing::, 1.5::artist:mikokomiyazawa::, 0.8::artist:ahiru_tokotoko::, 0.6::artist:asutora::, 0.8::artist:nikumaru::, 0.2::artist:u_u_zan::, 0.4::artist:u35::, 0.5::artist:manarou::, 0.6::artist:healthyman::, 0.6::year_2024::, pastel_colors, 1.3::soft_colors::, 1.3::muted_tones::, -1.0::high_contrast::, flat_colors, limited_palette, -2::spot_coloring, partially_colored, dithering::, nsfw, rating:explicit, uncensored, -2::censored, mosaic::, 1.3::cinematic_lighting::, masterpiece, best quality, amazing quality, very aesthetic, highres, best_illustration, novel_illustration, solo artist, -5.3::artist_collaboration::, no text";
-const DOT_NEG = "2::shiny_skin, border, negative_space, blank_page::, text, logo, watermark, too many watermarks, reference, signature, artist name, dated, artistic error, scan artifacts, jpeg artifacts, upscaled, film grain, heavy film grain, chromatic aberration, digital dissolve, greyscale, halftone, monochrome, monochromatic, screentones, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, one-hour drawing challenge, toon (style), 1990s (style), 4koma, 2koma, mutation, deformed, distorted, disfigured, bad anatomy, unnatural hair, bad face, mob face, bad eyes, empty eyes, bad proportions, bad limbs, amputee, bad arm, bad hands, bad hand structure, extra digits, fewer digits, bad leg, extra leg, distorted composition, bad perspective, multiple views, disorganized colors, unfinished, incomplete, displeasing, very displeasing, unsatisfactory, inadequate, deficient, subpar, poor, blurry, worst quality, bad quality, fewer details, 1.3::pc-98_(style)::";
-const NEGATIVE_BASE_PROMPT = "lowres, worst quality, bad quality, very displeasing, artistic error, jpeg artifacts, scan artifacts, chromatic aberration, dithering, halftone, screentone, multiple views, negative space, blank page, logo, too many watermarks, watermark, text, signature, artist name, 2koma, 4koma, artist collaboration, unfinished, sketchy, blurry, bad anatomy, bad hands, extra digits, fewer digits, extra limbs, amputee, halo, censored, bar censor, mosaic censoring";
-const MIXER_QUALITY_TAIL = "very aesthetic, masterpiece, absurdres, year 2025, year 2026, no text, -6::artist collaboration::";
-const NEGATIVE_BA_PROMPT = "watermark, signature, artist name, dated, 2koma, 4koma, page number, english text, chinese text, korean text, upscaled, aliasing, digital dissolve, artist:xinzoruo, artist:milkpanda, artist:kurukurumagical, artist collaboration, one-hour drawing challenge, oekaki, toon (style), 1990s (style), unfinished, blurry, sketchy, flat color, bad anatomy, distorted, deformed, bad proportions, bad face, empty eyes, bad hands, extra hands, extra digits, fewer digits, imperfect fingers, extra limbs, amputee, halo, bar censor, mosaic censoring";
-const MIXER_LAB_UC = "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page, bad hands, bad anatomy, sepia, white haze, unfinished, bar censor, mosaic censoring";
-const ART_STYLES_KEY = "nai_art_styles_v2";
-const LEGACY_INDEX_IDS = ["zzz","ba","dot","semi","pastel","gloss"];
-const BUILTIN_STYLE_IDS = [
-  "ba","v5_ba_full15","v5_nong_anime","v5_calm_eyes",
-  "v5_soft_line","v5_backlight_25d","v5_semi_skin_sun","v5_dark_silky_25d","v5_pastel_cute",
-  "v5_cel_natural","v5_clear_pastel","v5_water_lineless","v5_marker_90s",
-  "v5_glossy_shadow"
-];
-/* v2.9: 삭제된 기본 화풍. 저장된 목록·선택 상태에서 걷어내고 블루아카로 대체 */
-const REMOVED_STYLE_IDS = ["zzz","hsr_official","endfield_official","dot","semi","pastel","gloss","rella","akakura","v5_fine_dense","v5_lineless_toon","v5_sweet_brush","v5_glossy_pale"];
-const BA_STYLE_NAME_V29 = "블루아카 (아카라이브 믹스)";
-const LEGACY_DEFAULT_SKIN_TAGS = "detailed skin, shiny skin, soft skin, skindentation";
-const DEFAULT_SKIN_TAGS = "";
-const STYLE_PACK_CATS = [
-  ["all","전체"],["anime","블루아카 · 애니"],["semi25d","2.5D 반실사 피부"],
-  ["glossy","글로시 · 광택"],["pastel","파스텔 · 수채"],["toon","마커 · 레트로"]
-];
 const DEFAULT_ART_STYLES = [
   {id:"ba",name:BA_STYLE_NAME_V29,cat:"anime",desc:"기존 검증 블루아카 12인 공식풍 믹스",dotMode:false,skin:DEFAULT_SKIN_TAGS,pos:"2::blue archive, blue archive style, official art, official style::, 1.05::artist:gomzi::, 1.1::artist:ichisaku::, 0.75::artist:some1else45::, 1.12::artist:modare::, 0.7::artist:distr::, 1.35::artist:zhibuji loom::, 1.25::artist:timbougami::, 0.75::artist:au (d elete)::, 1.35::artist:neco::, 0.9::artist:starshadowmagician::, 1.55::artist:doremi (doremi4704)::, 1.15::artist:iris yi::, -8::artist collaboration::, best quality, very aesthetic, absurdres, highres, masterpiece, high complexity, detailed face, detailed hair, year 2024, year 2025, year 2026",neg:NEGATIVE_BA_PROMPT},
   {id:"v5_ba_full15",name:"블루아카 V5 Full 작화 1.5",cat:"anime",desc:"게임 키비주얼·포스터 톤의 선명한 V5 블루아카 공식풍",sourceUrl:"https://arca.live/b/aiart/181489963",dotMode:false,skin:DEFAULT_SKIN_TAGS,pos:"3::blue archive ::, 5::game asset ::, 10::key visual ::, 10::promotional art ::, 10::poster (medium) ::, 2::artist:doremi (doremi4704) ::, 2::artist:kokosando ::, 1.5::artist:yutokamizu ::, 1.5::artist:9ml ::, 1.5::artist:7peach ::, 0.7::artist:deyui ::, 0.8::artist:jell (jell y fish) ::, 0.6::artist:hwansang ::, 2::year 2024 ::, 2::year 2025 ::, -1::official style ::, -1::official art ::, -1::artist collaboration ::, 5::medium complexity ::, 5::clean lineart ::, no text, 10::masterpiece ::, 10::very aesthetic ::, 10::absurdres ::, 2::best quality ::, 5::anime coloring ::, 10::best illustration ::, 10::novel illustration ::",neg:"10::lowres ::, 10::worst quality ::, 10::bad quality ::, 10::very displeasing ::, fewer details, unfinished, jpeg artifacts, film grain, scan artifacts, chromatic aberration, dithering, halftone, screentones, dated, 3::bad anatomy ::, 3::distorted anatomy ::, anatomical structure error, asymmetrical face, unnatural hair, bad eyes, cloudy eyes, blank eyes, 10::bad proportions ::, bad limb, bad hands, bad hand structure, extra digits, distorted composition, bad perspective, fewer digits, 3::artistic error ::, 3::mutation ::, 3::deformed ::, distorted, disfigured, mismatched pupils, @_@, glowing eyes, screentone, multiple views, reference sheet, negative space, blank page, 2::official style ::, 2::official art ::, artist collaboration, logo, too many watermarks, chibi, 3::concept art ::, 10::oekaki ::, 10::tegaki ::, 3::jaggy lines ::, 10::old ::, 10::toon (style) ::, 10::western comics ::, 10::retro artstyle ::, 10::1980s (style) ::, 10::1990s (style) ::, 10::heisei retro ::, 10::saturated ::, 3::cool colors ::, 5::muted colors ::, 5::pale colors ::, pastel colors, yume kawaii, decora, flat colors, 5::analogous colors ::, 5::complementary colors ::, 5::high contrast ::, 5::overexposure ::, bloom, 5::posterized ::, 5::big head ::, 5::depth of field ::, 5::dark ::, 5::vignetting ::, 5::no humans ::, bar censor, mosaic censoring"},
@@ -38,35 +15,7 @@ const DEFAULT_ART_STYLES = [
   {id:"v5_glossy_shadow",name:"글로시 · 광택 컬러 섀도우",cat:"glossy",desc:"wanke·deadnooodles·tianliang 기반 맑은 컬러 섀도우와 윤기",sourceUrl:"https://arca.live/b/aiart/180827467",dotMode:false,skin:"",pos:"1.5::deadnooodles::, 1.8::wanke::, 1.2::tianliang duohe fangdongye::, 1.1::moemoepiano::, 1.1::sho (sho_lwlw)::, 0.9::taesi::, 0.5::null (nyanpyoun)::, 0.4::furau::, 0.4::huashijw::, 0.4::junsuina fujunbutsu::, 0.4::nakta::, 0.4::patzzi::, 0.4::cogecha::, 0.4::nanashi::, 0.4::sumiyao (amam)::, 0.15::ningen mame::, 0.1::kadeart::, 0.8::year 2026, year 2025, year 2024::, blush, bright color, Color shadow, best illustration, novel illustration, highly detailed, detailed face, -1::blurry::, -2.5::artist collaboration::, -2::multiple views::, very aesthetic, masterpiece, official art",neg:"lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page, normal quality, low quality, displeasing, bad anatomy, bad perspective, bad proportions, bad face, bad arm, bad hands, bad leg, bad feet, bad reflection, wrong hand, wrong feet, missing limb, missing eye, missing finger, extra faces, extra eyes, extra mouth, extra ears, extra arms, extra hands, extra fingers, extra legs, extra digits, fewer digits, cropped, signature, watermark, username, blurry, duplicate, artist name, mutation, deformed, disfigured, long neck, unfinished, abstract, split screen, vertical lines, vertical banding, 1.3::artist:bkub, artist:bb (baalbuddy), artist:neocoill, artist:gaoo (frpjx283), artist:yukito (dreamrider), artist:konoshige (ryuun), artist:milkpanda, artist:nameo (judgemasterkou)::, 1koma, 2koma, 3koma, 4koma, 5koma, reference sheet, turnaround, chart, comparison, inset, comic, bar censor, mosaic censoring"}
 ];
 
-/* v3.29.0 NEW DATA */
-const LOWER_GARMENT_TAGS = new Set(["leggings","black leggings","pleated skirt","brown skirt","black skirt","red skirt","green skirt","miniskirt","microskirt","high-waist skirt","pencil skirt","orange denim shorts","short shorts","micro shorts","denim shorts","high-waist shorts","white shorts","bike shorts","black pantyhose","white pantyhose","high-waist pants","black pants","latex pants","sarong","pareo","lace-trimmed panties","garter belt","red hakama","no pants","bikini bottom","camouflage pants","black shorts","blue shorts","shorts","white pants","baggy pants","detached pants","layered skirt","fur-trimmed skirt","half-skirt","yellow skirt","blue skirt","black sarong","jacket around waist","pelvic curtain","side slit","grey pantyhose","fishnets","white skirt","pink skirt","purple skirt","aqua skirt","skirt","frilled shorts","waist apron","leotard around waist","swimsuit around waist","bodysuit around waist"]);
-const UPPER_GARMENT_TAGS = new Set(["red hood","white hood","red cape","winter coat","white shirt","collared shirt","black shirt","sheer crop top","orange sports bikini","bikini under clothes","grey sweater","white tube top","white crop top","white sleeveless shirt","cropped vest","black bikini","halterneck bikini","cleavage cutout","white shrug","orange scarf","white collar","yellow necktie","collar","black tie","orange jacket","open jacket","sleeveless jacket","cropped black jacket","red cropped jacket","beige jacket","shoulder cutout","detached sleeves","crop top","sleeveless shirt","pink cardigan","aqua jacket","red shrug","black jacket","cropped jacket","leather jacket","sailor collar","chest harness","blue coat","open coat","vest","green vest","jacket","dress shirt","white bikini","pink jacket","jacket on shoulders","blazer","lace-trimmed bra","sports bra","white kimono","wide sleeves","neckerchief","bow tie","oversized shirt","unbuttoned","bikini top","necktie","camouflage jacket","hooded jacket","hooded shrug","yellow jacket","blue jacket","green jacket","red jacket","white jacket","fur-trimmed jacket","black suit jacket","black coat","white coat","coat","coat on shoulders","black corset","black vest","black crop top","black tube top","red halterneck","halterneck","black bra","halter shirt","two-tone shirt","pink shirt","aqua shirt","orange shirt","blue shirt","black camisole","pink camisole","criss-cross halter","sleeveless","off shoulder","see-through cleavage","navel cutout","clothing cutout","red necktie","green necktie","blue necktie","black necktie","black neck ribbon","yellow ribbon","orange neckerchief","white bowtie","purple bowtie","black scarf","ascot","white ascot","detached collar","capelet","white capelet","obi","black hood","animal hood","puffy short sleeves","frilled sleeves","long sleeves","fur-trimmed sleeves","fishnet sleeves","puffy sleeves","short sleeves","single wide sleeve","shoulder armor","chest belt","underbust","flame print","id card","see-through clothes","back cutout","hood","cape","green cape","green shirt","frilled shirt","mandarin collar","pink collar","tube top","blue tube top","purple tube top","red tube top","pink tube top","yellow tube top","aqua tube top","arm warmers","striped arm warmers"]);
-const ONEPIECE_GARMENT_TAGS = new Set(["nun","habit","black dress","yellow dress","white dress","blue dress","short dress","two-tone dress","chinese clothes","qipao","tight leotard","leotard","highleg leotard","white leotard","unitard","bodysuit","maid dress","frilled dress","layered dress","maid apron","school uniform","police uniform","playboy bunny","strapless leotard","black leotard","maid","white apron","serafuku","office lady","lingerie","micro bikini","string bikini","swimsuit","school swimsuit","one-piece swimsuit","china dress","slit dress","japanese clothes","miko","gothic lolita","athletic wear","sleeveless dress","multicolored dress","grey dress","turtleneck dress","zipper dress","strapless dress","purple dress","red dress","pink dress","aqua dress","bandage dress","greek clothes","kimono","frilled one-piece swimsuit","red leotard","leotard under clothes","white bodysuit","tight bodysuit","black bodysuit","plugsuit","black apron","dress","ye shunguang (touch of dawnlight)","nicole demara (cunning cutie)","anby demara (silver soldier)","anby demara (operation yum 2025)","luciana de montefio (princess on holiday)","hoshimi miyabi (dignified blossom)","astra yao (chandelier)","vivian banshee (iris of the shore)","yixuan (trails of ink) (zenless zone zero)","ukinami yuzuha (tanuki in broad daylight)","alice thymefield (sea of thyme)","nangong yu (rhapsody's muse)","nangong yu (heartfelt support)","velina airgid (shade of leisure)","remielle dan (moonlight whispers)","remielle dan (a lovely afternoon tea)","phoenix reffaella (daydream complex)","phoenix reffaella (the illness called life)","sunna (afternoon tea break) (zenless zone zero)","sunna (delusions in business) (zenless zone zero)","ellen joe (on campus)","jane doe (nocturne of light)","aria (discordant note) (zenless zone zero)","march 7th (hunt) (honkai: star rail)","waitress","blue bodysuit","bikini"]);
 
-const CLOTH_OPT = {
-  nude:{val:"nude",label:"전라 (nude)",default:true},
-  bottomless:{val:"bottomless",label:"하의 탈의 (bottomless)",default:false},
-  topless:{val:"topless",label:"상의 탈의 (topless)",default:false},
-  shirt:{val:"shirt lift",label:"상의 들침 (shirt lift)",default:false},
-  jacket:{val:"open jacket",label:"재킷 열림 (open jacket)",default:false},
-  dress:{val:"dress lift",label:"드레스 들침 (dress lift)",default:false},
-  dressAside:{val:"dress aside",label:"드레스 젖힘 (dress aside)",default:false},
-  skirt:{val:"skirt lift",label:"스커트 들침 (skirt lift)",default:false},
-  bra:{val:"bra pull",label:"브라 젖힘 (bra pull)",default:false},
-  skirtPull:{val:"skirt pull",label:"스커트 당김 (skirt pull)",default:false},
-  pants:{val:"pants pull",label:"바지 내림 (pants pull)",default:false},
-  shorts:{val:"shorts aside",label:"반바지 젖힘 (shorts aside)",default:false},
-  thigh:{val:"thighhighs pull",label:"스타킹 내림 (thighhighs pull)",default:false},
-  aside:{val:"panties aside",label:"속옷 젖힘 (panties aside)",default:false},
-  nopan:{val:"no panties",label:"속옷 없음 (no panties)",default:false},
-  open:{val:"open clothes",label:"앞섶 열림 (open clothes)",default:false},
-  taut:{val:"taut clothes",label:"의상 밀착 (taut clothes)",default:false},
-  mess:{val:"disheveled clothes",label:"옷 흐트러짐 (disheveled)",default:false},
-  torn:{val:"torn clothes",label:"옷 찢어짐 (torn clothes)",default:false},
-  swim:{val:"swimsuit pull",label:"수영복 젖힘 (swimsuit pull)",default:false},
-  scarf:{val:"scarf pull",label:"스카프 풀기 (scarf pull)",default:false}
-};
-function clothOf(){return Array.from(arguments).map(k=>CLOTH_OPT[k]);}
 
 const CHARACTERS = {
   ef_endmin:{faction:"ef:endfield",name:"관리자 (여)",defaultBody:"medium",baseTags:"female endministrator (arknights), arknights: endfield",skins:{
@@ -549,10 +498,6 @@ const CUSTOM_QUICK_TAGS = {
 let t5Anchor=false;
 let dotDietDroppedCount=0;
 
-function normalizeFeatureTag(tag){
-  return tag.trim().toLowerCase().replace(/_/g," ").replace(/\s+/g," ");
-}
-
 function getFemaleReactionContext(activePose,shot,isAfterSex,customCharText,addonIds=getActiveValues("group-outfit-addon"),onDrop=null){
   const character=getCurrentChar();
   const outfit=resolveActiveOutfitObj(character);
@@ -898,24 +843,6 @@ function paintParamGuide(context){
 function paintT5Anchor(button=document.getElementById("t5-anchor-toggle"),enabled=t5Anchor){
   button.setAttribute("aria-pressed",String(enabled));
   button.textContent="📝 영문 구도 설명 추가 "+(enabled?"켜짐":"꺼짐");
-}
-
-function getQuickTagOccurrence(tokens,tag){
-  return tokens.some(token=>token.type!=="malformed"&&
-    (token.type==="group"?token.body:token.raw).split(",").some(part=>normalizeFeatureTag(part)===tag));
-}
-
-function toggleQuickTag(value,tag){
-  const tokens=scanFlatGroups(value);
-  const plainMatch=tokens.some(token=>token.type==="plain"&&token.raw.split(",").some(part=>normalizeFeatureTag(part)===tag));
-  if(plainMatch){
-    return tokens.map(token=>token.type==="plain"?
-      token.raw.split(",").filter(part=>normalizeFeatureTag(part)!==tag).join(","):token.raw)
-      .join("").replace(/^\s*,\s*|\s*,\s*$/g,"").trim();
-  }
-  if(getQuickTagOccurrence(tokens,tag)||tokens.some(token=>token.type==="malformed"))return value;
-  const previous=value.trimEnd();
-  return previous?previous+(previous.endsWith(",")?" ":", ")+tag:tag;
 }
 
 function paintCustomQuickChips(){
@@ -2150,10 +2077,6 @@ const DIFFUSION_FLUID_TAGS=new Set([
 ]);
 const THIGH_COVERING_GARMENT_RE=/\b(?:pants|leggings|pantyhose|tights|hakama|plugsuit|unitard)\b/i;
 const THIGH_EXPOSING_CLOTH_STATES=new Set(["nude", "bottomless", "pants pull", "torn clothes"]);
-
-function hasFluidTag(tagSet,tag){
-  return tagSet.has(normalizeFeatureTag(tag));
-}
 
 function hasThighCoveringCloth(effectiveSkinTags,clothStates){
   if((clothStates||[]).some(s=>THIGH_EXPOSING_CLOTH_STATES.has(s)))return false;
@@ -11870,26 +11793,6 @@ function projectRows(){
   if(!validProjects(rows))throw new Error("프로젝트 저장 내용을 확인해 주세요.");
   return rows;
 }
-const BACKUP_V3_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_android_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1","mb_tag_cooccur_v1","mb_rel_mode_v1","mb_cast_slots_v1","mb_tab_tags_v1","mb_hidden_builtins_v1","mb_codex_recent_v1","mb_ai_search_cfg_v1","rd_recent_chars_v1","rd_builder_last_tab_v1","mb_tab_sort_v1","rd_v5_transparent_v1"];
-function computeBackupChecksum(obj){
-  const canonicalize=(v,isTop=false)=>{
-    if(v===null||typeof v!=="object")return v;
-    if(Array.isArray(v))return v.map(x=>canonicalize(x,false));
-    const out={};
-    for(const k of Object.keys(v).sort()){
-      if(isTop&&k==="checksum")continue;
-      if(v[k]!==undefined)out[k]=canonicalize(v[k],false);
-    }
-    return out;
-  };
-  const str=JSON.stringify(canonicalize(obj,true));
-  let h=0x811c9dc5;
-  for(let i=0;i<str.length;i++){
-    h^=str.charCodeAt(i);
-    h=Math.imul(h,0x01000193)>>>0;
-  }
-  return h.toString(16).padStart(8,"0");
-}
 async function collectBackupSettings(){
   const artistThumbs=await rd210ExportThumbs();
   const cardCovers=await cardThumbs.backup(),labSets=readLabSets();
@@ -11911,10 +11814,6 @@ window.exportSettings=async function(){
   const ok=await window.rdSaveBlobFile(blob,fname,"application/json");
   if(!ok)window.rdToast?.("백업 파일 저장에 실패했어요.","warn");
 };
-function isBackupRecord(value){
-  return value!==null&&typeof value==="object"&&!Array.isArray(value);
-}
-
 function validateSavedState(st){
   const record=isBackupRecord;
   const strings=value=>Array.isArray(value)&&value.every(v=>typeof v==="string");

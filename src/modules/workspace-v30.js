@@ -648,7 +648,8 @@ function openUnifiedDesign(first='style'){
  const basePaint=d.paint;d.paint=()=>{basePaint?.();paintLive();};paintLive();
  refreshIndex();
  if(first==='__restore__'){
-  const restoredKey=detailMap.has(lastCoreTab)?lastCoreTab:'style';
+  const mappedCore=({undress:'cloth',action:'pose',light:'env',mood:'env',fx:'uc'})[lastCoreTab]||lastCoreTab;
+  const restoredKey=detailMap.has(mappedCore)?mappedCore:'style';
   setActiveNav(restoredKey);
  }else{
   try{localStorage.setItem('rd_builder_last_tab_v1',first);}catch(_){}
@@ -4974,19 +4975,17 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      }
      return svg;
     }
+    const MB590_LEGACY_TAB_MAP={undress:'cloth',action:'pose',light:'env',mood:'env',fx:'uc'};
+    let mb590PendingSubTab='';
     const mb332Tools=[
      {id:'style',label:'화풍',detailKey:''},
      {id:'char',label:'캐릭터',detailKey:''},
-     {id:'cloth',label:'의상',detailKey:''},
-     {id:'undress',label:'탈의·노출',detailKey:''},
-     {id:'pose',label:'체위',detailKey:''},
-     {id:'action',label:'동작·자세',detailKey:''},
+     {id:'cloth',label:'의상·탈의',detailKey:''},
+     {id:'pose',label:'체위·동작',detailKey:''},
      {id:'expr',label:'표정·시선',detailKey:''},
-     {id:'shot',label:'샷',detailKey:''},
-     {id:'fx',label:'체액·효과',detailKey:''},
-     {id:'env',label:'배경·소품',detailKey:''},
-     {id:'light',label:'조명·분위기',detailKey:''},
-     {id:'uc',label:'제외(UC)',detailKey:''}
+     {id:'shot',label:'샷·구도',detailKey:''},
+     {id:'env',label:'배경·조명',detailKey:''},
+     {id:'uc',label:'효과·제외',detailKey:''}
     ];
     const mb332ToolBtns=new Map();
     const MB332_POSE_SHORT={'1v1-missionary':'정상위','1v1-doggy':'후배위','1v1-cowgirl':'기승위','1v1-standing-sex':'서서 뒤로','1v1-lotus':'연꽃 자세'};
@@ -5008,7 +5007,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const charRaw=api401?.getCastSummary?.()||mb332ActiveChipLabel('group-char','선택');
      const charSub=tabTagCnt('char')?charRaw+' · '+tabTagCnt('char'):charRaw.length>8?charRaw.slice(0,8)+'…':charRaw;
      const poseObj=getCurrentPoseObj();
-     const poseLive=tabTagCnt('pose');
+     const poseLive=tabTagCnt('pose')+tabTagCnt('action')+tabCustomCnt('action');
      const poseHas=Boolean(poseObj)||poseLive>0;
      const poseOvLbl=poseObj&&!poseObj.customPose&&typeof window.rdReadPromptOverrides==='function'?(window.rdReadPromptOverrides()?.poses?.[poseObj.id]?.label||'').trim():'';
      const poseRaw=poseObj?(poseOvLbl||MB332_POSE_SHORT[poseObj.id]||poseObj.label.split(' (')[0].trim()):(poseLive?('태그 '+poseLive):'선택');
@@ -5023,14 +5022,18 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const n=tabTagCnt(id)+tabCustomCnt(id);
       return {has:n>0,sub:n>0?(n+'개'):fallback};
      };
-     const clothS=sumTab('cloth','검색');
+     const sumTabs=(ids,fallback)=>{
+      const n=ids.reduce((a,id)=>a+tabTagCnt(id)+tabCustomCnt(id),0);
+      return {has:n>0,sub:n>0?(n+'개'):fallback};
+     };
+     const clothS=sumTabs(['cloth','undress'],'검색');
      const exprS=sumTab('expr','검색');
      const undressS=sumTab('undress','검색');
      const actionS=sumTab('action','검색');
      const fxS=sumTab('fx','검색');
-     const envS=sumTab('env','검색');
+     const envS=sumTabs(['env','light'],'검색');
      const lightS=sumTab('light','검색');
-     const ucS=sumTab('uc','검색');
+     const ucS=sumTabs(['uc','fx'],'검색');
      return {
       labels:{style:styleSub,char:charSub,pose:poseSub,shot:shotSub,cloth:clothS.sub,expr:exprS.sub,undress:undressS.sub,action:actionS.sub,fx:fxS.sub,env:envS.sub,light:lightS.sub,uc:ucS.sub},
       filled:{style:styleHas,char:charHas,pose:poseHas,shot:shotHas,cloth:clothS.has,expr:exprS.has,undress:undressS.has,action:actionS.has,fx:fxS.has,env:envS.has,light:lightS.has,uc:ucS.has}
@@ -5119,6 +5122,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const prevSlotDetail=prevBody?.querySelector('.mb563-slot-detail');
      if(mb332ActiveTool!=='char')mb563ManagingChars=false;
      const keepScroll=opts.keepScroll&&prevBody?prevBody.scrollTop:0;
+     if(MB590_LEGACY_TAB_MAP[mb332ActiveTool]){
+      mb590PendingSubTab=mb332ActiveTool==='mood'?'light':mb332ActiveTool;
+      mb332ActiveTool=MB590_LEGACY_TAB_MAP[mb332ActiveTool];
+     }
      if(!mb332ActiveTool||mb332ActiveTool==='refine'){
       mb332Dock.hidden=false;mb332Dock.style.removeProperty('display');mb332Sheet.hidden=true;mb332Sheet.replaceChildren();
       mb332SyncDockLabels();
@@ -5606,7 +5613,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        body.append(node('h3',null,'mb510-sec-title','내 체위'));
        addChipGrid('group-pose-preset','');
       }
+      const poseSub=mb590PendingSubTab;mb590PendingSubTab='';
       window.rdMb401Codex?.renderUnifiedTabSearch?.(body,'pose',{
+       initialSubTab:poseSub,
        onChange:saved=>{
         mb332AfterSelect();
         if(saved)mb332RenderQuickSheet({keepScroll:false});
@@ -5627,12 +5636,13 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const api401=window.rdMb401Codex;
       const tabId=mb332ActiveTool;
       const catMap={
-       cloth:['cloth','appearance'],
+       cloth:['cloth','undress','appearance'],
        expr:['expr'],
        action:['action'],
        fx:['fx','camFx','other'],
-       env:['env'],
+       env:['env','light'],
        light:['light'],
+       uc:['uc','fx','camFx','other'],
        all:['all']
       };
       const matchCats=catMap[tabId]||[tabId];
@@ -5655,7 +5665,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        }
        body.append(g);
       }
+      const initSub=mb590PendingSubTab;mb590PendingSubTab='';
       api401?.renderUnifiedTabSearch?.(body,tabId,{
+       initialSubTab:initSub,
        onChange:saved=>{
         mb332AfterSelect();
         if(saved)mb332RenderQuickSheet({keepScroll:false});
@@ -10741,8 +10753,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(searching&&host.scrollTop!==0)host.scrollTop=0;
   }
   const SUB_FILTERS={
-   cloth:[['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['속옷',['underwear']],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
-   env:[['장소·배경',['setting']],['가구·소품',['props']],['소지품',['handheld']],['무기',['weapon']]],
+   cloth:[['탈의·노출','__tab:undress'],['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['속옷',['underwear']],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
+   pose:[['동작·자세','__tab:action'],['팔·손','__tab:action:gesture,interaction'],['다리·자세','__tab:action:posture'],['움직임','__tab:action:kinetic'],['전투','__tab:action:combat']],
+   env:[['조명·분위기','__tab:light'],['장소·배경',['setting']],['가구·소품',['props']],['소지품',['handheld']],['무기',['weapon']],['조명·날씨','__tab:light:atmosphere'],['채색·연출','__tab:light:style'],['V5 전용','__tab:light:nai_v5']],
+   uc:[['체액·효과','__tab:fx']],
    action:[['팔·손',['gesture','interaction']],['다리·자세',['posture']],['움직임',['kinetic']],['전투',['combat']]],
    light:[['조명·날씨',['atmosphere']],['채색·연출',['style']],['V5 전용',['nai_v5']]],
    expr:[['표정',['expression']],['눈·시선',['eyes']]]
@@ -10816,15 +10830,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    paint();
    return {top,add,result,paint,setPicked,hasCurrent,picked:tag=>pendingTags.has(tag),pending:()=>[...pendingTags.keys()]};
   }
-  function renderUnifiedTabSearch(host,tabId,opts={}){
-   if(!host||!TAB_TAG_IDS.includes(tabId))return;
-   const meta=TAB_SEARCH_META[tabId];
+  function renderUnifiedTabSearch(host,rootTabId,opts={}){
+   if(!host||!TAB_TAG_IDS.includes(rootTabId))return;
+   const MERGED_CHILD={cloth:'undress',pose:'action',env:'light',uc:'fx'};
+   let tabId=(opts.initialSubTab&&TAB_TAG_IDS.includes(opts.initialSubTab))?opts.initialSubTab:rootTabId;
+   let meta=TAB_SEARCH_META[tabId]||TAB_SEARCH_META[rootTabId];
    const onChange=typeof opts.onChange==='function'?opts.onChange:()=>{};
    const wrap=node('div',null,'mb510-tab-search');
    wrap.dataset.tabId=tabId;
    let targetBar=null;
    const targetBarItems=[];
    const syncTargetBarLabels=()=>{
+    if(targetBar)targetBar.hidden=!personTabs.includes(tabId);
     if(!targetBarItems.length)return;
     const activeSlot=targetSlot(tabId);
     for(const item of targetBarItems){
@@ -10834,7 +10851,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      item.btn.setAttribute('aria-pressed',String(item.slot?activeSlot?.id===item.slot.id:!activeSlot));
     }
    };
-   if(personTabs.includes(tabId)&&castSlots.length>=2){
+   const hasPersonSub=personTabs.includes(rootTabId)||(MERGED_CHILD[rootTabId]&&personTabs.includes(MERGED_CHILD[rootTabId]));
+   if(hasPersonSub&&castSlots.length>=2){
     const bar=node('div',null,'mb540-target-bar');
     bar.setAttribute('aria-label','적용 대상 슬롯');
     [...castSlots,null].forEach((slot,i)=>{
@@ -10846,8 +10864,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      targetBarItems.push({btn:b,slot,idx:i});
      bar.append(b);
     });
-    syncTargetBarLabels();
     targetBar=bar;
+    syncTargetBarLabels();
    }
 
    /* 1) Selected Live Tags + Weight Controls + Save as Preset */
@@ -10941,24 +10959,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    codexSec.append(codexHead,pro.panel,resGrid,moreBtn);
 
    const recentRow=node('div',null,'mb550-recent-row');recentRow.hidden=true;
-   wrap.append(cart.top);
    const hostKids=Array.from(host.children);
    const poseJump=hostKids.find(el=>el.classList?.contains('mb332-qtabs')&&el.querySelector('.mb503-count-jump'));
    if(targetBar)wrap.append(targetBar);
    else if(poseJump){wrap.append(poseJump);hostKids.splice(hostKids.indexOf(poseJump),1);}
    let subs=null;
-   if(SUB_FILTERS[tabId]){
+   if(SUB_FILTERS[rootTabId]){
     const bar=node('div',null,'mb551-subcat-bar');
-    for(const [label,keys] of [['전체',null],...SUB_FILTERS[tabId]]){
+    const rootLbl=rootTabId==='uc'?'제외(UC)':rootTabId==='pose'?'체위':'전체';
+    for(const [label,keys] of [[rootLbl,null],...SUB_FILTERS[rootTabId]]){
+     const isInitMatch=(typeof keys==='string'&&keys==='__tab:'+tabId)||(keys===null&&tabId===rootTabId);
      const pill=button('',()=>{
-      subs=keys;
+      if(typeof keys==='string'&&keys.startsWith('__tab:')){
+       const parts=keys.split(':');
+       tabId=parts[1];
+       subs=parts[2]?parts[2].split(','):null;
+      }else{
+       tabId=rootTabId;
+       subs=keys;
+      }
+      meta=TAB_SEARCH_META[tabId]||TAB_SEARCH_META[rootTabId];
+      wrap.dataset.tabId=tabId;
+      qInp.placeholder=meta.placeholder+' · 초성/오타 지원';
+      relModeBtn.hidden=(tabId==='all'||tabId==='uc');
       for(const child of bar.children)child.setAttribute('aria-pressed',String(child===pill));
-      paintCodex(true);host.scrollTop=0;
+      paintAll(true);host.scrollTop=0;
      });
-     pill.setAttribute('aria-pressed',String(!keys));bar.append(paintSearchPill(pill,label));
+     pill.setAttribute('aria-pressed',String(isInitMatch));bar.append(paintSearchPill(pill,label));
     }
     wrap.append(bar);
    }
+   wrap.append(cart.top);
    wrap.append(recentRow);
    wrap.append(...hostKids,liveSec,relSec,codexSec);
    host.prepend(wrap);
