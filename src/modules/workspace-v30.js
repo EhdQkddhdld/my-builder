@@ -6557,6 +6557,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(pending.has(CAST_SLOTS_KEY)){
    castSlots=loadCastSlots();
    activeCastIdx=Math.min(activeCastIdx,castSlots.length-1);
+   sharedTargetId='';
    targetIds.clear();
    syncLegacyCountFromCast();
    syncFirstFemale();
@@ -9409,10 +9410,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     cats:[],subs:[]
    }
   };
-  const personTabs=['cloth','undress','expr','action'];
+  const personTabs=['cloth','undress','expr','action','fx'];
+  let sharedTargetId='';
   const targetIds=new Map();
   function targetSlot(tab){
-   return castSlots.length>1&&castSlots.find(s=>s.id===targetIds.get(tab));
+   if(!personTabs.includes(tab)||castSlots.length<2)return null;
+   const chosen=targetIds.has(tab)?targetIds.get(tab):sharedTargetId;
+   if(chosen==='__all__')return null;
+   return castSlots.find(s=>s.id===chosen)||castSlots[0]||null;
   }
   function getTabTags(tabId){
    const slot=targetSlot(tabId);
@@ -10764,12 +10769,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(personTabs.includes(tabId)&&castSlots.length>=2){
     const bar=node('div',null,'mb540-target-bar');
     bar.setAttribute('aria-label','적용 대상 슬롯');
-    [null,...castSlots].forEach((slot,i)=>{
-     const b=button(slot?i+'. '+getCastSlotLabel(slot,i-1):'전체(메인)',()=>{
-      if(slot)targetIds.set(tabId,slot.id);else targetIds.delete(tabId);
+    const activeSlot=targetSlot(tabId);
+    [...castSlots,null].forEach((slot,i)=>{
+     const cnt=slot?(slot.targets?.[tabId]?.length||0):(state.tabTags?.[tabId]?.length||0);
+     const baseLabel=slot?(i+1)+'. '+getCastSlotLabel(slot,i):'전체';
+     const b=button(cnt?baseLabel+' ('+cnt+')':baseLabel,()=>{
+      if(slot){sharedTargetId=slot.id;targetIds.clear();}
+      else{targetIds.set(tabId,'__all__');}
       onChange(true);
      });
-     b.setAttribute('aria-pressed',String((targetIds.get(tabId)||'')===(slot?.id||'')));
+     b.setAttribute('aria-pressed',String(slot?activeSlot?.id===slot.id:!activeSlot));
      bar.append(b);
     });
     targetBar=bar;
@@ -11063,10 +11072,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const ready=()=>{
     if(!wrap.isConnected)return;
     paintLive();paintQuick();paintRecent();
-    if(initialQuick&&state.loaded){quickFold.open=recentRow.hidden;initialQuick=false;}
     paintCodex(true);
    };
-   quickFold.open=true;
+   quickFold.open=false;
    queueMicrotask(ready);
    if(!state.loaded)loadCodex().then(ready,ready);
   }
@@ -11275,6 +11283,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!castSlots[idx])return false;
    const first=castSlots.find(s=>s.role==='female');
    const [removed]=castSlots.splice(idx,1);
+   if(sharedTargetId===removed.id||castSlots.length<2)sharedTargetId='';
    for(const [k,v] of targetIds)if(v===removed.id||castSlots.length<2)targetIds.delete(k);
    if(removed===first)syncFirstFemale();
    if(activeCastIdx>idx)activeCastIdx--;
@@ -11361,6 +11370,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return id;
   }
   function resetCastSlots(){
+   sharedTargetId='';
    targetIds.clear();
    castSlots=defaultCastSlots();
    activeCastIdx=0;

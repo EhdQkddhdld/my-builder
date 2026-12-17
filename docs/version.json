@@ -1,9 +1,9 @@
 {
-  "web": "5.7.7",
+  "web": "5.7.8",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-17",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.7.7 · 추천·연관 태그 v2(통합 랭킹·IDF·씬 시너지·혼합/이 탭만 토글) + 화풍 도트 UI/초록점 제거·퀵시트 탭/본문 박스 분리·태그 도감 풀스크린"
+  "note": "v5.7.8 · 인물별 태그 슬롯 기본화(5탭·공유 선택·개수 배지) · 추천 태그 기본 접힘 통일 · 초록점 CSS 정리"
 }
