@@ -2330,28 +2330,7 @@ function build(){
  const homeSettingsBtn=button('설정',()=>mb313Menu(homeSettingsBtn,'app'));homeActions.append(homeReset,homeSettingsBtn);
  homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','캔버스 스튜디오'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭터 · 포즈 · 샷 바로 조절'),mb333HeroSum);const projectHome=button('프로젝트 관리',()=>openProjects(projectHome));
  projectHome.id='mb400-home';
- const homeRecent=ep(node('section','mb570-home-recent','mb570-home-recent'));homeRecent.hidden=true;
- let homeRecentUrls=[];
- const revokeHomeRecentUrls=()=>{for(const u of homeRecentUrls){try{URL.revokeObjectURL(u);}catch(_){}}homeRecentUrls=[];};
- window.addEventListener('pagehide',revokeHomeRecentUrls);
- const paintHomeRecent=async()=>{
-  try{
-   const list=await window.rdNai?.listRecentThumbs?.(4);
-   revokeHomeRecentUrls();
-   if(!list||!list.length){homeRecent.hidden=true;homeRecent.replaceChildren();return;}
-   homeRecent.replaceChildren(node('div',null,'mb570-hr-hd','최근 생성'));
-   const rail=node('div',null,'mb570-hr-rail');
-   for(const item of list){
-    const b=button('',()=>window.rdNai?.openGalleryItem?.(item.id));b.className='mb570-hr-card';
-    if(item.thumb){const u=URL.createObjectURL(item.thumb);homeRecentUrls.push(u);const im=document.createElement('img');im.src=u;im.alt='최근 생성 이미지';b.append(im);}
-    rail.append(b);
-   }
-   homeRecent.append(rail);homeRecent.hidden=false;
-  }catch(_){}
- };
- setTimeout(paintHomeRecent,400);
- window.addEventListener('rd:gallery-updated',paintHomeRecent);
- home.append(homeHead,mb332Hero,homeRecent,projectHome,launch);
+ home.append(homeHead,mb332Hero,projectHome,launch);
  for(const [s,t,sub,icon] of [['builder','빌더','장면 설계 · 이미지 생성','☷'],['lab','연구소','화풍 보관함 · PNG 스포이드','♧'],['gallery','보관함','보관 작품 · 전체 기록','▧'],['codex','태그 도감','4.1만 태그 · 스튜디오 칩 편집 · 추가','▤']]){
   if(s==='codex'){
    const b=button('',()=>window.rdMb401Codex?.openCodex?.(b,'browse'));b.id='mb401-home-codex';b.dataset.space='codex';
