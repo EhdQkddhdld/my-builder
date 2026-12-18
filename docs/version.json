@@ -1,9 +1,9 @@
 {
-  "web": "5.10.0",
+  "web": "5.10.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.10.0 P0 · IME Enter 계약 통일 · stale 결과 차단 · 칩편집 라이트 대비 ≥4.5:1 · 혼합 44px 터치 · 적용대상/바꾸기 분리"
+  "note": "v5.10.1 P1 · 검색 별칭/표시명 분리 · 4티어 랭킹 · 한영혼용/초성 보정 · 추천 3분할(검색어 완성·함께 쓰기·다른 선택) · 0건 화면 개선"
 }

@@ -5496,4 +5496,26 @@ body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb596-query-completions,.mb596-
   border-color:rgba(15,23,42,.22)!important;
   color:#0f172a!important;
 }
+
+/* v5.10.1 P1: 3-split recommendations ('다른 선택') & 0-result rescue CTA (WCAG AA >=4.5:1, >=44px touch) */
+body.rd-v30 .mb560-suggestions{display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow-x:visible}
+body.rd-v30 .mb560-suggestions > .mb560-recommend{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+body.rd-v30 .mb560-suggestions > .mb560-recommend::-webkit-scrollbar{display:none}
+body.rd-v30 .mb560-suggestions > .mb560-recommend > strong{flex:0 0 auto;white-space:nowrap}
+body.rd-v30 .mb560-suggestions > .mb5101-zero-box{flex-direction:column;align-items:stretch;overflow-x:visible}
+body.rd-v30 .mb5101-alt-rel{padding-top:6px;border-top:1px dashed rgba(148,163,184,.28)}
+body.rd-v30 .mb5101-alt-rel > strong{color:#fde68a;font-size:13px}
+body.rd-v30 .mb5101-zero-box{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;text-align:left;padding:12px;border-radius:12px;background:rgba(30,41,59,.72);border:1px solid rgba(148,163,184,.34)}
+body.rd-v30 .mb5101-zero-box > strong,body.rd-v30 .mb5101-zero-reason{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+body.rd-v30 .mb5101-zero-box > strong{font-size:14px;color:#f8fafc}
+body.rd-v30 .mb5101-zero-reason{margin:0;font-size:13px;line-height:1.45;color:#cbd5e1}
+body.rd-v30 .mb5101-empty-add-btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid #60a5fa;background:#2563eb;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+body.rd-v30 .mb5101-empty-add-btn:hover{background:#1d4ed8}
+body.rd-v30.rd-theme-light .mb5101-alt-rel{border-top-color:rgba(15,23,42,.18)}
+body.rd-v30.rd-theme-light .mb5101-alt-rel > strong{color:#92400e}
+body.rd-v30.rd-theme-light .mb5101-zero-box{background:#f8fafc;border-color:#cbd5e1}
+body.rd-v30.rd-theme-light .mb5101-zero-box > strong{color:#0f172a}
+body.rd-v30.rd-theme-light .mb5101-zero-reason{color:#334155}
+body.rd-v30.rd-theme-light .mb5101-empty-add-btn{background:#1d4ed8;border-color:#1e40af;color:#ffffff}
+body.rd-v30.rd-theme-light .mb5101-empty-add-btn:hover{background:#1e3a8a}
 </style>

@@ -49,10 +49,15 @@ const mb560Query=(()=>{
  }
  function compound(q,records){
   const t=q.trim().split(/\s+/);
-  for(const [k,v] of Object.entries(colors)){
+  const colorEntries=Object.entries(colors).sort((a,b)=>b[0].length-a[0].length);
+  for(const [k,v] of colorEntries){
    if(!t[0]?.startsWith(k))continue;
-   const tail=(t[0].slice(k.length).replace(/^색/,'')+t.slice(1).join('')).replace(/(?:을|를|은|는)$/,'');
-   const noun=Object.hasOwn(nouns,tail)?nouns[tail]:null;
+   const rest0=t[0].slice(k.length).replace(/^색/,'');
+   const tailSpaced=((rest0?rest0+' ':'')+t.slice(1).join(' ')).trim().replace(/(?:을|를|은|는)$/,'');
+   const tailCompact=tailSpaced.replace(/\s+/g,'');
+   if(!tailCompact)continue;
+   const enTail=/^[a-z][a-z0-9\s-]*$/i.test(tailSpaced)?fold(tailSpaced):null;
+   const noun=Object.hasOwn(nouns,tailCompact)?nouns[tailCompact]:enTail;
    if(!noun){
     if((v==='wet'||v==='torn'||v==='shiny'||v==='transparent'||v==='see-through')&&t.length>=2){
      const inner=compound(t.slice(1).join(' '),records);
@@ -146,8 +151,42 @@ const mb560Antonyms=[
  ["close-up","wide shot"],["close-up","full body"],["portrait","full body"],["portrait","wide shot"],
  ["solo","multiple girls"],["solo","multiple boys"],["solo","2girls"],["solo","group"],
  ["from front","from behind"],["pov","third-person"],
- ["long sleeves","short sleeves"],["long sleeves","sleeveless"],["short sleeves","sleeveless"]
+ ["long sleeves","short sleeves"],["long sleeves","sleeveless"],["short sleeves","sleeveless"],
+ ["raincoat","rain poncho"],["completely nude","fully clothed"],["completely nude","school uniform"],
+ ["miniskirt","long skirt"],["white dress","black dress"],["white gloves","black gloves"],
+ ["ponytail","twintails"],["glasses","sunglasses"],["high heels","sneakers"]
 ];
+
+/* My Builder v5.10.1: verified search-only aliases separated from displayName */
+const mb5101SearchAliases={
+ '긴팔':['long sleeves'],'긴소매':['long sleeves'],'긴 소매':['long sleeves'],
+ '반팔':['short sleeves'],'짧은소매':['short sleeves'],'짧은 소매':['short sleeves'],
+ '민소매':['sleeveless'],'나시':['sleeveless'],
+ '비옷':['raincoat','rain poncho'],'우비':['raincoat','rain poncho'],'레인코트':['raincoat'],
+ '전라':['completely nude','nude'],'ㅈㄹ':['completely nude','nude'],
+ '올누드':['completely nude','nude'],'완전나체':['completely nude'],'완전 나체':['completely nude'],
+ '빨간드레스':['red dress'],'빨강드레스':['red dress'],'붉은드레스':['red dress'],
+ '검은드레스':['black dress'],'블랙드레스':['black dress'],
+ '하얀드레스':['white dress'],'흰드레스':['white dress'],
+ '하얀장갑':['white gloves'],'흰장갑':['white gloves'],'검은장갑':['black gloves'],
+ '기차역':['train station'],'철도역':['train station'],
+ '긴머리':['long hair'],'장발':['long hair'],'단발':['short hair'],'단발머리':['short hair'],
+ '금발':['blonde hair'],'금발머리':['blonde hair'],'은발':['silver hair'],'은발머리':['silver hair'],
+ '흑발':['black hair'],'검은머리':['black hair'],
+ '포니테일':['ponytail','high ponytail','side ponytail'],
+ '미소':['smile'],'웃음':['smile'],'눈물':['tears'],'홍조':['blush'],'윙크':['one eye closed'],
+ '안경':['glasses'],'선글라스':['sunglasses'],'헤드폰':['headphones'],'우산':['umbrella'],
+ '치마':['skirt'],'미니스커트':['miniskirt'],'플리츠스커트':['pleated skirt'],
+ '청바지':['jeans'],'반바지':['shorts'],'후드티':['hoodie'],'스웨터':['sweater'],'가디건':['cardigan'],
+ '교복':['school uniform'],'수영복':['swimsuit'],'비키니':['bikini'],
+ '기모노':['kimono'],'유카타':['yukata'],'한복':['hanbok'],'메이드복':['maid'],
+ '교실':['classroom'],'침실':['bedroom'],'도서관':['library'],'카페':['cafe'],
+ '바닷가':['beach'],'해변':['beach'],'밤하늘':['night sky'],'노을':['sunset'],
+ '역광':['backlighting'],'햇살':['sunlight'],'달빛':['moonlight'],
+ '전신':['full body'],'상반신':['upper body'],'클로즈업':['close-up'],
+ '뒤모습':['from behind'],'옆모습':['from side'],'위에서':['from above'],'아래에서':['from below'],'1인칭':['pov'],
+ '서있기':['standing'],'앉아있기':['sitting'],'누워있기':['lying'],'무릎꿇기':['kneeling']
+};
 
 const mb577SceneFamilies=[
  // pose

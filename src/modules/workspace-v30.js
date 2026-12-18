@@ -9808,29 +9808,54 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    '도서관':['library','bookshelf','book'],
    '신사':['shrine','torii']
   };
+  const VERIFIED_SEARCH_ALIASES=(typeof mb5101SearchAliases!=='undefined'&&mb5101SearchAliases)?mb5101SearchAliases:{};
   const UNIFIED_KO_SYN={__proto__:null};
-  const mergeSynMap=(src)=>{
+  const mergeSynMap=(src,front=false)=>{
    for(const [k,vals] of Object.entries(src||{})){
     const nk=String(k||'').trim().toLowerCase();
     if(!nk)continue;
     const normVals=(Array.isArray(vals)?vals:[vals]).map(v=>String(v||'').trim().toLowerCase().replace(/_/g,' ')).filter(Boolean);
     if(!UNIFIED_KO_SYN[nk])UNIFIED_KO_SYN[nk]=[];
-    for(const v of normVals)if(!UNIFIED_KO_SYN[nk].includes(v))UNIFIED_KO_SYN[nk].push(v);
+    if(front){
+     for(let i=normVals.length-1;i>=0;i--){
+      const v=normVals[i];
+      const idx=UNIFIED_KO_SYN[nk].indexOf(v);
+      if(idx>=0)UNIFIED_KO_SYN[nk].splice(idx,1);
+      UNIFIED_KO_SYN[nk].unshift(v);
+     }
+    }else{
+     for(const v of normVals)if(!UNIFIED_KO_SYN[nk].includes(v))UNIFIED_KO_SYN[nk].push(v);
+    }
    }
   };
+  mergeSynMap(VERIFIED_SEARCH_ALIASES,true);
   mergeSynMap(KO_SYNONYM_MAP);
   mergeSynMap(KO_SYNONYMS);
   mergeSynMap(PHRASE_SYNONYMS);
   mergeSynMap(EXTRA_W2_KO_SYN);
+  mergeSynMap(VERIFIED_SEARCH_ALIASES,true);
   const choTargets=new Map();
-  for(const [key,tags] of Object.entries(UNIFIED_KO_SYN)){
-   const c=toKoChosung(key);
-   if(c.length>=2){
-    const prev=choTargets.get(c)||[];
-    for(const t of tags)if(!prev.includes(t))prev.push(t);
-    choTargets.set(c,prev);
+  const addChoEntries=(obj,front=false)=>{
+   for(const [key,tags] of Object.entries(obj||{})){
+    const c=IS_CHO_ONLY_RE.test(key)?key:toKoChosung(key);
+    if(c.length>=2){
+     const prev=choTargets.get(c)||[];
+     const list=Array.isArray(tags)?tags:[tags];
+     if(front){
+      for(let i=list.length-1;i>=0;i--){
+       const t=list[i],idx=prev.indexOf(t);
+       if(idx>=0)prev.splice(idx,1);
+       prev.unshift(t);
+      }
+     }else{
+      for(const t of list)if(!prev.includes(t))prev.push(t);
+     }
+     choTargets.set(c,prev);
+    }
    }
-  }
+  };
+  addChoEntries(UNIFIED_KO_SYN,false);
+  addChoEntries(VERIFIED_SEARCH_ALIASES,true);
 
   function editDistLe2(a,b){
    const la=a.length,lb=b.length;
@@ -9924,7 +9949,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   function searchCodexSmart(rawQuery,opts={}){
    const tab=opts.tabId||opts.vtab||'all',raw=mb560Query.fold(rawQuery);
-   const result={rows:[],fallbackRows:[],fuzzy:false,extracted:[],synth:null,uc:null,corrections:[],popular:[],completions:[],relatedSeeds:[],tabId:tab};
+   const result={rows:[],fallbackRows:[],crossTabTags:new Set(),fuzzy:false,extracted:[],synth:null,uc:null,corrections:[],popular:[],completions:[],relatedSeeds:[],tabId:tab};
    const idx=ensureSmartIndex();if(!idx.length||!searchIndex)return result;
    const local=r=>tab==='all'||r.vtab===tab||tab==='char'&&(r.cat==='creature'||r.sub==='eyes');
    const ok=r=>!(tab==='uc'&&r.tag==='uncensored')&&(!r.isJunk||tab==='all'&&r.tag===raw);
@@ -9932,10 +9957,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!raw){result.rows=popular().map(r=>r.r);return result;}
    const p=mb560Query.parse(raw,proSyn);
    const contexts=CAST_BOOST[castSearchContext()],now=Date.now();
+   // 4-tier ranking hierarchy: personal usage & current-tab boost only adjust score within the same tier
    const rank=(rec,tier,intent=0)=>{
     const use=tagUsage.get(rec.nai||rec.tag)||tagUsage.get(rec.tag);
     const personal=use?Math.min(40,Math.log2(use.count+1)*11+9*Math.exp(-Math.max(0,now-use.lastUsedAt)/1209600000)):0;
-    return {rec,tier,score:intent+rec.pop*5+(contexts?.test(rec.tag)?12:0)+personal-(rec.vtab==='other'?14:0)};
+    const tabBoost=tab!=='all'&&local(rec)?22:0;
+    return {rec,tier,score:intent+tabBoost+rec.pop*5+(contexts?.test(rec.tag)?12:0)+personal-(rec.vtab==='other'?10:0)};
    };
    const order=(a,b)=>a.tier-b.tier||b.score-a.score||b.rec.cnt-a.rec.cnt||a.rec.k.localeCompare(b.rec.k);
    function recordsFor(word){
@@ -9947,43 +9974,71 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const k=mb560Query.compact(alt);
      for(const i of mb560Query.posting(k,searchIndex,toCompatJamo))ids.add(i);
     }
-    const preferred=proSyn[word]||proSyn[mb560Query.keyboard(word)]||[];
+    const norm=mb560Query.compact(word);
+    const verified=VERIFIED_SEARCH_ALIASES[word]||VERIFIED_SEARCH_ALIASES[norm]||null;
+    const preferred=verified||proSyn[word]||proSyn[norm]||choTargets.get(word)||proSyn[mb560Query.keyboard(word)]||[];
     const strongest=preferred.find(key=>smartByTag.has(key));
-    return {targets,ids,exact,strongest,norm:mb560Query.compact(word),word,jamo:toCompatJamo(mb560Query.compact(word))};
+    const verifiedTop=verified?verified.find(key=>smartByTag.has(key)):null;
+    return {targets,ids,exact,strongest,verifiedTop,norm,word,jamo:toCompatJamo(norm)};
    }
+   // Returns {tier: 1..4, intent: number} or null
    function scoreTerm(r,t){
-    if(r.tag===t.word||r.nai===t.word)return 1;
+    if(r.tag===t.word||r.nai===t.word)return {tier:1,intent:140};
+    if(t.verifiedTop&&(r.tag===t.verifiedTop||r.nai===t.verifiedTop))return {tier:1,intent:135};
     const isKo=/[가-힣]/.test(t.word);
-    if(isKo&&t.strongest&&(r.tag===t.strongest||r.nai===t.strongest))return 1.25;
-    if(isKo&&r.kwsNS.includes(t.norm))return 1.5;
-    if(t.exact.has(r))return 2;
-    if(IS_CHO_ONLY_RE.test(t.word))return r.kwsCho.some(k=>k===t.norm)?2.5:r.kwsCho.some(k=>k.startsWith(t.norm))?3:r.kwsCho.some(k=>k.includes(t.norm))?4:0;
-    if(r.tagWords.includes(t.word)||r.aliases.includes(t.word))return 3;
-    if(r.tagNS.startsWith(t.norm)||r.nai.startsWith(t.word)||r.kwsNS.some(k=>k.startsWith(t.norm)))return 3.5;
-    if(isKo&&r.kwsNS.some(k=>k.includes(t.norm)))return 4.5;
-    if(r.tagNS.includes(t.norm)||r.nai.includes(t.word)||r.kwsJamo.some(k=>k.includes(t.jamo))||r.aliases.some(x=>x.includes(t.word)))return 5.5;
-    if(t.word.length>=3&&r.descNS.includes(t.norm))return 6.5;
-    return 0;
+    const isCho=IS_CHO_ONLY_RE.test(t.word);
+    if((isKo||isCho)&&t.strongest&&(r.tag===t.strongest||r.nai===t.strongest))return {tier:1,intent:115};
+    if(isKo&&r.kwsNS.includes(t.norm))return {tier:1,intent:90};
+    if(t.exact.has(r))return {tier:2,intent:80};
+    if(isCho){
+     if(r.kwsCho.some(k=>k===t.norm))return {tier:2,intent:70};
+     if(r.kwsCho.some(k=>k.startsWith(t.norm)))return {tier:3,intent:40};
+     if(r.kwsCho.some(k=>k.includes(t.norm)))return {tier:4,intent:15};
+     return null;
+    }
+    if(r.tagWords.includes(t.word)||r.aliases.includes(t.word))return {tier:2,intent:65};
+    if(r.tagNS.startsWith(t.norm)||r.nai.startsWith(t.word)||r.kwsNS.some(k=>k.startsWith(t.norm)))return {tier:3,intent:50};
+    if(isKo&&r.kwsNS.some(k=>k.includes(t.norm)))return {tier:4,intent:35};
+    if(r.tagNS.includes(t.norm)||r.nai.includes(t.word)||r.kwsJamo.some(k=>k.includes(t.jamo))||r.aliases.some(x=>x.includes(t.word)))return {tier:4,intent:20};
+    if(t.word.length>=3&&r.descNS.includes(t.norm))return {tier:4,intent:8};
+    return null;
    }
    const exclusions=p.exclusions.map(recordsFor),terms=p.terms.map(recordsFor);
    const allow=r=>ok(r)&&!exclusions.some(x=>scoreTerm(r,x));
    function match(ts,cap=800){
     if(!ts.length)return [];
+    const phrase=ts.map(t=>t.word).join(' ');
+    const phraseNorm=mb560Query.compact(phrase);
+    const phraseVerified=VERIFIED_SEARCH_ALIASES[phrase]||VERIFIED_SEARCH_ALIASES[phraseNorm]||null;
+    const phraseVerifiedRec=phraseVerified?smartByTag.get(phraseVerified[0]):null;
+    const phraseDirectRec=smartByTag.get(phrase)||null;
     const lists=ts.map(t=>t.ids).sort((a,b)=>a.size-b.size);
     let ids=lists[0];
     if(lists.length>1)ids=new Set([...ids].filter(i=>lists.every(l=>l.has(i))));
     const exact=new Set(ts.flatMap(t=>[...t.exact]));
+    if(phraseVerifiedRec)exact.add(phraseVerifiedRec);
+    if(phraseDirectRec)exact.add(phraseDirectRec);
     const candidates=new Set([...exact,...(ids.size<=cap?[...ids].map(i=>idx[i]):
      [...ids].slice(0,cap).map(i=>idx[i]))]);
     const hits=[];
     const score=r=>{
      if(!allow(r))return;
+     const direct=r.tag===phrase||r.nai===phrase;
+     if(direct){hits.push(rank(r,1,180));return;}
+     if(phraseVerifiedRec&&r===phraseVerifiedRec){hits.push(rank(r,1,165));return;}
+     if(ts.length>1&&/[가-힣]/.test(phrase)&&r.kwsNS.includes(phraseNorm)){hits.push(rank(r,1,145));return;}
      const all=ts.map(t=>scoreTerm(r,t));
      if(all.every(Boolean)){
-      const phrase=ts.map(t=>t.word).join(' ');
-      const direct=r.tag===phrase||r.nai===phrase;
-      const strong=ts.filter(t=>r.tag===t.strongest||r.nai===t.strongest).length;
-      hits.push(rank(r,direct?0:Math.max(...all),strong*28));
+      let tier;
+      if(ts.length===1){
+       tier=all[0].tier;
+      }else{
+       const lastTier=all[all.length-1].tier;
+       const initMax=Math.max(...all.slice(0,-1).map(x=>x.tier));
+       tier=initMax<=2&&lastTier<=2?2:initMax<=2&&lastTier===3?3:4;
+      }
+      const intentSum=Math.round(all.reduce((acc,x)=>acc+x.intent,0)/all.length);
+      hits.push(rank(r,tier,intentSum));
      }
     };
     for(const r of candidates)score(r);
@@ -10001,7 +10056,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const synthesized=mb560Query.compound(p.terms.join(' '),smartByTag);
    let matches=terms.length&&!synthesized?.tags?match(terms):exclusions.length?popular().slice(0,800).filter(allow).map(r=>rank(r,4)):[];
    if(synthesized?.record&&allow(synthesized.record)){
-    matches=[rank(synthesized.record,0,100),...matches.filter(h=>h.rec!==synthesized.record)];
+    matches=[rank(synthesized.record,1,190),...matches.filter(h=>h.rec!==synthesized.record)];
    }else if(synthesized?.tags){result.synth=synthesized.tags;}
    if(!matches.length&&!result.synth&&terms.length>=2){
     result.extracted=[...new Set(terms.slice(0,6).map(t=>match([t])[0]?.rec).filter(Boolean).map(r=>r.nai||r.tag))];
@@ -10032,7 +10087,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      for(const r of candidates){
       if(!allow(r)||matches.some(h=>h.rec===r))continue;
       const near=(isKo?r.kwsJamo:[r.tagNS,...r.tagWords]).some(v=>v&&Math.abs(v.length-probe.length)<=limit&&editDistLe2(probe,v)<=limit);
-      if(r===known||near)fuzzy.push(rank(r,7,r===known?80:0));
+      if(r===known||near)fuzzy.push(rank(r,4,r===known?75:0));
      }
      fuzzy.sort(order);result.fuzzy=!!fuzzy.length;
      if(!matches.length)result.corrections=fuzzy.slice(0,3).map(x=>x.rec.nai||x.rec.tag);
@@ -10041,22 +10096,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    const inTab=matches.filter(h=>local(h.rec));
    const outside=matches.filter(h=>!local(h.rec));
-   if(outside.length&&outside[0].tier<=2&&(!inTab.length||outside[0].tier<inTab[0].tier)){
-    result.rows=outside.slice(0,1).concat(inTab).map(h=>h.rec.r);
-    result.fallbackRows=outside.slice(1,60).map(h=>h.rec.r);
+   // Never hide cross-tab exact/verified answers (tier 1, or chosung tier <= 2 when no better inTab exact exists)
+   const promoteOutside=outside.filter(h=>h.tier===1||(IS_CHO_ONLY_RE.test(raw)&&h.tier<=2&&(!inTab.length||h.tier<=inTab[0].tier))).slice(0,3);
+   if(promoteOutside.length){
+    const promSet=new Set(promoteOutside);
+    for(const h of promoteOutside)result.crossTabTags.add(mb560Query.fold(dispTag(h.rec.r[10]||h.rec.r[0])));
+    const merged=promoteOutside.concat(inTab).sort(order);
+    result.rows=merged.map(h=>h.rec.r);
+    result.fallbackRows=outside.filter(h=>!promSet.has(h)).slice(0,60).map(h=>h.rec.r);
    }else{
     result.rows=inTab.map(h=>h.rec.r);
     result.fallbackRows=inTab.length<3?outside.slice(0,60).map(h=>h.rec.r):[];
    }
    const first=matches[0];
-   if(/^[가-힣]{1,2}$/.test(raw)&&(raw.length===1||!first||first.tier>1.5)){
+   // Verified short-query completions (<= 3 chips, including 2-char Korean queries like '포니' -> '포니테일')
+   if(/^[가-힣]{1,2}$/.test(raw)){
     const names=new Map();
     const addName=name=>{
-     const firstWord=name.split(/\s+/)[0];
-     const key=mb560Query.compact(firstWord);
-     if(name!==raw&&name.startsWith(raw)&&!names.has(key))names.set(key,name);
+     const clean=String(name||'').trim();
+     const key=mb560Query.compact(clean);
+     if(!clean||clean===raw||!clean.startsWith(raw)||names.has(key))return;
+     names.set(key,clean);
     };
-    const orderedRows=[...result.rows.slice(0,10),...result.fallbackRows.slice(0,6)];
     const byPopularity=(a,b)=>b.rec.cnt-a.rec.cnt||b.rec.pop-a.rec.pop||a.key.localeCompare(b.key,'ko');
     const curated=[];
     for(const [key,,values] of proSynEntries){
@@ -10065,29 +10126,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      if(rec)curated.push({key,rec});
     }
     curated.sort(byPopularity);
-    const localBest=curated.find(x=>local(x.rec));
-    const outsideChoices=curated.filter(x=>!local(x.rec));
-    if(localBest)addName(localBest.key);
-    for(const x of outsideChoices.slice(0,2))addName(x.key);
-    if(tab==='all'&&curated.length>1)addName(curated[1].key);
-    for(const row of orderedRows){
-     for(const name of cleanKoTokens(row[6],dispTag(row[0]))){
-      addName(name);
-      if(names.size>=5)break;
-     }
-     if(names.size>=5)break;
+    const localCur=curated.filter(x=>local(x.rec));
+    const otherCur=curated.filter(x=>!local(x.rec));
+    for(const x of [...localCur,...otherCur]){
+     addName(x.key);
+     if(names.size>=3)break;
     }
     if(names.size<3){
-     for(const [key,,values] of proSynEntries){
-      if(key.startsWith(raw)&&values.some(v=>{const r=smartByTag.get(v);return r&&allow(r);}))addName(key);
-      if(names.size>=5)break;
+     const orderedRows=[...result.rows.slice(0,12),...result.fallbackRows.slice(0,8)];
+     for(const row of orderedRows){
+      for(const name of cleanKoTokens(row[6],dispTag(row[0]))){
+       if(name.startsWith(raw)&&name!==raw)addName(name);
+       if(names.size>=3)break;
+      }
+      if(names.size>=3)break;
      }
     }
-    result.completions=[...names.values()];
+    result.completions=[...names.values()].slice(0,3);
    }
    const short=/^[가-힣ㄱ-ㅎㅏ-ㅣa-z0-9]$/i.test(raw);
-   if(first&&!p.uc.length&&(!short||first.tier<=1.5)){
-    const seeds=matches.filter(h=>h.tier<=Math.min(3.5,first.tier+0.5));
+   if(first&&!p.uc.length&&(!short||first.tier<=1)){
+    const seeds=matches.filter(h=>h.tier<=Math.min(3,first.tier+1));
     result.relatedSeeds=[...new Set(seeds.slice(0,first.tier<=2?2:1).map(h=>h.rec.nai||h.rec.tag))];
    }
    result.popular=popular().filter(allow).slice(0,4).map(r=>r.nai||r.tag);
@@ -10103,6 +10162,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
   const GENERIC_RECENT_KO=new Set(['성행위','소매','손자세','팔자세','다리자세','앉기','서기','눕기','체위','망토','테두리']);
+  const GENERIC_DISPLAY_KO=new Set(['소매','장갑','원피스','포니테일','성행위','손자세','팔자세','다리자세','앉기','서기','눕기','체위','망토','테두리','신발','모자','치마','바지','셔츠','드레스','머리','눈','표정']);
   const META_KW_NOISE=new Set(['개념그룹','사물그룹','신체특징','일반태그','기타태그','카테고리','메타태그']);
   const META_KW_SOFT=new Set(['의상','포즈','행위','교복','모자','액세서리','리본','배경','소품','표정','동작','신체']);
   function cleanKoTokens(raw,tag){
@@ -10119,17 +10179,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    return out.length?out:soft;
   }
+  function pickDisplayKo(toks){
+   if(!toks||!toks.length)return '';
+   return toks.find(t=>!GENERIC_DISPLAY_KO.has(t))||toks[0];
+  }
   function getKoForTag(tag,fallbackKo){
    if(fallbackKo){
     const cleaned=cleanKoTokens(fallbackKo,tag);
-    if(cleaned.length)return cleaned[0];
+    if(cleaned.length)return pickDisplayKo(cleaned);
     if(/[가-힣]/.test(fallbackKo))return fallbackKo;
    }
    const k=String(tag||'').trim().toLowerCase().replace(/_/g,' ');
    const rec=smartByTag.get(k);
    if(rec){
     const toks=cleanKoTokens(rec.r[6],tag);
-    if(toks.length)return toks[0];
+    if(toks.length)return pickDisplayKo(toks);
     const d=String(rec.r[5]||'').trim();
     if(d&&/[가-힣]/.test(d))return d.split(/[,.(]/)[0].trim().slice(0,24);
    }
@@ -10139,6 +10203,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function searchChipName(tag,ko){
    return /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ko||'')&&mb560Query.fold(ko)!==mb560Query.fold(tag)?ko:tag;
+  }
+  function disambiguateChipLabels(items){
+   const counts=new Map();
+   for(const it of items){
+    const base=searchChipName(it.tag,it.ko);
+    counts.set(base,(counts.get(base)||0)+1);
+   }
+   return items.map(it=>{
+    const base=searchChipName(it.tag,it.ko);
+    const dup=(counts.get(base)||0)>1&&mb560Query.fold(base)!==mb560Query.fold(it.tag);
+    return {...it,label:dup?(base+' · '+it.tag):base};
+   });
   }
   function paintSearchPill(b,label,title=label){
    b.title=title;
@@ -10791,12 +10867,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const refresh=()=>paint(query,model);
    for(const p of proPanels)if(!p.panel.isConnected)proPanels.delete(p);
    proPanels.add({panel,refresh});
-   function pickChips(title,items,extraClass=''){
+   function pickChips(title,items,extraClass='',reason=''){
     if(!items.length)return;
     const sec=node('div',null,'mb560-recommend '+extraClass);
     sec.append(node('strong',null,'',title));
-    for(const tag of items){
-     const b=cart.result(tag,cart.hasCurrent(tag));sec.append(paintSearchPill(b,searchChipName(tag,getKoForTag(tag)),tag));
+    if(reason)sec.append(node('p',null,'mb5101-zero-reason',reason));
+    const labeled=disambiguateChipLabels(items.map(tag=>({tag,ko:getKoForTag(tag)})));
+    for(const it of labeled){
+     const b=cart.result(it.tag,cart.hasCurrent(it.tag));sec.append(paintSearchPill(b,it.label,it.tag));
     }
     suggestions.append(sec);
    }
@@ -10859,12 +10937,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const relMode=getRelMode();
      const excl=new Set(res.rows.slice(0,12).map(r=>mb560Query.fold(dispTag(r[10]||r[0]))));
      const actSet=activeSearchTags(cart.pending());
+     // Collect alternative/antonym candidates for '다른 선택' and exclude them from '함께 쓰기'
+     const altTags=[];
+     const altSeen=new Set();
+     const seedKeys=[...new Set([...res.relatedSeeds,...res.rows.slice(0,2).map(r=>dispTag(r[10]||r[0]))].map(mb560Query.fold))];
+     for(const sk of seedKeys){
+      for(const opp of (proConflicts.get(sk)||[])){
+       if(altSeen.has(opp)||seedKeys.includes(opp))continue;
+       const rec=smartByTag.get(opp);
+       if(rec&&!rec.isJunk){
+        altSeen.add(opp);
+        excl.add(opp);
+        altTags.push(rec.nai||rec.tag);
+        if(altTags.length>=4)break;
+       }
+      }
+      if(altTags.length>=4)break;
+     }
      const inSearchRel=getRelatedTagsFor(seedItems,6,{tabId:relTabId,mode:relMode,activeTags:actSet,excludeTags:excl,fromSearch:true});
      const hasMixFallback=!inSearchRel.length&&relMode==='tab'&&relTabId&&relTabId!=='all'&&relTabId!=='uc'&&getRelatedTagsFor(seedItems,2,{tabId:relTabId,mode:'mix',activeTags:actSet,excludeTags:excl,fromSearch:true}).length>0;
      if(inSearchRel.length||hasMixFallback){
       const sec=node('div',null,'mb560-recommend mb572-insearch-rel');
       const rHead=node('div',null,'mb577-rel-head');
-      rHead.append(node('strong',null,'','함께 쓰면 좋은 연관 태그'));
+      rHead.append(node('strong',null,'','함께 쓰기'));
       if(relTabId&&relTabId!=='all'&&relTabId!=='uc'){
        const modeBtn=button(relMode==='tab'?'이 탭만':'혼합',()=>{
         setRelMode(getRelMode()==='tab'?'mix':'tab');
@@ -10877,19 +10972,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       sec.append(rHead);
       if(inSearchRel.length){
-       for(const item of inSearchRel){
+       const labeledRel=disambiguateChipLabels(inSearchRel);
+       for(const item of labeledRel){
         const b=cart.result(item.tag,cart.hasCurrent(item.tag));
-        const lbl=searchChipName(item.tag,item.ko)+(item.crossLabel?' · '+item.crossLabel:'');
+        const lbl=item.label+(item.crossLabel?' · '+item.crossLabel:'');
         sec.append(paintSearchPill(b,lbl,item.tag));
        }
       }else{
-       sec.append(node('p',null,'mb577-rel-empty','이 탭 연관 태그가 없어요 · 혼합으로 전환하면 다른 탭 시너지 태그를 볼 수 있어요'));
+       sec.append(node('p',null,'mb577-rel-empty','이 탭 함께 쓰기 태그가 없어요 · 혼합으로 전환하면 다른 탭 시너지 태그를 볼 수 있어요'));
       }
       suggestions.append(sec);
      }
+     if(altTags.length){
+      pickChips('다른 선택',altTags,'mb5101-alt-rel');
+     }
     }
     if(queryValid&&(noResults||res?.corrections.length)){
-     pickChips('혹시 이 태그를 찾으셨나요?',res?.corrections||[],'mb560-zero-rescue');
+     if(res?.corrections.length){
+      pickChips('혹시 이 태그를 찾으셨나요?',res.corrections,'mb560-zero-rescue','입력하신 검색어와 철자가 비슷한 도감 후보를 찾았어요.');
+     }else if(noResults){
+      const zeroBox=node('div',null,'mb560-recommend mb560-zero-rescue mb5101-zero-box');
+      zeroBox.append(node('strong',null,'','일치하는 도감 태그가 없어요'));
+      zeroBox.append(node('p',null,'mb5101-zero-reason','오타를 확인하거나 아래 버튼으로 입력한 문구를 태그로 바로 담을 수 있어요.'));
+      const addNow=button('+ 직접 담기 · '+next,()=>{cart.add?.click();});
+      addNow.className='mb5101-empty-add-btn';
+      addNow.addEventListener('mousedown',e=>e.preventDefault());
+      zeroBox.append(addNow);
+      suggestions.append(zeroBox);
+     }
      pickChips('이 탭 인기 추천',res?.popular||[],'mb560-zero-rescue');
     }
     const showAi=config&&next&&(next.length>=10||next.split(/\s+/).length>=3||noResults);
@@ -11412,13 +11522,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const stamp={epoch:tabSearchCtrl?.getEpoch?.()||0,query:rawQ};
     const fbSet=new Set(sortedFallback);
     const frag=document.createDocumentFragment();
-    for(const r of sortedMain.concat(sortedFallback).slice(0,shown)){
+    const visibleRows=sortedMain.concat(sortedFallback).slice(0,shown);
+    const crossSet=proModel?.crossTabTags;
+    for(const r of visibleRows){
      if(r===sortedFallback[0])frag.append(node('strong',null,'mb540-fallback','전체 도감에서 찾은 결과 · '+destInfo.destLabel+'에 적용'));
      const tag=dispTag(r[10]||r[0]);
-     const ko=(cleanKoTokens(r[6],tag).join(', ')||String(r[5]||'').trim()||getKoForTag(tag));
+     const ko=getKoForTag(tag,r[6])||String(r[5]||'').trim();
      const b=cart.result(tag,hasTag(tag),stamp);
      appendSearchTagLabel(b,tag,ko,{card:true});
-     if(fbSet.has(r)){
+     const isCross=fbSet.has(r)||(crossSet&&crossSet.has(mb560Query.fold(tag)));
+     if(isCross){
       const rec=smartByTag.get(mb560Query.fold(tag));
       const srcLbl=TAB_SEARCH_META[rec?.vtab]?.label||'타 분류';
       b.append(node('small',null,'mb5100-dest-badge',srcLbl+' → '+destInfo.destLabel));
@@ -12004,7 +12117,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(const r of filtered.concat(fallback).slice(0,shown)){
      if(r===fallback[0])frag.append(node('strong',null,'mb540-fallback','전체 도감에서 찾은 결과 · '+slotLbl+'에 적용'));
      const tag=dispTag(r[10]||r[0]);
-     const ko=(cleanKoTokens(r[6],tag).join(', ')||String(r[5]||'').trim()||getKoForTag(tag));
+     const ko=getKoForTag(tag,r[6])||String(r[5]||'').trim();
      const b=cart.result(tag,hasTag(tag),stamp);
      appendSearchTagLabel(b,tag,ko,{card:true});
      frag.append(proResultRow(b,tag,active,cart.replaceTagNow));
@@ -12043,6 +12156,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   clearTabTags,
   saveTabTagsAsChip,
   renderUnifiedTabSearch,
+  searchCodexSmart,
   searchCodexSmart,getRelatedTagsFor,mountGlobalSearch,
   getCastSlots:()=>castSlots,
   getActiveCastIdx:()=>activeCastIdx,
