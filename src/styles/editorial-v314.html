@@ -5257,11 +5257,51 @@ body.rd-v30 .mb577-rel-head{
   margin-bottom:4px!important;
 }
 body.rd-v30 .mb510-tab-search .mb577-rel-mode-btn{
-  min-height:28px!important;
-  height:28px!important;
-  min-width:auto!important;
-  padding:0 10px!important;
-  font-size:12px!important;
+  position:relative;
+  z-index:0;
+  min-height:44px!important;
+  height:44px!important;
+  min-width:52px!important;
+  padding:0 12px!important;
+  font-size:13px!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  color:#e2e8f0;
+}
+body.rd-v30 .mb510-tab-search .mb577-rel-mode-btn::before{
+  content:'';
+  position:absolute;
+  inset:7px 0;
+  border-radius:999px;
+  z-index:-1;
+  pointer-events:none;
+  background:#1b2033;
+  border:1px solid rgba(148,163,184,.36);
+}
+body.rd-v30 .mb510-tab-search .mb577-rel-mode-btn.is-tab,
+body.rd-v30 .mb510-tab-search .mb577-rel-mode-btn[aria-pressed="true"]{
+  color:#ffffff;
+}
+body.rd-v30 .mb510-tab-search .mb577-rel-mode-btn.is-tab::before,
+body.rd-v30 .mb510-tab-search .mb577-rel-mode-btn[aria-pressed="true"]::before{
+  background:#4338ca;
+  border-color:#818cf8;
+}
+body.rd-v30.rd-theme-light .mb510-tab-search .mb577-rel-mode-btn{
+  color:#1e293b;
+}
+body.rd-v30.rd-theme-light .mb510-tab-search .mb577-rel-mode-btn::before{
+  background:#f1f5f9;
+  border-color:rgba(15,23,42,.24);
+}
+body.rd-v30.rd-theme-light .mb510-tab-search .mb577-rel-mode-btn.is-tab,
+body.rd-v30.rd-theme-light .mb510-tab-search .mb577-rel-mode-btn[aria-pressed="true"]{
+  color:#ffffff;
+}
+body.rd-v30.rd-theme-light .mb510-tab-search .mb577-rel-mode-btn.is-tab::before,
+body.rd-v30.rd-theme-light .mb510-tab-search .mb577-rel-mode-btn[aria-pressed="true"]::before{
+  background:#3730a3;
+  border-color:#3730a3;
 }
 /* v5.9.1: Slim recent rail (Item 11) & compact pill sizing for selected/applied tags (Item 12) */
 body.rd-v30 .mb550-recent-row button{
@@ -5329,5 +5369,131 @@ body.rd-v30 .mb401-ed-dialog :is(.mb596-query-completions,.mb596-editor-rel) but
 body.rd-v30 .mb401-ed-dialog .mb401-sug-item:disabled{opacity:.76}
 body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-item{
   background:var(--mb-bg-2);color:var(--mb-text-1);border-color:var(--mb-border-ctrl);
+}
+/* v5.10.0 P0: Chip-editor light contrast >=4.5:1, stale search lock, kbd focus, dest badge & replace action */
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-desc,
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-item small,
+body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb596-query-completions,.mb596-editor-rel) button small,
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb417-rec-chip small{
+  color:#334155!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-item:disabled{
+  opacity:1!important;
+  background:#e2e8f0!important;
+  color:#334155!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-item:disabled .mb401-sug-desc{
+  color:#475569!important;
+}
+[data-stale="1"]{
+  pointer-events:none!important;
+  opacity:.55;
+  transition:opacity 80ms ease;
+}
+.mb510-kbd-focus{
+  outline:2px solid #818cf8!important;
+  outline-offset:2px!important;
+  box-shadow:0 0 0 3px rgba(99,102,241,.28)!important;
+}
+body.rd-v30.rd-theme-light .mb510-kbd-focus{
+  outline-color:#3730a3!important;
+  box-shadow:0 0 0 3px rgba(55,48,163,.22)!important;
+}
+.mb5100-dest-badge{
+  display:inline-flex;
+  align-items:center;
+  margin-top:2px;
+  padding:1px 6px;
+  border-radius:6px;
+  font-size:12px;
+  font-weight:700;
+  background:rgba(99,102,241,.22);
+  color:#e0e7ff;
+  width:fit-content;
+}
+body.rd-v30.rd-theme-light .mb5100-dest-badge{
+  background:#e0e7ff;
+  color:#312e81;
+}
+.mb560-result:has(.mb5100-replace-btn){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:stretch!important;
+  gap:4px!important;
+}
+.mb5100-replace-btn{
+  min-height:44px;
+  padding:0 10px;
+  border-radius:10px;
+  border:1px solid rgba(251,191,36,.55);
+  background:rgba(180,83,9,.28);
+  color:#fef3c7;
+  font-size:13px;
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+}
+body.rd-v30.rd-theme-light .mb5100-replace-btn{
+  background:#fef3c7;
+  border-color:#b45309;
+  color:#78350f;
+}
+/* v5.10.0 P0: Unify chip-editor dialog shell in Light Mode (Dark Mode untouched) */
+body.rd-v30.rd-theme-light dialog.mb401-ed-dialog{
+  background:#ffffff!important;
+  color:#0f172a!important;
+  border:1px solid rgba(15,23,42,.18)!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb313-picker-head,.mb313-picker-title,.mb401-ed-title,.mb401-tag-en,.mb401-field,.mb401-chip-card-top strong){
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb313-picker-head{
+  background:#ffffff!important;
+  border-bottom-color:rgba(15,23,42,.12)!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb313-picker-close,.mb401-mini-btn:not(.mb401-primary),.mb401-btn:not(.mb401-primary):not(.mb401-danger),.mb401-wt-btn,.mb401-wt-val:not(.is-weighted)){
+  background:#f1f5f9!important;
+  border-color:rgba(15,23,42,.22)!important;
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb401-wt-del,.mb401-btn.mb401-danger){
+  background:#fee2e2!important;
+  border-color:#dc2626!important;
+  color:#991b1b!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-ed-card{
+  background:#f8fafc!important;
+  border-color:rgba(15,23,42,.16)!important;
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb401-empty,.mb401-sub,.mb401-meta,.mb401-tag-ko,.mb401-desc){
+  color:#334155!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-input{
+  background:#ffffff!important;
+  border-color:rgba(15,23,42,.24)!important;
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-input::placeholder{
+  color:#475569!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-tag-row{
+  background:#ffffff!important;
+  border-color:rgba(15,23,42,.16)!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-badge{
+  background:#e0e7ff!important;
+  border-color:#6366f1!important;
+  color:#312e81!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog .mb401-sug-item{
+  background:#ffffff!important;
+  border-color:rgba(15,23,42,.18)!important;
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light .mb401-ed-dialog :is(.mb596-query-completions,.mb596-editor-rel) button{
+  background:#ffffff!important;
+  border-color:rgba(15,23,42,.22)!important;
+  color:#0f172a!important;
 }
 </style>

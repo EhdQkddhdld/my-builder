@@ -1,9 +1,9 @@
 {
-  "web": "5.9.6",
+  "web": "5.10.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.9.6 · 메인·칩 편집 검색 개선, 한글 조합 중 완성·연관어, 선택 프리셋 테두리 강조"
+  "note": "v5.10.0 P0 · IME Enter 계약 통일 · stale 결과 차단 · 칩편집 라이트 대비 ≥4.5:1 · 혼합 44px 터치 · 적용대상/바꾸기 분리"
 }

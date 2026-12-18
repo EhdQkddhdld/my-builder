@@ -145,7 +145,8 @@ const mb560Antonyms=[
  ["monochrome","colorful"],["greyscale","colorful"],["wet","dry"],
  ["close-up","wide shot"],["close-up","full body"],["portrait","full body"],["portrait","wide shot"],
  ["solo","multiple girls"],["solo","multiple boys"],["solo","2girls"],["solo","group"],
- ["from front","from behind"],["pov","third-person"]
+ ["from front","from behind"],["pov","third-person"],
+ ["long sleeves","short sleeves"],["long sleeves","sleeveless"],["short sleeves","sleeveless"]
 ];
 
 const mb577SceneFamilies=[
