@@ -1,8 +1,8 @@
 {
   "schemaVersion": "ko-override-v1",
-  "baseCodexSha256": "466f56a304d58536f266d839050dc4ae8982c3fefb36f517071cabf06406bf0f",
+  "baseCodexSha256": "7f315da72831faf622182c8aff1ba953f05eec73c645d7f5055b52fa16af59dc",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1298,
+  "entryCount": 1313,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -4642,10 +4642,11 @@
       ]
     },
     "black headband": {
-      "curatedKo": "검은 머리띠",
+      "curatedKo": "검은 헤드밴드",
       "aliases": [
         "검은색 헤드밴드",
-        "머리띠"
+        "머리띠",
+        "검은 띠"
       ]
     },
     "flower earrings": {
@@ -8345,7 +8346,115 @@
         "의상",
         "리버스 복장"
       ]
+    },
+    "looking at viewer": {
+      "curatedKo": "시선 정면",
+      "aliases": [
+        "정면 응시",
+        "카메라 응시",
+        "눈마주침"
+      ]
+    },
+    "thighhighs": {
+      "curatedKo": "사이하이 삭스",
+      "aliases": [
+        "니삭스",
+        "오버니",
+        "허벅지 양말"
+      ]
+    },
+    "cowboy shot": {
+      "curatedKo": "카우보이 샷",
+      "aliases": [
+        "허벅지 샷",
+        "무릎 위 구도",
+        "반신 샷"
+      ]
+    },
+    "dutch angle": {
+      "curatedKo": "더치 앵글",
+      "aliases": [
+        "기울어진 구도",
+        "사선 구도"
+      ]
+    },
+    "depth of field": {
+      "curatedKo": "피사계 심도",
+      "aliases": [
+        "아웃포커싱",
+        "배경 흐림",
+        "심도"
+      ]
+    },
+    "portrait": {
+      "curatedKo": "인물 구도",
+      "aliases": [
+        "포트레이트",
+        "초상화",
+        "상반신"
+      ]
+    },
+    "watercolor (medium)": {
+      "curatedKo": "수채화",
+      "aliases": [
+        "수채물감",
+        "워터컬러"
+      ]
+    },
+    "rabbit pose": {
+      "curatedKo": "토끼 포즈",
+      "aliases": [
+        "토끼손 포즈",
+        "양손 토끼귀"
+      ]
+    },
+    "triangular headpiece": {
+      "curatedKo": "삼각 머리장식",
+      "aliases": [
+        "세모 머리장식"
+      ]
+    },
+    "bow choker": {
+      "curatedKo": "리본 초커",
+      "aliases": [
+        "목리본"
+      ]
+    },
+    "= =": {
+      "curatedKo": "무표정 반눈(=_=)",
+      "aliases": [
+        "뚱한 눈",
+        "반눈 이모티콘"
+      ]
+    },
+    "cinematic lighting": {
+      "curatedKo": "시네마틱 조명",
+      "aliases": [
+        "영화 조명",
+        "극적인 조명"
+      ]
+    },
+    "usb": {
+      "curatedKo": "USB 메모리",
+      "aliases": [
+        "이동식 디스크",
+        "USB 단자"
+      ]
+    },
+    "china dress": {
+      "curatedKo": "차이나 드레스",
+      "aliases": [
+        "치파오",
+        "중국 드레스"
+      ]
+    },
+    "qipao": {
+      "curatedKo": "치파오",
+      "aliases": [
+        "차이나드레스",
+        "중국 의상"
+      ]
     }
   },
-  "count": 1298
+  "count": 1313
 }
