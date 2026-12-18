@@ -1,9 +1,9 @@
 {
-  "web": "5.10.1",
+  "web": "5.10.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.10.1 P1 · 검색 별칭/표시명 분리 · 4티어 랭킹 · 한영혼용/초성 보정 · 추천 3분할(검색어 완성·함께 쓰기·다른 선택) · 0건 화면 개선"
+  "note": "v5.10.2 핫픽스 · 초기화 상태에서 캐릭터 탭 상시 점등(has-val/data-filled) 오류 수정"
 }

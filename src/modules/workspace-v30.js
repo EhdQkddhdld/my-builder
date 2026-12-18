@@ -5006,7 +5006,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const tabCustomCnt=id=>activePresets.filter(c=>(c.sourceTab||c.cat)===id).length;
      const styleHas=Boolean(document.querySelector('#group-style .chip.active:not(.hidden):not([hidden])'));
      const styleSub=mb332ActiveChipLabel('group-style','기본');
-     const charHas=castSlotsNow.some(s=>s.charId||(s.tags&&s.tags.length)||(s.presetIds&&s.presetIds.length))||castSlotsNow.length>1||Boolean(document.querySelector('#group-char .chip.active:not(.hidden):not([hidden])'));
+     const isDefaultPartnerSlot=s=>Boolean(s&&s.role==='partner'&&s.partnerKind==='male'&&s.kindAuto===true&&!s.charId&&!(s.presetIds&&s.presetIds.length)&&!(s.targets?.char?.length)&&Array.isArray(s.tags)&&s.tags.length===2&&s.tags.every(t=>(t.tag==='boy'||t.tag==='faceless male')&&t.weight===1&&!t.rolePrefix));
+     const isDefaultCastLayout=castSlotsNow.length===2&&castSlotsNow[0]?.role==='female'&&isDefaultPartnerSlot(castSlotsNow[1]);
+     const slotHasUserEdit=s=>Boolean(s.charId||(s.presetIds&&s.presetIds.length)||(s.targets?.char?.length)||(!isDefaultPartnerSlot(s)&&s.tags&&s.tags.length));
+     const charHas=castSlotsNow.some(slotHasUserEdit)||(castSlotsNow.length>0&&!isDefaultCastLayout)||tabTagCnt('char')>0||tabCustomCnt('char')>0||Boolean(document.querySelector('#group-char .chip.active:not(.hidden):not([hidden])'));
      const charRaw=api401?.getCastSummary?.()||mb332ActiveChipLabel('group-char','선택');
      const charSub=tabTagCnt('char')?charRaw+' · '+tabTagCnt('char'):charRaw.length>8?charRaw.slice(0,8)+'…':charRaw;
      const poseObj=getCurrentPoseObj();
