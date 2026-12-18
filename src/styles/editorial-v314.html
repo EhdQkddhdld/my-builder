@@ -5596,7 +5596,7 @@ body.rd-v30 #mb332-quick-sheet .mb510-live-info .mb562-tag-primary{font-size:12.
 body.rd-v30 #mb332-quick-sheet .mb510-live-info .mb562-tag-secondary{font-size:11px!important;line-height:1.15!important}
 body.rd-v30 #mb332-quick-sheet .mb510-live-ctrl{flex-wrap:nowrap!important;gap:3px;flex-shrink:0}
 body.rd-v30 #mb332-quick-sheet .mb510-live-ctrl button{min-height:28px!important;height:28px!important;min-width:26px!important;padding:0 6px!important;font-size:12px!important;border-radius:7px!important}
-body.rd-v30 .mb550-tab-searching .mb510-live-sec{padding:6px 8px;gap:4px;max-height:min(126px,22dvh);overflow-y:auto;overscroll-behavior:contain;margin-bottom:2px}
+body.rd-v30 .mb550-tab-searching .mb510-live-sec{padding:6px 8px;gap:4px;max-height:min(236px,38dvh);overflow-y:auto;overscroll-behavior:contain;margin-bottom:2px}
 body.rd-v30 .mb551-tray-list{max-height:34dvh}
 body.rd-v30 .mb551-tray-row{padding:3px 4px!important;gap:3px!important;min-height:32px}
 body.rd-v30 .mb551-tray-name{gap:1px;padding-right:3px}
@@ -5632,14 +5632,68 @@ body.rd-v30.rd-theme-light .mb512-tray-grp[data-scope=uc] .mb512-tray-grp-pill{b
 
 /* v5.13.0: 12탭 상하 스와이프(접기/풀확장) · 전체 프롬프트 풀 확장 · 역할 방향 컬러 배지 · 도감 모달 테마 통일 */
 body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber{
- grid-column:1/-1;display:flex;align-items:center;justify-content:center;
- height:18px;min-height:18px!important;padding:0!important;margin:-2px 0 2px;
- border:0!important;background:transparent!important;cursor:pointer
+ grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ height:34px;min-height:34px!important;padding:3px 10px!important;margin:0 0 3px;
+ border-radius:10px!important;border:1px solid rgba(155,175,230,.22)!important;
+ background:rgba(255,255,255,.045)!important;cursor:grab;touch-action:none;user-select:none;
+ transition:background-color .16s ease,border-color .16s ease,transform .14s ease
+}
+body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber:active,
+body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber.is-dragging{
+ background:rgba(91,140,255,.16)!important;border-color:rgba(124,155,255,.55)!important;cursor:grabbing
 }
 body.rd-v30 #mb332-canvas-dock .mb513-dock-pill{
- width:38px;height:4px;border-radius:999px;background:rgba(160,175,210,.36);transition:background-color .15s ease
+ width:52px;height:4.5px;border-radius:999px;background:rgba(188,206,255,.72);
+ transition:width .16s cubic-bezier(.22,1,.36,1),background-color .16s ease
 }
-body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-pill{background:rgba(40,56,96,.24)}
+body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber:active .mb513-dock-pill,
+body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber.is-dragging .mb513-dock-pill{
+ width:70px;background:#7ea4ff
+}
+body.rd-v30 #mb332-canvas-dock .mb513-dock-hint{
+ font-size:11px;font-weight:700;line-height:1.1;letter-spacing:-.01em;
+ color:rgba(208,219,248,.86);white-space:nowrap;pointer-events:none
+}
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-grabber{
+ background:#edf1f9!important;border-color:rgba(38,58,112,.18)!important
+}
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-grabber:active,
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-grabber.is-dragging{
+ background:#dce7ff!important;border-color:#5b8cff!important
+}
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-pill{background:rgba(38,58,112,.48)}
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-grabber:active .mb513-dock-pill,
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-grabber.is-dragging .mb513-dock-pill{background:#2563eb}
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-hint{color:#2c3e6b}
+/* v5.13.1: 스와이프 방향성 애니메이션 (GPU 합성 · 저모션 존중) */
+@keyframes mb513AnimUp{
+ from{opacity:.66;transform:translate3d(0,18px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes mb513AnimDown{
+ from{opacity:.66;transform:translate3d(0,-14px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes mb513SlideL{
+ from{opacity:.48;transform:translate3d(26px,0,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes mb513SlideR{
+ from{opacity:.48;transform:translate3d(-26px,0,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+body.rd-v30 .mb513-anim-up{animation:mb513AnimUp .22s cubic-bezier(.22,1,.36,1) both}
+body.rd-v30 .mb513-anim-down{animation:mb513AnimDown .22s cubic-bezier(.22,1,.36,1) both}
+body.rd-v30 .mb513-slide-l{animation:mb513SlideL .19s cubic-bezier(.22,1,.36,1) both}
+body.rd-v30 .mb513-slide-r{animation:mb513SlideR .19s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){
+ body.rd-v30 .mb513-anim-up,body.rd-v30 .mb513-anim-down,
+ body.rd-v30 .mb513-slide-l,body.rd-v30 .mb513-slide-r{animation:none!important}
+}
+html[data-ob-reduced] body.rd-v30 .mb513-anim-up,
+html[data-ob-reduced] body.rd-v30 .mb513-anim-down,
+html[data-ob-reduced] body.rd-v30 .mb513-slide-l,
+html[data-ob-reduced] body.rd-v30 .mb513-slide-r{animation:none!important}
 body.rd-v30 #mb332-canvas-dock .mb332-dock-btn{min-height:46px!important;padding:5px 4px!important}
 body.rd-v30.mb513-dock-folded #mb332-canvas-dock .mb332-dock-btn{display:none!important}
 body.rd-v30.mb513-dock-folded[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
@@ -5649,8 +5703,23 @@ body.rd-v30.mb513-tray-expanded[data-studio-tab=image] #rd-nai-modal #rd-nai-sta
 body.rd-v30.mb513-tray-expanded[data-studio-tab=image] #rd-nai-modal .mb313-media{
  display:none!important
 }
+body.rd-v30.mb513-tray-expanded #mb332-canvas-dock .mb550-active-tray{
+ order:1!important
+}
+body.rd-v30.mb513-tray-expanded #mb332-canvas-dock .mb513-dock-grabber{
+ order:2!important;margin:6px 0 0!important;
+ border-radius:14px 14px 6px 6px!important;
+ border-bottom-color:transparent!important;
+ box-shadow:0 -4px 14px rgba(0,0,0,.28)
+}
+body.rd-v30.rd-theme-light.mb513-tray-expanded #mb332-canvas-dock .mb513-dock-grabber{
+ box-shadow:0 -3px 10px rgba(15,23,42,.10)
+}
+body.rd-v30.mb513-tray-expanded #mb332-canvas-dock .mb332-dock-btn{
+ display:none!important
+}
 body.rd-v30.mb513-tray-expanded .mb551-tray-list{
- max-height:62dvh!important
+ max-height:68dvh!important
 }
 body.rd-v30 .mb550-role-btn{
  min-width:36px!important;padding:0 6px!important;font-size:11.5px!important;font-weight:700!important;
@@ -5717,5 +5786,82 @@ body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(.mb401-
 }
 body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(.mb401-cat-chip,.mb401-tool-chip,.mb401-recent-chip,.mb401-rel-chip){
  background:#eef1f8!important;border-color:rgba(15,23,42,.12)!important;color:#1e293b!important
+}
+
+/* v5.13.1: 최근 태그 비우기 알림 슬림 캡슐화 */
+body.rd-v30 .mb570-undo-toast{
+ padding:5px 8px 5px 12px!important;gap:8px!important;border-radius:999px!important;
+ font-size:12.5px!important;line-height:1.2!important;white-space:nowrap!important;
+ max-width:calc(100vw - 24px)!important;bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
+ box-shadow:0 6px 18px rgba(0,0,0,.38)!important
+}
+body.rd-v30 .mb570-undo-toast button{
+ min-height:28px!important;height:28px!important;padding:0 10px!important;
+ border-radius:999px!important;font-size:12px!important;line-height:1!important;flex:none
+}
+
+/* v5.13.1: 전체 프롬프트 태그 꾹 누르기 -> 분류 이동 팝오버 */
+body.rd-v30 .mb513-lp-target{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+body.rd-v30 .mb551-tray-row{position:relative;flex-wrap:wrap}
+body.rd-v30 .mb551-tray-row.mb513-lp-arming{background:rgba(91,140,255,.16)!important;transition:background-color .14s ease}
+body.rd-v30 .mb513-move-pop{
+ flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:5px;
+ margin-top:4px;padding:6px;border-radius:9px;
+ background:#161a24;border:1px solid rgba(130,155,235,.42);
+ animation:mb513AnimUp .16s cubic-bezier(.22,1,.36,1) both
+}
+body.rd-v30 .mb513-move-lbl{font-size:11px;font-weight:700;color:#aeb9d6;margin-right:2px;white-space:nowrap}
+body.rd-v30 .mb513-move-btn{
+ min-height:28px!important;height:28px!important;padding:0 9px!important;
+ border-radius:999px!important;font-size:11.5px!important;font-weight:700!important;
+ border:1px solid rgba(255,255,255,.18)!important;background:rgba(255,255,255,.06)!important;color:#e5ebfa!important;cursor:pointer;white-space:nowrap
+}
+body.rd-v30 .mb513-move-btn[data-scope=common]{border-color:rgba(91,140,255,.5)!important;color:#c7dbff!important;background:rgba(91,140,255,.14)!important}
+body.rd-v30 .mb513-move-btn[data-scope=c1]{border-color:rgba(46,194,139,.5)!important;color:#a7f3d0!important;background:rgba(46,194,139,.14)!important}
+body.rd-v30 .mb513-move-btn[data-scope=c2]{border-color:rgba(240,168,58,.52)!important;color:#fde68a!important;background:rgba(240,168,58,.14)!important}
+body.rd-v30 .mb513-move-btn[data-scope=c3]{border-color:rgba(182,120,255,.52)!important;color:#e9d5ff!important;background:rgba(182,120,255,.15)!important}
+body.rd-v30 .mb513-move-btn[data-scope=uc]{border-color:rgba(229,96,118,.52)!important;color:#fecdd3!important;background:rgba(229,96,118,.16)!important}
+body.rd-v30 .mb513-move-btn:disabled{opacity:.42;cursor:default}
+body.rd-v30 .mb513-move-cancel{
+ min-height:28px!important;height:28px!important;padding:0 8px!important;margin-left:auto;
+ border-radius:999px!important;font-size:11.5px!important;font-weight:600!important;
+ border:1px solid rgba(255,255,255,.14)!important;background:transparent!important;color:#9da8c4!important;cursor:pointer
+}
+body.rd-v30.rd-theme-light .mb513-move-pop{background:#f3f6fc;border-color:rgba(38,58,112,.25)}
+body.rd-v30.rd-theme-light .mb513-move-lbl{color:#475569}
+body.rd-v30.rd-theme-light .mb513-move-btn[data-scope=common]{background:#e7efff!important;color:#1d4ed8!important;border-color:#93c5fd!important}
+body.rd-v30.rd-theme-light .mb513-move-btn[data-scope=c1]{background:#e4f7ef!important;color:#047857!important;border-color:#6ee7b7!important}
+body.rd-v30.rd-theme-light .mb513-move-btn[data-scope=c2]{background:#fef3db!important;color:#b45309!important;border-color:#fcd34d!important}
+body.rd-v30.rd-theme-light .mb513-move-btn[data-scope=c3]{background:#f3e8ff!important;color:#6d28d9!important;border-color:#c4b5fd!important}
+body.rd-v30.rd-theme-light .mb513-move-btn[data-scope=uc]{background:#fde7eb!important;color:#be123c!important;border-color:#fda4af!important}
+body.rd-v30.rd-theme-light .mb513-move-cancel{color:#475569!important;border-color:rgba(15,23,42,.18)!important}
+
+/* v5.13.1: 전체 프롬프트 태그 활성화/비활성화 토글 */
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn{
+ min-width:34px!important;height:28px!important;min-height:28px!important;padding:0 6px!important;
+ border-radius:7px!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.02em;
+ border:1px solid rgba(46,194,139,.62)!important;background:rgba(46,194,139,.22)!important;color:#a7f3d0!important;
+ cursor:pointer;flex-shrink:0;transition:background-color .14s ease,border-color .14s ease,color .14s ease
+}
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn.is-off{
+ border-color:rgba(148,163,184,.36)!important;background:rgba(148,163,184,.12)!important;color:#94a3b8!important
+}
+@media (max-width:390px){
+ body.rd-v30 .mb551-tray-row{gap:4px!important;padding:5px 6px!important}
+ body.rd-v30 .mb551-tray-row .mb551-tray-name{flex:1 1 100%!important;padding-right:0!important;margin-bottom:2px}
+ body.rd-v30 .mb551-tray-row .mb564-tray-wt-val{margin-left:0!important}
+ body.rd-v30 .mb551-tray-row .mb564-tray-del{margin-left:auto!important}
+}
+body.rd-v30 .mb551-tray-row.is-disabled{
+ opacity:.58;filter:saturate(.45)
+}
+body.rd-v30 .mb551-tray-row.is-disabled .mb551-tray-name .mb562-tag-primary{
+ text-decoration:line-through
+}
+body.rd-v30.rd-theme-light .mb551-tray-row button.mb513-toggle-btn{
+ background:#dcfce7!important;border-color:#22c55e!important;color:#14532d!important
+}
+body.rd-v30.rd-theme-light .mb551-tray-row button.mb513-toggle-btn.is-off{
+ background:#f1f5f9!important;border-color:#cbd5e1!important;color:#475569!important
 }
 </style>
