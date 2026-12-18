@@ -6494,6 +6494,46 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* v4.0.1: 태그 도감 (4.1만 일반·메타·NAI V5) + 스튜디오 칩 내부 편집·가중치·칩 추가 */
 (function installMb401Codex(){
  const CODEX_URL='./codex/core_general_meta.json';
+ const KO_OVERRIDE_URL='./codex/ko-override-v1.json';
+ const KO_OVERRIDE_CACHE_KEY='mb_ko_override_v1';
+ let koOverrideMap=new Map();
+ let koOverridePromise=null;
+ function applyKoOverridePayload(payload){
+  const src=(payload&&typeof payload==='object'&&payload.entries&&typeof payload.entries==='object')?payload.entries:payload;
+  if(!src||typeof src!=='object')return 0;
+  const next=new Map();
+  for(const [rawKey,val] of Object.entries(src)){
+   if(!val||typeof val!=='object')continue;
+   const ko=String(val.curatedKo||'').trim();
+   if(!ko)continue;
+   const aliases=Array.isArray(val.aliases)?val.aliases.map(x=>String(x||'').trim()).filter(Boolean):[];
+   const rec={ko,aliases};
+   const kSpace=String(rawKey||'').trim().toLowerCase().replace(/_/g,' ');
+   const kUnder=kSpace.replace(/\s+/g,'_');
+   if(kSpace)next.set(kSpace,rec);
+   if(kUnder&&kUnder!==kSpace)next.set(kUnder,rec);
+  }
+  if(next.size){koOverrideMap=next;}
+  return next.size;
+ }
+ try{
+  const cachedOv=localStorage.getItem(KO_OVERRIDE_CACHE_KEY);
+  if(cachedOv)applyKoOverridePayload(JSON.parse(cachedOv));
+ }catch(_){}
+ function loadKoOverride(){
+  if(koOverridePromise)return koOverridePromise;
+  koOverridePromise=(async()=>{
+   try{
+    const res=await fetch(KO_OVERRIDE_URL,{cache:'default'});
+    if(!res.ok)return koOverrideMap.size;
+    const data=await res.json();
+    const n=applyKoOverridePayload(data);
+    try{localStorage.setItem(KO_OVERRIDE_CACHE_KEY,JSON.stringify(data));}catch(_){}
+    return n;
+   }catch(_){return koOverrideMap.size;}
+  })();
+  return koOverridePromise;
+ }
  const CODEX_DB='mb_codex_v1';
  const CODEX_STORE='meta';
  const CODEX_KEY='core_general_meta_v1';
@@ -7187,6 +7227,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const ks=k.replace(/_/g,' ');
    const nai=dispTag(r[10]).toLowerCase();
    if(nai&&!byAlias.has(normKey(r[10])))byAlias.set(normKey(r[10]),r);
+   const ov1=koOverrideMap.get(ks)||koOverrideMap.get(k);
+   if(ov1){
+    if(ov1.ko)addExactKo(ov1.ko,r);
+    for(const oal of ov1.aliases)addExactKo(oal,r);
+   }
    if(r[6]){
     const firstComma=String(r[6]).indexOf(',');
     const primaryKw=(firstComma>=0?String(r[6]).slice(0,firstComma):String(r[6])).trim();
@@ -7219,11 +7264,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    const ks=k.replace(/_/g,' ');
    const kc=k.replace(/[_\s-]+/g,'');
+   const ov2=koOverrideMap.get(ks)||koOverrideMap.get(k);
    const kwRaw=String(r[6]||'').toLowerCase();
    const kws=kwRaw?(kwRaw.match(/[^,]+/g)||[]).map(x=>x.trim()).filter(Boolean):[];
+   if(ov2){
+    const ovKo=ov2.ko.toLowerCase();
+    if(ovKo){const idxOld=kws.indexOf(ovKo);if(idxOld>=0)kws.splice(idxOld,1);kws.unshift(ovKo);}
+    for(const oal of ov2.aliases){const lo=oal.toLowerCase();if(lo&&!kws.includes(lo))kws.push(lo);}
+   }
    for(const label of quickLabels.get(k)||quickLabels.get(normKey(r[10]))||[])if(!kws.includes(label))kws.push(label);
    const kwc=kws.map(x=>x.replace(/\s+/g,'')).join(' ');
-   const cho=toChoseong(r[6]||'');
+   const choSrc=ov2?[ov2.ko,...ov2.aliases,String(r[6]||'')].filter(Boolean).join(', '):(r[6]||'');
+   const cho=toChoseong(choSrc);
    const desc=String(r[5]||'').toLowerCase();
    const al=String(r[7]||'').toLowerCase().replace(/_/g,' ');
    const rel=String(r[8]||'').toLowerCase().replace(/_/g,' ');
@@ -7265,7 +7317,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(state.loading&&!opts.force)return state.loading;
   if(opts.force)state.error='';
   state.loading=(async()=>{
-   const cached=await readCodexCache();
+   const [cached]=await Promise.all([readCodexCache(),loadKoOverride().catch(()=>0)]);
    if(cached&&cached.v===1&&Array.isArray(cached.rows)&&cached.rows.length>1000){
     try{
      const n=await indexCodex(cached);
@@ -10326,12 +10378,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return toks.find(t=>!GENERIC_DISPLAY_KO.has(t))||toks[0];
   }
   function getKoForTag(tag,fallbackKo){
+   const k=String(tag||'').trim().toLowerCase().replace(/_/g,' ');
+   const ov=koOverrideMap.get(k)||koOverrideMap.get(k.replace(/\s+/g,'_'));
+   if(ov?.ko)return ov.ko;
    if(fallbackKo){
     const cleaned=cleanKoTokens(fallbackKo,tag);
     if(cleaned.length)return pickDisplayKo(cleaned);
     if(/[가-힣]/.test(fallbackKo))return fallbackKo;
    }
-   const k=String(tag||'').trim().toLowerCase().replace(/_/g,' ');
    const rec=smartByTag.get(k);
    if(rec){
     const toks=cleanKoTokens(rec.r[6],tag);
@@ -10688,14 +10742,46 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const scroll=list.scrollTop;
     list.replaceChildren();
     const labels=[];
-    for(const {item,id,arr,slotNo,chip} of items){
+    const trayGroups=[];
+    const trayGroupMap=new Map();
+    const getGroupMeta=(slotNo,id)=>{
+     if(id==='uc'&&!slotNo)return {key:'uc',scope:'uc',title:'제외 (UC)',order:999};
+     if(slotNo){
+      const sl=castSlots[slotNo-1];
+      const lbl=typeof getCastSlotLabel==='function'?getCastSlotLabel(sl,slotNo-1):('캐릭 '+slotNo);
+      const scope=slotNo===1?'c1':(slotNo===2?'c2':'c3');
+      return {key:'slot-'+slotNo,scope,title:lbl,order:10+slotNo};
+     }
+     return {key:'common',scope:'common',title:'공용 (전체)',order:0};
+    };
+    for(const entry of items){
+     const {item,id,slotNo,chip}=entry;
      const badge=[slotNo||'',id==='uc'?'제외':'',chip?'프리셋':''].filter(Boolean).join('·');
      const prefix=badge?'['+badge+'] ':'';
      labels.push(prefix+(chip?chip.name:formatWeightedTag(item)));
      if(list.hidden)continue;
-     const row=node('div',null,'mb551-tray-row');
-     row.dataset.tab=id;
-     if(id==='uc')row.classList.add('mb550-tray-uc');
+     const gm=getGroupMeta(slotNo,id);
+     let grp=trayGroupMap.get(gm.key);
+     if(!grp){grp={...gm,entries:[]};trayGroupMap.set(gm.key,grp);trayGroups.push(grp);}
+     grp.entries.push(entry);
+    }
+    trayGroups.sort((a,b)=>a.order-b.order);
+    for(const grp of trayGroups){
+     const sec=node('div',null,'mb512-tray-grp');
+     sec.dataset.scope=grp.scope;
+     const head=node('div',null,'mb512-tray-grp-head');
+     head.append(
+      node('span',null,'mb512-tray-grp-pill',grp.title),
+      node('span',null,'mb512-tray-grp-cnt',grp.entries.length+'개')
+     );
+     sec.append(head);
+     for(const {item,id,arr,slotNo,chip} of grp.entries){
+      const badge=[chip?'프리셋':''].filter(Boolean).join('·');
+      const prefix=badge?'['+badge+'] ':'';
+      const row=node('div',null,'mb551-tray-row');
+      row.dataset.tab=id;
+      row.dataset.scope=grp.scope;
+      if(id==='uc')row.classList.add('mb550-tray-uc');
      const nameEl=node('div',null,'mb551-tray-name');
      if(chip){
       nameEl.append(node('span',null,'mb562-tag-primary',prefix+chip.name));
@@ -10760,9 +10846,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         ctl.addEventListener('pointercancel',()=>{if(lpT){clearTimeout(lpT);lpT=0;}});
         ctl.addEventListener('contextmenu',e=>{e.preventDefault();showSnap();});
        }
-      row.append(ctl);
+       row.append(ctl);
+      }
+      sec.append(row);
      }
-     list.append(row);
+     list.append(sec);
     }
     const tokLimit=typeof getModelTokenLimit==='function'?getModelTokenLimit().limit:1471;
     const posItems=items.filter(it=>it.id!=='uc');
@@ -11178,6 +11266,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const paintTray=mountActiveTray(dock,null,changed);
    window.rdMb401Codex.syncActiveTray=paintTray;
    window.rdMb401Codex.syncGlobalSearch=()=>{paintTray();};
+   window.rdMb401Codex.applyKoOverride=applyKoOverridePayload;
+   window.rdMb401Codex.getKoOverrideCount=()=>koOverrideMap.size;
+   window.rdMb401Codex.getKoForTag=getKoForTag;
   window.rdMb401Codex.expandKoQuery=tok=>{const k=mb560Query.fold(tok);return [k,...(UNIFIED_KO_SYN[k]||[]),...(choTargets.get(k)||[])];};
   window.rdMb401Codex.toKoChosung=toKoChosung;
    paintTray();
@@ -11185,6 +11276,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function resultCount(filtered,fallback,fuzzy){
    if(fallback.length)return '이 탭 '+filtered.length.toLocaleString()+'개 · 전체 도감 '+fallback.length.toLocaleString()+'개';
    return (fuzzy?'오타 보정 포함 · ':'')+'정확도순 '+filtered.length.toLocaleString()+'개';
+  }
+  function bindKeyboardDismiss(input,targets){
+   if(!input||input.dataset.mb512KbBound==='1')return;
+   input.dataset.mb512KbBound='1';
+   try{input.enterKeyHint='search';}catch(_){}
+   input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){
+     e.preventDefault();
+     input.blur();
+    }
+   });
+   const dismiss=()=>{if(document.activeElement===input)input.blur();};
+   for(const el of targets||[]){
+    if(!el)continue;
+    el.addEventListener('touchmove',dismiss,{passive:true});
+    el.addEventListener('scroll',dismiss,{passive:true});
+   }
   }
   function syncTagSearchLayout(host,input){
    const searching=Boolean(input.value.trim());
@@ -11471,6 +11579,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    wrap.append(recentRow);
    wrap.append(...hostKids,liveSec,relSec,codexSec);
    host.prepend(wrap);
+   bindKeyboardDismiss(qInp,[host,codexSec,resGrid]);
    const layout=()=>syncTagSearchLayout(host,qInp);
 
    let filtered=[],fallback=[],shown=60,lastFuzzy=false,proModel=null;
@@ -12201,6 +12310,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    wrap.append(liveSec,quickSec,codexSec);
    host.append(wrap);
+   bindKeyboardDismiss(qInp,[host,codexSec,resGrid]);
    const layout=()=>syncTagSearchLayout(host,qInp);
 
    let filtered=[],fallback=[],shown=60,lastFuzzy=false,proModel=null;
