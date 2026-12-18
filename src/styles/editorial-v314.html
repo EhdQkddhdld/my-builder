@@ -3956,7 +3956,9 @@ body.rd-v30 .mb550-tray-badge{border:1px solid currentColor;border-radius:5px;pa
 body.rd-v30 .mb550-active-tray .mb550-tray-uc{background:#59283a;color:#ffe8ed;border-color:#cb8093}
 body.rd-v30.rd-theme-light .mb550-active-tray .mb550-tray-uc{background:#fbe7eb;color:#721c33;border-color:#a43656}
 body.rd-v30 :is(.mb550-recent-row,.mb550-kind-seg) button[aria-pressed=true],
-body.rd-v30 .mb550-active-tray button[aria-expanded=true]{box-shadow:inset 0 0 0 2px currentColor}
+body.rd-v30 .mb550-active-tray button:not(.mb551-tray-summary)[aria-expanded=true]{box-shadow:inset 0 0 0 2px currentColor}
+body.rd-v30 .mb550-active-tray button.mb551-tray-summary[aria-expanded=true]{box-shadow:inset 0 0 0 1px rgba(124,155,255,.38);border-color:rgba(124,155,255,.42)!important}
+body.rd-v30 .mb550-active-tray button.mb551-tray-summary:focus:not(:focus-visible){outline:none!important}
 body.rd-v30 .mb550-kind-seg{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:4px}
 body.rd-v30 .mb550-quick-fold > summary{
  min-height:44px;font-size:13px;padding:12px 8px;cursor:pointer;
@@ -5695,19 +5697,20 @@ html[data-ob-reduced] body.rd-v30 .mb513-anim-down,
 html[data-ob-reduced] body.rd-v30 .mb513-slide-l,
 html[data-ob-reduced] body.rd-v30 .mb513-slide-r{animation:none!important}
 body.rd-v30 #mb332-canvas-dock .mb332-dock-btn{min-height:46px!important;padding:5px 4px!important}
-body.rd-v30.mb513-dock-folded #mb332-canvas-dock .mb332-dock-btn{display:none!important}
+body.rd-v30.mb513-dock-folded:not(.mb513-shade-live) #mb332-canvas-dock .mb332-dock-btn{display:none!important}
 body.rd-v30.mb513-dock-folded[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
  height:clamp(300px,62dvh,520px)!important;max-height:68dvh!important
 }
-body.rd-v30.mb513-tray-expanded[data-studio-tab=image] #rd-nai-modal #rd-nai-stage,
-body.rd-v30.mb513-tray-expanded[data-studio-tab=image] #rd-nai-modal .mb313-media{
+body.rd-v30.mb513-tray-expanded:not(.mb513-shade-live)[data-studio-tab=image] #rd-nai-modal #rd-nai-stage,
+body.rd-v30.mb513-tray-expanded:not(.mb513-shade-live)[data-studio-tab=image] #rd-nai-modal .mb313-media{
  display:none!important
 }
-/* v5.13.2: 전체 프롬프트 상단 손잡이 고정 · 펼침 시 하단 12탭 손잡이 없음 · 알림창식 1:1 추종 */
+/* v5.13.3: 1:1 알림창식 스와이프 실시간 추종 · 숨겨진 전체 프롬프트 점진적 개폐 */
 body.rd-v30 #mb332-canvas-dock{will-change:transform}
 body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber{order:0!important}
 body.rd-v30 #mb332-canvas-dock .mb550-active-tray{order:1!important}
 body.rd-v30 #mb332-canvas-dock .mb332-dock-btn{order:2}
+body.rd-v30 #mb332-canvas-dock .mb551-tray-summary{touch-action:none}
 body.rd-v30.mb513-tray-expanded #mb332-canvas-dock .mb513-dock-grabber{
  order:0!important;margin:0 0 4px!important;
  border-radius:12px 12px 6px 6px!important;
@@ -5716,11 +5719,47 @@ body.rd-v30.mb513-tray-expanded #mb332-canvas-dock .mb513-dock-grabber{
 body.rd-v30.rd-theme-light.mb513-tray-expanded #mb332-canvas-dock .mb513-dock-grabber{
  box-shadow:0 2px 8px rgba(15,23,42,.08)
 }
-body.rd-v30.mb513-tray-expanded #mb332-canvas-dock .mb332-dock-btn{
+body.rd-v30.mb513-tray-expanded:not(.mb513-shade-live) #mb332-canvas-dock .mb332-dock-btn{
+ display:none!important
+}
+body.rd-v30.mb513-dock-folded:not(.mb513-shade-live) #mb332-canvas-dock .mb332-dock-btn{
  display:none!important
 }
 body.rd-v30.mb513-tray-expanded .mb551-tray-list{
  max-height:70dvh
+}
+body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal .rd-st-view{
+ grid-template-rows:var(--mb513-stage-h,0px) auto minmax(0,1fr)!important
+}
+body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal .mb313-media{
+ display:grid!important;
+ height:var(--mb513-stage-h,0px)!important;
+ min-height:0!important;
+ max-height:var(--mb513-stage-h,0px)!important;
+ overflow:hidden!important;
+ opacity:var(--mb513-stage-op,1)
+}
+body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+ display:flex!important;
+ height:100%!important;
+ min-height:0!important;
+ max-height:100%!important;
+ overflow:hidden!important
+}
+body.rd-v30.mb513-shade-live #mb332-canvas-dock .mb551-tray-list{
+ height:var(--mb513-list-h,0px)!important;
+ max-height:var(--mb513-list-h,0px)!important;
+ min-height:0!important;
+ overflow:hidden!important;
+ opacity:var(--mb513-list-op,1)
+}
+body.rd-v30.mb513-shade-live #mb332-canvas-dock .mb332-dock-btn{
+ opacity:var(--mb513-dock-op,1)
+}
+body.rd-v30.mb513-shade-settle[data-studio-tab=image] #rd-nai-modal .mb313-media,
+body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb551-tray-list,
+body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb332-dock-btn{
+ transition:height 240ms cubic-bezier(.22,1,.36,1),max-height 240ms cubic-bezier(.22,1,.36,1),opacity 220ms ease!important
 }
 body.rd-v30.mb513-is-dragging .mb551-tray-list{
  overflow:hidden!important
@@ -5960,9 +5999,17 @@ body.rd-v30.rd-theme-light .mb513-char-mini-btn.is-clear{
 }
 
 /* === v5.13.2 Merged Cloth/Undress Segmented Bar & Unified Preset Tab (Dark Mode) === */
-.mb513-cloth-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;margin:0 0 8px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
-.mb513-cloth-seg-btn{height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:#9ea3ba;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
-.mb513-cloth-seg-btn.active{background:rgba(139,124,255,.22);border-color:rgba(139,124,255,.45);color:#f3f4ff}
+.mb513-cloth-seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:3px;margin:0 0 6px!important;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+body.rd-v30 #mb332-quick-sheet .mb513-cloth-seg-btn,.mb513-cloth-seg-btn{height:34px!important;min-height:34px!important;padding:0 8px!important;border-radius:7px!important;border:1px solid transparent;background:transparent;color:#9ea3ba;font-size:12.5px!important;font-weight:700;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
+body.rd-v30 #mb332-quick-sheet .mb513-cloth-seg-btn.active,.mb513-cloth-seg-btn.active{background:rgba(139,124,255,.26)!important;border-color:rgba(139,124,255,.55)!important;color:#f3f4ff!important}
+body.rd-v30 #mb332-quick-sheet .mb513-cloth-host .mb551-sticky-top{padding-top:2px!important;gap:5px!important}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar{margin:2px 0 4px!important}
+body.rd-v30 #mb332-quick-sheet .mb510-codex-item.mb513-has-char-pick:not(.active){border-color:rgba(52,211,153,.38)!important;background:rgba(16,185,129,.06)!important}
+.mb513-slot-badges{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px;max-width:100%}
+.mb513-slot-pill{display:inline-flex;align-items:center;padding:1px 5px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.25;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb513-slot-c1{background:rgba(16,185,129,.22);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.mb513-slot-c2{background:rgba(245,158,11,.22);color:#fcd34d;border:1px solid rgba(251,191,36,.4)}
+.mb513-slot-c3{background:rgba(168,85,247,.24);color:#d8b4fe;border:1px solid rgba(192,132,252,.4)}
 .mb513-cloth-host{display:flex;flex-direction:column;min-width:0}
 
 .mb513-preset-wrap{display:flex;flex-direction:column;gap:10px;padding:2px 0 8px}
@@ -6127,6 +6174,103 @@ body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-ci-en{
 body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-ci-ko{
   font-size:10.5px!important;line-height:1.2!important;
   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+
+
+/* v5.13.3: 칩 · 여백 · 글자크기 · 정렬 정밀 통일 */
+body.rd-v30 #mb332-quick-sheet .mb513-cloth-seg{
+  margin:0 0 6px!important;padding:3px!important;gap:4px!important;border-radius:10px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb551-sticky-top{
+  padding:2px 0 6px!important;gap:6px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row{
+  gap:6px!important;margin:0!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row .mb510-search-inp{
+  height:36px!important;min-height:36px!important;padding:0 11px!important;
+  font-size:12.5px!important;border-radius:9px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row .mb510-mini-btn{
+  height:36px!important;min-height:36px!important;padding:0 11px!important;
+  font-size:12px!important;font-weight:700!important;border-radius:9px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar{
+  margin:0!important;padding:3px!important;gap:4px!important;border-radius:10px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar button{
+  height:30px!important;min-height:30px!important;padding:0 8px!important;
+  font-size:12px!important;font-weight:700!important;border-radius:7px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb550-recent-row{
+  display:flex!important;align-items:center!important;gap:5px!important;
+  padding:2px 0!important;margin:0 0 4px!important;min-height:30px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb550-recent-row > span,
+body.rd-v30 #mb332-quick-sheet .mb550-recent-row > small{
+  font-size:11.5px!important;color:#8f97b4!important;line-height:1!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb550-recent-row button{
+  height:28px!important;min-height:28px!important;padding:0 9px!important;
+  font-size:11.5px!important;font-weight:600!important;border-radius:8px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  line-height:1!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-codex-status{
+  font-size:11.5px!important;line-height:1.3!important;color:#8f97b4!important;
+  margin:2px 0 4px!important;padding:0 2px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-codex-grid.is-vsec{
+  gap:11px!important;padding-top:2px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec{
+  gap:5px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-hd{
+  min-height:24px!important;padding:0 2px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-title{
+  font-size:12.5px!important;font-weight:800!important;line-height:1.2!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-cnt{
+  font-size:11px!important;font-weight:600!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid{
+  gap:6px!important;align-items:stretch!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb560-result{
+  display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;height:100%!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb560-result > .mb510-codex-item{
+  flex:1 1 auto!important;width:100%!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb560-result > button:not(.mb510-codex-item){
+  width:100%!important;height:24px!important;min-height:24px!important;padding:0 6px!important;
+  font-size:11px!important;font-weight:700!important;border-radius:7px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-codex-item{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  align-items:flex-start!important;text-align:left!important;
+  min-height:48px!important;padding:6px 9px!important;border-radius:10px!important;
+  gap:2px!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-codex-item .mb562-tag-primary,
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-ci-ko{
+  font-size:12.5px!important;font-weight:700!important;line-height:1.25!important;
+  letter-spacing:-.01em!important;max-width:100%!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-codex-item .mb562-tag-secondary,
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid .mb510-ci-en{
+  font-size:10.5px!important;font-weight:500!important;line-height:1.2!important;
+  color:rgba(188,196,220,.72)!important;max-width:100%!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-slot-badges{
+  margin-top:2px!important;gap:3px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-slot-pill{
+  font-size:9.5px!important;padding:0 5px!important;height:15px!important;line-height:15px!important;
 }
 
 </style>
