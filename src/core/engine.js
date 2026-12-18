@@ -11714,8 +11714,11 @@ window.resetAllSelections=function(options){
   syncFavButtons();
   window.rdMb401Codex?.clearActiveCustom?.();
   window.rdMb401Codex?.clearAllRefineTags?.({silent:true});
+  window.rdMb401Codex?.clearTabTags?.();
+  window.rdMb401Codex?.resetCastSlots?.();
   updateAllDynamicFilters();
   generate();
+  window.rdSyncCanvasDock?.();
   for(const id of [...V356_NOTICE_IDS,...V3581_NOTICE_IDS,"cine-frame-notice","bg-enrich-notice"])paintUiNotice(id,"");
 };
 

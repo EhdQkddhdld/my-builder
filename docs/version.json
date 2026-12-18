@@ -1,9 +1,9 @@
 {
-  "web": "5.11.0",
+  "web": "5.11.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-18",
   "apk": "1.5.2",
   "apk_version_code": 9,
   "app_url": "https://ehdqkddhdld.github.io/my-builder/",
-  "note": "v5.11.0 · 화풍연구소 삭제, 홈 개별 탭 NAI 인스펙터 승격, 스튜디오 화풍 탭 내 새 화풍·인스펙터 바로가기 통합"
+  "note": "v5.11.1 · 초기화 후 캐릭터 탭 점등 조건 보강(레거시 슬롯·단독 빈 슬롯·전체 초기화 경로 일원화) 및 상단 화살표 하단 진행바 잔광 제거"
 }

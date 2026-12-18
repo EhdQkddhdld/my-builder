@@ -4392,8 +4392,6 @@ dialog:focus-visible{outline:none !important;}
 
 /* === My Builder v5.7.1 Finger-Tracking Swipe & 12-Tab Progress === */
 #mb332-quick-sheet{touch-action:pan-y;overflow-x:hidden;}
-.mb571-tab-progress{position:relative;width:100%;height:3px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:-2px 0 8px;flex:0 0 auto;}
-.mb571-tab-progress-bar{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#818cf8);transition:transform 220ms cubic-bezier(0.22,1,0.36,1);}
 .mb571-swipe-peek{position:fixed;top:50%;transform:translateY(-50%);z-index:9998;padding:8px 13px;border-radius:12px;background:rgba(20,23,34,.92);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:13px;font-weight:700;letter-spacing:-0.01em;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(6px);transition:background 120ms ease,border-color 120ms ease,color 120ms ease,transform 120ms ease;}
 .mb571-swipe-peek.left{left:calc(14px + env(safe-area-inset-left,0px));}
 .mb571-swipe-peek.right{right:calc(14px + env(safe-area-inset-right,0px));}
@@ -4899,11 +4897,6 @@ body.rd-v30 #mb332-quick-sheet .mb332-qhead .mb332-qhead-btns{
 body.rd-v30 #mb332-quick-sheet .mb332-qhead .mb332-qhead-btns:empty{
   display:none!important;
 }
-body.rd-v30 #mb332-quick-sheet #mb571-tab-progress{
-  height:2px!important;
-  margin:0 0 4px!important;
-  border-radius:99px!important;
-}
 
 /* 3. Slim Bottom Thumb-Zone Pager & Compact CTA Wrapper */
 body.rd-v30 #mb332-quick-sheet .mb572-thumb-nav{
@@ -5012,15 +5005,8 @@ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-s
   border-radius:14px!important;
   background:#141724!important;
   border:1px solid rgba(255,255,255,.10)!important;
-  padding:4px 8px 6px!important;
+  padding:5px 8px!important;
   overflow:hidden!important;
-}
-body.rd-v30 #mb332-quick-sheet #mb571-tab-progress{
-  width:auto!important;
-  height:2px!important;
-  margin:-8px 6px 0!important;
-  border-radius:99px!important;
-  z-index:2!important;
 }
 body.rd-v30 #mb332-quick-sheet .mb332-qbody,
 body.rd-v30[data-rd-workspace=studio][data-studio-tab=image] #rd-nai-modal .rd-st-body:has(#mb332-quick-sheet:not([hidden]),.flow-refine-options:not(.mb332-refine-collapsed)) #mb332-quick-sheet .mb332-qbody{
