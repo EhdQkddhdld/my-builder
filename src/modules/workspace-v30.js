@@ -4963,6 +4963,12 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       add('path',{d:'M5 20v-1.5a7 7 0 0 1 14 0V20'});
      }else if(id==='cloth'){
       add('path',{d:'M8 4l4 2.5L16 4l4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z'});
+     }else if(id==='undress'){
+      add('path',{d:'M8 4l4 2.5L16 4l4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z'});
+      add('path',{d:'M4 20L20 4'});
+     }else if(id==='uc'){
+      add('circle',{cx:12,cy:12,r:9});
+      add('path',{d:'M5.6 5.6l12.8 12.8'});
      }else if(id==='expr'){
       add('circle',{cx:12,cy:12,r:9});
       add('path',{d:'M9 10h.01M15 10h.01'});
@@ -5000,17 +5006,21 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      }
      return svg;
     }
-    const MB590_LEGACY_TAB_MAP={undress:'cloth',action:'pose',light:'env',mood:'env',fx:'uc'};
+    const MB590_LEGACY_TAB_MAP={mood:'light'};
     let mb590PendingSubTab='';
     const mb332Tools=[
      {id:'style',label:'화풍',detailKey:''},
      {id:'char',label:'캐릭터',detailKey:''},
-     {id:'cloth',label:'의상·탈의',detailKey:''},
-     {id:'pose',label:'체위·동작',detailKey:''},
+     {id:'cloth',label:'의상',detailKey:''},
+     {id:'undress',label:'탈의·노출',detailKey:''},
+     {id:'pose',label:'체위',detailKey:''},
+     {id:'action',label:'동작',detailKey:''},
      {id:'expr',label:'표정·시선',detailKey:''},
      {id:'shot',label:'샷·구도',detailKey:''},
-     {id:'env',label:'배경·조명',detailKey:''},
-     {id:'uc',label:'효과·제외',detailKey:''}
+     {id:'env',label:'배경',detailKey:''},
+     {id:'light',label:'조명·분위기',detailKey:''},
+     {id:'fx',label:'체액·효과',detailKey:''},
+     {id:'uc',label:'제외 (UC)',detailKey:''}
     ];
     const mb332ToolBtns=new Map();
     const MB332_POSE_SHORT={'1v1-missionary':'정상위','1v1-doggy':'후배위','1v1-cowgirl':'기승위','1v1-standing-sex':'서서 뒤로','1v1-lotus':'연꽃 자세'};
@@ -5045,7 +5055,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      const charRaw=api401?.getCastSummary?.()||mb332ActiveChipLabel('group-char','선택');
      const charSub=tabTagCnt('char')?charRaw+' · '+tabTagCnt('char'):charRaw.length>8?charRaw.slice(0,8)+'…':charRaw;
      const poseObj=getCurrentPoseObj();
-     const poseLive=tabTagCnt('pose')+tabTagCnt('action')+tabCustomCnt('pose')+tabCustomCnt('action');
+     const poseLive=tabTagCnt('pose')+tabCustomCnt('pose');
      const poseHas=Boolean(poseObj)||poseLive>0;
      const poseOvLbl=poseObj&&!poseObj.customPose&&typeof window.rdReadPromptOverrides==='function'?(window.rdReadPromptOverrides()?.poses?.[poseObj.id]?.label||'').trim():'';
      const poseRaw=poseObj?(poseOvLbl||MB332_POSE_SHORT[poseObj.id]||poseObj.label.split(' (')[0].trim()):(poseLive?('태그 '+poseLive):'선택');
@@ -5064,14 +5074,14 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const n=ids.reduce((a,id)=>a+tabTagCnt(id)+tabCustomCnt(id),0);
       return {has:n>0,sub:n>0?(n+'개'):fallback};
      };
-     const clothS=sumTabs(['cloth','undress'],'검색');
+     const clothS=sumTab('cloth','검색');
      const exprS=sumTab('expr','검색');
      const undressS=sumTab('undress','검색');
      const actionS=sumTab('action','검색');
      const fxS=sumTab('fx','검색');
-     const envS=sumTabs(['env','light'],'검색');
+     const envS=sumTab('env','검색');
      const lightS=sumTab('light','검색');
-     const ucS=sumTabs(['uc','fx'],'검색');
+     const ucS=sumTab('uc','검색');
      return {
       labels:{style:styleSub,char:charSub,pose:poseSub,shot:shotSub,cloth:clothS.sub,expr:exprS.sub,undress:undressS.sub,action:actionS.sub,fx:fxS.sub,env:envS.sub,light:lightS.sub,uc:ucS.sub},
       filled:{style:styleHas,char:charHas,pose:poseHas,shot:shotHas,cloth:clothS.has,expr:exprS.has,undress:undressS.has,action:actionS.has,fx:fxS.has,env:envS.has,light:lightS.has,uc:ucS.has}
@@ -5466,6 +5476,23 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        castBar.append(sw);
       }
       body.append(castBar);
+      if(slots.length>=2){
+       let sx=0,sy=0,swiping=false;
+       const onSlotSwipe=(dir)=>{
+        const nextIdx=(activeIdx+dir+slots.length)%slots.length;
+        if(api401?.setActiveCastIdx?.(nextIdx)){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
+       };
+       body.addEventListener('touchstart',e=>{
+        if(e.touches.length!==1||e.target?.closest?.('.mb332-qtabs,.mb551-subcat-bar,input,textarea'))return;
+        sx=e.touches[0].clientX;sy=e.touches[0].clientY;swiping=true;
+       },{passive:true});
+       body.addEventListener('touchend',e=>{
+        if(!swiping||!e.changedTouches.length)return;
+        swiping=false;
+        const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+        if(Math.abs(dx)>=58&&Math.abs(dx)>Math.abs(dy)*1.6)onSlotSwipe(dx<0?1:-1);
+       },{passive:true});
+      }
       if(slots.length<6){
        const addRow=node('div',null,'mb564-cast-add-row');
        const addF=button('+ 캐릭',()=>{
@@ -5712,17 +5739,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       });
      }
      mb332Sheet.append(body);
-     const thumbNav=node('div',null,'mb572-thumb-nav');
-     thumbNav.setAttribute('aria-label','이전 및 다음 탭 이동');
-     const tPrev=button(prev?('‹ '+prev.label):'‹ 전체',()=>switchToTool(prev?prev.id:'','right'));
-     tPrev.className='mb551-next mb564-prev mb572-tn-prev';
-     tPrev.setAttribute('aria-label',prev?('이전 탭: '+prev.label):'전체 탭으로');
-     const tMid=node('span',null,'mb572-tn-mid',(curIdx+1)+' / '+mb332Tools.length);
-     const tNext=button(next?(next.label+' ›'):'완료 ✓',()=>switchToTool(next?next.id:'','left'));
-     tNext.className='mb551-next mb572-tn-next';
-     tNext.setAttribute('aria-label',next?('다음 탭: '+next.label):'완료');
-     thumbNav.append(tPrev,tMid,tNext);
-     mb332Sheet.append(thumbNav);
      if(keepScroll>0)body.scrollTop=keepScroll;
      mb332SyncDockLabels();
      mb332FitSheetNow();
@@ -10712,13 +10728,52 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function mountActiveTray(dock,wrap,changed){
    const tray=node('div',null,'mb550-active-tray');
    const list=node('div',null,'mb551-tray-list');
-   const summary=button('',()=>{
-    list.hidden=!list.hidden;
+   const syncTrayExpandClass=()=>{
+    const expanded=!tray.hidden&&!list.hidden;
+    document.body.classList.toggle('mb513-tray-expanded',expanded);
+    if(expanded)document.body.classList.remove('mb513-dock-folded');
+   };
+   const setTrayOpen=open=>{
+    if(tray.hidden)return;
+    list.hidden=!open;
+    syncTrayExpandClass();
     paintTray();
     if(!list.hidden&&!state.loaded)loadCodex().then(()=>{if(dock.isConnected&&!list.hidden)paintTray();}).catch(()=>{});
-   });
+   };
+   const summary=button('',()=>setTrayOpen(list.hidden));
    summary.className='mb551-tray-summary';
-   list.hidden=true;tray.append(summary,list);if(wrap)wrap.after(tray);else dock.prepend(tray);
+   list.hidden=true;tray.append(summary,list);
+   if(wrap)wrap.after(tray);else dock.prepend(tray);
+   if(!dock.querySelector('.mb513-dock-grabber')){
+    const grabber=button('',()=>{
+     if(document.body.classList.contains('mb513-tray-expanded')){setTrayOpen(false);return;}
+     document.body.classList.toggle('mb513-dock-folded');
+    });
+    grabber.className='mb513-dock-grabber';
+    grabber.setAttribute('aria-label','12탭 도구함 접기 또는 펼치기');
+    grabber.append(node('span',null,'mb513-dock-pill',''));
+    dock.prepend(grabber);
+    let vy0=0,vx0=0,vTrack=false;
+    dock.addEventListener('touchstart',e=>{
+     if(e.touches.length!==1)return;
+     const inList=e.target?.closest?.('.mb551-tray-list');
+     if(inList&&inList.scrollTop>4)return;
+     vx0=e.touches[0].clientX;vy0=e.touches[0].clientY;vTrack=true;
+    },{passive:true});
+    dock.addEventListener('touchend',e=>{
+     if(!vTrack||!e.changedTouches.length)return;
+     vTrack=false;
+     const dx=e.changedTouches[0].clientX-vx0,dy=e.changedTouches[0].clientY-vy0;
+     if(Math.abs(dy)<44||Math.abs(dy)<=Math.abs(dx)*1.4)return;
+     if(dy<0){
+      if(document.body.classList.contains('mb513-dock-folded'))document.body.classList.remove('mb513-dock-folded');
+      else if(!tray.hidden&&list.hidden)setTrayOpen(true);
+     }else{
+      if(!tray.hidden&&!list.hidden)setTrayOpen(false);
+      else document.body.classList.add('mb513-dock-folded');
+     }
+    },{passive:true});
+   }
    function paintTray(){
     if(!dock.isConnected)return;
     const items=TAB_TAG_IDS.flatMap(id=>(state.tabTags[id]||[]).map(item=>({item,id,arr:state.tabTags[id]})));
@@ -10739,6 +10794,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     tray.hidden=!items.length;
     if(tray.hidden)list.hidden=true;
+    syncTrayExpandClass();
     const scroll=list.scrollTop;
     list.replaceChildren();
     const labels=[];
@@ -10791,6 +10847,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       appendSearchTagLabel(nameEl,item.tag,getKoForTag(item.tag),{prefix,displayTag:formatWeightedTag(item)});
      }
      row.append(nameEl);
+     if(slotNo&&!chip&&typeof roleStepButton==='function'){
+      row.append(roleStepButton(item,paintTray,changed));
+     }
      const act=fn=>()=>{
       if(!row.isConnected||arr&&!arr.includes(item))return;
       pushUndo(slotNo?CAST_SLOTS_KEY:chip?CUSTOM_ACTIVE_KEY:TAB_TAGS_KEY,true);
@@ -11300,14 +11359,87 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(searching&&host.scrollTop!==0)host.scrollTop=0;
   }
   const SUB_FILTERS={
-   cloth:[['탈의·노출','__tab:undress'],['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['속옷',['underwear']],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
-   pose:[['동작·자세','__tab:action'],['팔·손','__tab:action:gesture,interaction'],['다리·자세','__tab:action:posture'],['움직임','__tab:action:kinetic'],['전투','__tab:action:combat']],
-   env:[['조명·분위기','__tab:light'],['장소·배경',['setting']],['가구·소품',['props']],['소지품',['handheld']],['무기',['weapon']],['조명·날씨','__tab:light:atmosphere'],['채색·연출','__tab:light:style'],['V5 전용','__tab:light:nai_v5']],
-   uc:[['체액·효과','__tab:fx']],
-   action:[['팔·손',['gesture','interaction']],['다리·자세',['posture']],['움직임',['kinetic']],['전투',['combat']]],
-   light:[['조명·날씨',['atmosphere']],['채색·연출',['style']],['V5 전용',['nai_v5']]],
-   expr:[['표정',['expression']],['눈·시선',['eyes']]]
+   char:[['머리·헤어','@char:hair'],['눈·얼굴','@char:face'],['체형·신체','@char:body'],['종족·귀·꼬리','@char:race'],['연령·성별','@char:demo']],
+   cloth:[['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['속옷·수영복','@cloth:inner'],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
+   undress:[['전신 노출·누드','@undress:nude'],['상의 탈의·젖힘','@undress:top'],['하의·속옷 탈의','@undress:bottom'],['옷 찢어짐·흐트러짐','@undress:torn'],['비침·밀착','@undress:sheer']],
+   pose:[['정상위','@pose:missionary'],['후배위','@pose:doggy'],['기승위','@pose:cowgirl'],['오럴','@pose:oral'],['가슴·손·발','@pose:hand_foot'],['입위·좌위','@pose:stand_sit'],['애널','@pose:anal'],['단독·자위','@pose:solo'],['사후','@pose:after']],
+   action:[['머리·얼굴','@action:head'],['팔·손','@action:arm'],['다리·발','@action:leg'],['상체·전신','@action:body'],['이동·전투','@action:move']],
+   expr:[['감정·표정','@expr:mood'],['눈·시선','@expr:eyes'],['입·혀','@expr:mouth'],['홍조·눈물','@expr:blush']],
+   shot:[['거리·프레이밍','@shot:dist'],['앵글·시점(POV)','@shot:angle'],['부위 포커스','@shot:focus'],['렌즈·심도','@shot:lens']],
+   env:[['실내·방','@env:indoor'],['야외·자연','@env:outdoor'],['도시·시설','@env:urban'],['가구·소품',['props']],['소지품·무기',['handheld','weapon']]],
+   light:[['조명·빛','@light:lighting'],['날씨·시간대','@light:weather'],['색감·채색','@light:color'],['연출·질감',['style']],['V5 전용',['nai_v5']]],
+   fx:[['체액·사정','@fx:fluid'],['땀·김·젖음','@fx:sweat'],['신체 반응·자국','@fx:body'],['화면 효과','@fx:screen']],
+   uc:[['품질·작화 붕괴','@uc:quality'],['인체·손가락 오류','@uc:anatomy'],['텍스트·레이아웃','@uc:layout'],['색감·노이즈','@uc:color']]
   };
+  const SUB_BUCKET_RE={
+   'char:hair':/(?:hair|bangs|ponytail|twintails|braid|ahoge|bun|bob_cut|hime_cut|drill|sidelocks|bald)/,
+   'char:face':/(?:eye|pupil|sclera|eyelash|eyebrow|freckle|mole|fang|makeup|lipstick|scar|face|cheek|earring)/,
+   'char:body':/(?:breast|chest|cleavage|nipple|thigh|hip|ass|butt|waist|navel|abs|muscle|skin|tan|tall|petite|plump|curvy|slender|futanari|penis|pussy|armpit|collarbone|back|shoulder|foot|feet|toe|finger|nail|body)/,
+   'char:race':/(?:ears|tail|horn|wing|halo|elf|demon|angel|kemonomimi|furry|cat_girl|fox_girl|wolf|bunny|dragon|vampire|orc|goblin|monster|mermaid|oni|kitsune|alien|android|cyborg|robot|animal)/,
+   'char:demo':/(?:girl|boy|woman|man|male|female|solo|multiple|couple|loli|shota|milf|mature|older|young|age|tall|short|child|adult|dark-skinned|pale_skin)/,
+   'cloth:inner':/(?:underwear|panties|bra|lingerie|swimsuit|bikini|leotard|bodysuit|babydoll|negligee|corset|garter|thong|fundoshi|bloomers|boxers|briefs)/,
+   'undress:nude':/(?:nude|completely_nude|naked|no_clothes|no_panties|no_bra|bottomless|topless|nipples|areolae|pussy|penis|pubic_hair|uncensored)/,
+   'undress:top':/(?:shirt_lift|clothes_lift|dress_lift|bra_lift|bra_pull|open_shirt|open_jacket|open_clothes|off_shoulder|cleavage|sideboob|underboob|breasts_out|one_breast_out|strap_slip|unbuttoned)/,
+   'undress:bottom':/(?:panties_aside|panties_down|panties_around|pants_down|skirt_lift|skirt_hold|pantyshot|crotchless|zipper|unzipped|pulling_down|pulled_down)/,
+   'undress:torn':/(?:torn|ripped|damaged|disheveled|wardrobe_malfunction|slip|falling_off|untied|loose|messy_clothes|undressing|removing)/,
+   'undress:sheer':/(?:see-through|sheer|transparent|wet_clothes|translucent|tight|skin-tight|latex|clingy|body_contour|nipple_poke)/,
+   'pose:missionary':/(?:missionary|mating_press|piledriver|anvil|on_back.*sex|spread_legs.*sex|legs_up.*sex|prone_bone)/,
+   'pose:doggy':/(?:doggystyle|from_behind|all_fours|bent_over|spit_roast|standing_sex_from_behind|prone)/,
+   'pose:cowgirl':/(?:cowgirl|reverse_cowgirl|girl_on_top|woman_on_top|straddling|riding|amazon_position)/,
+   'pose:oral':/(?:fellatio|blowjob|deepthroat|irrumatio|cunnilingus|69|sixty-nine|facesitting|oral|licking_penis|licking_pussy|testicle_sucking|double_fellatio|gangbang_oral|auto_fellatio)/,
+   'pose:hand_foot':/(?:paizuri|titfuck|handjob|footjob|thigh_sex|intercrural|buttjob|grinding|fingering|fisting|frottage|tribadism|breast_press|double_handjob|double_paizuri)/,
+   'pose:stand_sit':/(?:standing_sex|sitting_sex|lotus|suspended_congress|spooning|sideways|wall_sex|against_wall|desk_sex|chair_sex|carry|lifted)/,
+   'pose:anal':/(?:anal|double_penetration|triple_penetration|pegging|butt_plug|prostate|enema|a2m)/,
+   'pose:solo':/(?:masturbation|solo|dildo|vibrator|sex_toy|self_fondle|clitoral|object_insertion|tentacle|machine)/,
+   'pose:after':/(?:after_sex|afterglow|cum_overflow|used_condom|exhausted|post-coital|resting|sleeping_together)/,
+   'action:head':/(?:head|neck|chin|hair_pull|hair_flip|hair_tuck|headpat|kiss|french_kiss|cheek|forehead|whisper|bite|lick|suck|looking_back|turning_head|nodding|resting_head|face_to_face)/,
+   'action:arm':/(?:arm|hand|finger|wrist|palm|fist|elbow|shoulder|v_sign|peace|pointing|waving|salute|clapping|snapping|holding|grabbing|groping|fondling|pinching|squeezing|caressing|covering|reaching|pushing|pulling|slapping|strangling|choking|scratching|interlocked)/,
+   'action:leg':/(?:leg|knee|foot|feet|toe|thigh|ankle|heel|kick|stomp|squat|kneel|seiza|tiptoe|splits|cross-legged|wariza|lap_pillow|stepping|treading|leg_lock|spread_legs)/,
+   'action:body':/(?:stand|sit|lie|lying|on_back|on_stomach|on_side|all_fours|bent_over|lean|arch|stretch|crouch|hug|embrace|cuddle|carry|lift|pin|pressed_against|kabedon|straddle|mount|tachi-e|bowing|curtsy|sleeping|resting|lounging)/,
+   'action:move':/(?:walk|run|jog|sprint|jump|leap|fly|float|swim|wade|climb|fall|drop|dive|dance|spin|dodge|dash|ride|driving|fight|combat|battle|attack|punch|slash|shoot|aim|dual_wield|parry|block|guard|cast|spell|trigger_discipline)/,
+   'expr:mood':/(?:smile|grin|laugh|smirk|happy|sad|angry|annoyed|scowl|frown|pout|surprised|shocked|scared|fear|nervous|shy|embarrassed|smug|seductive|aroused|ahegao|ecstasy|orgasm|bored|serious|expressionless|blank|confident|evil|yandere|tsundere)/,
+   'expr:eyes':/(?:eye|gaze|looking|stare|wink|blink|closed_eyes|half-closed|narrowed|wide-eyed|rolling_eyes|cross-eyed|upturned|downturned|sideways_glance|glare|empty_eyes|heart-shaped_pupils|glowing_eyes|sanpaku)/,
+   'expr:mouth':/(?:mouth|lip|tongue|fang|teeth|bite|biting|open_mouth|closed_mouth|parted_lips|licking|drool|saliva|puckered|whistling|yawning|screaming|shouting|panting|heavy_breathing|gag|puffing)/,
+   'expr:blush':/(?:blush|flushed|red_face|red_ears|tear|cry|crying|sob|sweatdrop|nosebleed|shy|embarrassed|steam_from)/,
+   'shot:dist':/(?:close-up|portrait|upper_body|cowboy_shot|full_body|wide_shot|long_shot|medium_shot|extreme_close-up|thighs_up|cropped|far_away|tight_framing|establishing)/,
+   'shot:angle':/(?:from_above|from_below|from_behind|from_side|from_front|high_angle|low_angle|dutch_angle|eye-level|top-down|overhead|bird's-eye|worm's-eye|pov|first-person|over-the-shoulder|profile|three-quarter|upside-down|dynamic_angle|foreshortening|vanishing_point)/,
+   'shot:focus':/(?:_focus$|face_focus|breast_focus|ass_focus|butt_focus|hip_focus|foot_focus|feet_focus|hand_focus|eye_focus|back_focus|pussy_focus|crotch_focus|armpit_focus|thigh_focus|navel_focus|solo_focus|male_focus|female_focus)/,
+   'shot:lens':/(?:bokeh|depth_of_field|blurry|fisheye|telephoto|wide-angle|lens_flare|vignette|motion_blur|chromatic_aberration|tilt-shift|panoramic|widescreen|split_screen|mirror|reflection|framing)/,
+   'env:indoor':/(?:indoors|room|bedroom|bathroom|kitchen|living_room|classroom|library|office|hallway|corridor|stairs|elevator|locker|onsen|bathhouse|sauna|hotel|motel|love_hotel|bar|cafe|restaurant|shop|store|gym|hospital|clinic|prison|dungeon|church|shrine_interior|train_interior|car_interior|backseat|curtain|window)/,
+   'env:outdoor':/(?:outdoors|sky|cloud|forest|woods|tree|park|garden|flower|field|meadow|grass|mountain|hill|beach|ocean|sea|water|river|lake|pool|waterfall|island|desert|snow|ice|cave|cliff|ruins|nature|landscape|horizon|moon|star|sun)/,
+   'env:urban':/(?:city|street|alley|road|sidewalk|crosswalk|bridge|building|skyscraper|rooftop|balcony|station|train|subway|bus|airport|school|campus|shrine|temple|castle|town|village|market|festival|stadium|stage|amusement_park|parking|neon|cyberpunk)/,
+   'light:lighting':/(?:light|lighting|backlight|rim_light|sunlight|moonlight|candlelight|neon|glow|shadow|chiaroscuro|volumetric|god_rays|sunbeam|lens_flare|spotlight|dimly_lit|dark|bright|contrast|silhouette|reflection|caustics)/,
+   'light:weather':/(?:day|night|sunset|sunrise|twilight|dusk|dawn|evening|morning|noon|midnight|rain|snow|fog|mist|storm|thunder|lightning|wind|breeze|overcast|cloudy|clear_sky|starry_sky|autumn|spring|summer|winter)/,
+   'light:color':/(?:color|colour|monochrome|greyscale|sepia|pastel|vibrant|muted|warm_color|cool_color|neon_color|gradient|palette|tone|saturated|desaturated|complementary|high_contrast|flat_color|cel_shading|painterly|watercolor|oil_painting|sketch|lineart|no_lineart)/,
+   'fx:fluid':/(?:cum|semen|ejaculation|creampie|bukkake|facial|pussy_juice|squirt|saliva|drool|milk|lactation|urine|pee|lubricant|slime|drip|splatter|puddle|trail)/,
+   'fx:sweat':/(?:sweat|perspiration|wet|soaked|drenched|steam|vapor|breath|condensation|water_drop|splash|ripple|bubble|foam)/,
+   'fx:body':/(?:blush|flush|hickey|bite_mark|bruise|scratch|scar|vein|goosebump|trembl|shiver|twitch|heartbeat|stomach_bulge|x-ray|cross-section|internal|ahegao|panting|exhausted|glowing_body|tattoo_glow)/,
+   'fx:screen':/(?:blur|motion_lines|speed_lines|emphasis_lines|sparkle|glitter|particle|petal|feather|smoke|fire|flame|ember|lightning|aura|magic|halo|lens_flare|chromatic|glitch|vignette|bokeh|hearts|music_note|sound_effects)/,
+   'uc:quality':/(?:worst_quality|low_quality|bad_quality|normal_quality|displeasing|amateur|ugly|deficient|inadequate|incomplete|subpar|unsatisfactory|cheesy|poorly_drawn|sketchy|unfinished|messy|fewer_details|low_detail|lowres)/,
+   'uc:anatomy':/(?:anatomy|hand|finger|digit|arm|leg|foot|feet|toe|limb|face|eye|mouth|ear|neck|head|body|proportion|mutated|deformed|malformed|disfigured|distorted|extra_|missing_|fused_|too_many|asymmetric|cloned|stiff_pose|bad_posture)/,
+   'uc:layout':/(?:text|watermark|signature|logo|username|artist_name|caption|subtitle|speech_bubble|comic|4koma|border|frame|letterboxed|pillarboxed|cropped|cut_off|out_of_frame|split_screen|collage|reference|sheet|sequence|grid|extra_people|crowd|cluttered)/,
+   'uc:color':/(?:overexposed|underexposed|washed_out|dull_color|uneven_color|disorganized_color|unrealistic_color|yellow_tint|yellow_tone|white_haze|white_blank|blotch|artifact|jpeg|noise|grain|banding|vertical_lines|harsh_shadow|flat_lighting|chromatic)/
+  };
+  function matchSubFilter(tabId,r,subs){
+   if(!subs)return true;
+   if(typeof subs==='string'&&subs.startsWith('@')){
+    const bKey=subs.slice(1);
+    const re=SUB_BUCKET_RE[bKey];
+    const k=normKey(r[0]);
+    if(bKey==='char:hair'&&r[3]==='hair')return true;
+    if(bKey==='char:face'&&r[3]==='eyes')return true;
+    if(bKey==='char:race'&&r[2]==='creature')return true;
+    if(bKey==='char:demo'&&r[3]==='demographics')return true;
+    if(bKey==='cloth:inner'&&r[3]==='underwear')return true;
+    if(bKey==='expr:eyes'&&r[3]==='eyes')return true;
+    if(re&&re.test(k))return true;
+    return false;
+   }
+   if(Array.isArray(subs)){
+    return subs.includes(tabId==='light'&&r[2]==='nai_v5'?r[2]:r[3]);
+   }
+   return true;
+  }
   function makeCart(row,input,current,undoKey,insert,finish,remove){
    const top=node('div',null,'mb551-sticky-top');
    const captureCartUndo=()=>captureUndoSnapshot(typeof undoKey==='function'?undoKey():undoKey,true);
@@ -11413,7 +11545,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const lastSubTabByRoot=new Map();
   function renderUnifiedTabSearch(host,rootTabId,opts={}){
    if(!host||!TAB_TAG_IDS.includes(rootTabId))return;
-   const MERGED_CHILD={cloth:'undress',pose:'action',env:'light',uc:'fx'};
+   const MERGED_CHILD={};
    let tabId=(opts.initialSubTab&&TAB_TAG_IDS.includes(opts.initialSubTab))?opts.initialSubTab:(lastSubTabByRoot.get(rootTabId)||rootTabId);
    let meta=TAB_SEARCH_META[tabId]||TAB_SEARCH_META[rootTabId];
    const onChange=typeof opts.onChange==='function'?opts.onChange:()=>{};
@@ -11454,6 +11586,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     targetBar=bar;
     syncTargetBarLabels();
+    const cycleTarget=(dir)=>{
+     if(targetBarItems.length<2)return;
+     const curIdx=Math.max(0,targetBarItems.findIndex(it=>it.btn.getAttribute('aria-pressed')==='true'));
+     const nextIdx=(curIdx+dir+targetBarItems.length)%targetBarItems.length;
+     targetBarItems[nextIdx]?.btn?.click();
+    };
+    let tsx=0,tsy=0,tsw=false;
+    const attachSwipe=el=>{
+     el.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1||e.target?.closest?.('.mb551-subcat-bar,.mb332-qtabs,.mb551-pending-bar,.mb565-recent-rail,input,textarea'))return;
+      tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;tsw=true;
+     },{passive:true});
+     el.addEventListener('touchend',e=>{
+      if(!tsw||!e.changedTouches.length)return;
+      tsw=false;
+      const dx=e.changedTouches[0].clientX-tsx,dy=e.changedTouches[0].clientY-tsy;
+      if(Math.abs(dx)>=56&&Math.abs(dx)>Math.abs(dy)*1.6)cycleTarget(dx<0?1:-1);
+     },{passive:true});
+    };
+    attachSwipe(bar);
+    attachSwipe(wrap);
    }
 
    /* 1) Selected Live Tags + Weight Controls + Save as Preset */
@@ -11552,7 +11705,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    let subs=null;
    if(SUB_FILTERS[rootTabId]){
     const bar=node('div',null,'mb551-subcat-bar');
-    const rootLbl=rootTabId==='uc'?'제외(UC)':rootTabId==='pose'?'체위':'전체';
+    const rootLbl='전체';
     for(const [label,keys] of [[rootLbl,null],...SUB_FILTERS[rootTabId]]){
      const isInitMatch=(typeof keys==='string'&&keys==='__tab:'+tabId)||(keys===null&&tabId===rootTabId);
      const pill=button('',()=>{
@@ -11740,7 +11893,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const rawQ=(qInp.value||'').trim();
     if(reset||!filtered.length){
      const res=proModel=searchCodexSmart(rawQ,{tabId});
-     filtered=!rawQ&&subs?res.rows.filter(r=>subs.includes(tabId==='light'&&r[2]==='nai_v5'?r[2]:r[3])):res.rows;fallback=res.fallbackRows;
+     filtered=!rawQ&&subs?res.rows.filter(r=>matchSubFilter(tabId,r,subs)):res.rows;fallback=res.fallbackRows;
      lastFuzzy=res.fuzzy;
     }
     const destInfo=getDestInfo();
@@ -11828,6 +11981,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function roleStepButton(item,paint,changed){
    const existing=String(item.tag).match(SLOT_ROLE_RE)?.[0].toLowerCase()||'';
    const idx=Math.max(0,SLOT_ROLE_VALUES.indexOf(item.rolePrefix||existing));
+   const curVal=SLOT_ROLE_VALUES[idx];
+   const roleHints=['기본 (역할 지정 없음)','주체 (source# · 하는 쪽)','대상 (target# · 당하는 쪽)','상호 (mutual# · 서로)'];
    const b=button(SLOT_ROLE_LABELS[idx],()=>{
     pushUndo(CAST_SLOTS_KEY,true);
     item.tag=item.tag.replace(SLOT_ROLE_RE,'');
@@ -11835,7 +11990,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     saveCastSlots();window.generate?.();paint();changed();
    });
    b.className='mb550-role-btn';
-   b.setAttribute('aria-label','태그 역할: '+SLOT_ROLE_LABELS[idx]);
+   b.dataset.role=curVal;
+   b.title=roleHints[idx];
+   b.setAttribute('aria-label','태그 역할: '+roleHints[idx]);
    return b;
   }
   function loadSlotTag(x){

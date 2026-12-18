@@ -5629,4 +5629,93 @@ body.rd-v30.rd-theme-light .mb512-tray-grp[data-scope=uc] .mb512-tray-grp-pill{b
  body.rd-v30 .mb401-studio-bar-head .mb408-bar-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
  body.rd-v30 .mb401-studio-bar-head .mb408-bar-acts > button{width:100%;justify-content:center;padding:0 8px!important;white-space:nowrap}
 }
+
+/* v5.13.0: 12탭 상하 스와이프(접기/풀확장) · 전체 프롬프트 풀 확장 · 역할 방향 컬러 배지 · 도감 모달 테마 통일 */
+body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:center;
+ height:18px;min-height:18px!important;padding:0!important;margin:-2px 0 2px;
+ border:0!important;background:transparent!important;cursor:pointer
+}
+body.rd-v30 #mb332-canvas-dock .mb513-dock-pill{
+ width:38px;height:4px;border-radius:999px;background:rgba(160,175,210,.36);transition:background-color .15s ease
+}
+body.rd-v30.rd-theme-light #mb332-canvas-dock .mb513-dock-pill{background:rgba(40,56,96,.24)}
+body.rd-v30 #mb332-canvas-dock .mb332-dock-btn{min-height:46px!important;padding:5px 4px!important}
+body.rd-v30.mb513-dock-folded #mb332-canvas-dock .mb332-dock-btn{display:none!important}
+body.rd-v30.mb513-dock-folded[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+ height:clamp(300px,62dvh,520px)!important;max-height:68dvh!important
+}
+body.rd-v30.mb513-tray-expanded[data-studio-tab=image] #rd-nai-modal #rd-nai-stage,
+body.rd-v30.mb513-tray-expanded[data-studio-tab=image] #rd-nai-modal .mb313-media{
+ display:none!important
+}
+body.rd-v30.mb513-tray-expanded .mb551-tray-list{
+ max-height:62dvh!important
+}
+body.rd-v30 .mb550-role-btn{
+ min-width:36px!important;padding:0 6px!important;font-size:11.5px!important;font-weight:700!important;
+ border-radius:7px!important;border:1px solid rgba(255,255,255,.14)!important;
+ background:rgba(255,255,255,.06)!important;color:#c9d2eb!important
+}
+body.rd-v30 .mb550-role-btn[data-role="source#"]{
+ background:rgba(59,130,246,.22)!important;border-color:rgba(96,165,250,.55)!important;color:#bfdbfe!important
+}
+body.rd-v30 .mb550-role-btn[data-role="target#"]{
+ background:rgba(245,158,11,.22)!important;border-color:rgba(251,191,36,.55)!important;color:#fde68a!important
+}
+body.rd-v30 .mb550-role-btn[data-role="mutual#"]{
+ background:rgba(168,85,247,.24)!important;border-color:rgba(192,132,252,.55)!important;color:#e9d5ff!important
+}
+body.rd-v30.rd-theme-light .mb550-role-btn{
+ background:#eef1f8!important;border-color:#cbd5e1!important;color:#334155!important
+}
+body.rd-v30.rd-theme-light .mb550-role-btn[data-role="source#"]{
+ background:#dbeafe!important;border-color:#60a5fa!important;color:#1d4ed8!important
+}
+body.rd-v30.rd-theme-light .mb550-role-btn[data-role="target#"]{
+ background:#fef3c7!important;border-color:#f59e0b!important;color:#b45309!important
+}
+body.rd-v30.rd-theme-light .mb550-role-btn[data-role="mutual#"]{
+ background:#f3e8ff!important;border-color:#a855f7!important;color:#7e22ce!important
+}
+/* 도감·칩 편집 모달 배경/카드 스튜디오 딥 옵시디언 & 라이트 테마 통일 */
+body.rd-v30 dialog.mb401-codex-dialog,
+body.rd-v30 dialog.mb401-ed-dialog{
+ background:#0b0d13!important;color:#f1f4fa!important;border-color:rgba(255,255,255,.10)!important
+}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb313-picker-head,
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb313-picker-body{
+ background:#0b0d13!important
+}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-seg{
+ background:#14161b!important;border-color:rgba(255,255,255,.09)!important
+}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-tag-card,
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-ed-card{
+ background:#14161b!important;border-color:rgba(255,255,255,.09)!important
+}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(.mb401-input,.mb401-search,input[type=search]){
+ background:#14161b!important;border-color:rgba(255,255,255,.12)!important;color:#f1f4fa!important
+}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(.mb401-cat-chip,.mb401-tool-chip,.mb401-recent-chip){
+ background:#181b22!important;border-color:rgba(255,255,255,.11)!important;color:#e5e9f5!important
+}
+body.rd-v30 :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-rel-chip{
+ background:#1b1f29!important;color:#d2daf0!important
+}
+body.rd-v30.rd-theme-light dialog.mb401-codex-dialog,
+body.rd-v30.rd-theme-light dialog.mb401-ed-dialog,
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb313-picker-head,
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb313-picker-body{
+ background:#f5f7fb!important;color:#111827!important;border-color:rgba(15,23,42,.12)!important
+}
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-seg,
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-tag-card,
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) .mb401-ed-card,
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(.mb401-input,.mb401-search,input[type=search]){
+ background:#ffffff!important;border-color:rgba(15,23,42,.12)!important;color:#111827!important
+}
+body.rd-v30.rd-theme-light :is(.mb401-codex-dialog,.mb401-ed-dialog) :is(.mb401-cat-chip,.mb401-tool-chip,.mb401-recent-chip,.mb401-rel-chip){
+ background:#eef1f8!important;border-color:rgba(15,23,42,.12)!important;color:#1e293b!important
+}
 </style>
