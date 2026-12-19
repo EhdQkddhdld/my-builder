@@ -6086,23 +6086,28 @@ body.rd-v30 #mb332-quick-sheet .mb513-cloth-host .mb551-sticky-top{
 }
 
 
-/* === v5.13.2 Long-Press Tag Override Editor Modal (Dark Mode) === */
-dialog.mb513-tag-ed-dlg{margin:auto!important;width:min(360px,calc(100vw - 28px));max-width:none;padding:0;border:1px solid rgba(139,124,255,.32);border-radius:16px;background:#141724;color:#eef1fb;box-shadow:0 20px 50px rgba(0,0,0,.65);overflow:hidden}
+/* === v5.14.2 Long-Press Tag Override Editor Modal (High-Contrast Input + Unclipped Subcategory Chips) === */
+dialog.mb513-tag-ed-dlg{margin:auto!important;width:min(380px,calc(100vw - 28px));max-width:none;max-height:min(86dvh,640px);padding:0;border:1px solid rgba(139,124,255,.34);border-radius:16px;background:#141724;color:#eef1fb;box-shadow:0 20px 50px rgba(0,0,0,.65);overflow:hidden}
+dialog.mb513-tag-ed-dlg[open]{display:flex;flex-direction:column}
 dialog.mb513-tag-ed-dlg::backdrop{background:rgba(6,8,14,.72);backdrop-filter:blur(4px)}
-.mb513-tag-ed-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(139,124,255,.08)}
+.mb513-tag-ed-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(139,124,255,.08);flex-shrink:0}
 .mb513-tag-ed-tw{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mb513-tag-ed-title{font-size:13.5px;font-weight:800;color:#f3f5ff}
+.mb513-tag-ed-title{font-size:14px;font-weight:800;color:#f3f5ff}
 .mb513-tag-ed-en{font-size:11.5px;color:#9ea6c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mb513-tag-ed-x{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#cbd1e6;font-size:17px;cursor:pointer;flex-shrink:0}
-.mb513-tag-ed-body{display:flex;flex-direction:column;gap:8px;padding:13px 14px}
-.mb513-tag-ed-lbl{font-size:11.5px;font-weight:700;color:#aeb6d0;margin-top:2px}
-.mb513-tag-ed-inp{width:100%;height:36px;box-sizing:border-box;font-size:13px}
-.mb513-tag-ed-subs{display:flex;flex-wrap:wrap;gap:5px;max-height:132px;overflow-y:auto;padding:2px 0}
-.mb513-tag-ed-sub{padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c2c8de;font-size:11.5px;font-weight:600;cursor:pointer}
-.mb513-tag-ed-sub.active{background:rgba(139,124,255,.28);border-color:rgba(139,124,255,.58);color:#f6f7ff;font-weight:700}
-.mb513-tag-ed-chk{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:2px;border-radius:10px;background:rgba(240,104,120,.08);border:1px solid rgba(240,104,120,.22);font-size:12px;color:#f3c4cb;cursor:pointer}
+.mb513-tag-ed-x{width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cbd1e6;font-size:17px;cursor:pointer;flex-shrink:0}
+.mb513-tag-ed-body{display:flex;flex-direction:column;gap:10px;padding:14px;overflow-y:auto;flex:1 1 auto;min-height:0}
+.mb513-tag-ed-lbl{font-size:12px;font-weight:700;color:#b8c0da;margin-top:2px}
+body.rd-v30 dialog.mb513-tag-ed-dlg input.mb513-tag-ed-inp{width:100%!important;height:42px!important;min-height:42px!important;padding:0 12px!important;box-sizing:border-box!important;border-radius:10px!important;border:1.5px solid rgba(154,144,255,.46)!important;background:#1e2336!important;color:#f6f8ff!important;font-size:14px!important;font-weight:500!important;line-height:1.35!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)!important;outline:none!important}
+body.rd-v30 dialog.mb513-tag-ed-dlg input.mb513-tag-ed-inp::placeholder{color:#8f98b8!important;opacity:1!important}
+body.rd-v30 dialog.mb513-tag-ed-dlg input.mb513-tag-ed-inp:focus,
+body.rd-v30 dialog.mb513-tag-ed-dlg input.mb513-tag-ed-inp:focus-visible{border-color:#9b8cff!important;background:#242a42!important;box-shadow:0 0 0 3px rgba(139,124,255,.28)!important}
+body.rd-v30.rd-theme-light dialog.mb513-tag-ed-dlg input.mb513-tag-ed-inp{background:#ffffff!important;border-color:rgba(99,88,210,.45)!important;color:#141824!important;box-shadow:none!important}
+.mb513-tag-ed-subs{display:flex;flex-wrap:wrap;gap:6px;max-height:none;overflow:visible;padding:2px 0 4px}
+.mb513-tag-ed-sub{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#d0d6ea;font-size:12px;font-weight:600;line-height:1.35;cursor:pointer}
+.mb513-tag-ed-sub.active{background:rgba(139,124,255,.30);border-color:rgba(154,144,255,.68);color:#f6f7ff;font-weight:700}
+.mb513-tag-ed-chk{display:flex;align-items:center;gap:8px;padding:9px 11px;margin-top:2px;border-radius:10px;background:rgba(240,104,120,.09);border:1px solid rgba(240,104,120,.24);font-size:12.5px;color:#f3c4cb;cursor:pointer;flex-shrink:0}
 .mb513-tag-ed-chk input{width:16px;height:16px;accent-color:#f06878;margin:0}
-.mb513-tag-ed-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.08)}
+.mb513-tag-ed-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.08);flex-shrink:0}
 
 /* === v5.13.2 Compact Chip Scale: Sub-category, Related & Mix Toggle (Dark Mode) === */
 body.rd-v30 #mb332-quick-sheet .mb551-subcat-bar{gap:5px!important;padding:1px 0!important}
@@ -6413,4 +6418,112 @@ body.rd-v30 #mb332-quick-sheet .mb510-live-row{
 /* v5.14.1: 홈 헤더 초기화/설정 우측 정렬 및 하단 여백 보강 */
 body.rd-v30 #rd-v30-home .r25-home-head{margin-bottom:14px !important;}
 body.rd-v30 #rd-v30-home .r25-home-actions{margin-left:auto !important;}
+
+/* v5.14.2: 전체 프롬프트 그룹·태그 행 간격 및 버튼 크기 최적화 (폴드 8 커버 476px 기준) */
+body.rd-v30 .mb512-tray-grp{
+  margin:8px 0 11px !important;
+  padding-left:9px !important;
+  gap:6px !important;
+}
+body.rd-v30 .mb512-tray-grp:first-child{margin-top:4px !important;}
+body.rd-v30 .mb512-tray-grp-head{padding:2px 2px 4px !important;}
+body.rd-v30 .mb512-tray-grp-pill{font-size:11.5px !important;padding:3px 9px !important;}
+body.rd-v30 .mb512-tray-grp-cnt{font-size:11.5px !important;}
+body.rd-v30 .mb551-tray-row{
+  flex-wrap:nowrap !important;
+  padding:8px 9px !important;
+  gap:5px !important;
+  border-radius:10px !important;
+  border:1px solid rgba(255,255,255,.07) !important;
+  min-height:46px !important;
+}
+body.rd-v30.rd-theme-light .mb551-tray-row{
+  border-color:rgba(15,23,42,.09) !important;
+}
+body.rd-v30 .mb551-tray-row .mb551-tray-name{
+  gap:2px !important;
+  padding-right:4px !important;
+}
+body.rd-v30 .mb551-tray-row .mb551-tray-name .mb562-tag-primary{
+  font-size:13.5px !important;
+  line-height:1.25 !important;
+}
+body.rd-v30 .mb551-tray-row .mb551-tray-name .mb562-tag-secondary{
+  font-size:11.5px !important;
+  line-height:1.2 !important;
+}
+body.rd-v30 .mb551-tray-row button{
+  height:32px !important;
+  min-height:32px !important;
+  border-radius:8px !important;
+}
+body.rd-v30 .mb551-tray-row button.mb550-role-btn{
+  min-width:36px !important;
+  padding:0 7px !important;
+  font-size:11.5px !important;
+}
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn{
+  min-width:34px !important;
+  padding:0 7px !important;
+  font-size:11px !important;
+}
+body.rd-v30 .mb551-tray-row button.mb564-tray-wt-btn,
+body.rd-v30 .mb551-tray-row button.mb564-tray-del{
+  min-width:30px !important;
+  width:30px !important;
+  font-size:14px !important;
+}
+body.rd-v30 .mb551-tray-row button.mb564-tray-wt-val{
+  min-width:42px !important;
+  padding:0 5px !important;
+  font-size:12px !important;
+}
+@media (max-width: 390px){
+  body.rd-v30 .mb551-tray-row{padding:6px 7px !important;gap:3px !important;min-height:40px !important;}
+  body.rd-v30 .mb551-tray-row .mb551-tray-name .mb562-tag-primary{font-size:12.5px !important;}
+  body.rd-v30 .mb551-tray-row .mb551-tray-name .mb562-tag-secondary{font-size:10.5px !important;}
+  body.rd-v30 .mb551-tray-row button{height:28px !important;min-height:28px !important;}
+  body.rd-v30 .mb551-tray-row button.mb550-role-btn{min-width:30px !important;padding:0 5px !important;font-size:10.5px !important;}
+  body.rd-v30 .mb551-tray-row button.mb513-toggle-btn{min-width:28px !important;padding:0 5px !important;font-size:10px !important;}
+  body.rd-v30 .mb551-tray-row button.mb564-tray-wt-btn,
+  body.rd-v30 .mb551-tray-row button.mb564-tray-del{min-width:26px !important;width:26px !important;font-size:13px !important;}
+  body.rd-v30 .mb551-tray-row button.mb564-tray-wt-val{min-width:36px !important;padding:0 4px !important;font-size:11px !important;}
+}
+
+/* === v5.14.2: Unified Search Clear (X) Chip Size (36x36 matching 36px search input) & Keyboard Steady Layout === */
+body.rd-v30 #mb332-quick-sheet :is(.mb572-search-clr,.mb332-qsearch-clr,.mb401-clr-btn),
+body.rd-v30 .mb510-search-row .mb572-search-clr,
+body.rd-v30 .mb510-search-row .mb401-clr-btn{
+  flex:none!important;
+  width:36px!important;height:36px!important;
+  min-width:36px!important;min-height:36px!important;
+  padding:0!important;margin:0!important;
+  border-radius:9px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  background:rgba(255,255,255,.08)!important;
+  color:#e8ecf8!important;
+  font-size:16px!important;font-weight:700!important;line-height:1!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;cursor:pointer!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(.mb572-search-clr,.mb332-qsearch-clr,.mb401-clr-btn)[hidden],
+body.rd-v30 .mb510-search-row :is(.mb572-search-clr,.mb401-clr-btn)[hidden]{
+  display:none!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet :is(.mb572-search-clr,.mb332-qsearch-clr,.mb401-clr-btn),
+body.rd-v30.rd-theme-light .mb510-search-row :is(.mb572-search-clr,.mb401-clr-btn){
+  background:#eef0f6!important;color:#161822!important;border-color:rgba(22,24,34,.22)!important;
+}
+body.rd-v30 :is(dialog.mb401-codex-dialog,dialog.mb401-ed-dialog) .mb401-clr-btn{
+  flex:none!important;
+  width:42px!important;height:42px!important;
+  min-width:42px!important;min-height:42px!important;
+  padding:0!important;border-radius:10px!important;
+  font-size:16px!important;line-height:1!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+/* Keep quick-sheet steady without hiding sections or shifting padding when soft keyboard opens */
+body.rd-v30 #mb332-quick-sheet{overflow-anchor:none!important}
+body.rd-v30 #mb332-quick-sheet .mb332-qbody{overflow-anchor:none!important}
+
 </style>

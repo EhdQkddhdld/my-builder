@@ -4032,16 +4032,18 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
  const keyboardLayout=()=>{
   const ae=document.activeElement;
   const editing=Boolean(ae?.matches('input:not([type=range]):not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]'));
+  const inQuickSearch=Boolean(ae?.closest?.('#mb332-quick-sheet')&&ae?.matches?.('input[type=search],.mb510-search-inp,#mb336-qsearch,.mb336-qsearch'));
   const vvH=window.visualViewport?window.visualViewport.height:innerHeight;
   const shrunk=(!!window.visualViewport&&innerHeight-vvH>120)||Boolean(window.__rdAndroidIme);
   const kbdCompact=(vvH<=500)||(Boolean(window.visualViewport)&&vvH<innerHeight*0.78)||Boolean(window.__rdAndroidIme);
-  B.classList.toggle('mb313-keyboard',editing&&shrunk);
-  B.classList.toggle('mb5103-kbd-compact',kbdCompact);
-  if(kbdCompact)B.setAttribute('data-kbd-compact','1');else B.removeAttribute('data-kbd-compact');
+  /* v5.14.2: Do not collapse/jump quick-sheet layout when focusing search input with soft keyboard */
+  B.classList.toggle('mb313-keyboard',editing&&shrunk&&!inQuickSearch);
+  B.classList.toggle('mb5103-kbd-compact',kbdCompact&&!inQuickSearch);
+  if(kbdCompact&&!inQuickSearch)B.setAttribute('data-kbd-compact','1');else B.removeAttribute('data-kbd-compact');
   const qSheet=document.getElementById('mb332-quick-sheet');
   if(qSheet){
-   qSheet.classList.toggle('mb5103-kbd-compact',kbdCompact);
-   if(kbdCompact)qSheet.setAttribute('data-kbd-compact','1');else qSheet.removeAttribute('data-kbd-compact');
+   qSheet.classList.remove('mb5103-kbd-compact');
+   qSheet.removeAttribute('data-kbd-compact');
   }
   for(const dlg of document.querySelectorAll('dialog.mb401-ed-dialog')){
    dlg.classList.toggle('mb5103-kbd-compact',kbdCompact);
@@ -4051,7 +4053,25 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
  window.__rdSyncKeyboard=keyboardLayout;
  window.visualViewport?.addEventListener('resize',keyboardLayout);
  window.visualViewport?.addEventListener('scroll',keyboardLayout,{passive:true});
- document.addEventListener('focusin',keyboardLayout);document.addEventListener('focusout',()=>requestAnimationFrame(keyboardLayout));
+ document.addEventListener('focusin',e=>{
+  const t=e.target;
+  if(t?.closest?.('#mb332-quick-sheet')&&t?.matches?.('input[type=search],.mb510-search-inp,#mb336-qsearch,.mb336-qsearch')){
+   const stBody=document.querySelector('#rd-nai-modal .rd-st-body');
+   const qBody=document.querySelector('#mb332-quick-sheet .mb332-qbody');
+   const savedWinY=window.scrollY||0;
+   const savedStY=stBody?stBody.scrollTop:0;
+   const savedQbY=qBody?qBody.scrollTop:0;
+   const keepSteady=()=>{
+    if((window.scrollY||0)!==savedWinY)window.scrollTo(0,savedWinY);
+    if(stBody&&Math.abs(stBody.scrollTop-savedStY)>2)stBody.scrollTop=savedStY;
+    if(qBody&&Math.abs(qBody.scrollTop-savedQbY)>2)qBody.scrollTop=savedQbY;
+   };
+   requestAnimationFrame(keepSteady);
+   setTimeout(keepSteady,120);
+   setTimeout(keepSteady,280);
+  }
+  keyboardLayout();
+ });document.addEventListener('focusout',()=>requestAnimationFrame(keyboardLayout));
  let foldResizeTimer=0;
  const captureScrollAnchors=()=>{
   const anchors=[];
@@ -9359,6 +9379,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     pushRecentSearch(nextQ);paintRecent();syncClr();renderResults();
     ui.content.scrollTop=0;
    };
+   mb513ActiveCodexRefresh=()=>{if(ui.d.open&&resBox.isConnected)renderResults();};
+   ui.onCleanup(()=>{mb513ActiveCodexRefresh=null;});
    const renderResults=()=>{
     clearTimeout(dt);
     resBox.replaceChildren();
@@ -9416,12 +9438,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const r=matches[i];
       const card=node('article',null,'mb401-tag-card');
       const finalTag=r[10]?r[10]:dispTag(r[0]);
+      const uOv=getUserTagOverride(finalTag);
+      const codexTabMap={pose:'pose',clothing:'cloth',undress:'undress',expression:'expr',action:'action',scenery:'env',lighting:'light',fx:'fx',camera:'shot',character:'char'};
+      const guessTabId=uOv?.subTab||codexTabMap[r[2]]||'all';
       const top=node('div',null,'mb401-tag-card-top');
       const titleWrap=node('div',null,'mb401-tag-card-title');
       titleWrap.append(node('strong',null,null,finalTag));
+      if(uOv?.ko)titleWrap.append(node('span',null,'mb401-badge','표시명 · '+uOv.ko));
+      if(uOv?.hidden)titleWrap.append(node('span',null,'mb401-badge','숨김'));
       if(r[10])titleWrap.append(node('span',null,'mb401-badge','NAI 치환 ← '+dispTag(r[0])));
       else if(r[1]===9)titleWrap.append(node('span',null,'mb401-badge','V5 전용'));
       const acts=node('div',null,'mb401-card-acts');
+      const ed=button('편집',()=>{openTagOverrideModal(finalTag,guessTabId,()=>renderResults());});
+      ed.className='mb401-mini-btn';
       const cp=button('복사',()=>{
        if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
        navigator.clipboard?.writeText(finalTag).then(()=>window.rdToast?.('"'+finalTag+'" 복사했어요','ok')).catch(()=>window.rdToast?.('복사 실패','warn'));
@@ -9432,11 +9461,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        const guessCat=r[2]==='scenery'?'env':(r[2]==='pose'?'action':(r[2]==='appearance'?'expr':'fx'));
        lastCodexChipKind='refine';
        lastCodexRefineSub=guessCat;
-       openNewChipModal(anchor,{cat:guessCat,name:(r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
+       openNewChipModal(anchor,{cat:guessCat,name:(uOv?.ko||r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
       });
       mk.className='mb401-mini-btn mb401-primary';
-      acts.append(cp,mk);
+      acts.append(ed,cp,mk);
       top.append(titleWrap,acts);
+      bindTagLongPress(card,finalTag,guessTabId,()=>renderResults());
       const metaLine=node('span',null,'mb401-meta',(CAT_LABEL[r[2]]||r[2])+(r[3]&&r[3]!=='unclassified'?' · '+r[3]:'')+' · '+fmtCount(r[4]));
       card.append(top);
       if(r[5])card.append(node('p',null,'mb401-desc',r[5]));
@@ -10479,29 +10509,40 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const k=normKey(tag);
    return k?(readUserTagOverrides()[k]||null):null;
   }
+  let mb513ActiveCodexRefresh=null;
   function bindTagLongPress(el,tag,tabId,onSaved){
    if(!el||!tag)return;
-   let tId=0,sx=0,sy=0,fired=false;
+   let tId=0,sx=0,sy=0,armed=false,suppressClick=false;
    const clearT=()=>{if(tId){clearTimeout(tId);tId=0;}};
+   const disarm=()=>{clearT();armed=false;el.classList.remove('mb513-lp-arming');};
    el.addEventListener('pointerdown',e=>{
     if(e.button!==0&&e.pointerType==='mouse')return;
-    fired=false;sx=e.clientX;sy=e.clientY;
-    clearT();
+    if(e.target!==el&&e.target?.closest?.('.mb401-mini-btn,.mb401-rel-chip'))return;
+    suppressClick=false;sx=e.clientX;sy=e.clientY;
+    disarm();
     tId=setTimeout(()=>{
-     tId=0;fired=true;
+     tId=0;armed=true;
+     el.classList.add('mb513-lp-arming');
      try{window.rdHaptic?.('step');window.AndroidBridge?.hapticKind?.('step','normal');}catch(_){}
-     openTagOverrideModal(tag,tabId,onSaved);
     },420);
    });
    el.addEventListener('pointermove',e=>{
-    if(!tId)return;
-    if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearT();
+    if(!tId&&!armed)return;
+    if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)disarm();
    });
-   el.addEventListener('pointerup',clearT);
-   el.addEventListener('pointercancel',clearT);
+   el.addEventListener('pointerup',()=>{
+    const wasArmed=armed;
+    disarm();
+    if(wasArmed){
+     suppressClick=true;
+     openTagOverrideModal(tag,tabId,onSaved);
+     setTimeout(()=>{suppressClick=false;},120);
+    }
+   });
+   el.addEventListener('pointercancel',disarm);
    el.addEventListener('contextmenu',e=>{e.preventDefault();});
    el.addEventListener('click',e=>{
-    if(fired){fired=false;e.preventDefault();e.stopImmediatePropagation();}
+    if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();}
    },true);
   }
   function openTagOverrideModal(tag,tabId,onSaved){
@@ -10564,7 +10605,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     saveUserTagOverrides(map);
     closeDlg();
     if(typeof onSaved==='function')onSaved();
+    try{mb513ActiveCodexRefresh?.();}catch(_){}
     window.rdRefreshCanvasQuickSheet?.();
+    window.rdSyncCanvasDock?.();
+    window.rdMb401Codex?.syncGlobalSearch?.();
     window.rdToast?.('기본 태그 설정으로 복원했어요','ok');
    });
    resetBtn.className='mb513-preset-act-btn';
@@ -10580,7 +10624,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     saveUserTagOverrides(map);
     closeDlg();
     if(typeof onSaved==='function')onSaved();
+    try{mb513ActiveCodexRefresh?.();}catch(_){}
     window.rdRefreshCanvasQuickSheet?.();
+    window.rdSyncCanvasDock?.();
+    window.rdMb401Codex?.syncGlobalSearch?.();
     window.rdToast?.('태그 설정을 저장했어요','ok');
    });
    saveBtn.className='mb513-preset-act-btn is-primary';
@@ -11077,8 +11124,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      node('span',null,'mb513-dock-hint','▼ 내려서 이미지창 크게')
     );
     dock.prepend(grabber);
+    const abortShadeSwipe=()=>{
+     if(!vTrack&&!vDragging)return;
+     vTrack=false;vDragging=false;
+     if(inDragPreview||document.body.classList.contains('mb513-shade-live')||document.body.classList.contains('mb513-is-dragging')){
+      clearShadeVars();inDragPreview=false;previewOpened=false;syncTrayExpandClass();
+     }
+    };
+    dock._mb513AbortSwipe=abortShadeSwipe;
     const onSwipeStart=e=>{
-     if(e.touches.length!==1)return;
+     if(e.touches.length!==1||document.body.classList.contains('mb513-tag-dragging'))return;
      vFromList=e.currentTarget===list;
      const expanded=document.body.classList.contains('mb513-tray-expanded');
      const folded=document.body.classList.contains('mb513-dock-folded');
@@ -11099,6 +11154,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      startListH=!list.hidden?list.getBoundingClientRect().height:0;
     };
     const onSwipeMove=e=>{
+     if(document.body.classList.contains('mb513-tag-dragging')){abortShadeSwipe();return;}
      if(!vTrack||!e.touches.length)return;
      const cy=e.touches[0].clientY,cx=e.touches[0].clientX;
      const dx=cx-vx0,dy=cy-vy0;
@@ -11193,6 +11249,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      finishCancel();
     };
     const onSwipeEnd=e=>{
+     if(document.body.classList.contains('mb513-tag-dragging')){abortShadeSwipe();return;}
      if(!vTrack||!e.changedTouches.length)return;
      vTrack=false;
      const wasDrag=vDragging;vDragging=false;
@@ -11411,6 +11468,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        for(const el of document.querySelectorAll('.mb513-drop-over'))el.classList.remove('mb513-drop-over');
       };
       const startTagDrag=(cx,cy)=>{
+       tray.closest('#mb332-canvas-dock')?._mb513AbortSwipe?.();
        dragActive=true;dragMoved=false;hoverKey='';hoverLabel='';
        row.classList.remove('mb513-lp-arming');
        row.classList.add('mb513-drag-source');
@@ -11477,6 +11535,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        const pt=e.touches?e.touches[0]:e;
        if(!pt)return;
        if(e.cancelable)e.preventDefault();
+       e.stopPropagation();
        updateTagDrag(pt.clientX,pt.clientY);
       };
       const onDocEnd=()=>{
