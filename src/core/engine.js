@@ -307,6 +307,186 @@ const CHARACTERS = {
   }},
   hsr_cipher:{faction:"hsr:amphoreus",name:"사이퍼 (Cipher)",defaultBody:"voluptuous",baseTags:"cipher (honkai: star rail), honkai: star rail",skins:{
     default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","pants","shorts","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  hsr_hyacine:{faction:"hsr:amphoreus",name:"히아신 (Hyacine)",defaultBody:"small",baseTags:"hyacine (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_tribbie:{faction:"hsr:amphoreus",name:"트리비 (Tribbie)",defaultBody:"small",baseTags:"tribbie (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_hysilens:{faction:"hsr:amphoreus",name:"히실렌스 (Hysilens)",defaultBody:"medium",baseTags:"hysilens (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_cerydra:{faction:"hsr:amphoreus",name:"케리드라 (Cerydra)",defaultBody:"small",baseTags:"cerydra (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (황금의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_evernight:{faction:"hsr:amphoreus",name:"에버나이트 (Evernight)",defaultBody:"medium",baseTags:"evernight (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (기억의 후예)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_cyrene:{faction:"hsr:amphoreus",name:"키레네 (Cyrene)",defaultBody:"medium",baseTags:"cyrene (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (앰포리어스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_sparxie:{faction:"hsr:penacony",name:"스파키 (Sparxie)",defaultBody:"small",baseTags:"sparxie (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (환락)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_lingsha:{faction:"hsr:xianzhou",name:"영사 (Lingsha)",defaultBody:"medium",baseTags:"lingsha (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (단정사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_rappa:{faction:"hsr:penacony",name:"라파 (Rappa)",defaultBody:"medium",baseTags:"rappa (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (갤럭시 레인저)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","shorts","thigh","aside","nopan","mess","torn")}
+  }},
+  hsr_yunli:{faction:"hsr:xianzhou",name:"운리 (Yunli)",defaultBody:"small",baseTags:"yunli (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (주명 선주)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  wuwa_rover_f:{faction:"wuwa:main",name:"방랑자 (여) (Female Rover)",defaultBody:"medium",baseTags:"female rover (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (방랑자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_shorekeeper:{faction:"wuwa:blackshores",name:"파수인 (Shorekeeper)",defaultBody:"medium",baseTags:"shorekeeper (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  wuwa_camellya:{faction:"wuwa:blackshores",name:"카멜리아 (Camellya)",defaultBody:"medium",baseTags:"camellya (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_changli:{faction:"wuwa:huanglong",name:"장리 (Changli)",defaultBody:"voluptuous",baseTags:"changli (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (금주 참사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  wuwa_jinhsi:{faction:"wuwa:huanglong",name:"금희 (Jinhsi)",defaultBody:"medium",baseTags:"jinhsi (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (금주 영윤)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_yinlin:{faction:"wuwa:huanglong",name:"음림 (Yinlin)",defaultBody:"voluptuous",baseTags:"yinlin (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (순찰관)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  wuwa_zhezhi:{faction:"wuwa:huanglong",name:"절지 (Zhezhi)",defaultBody:"medium",baseTags:"zhezhi (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (화가)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_carlotta:{faction:"wuwa:rinascita",name:"카를로타 (Carlotta)",defaultBody:"small",baseTags:"carlotta (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (몬텔리 가문)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_phoebe:{faction:"wuwa:rinascita",name:"페비 (Phoebe)",defaultBody:"medium",baseTags:"phoebe (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (수도회)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_cantarella:{faction:"wuwa:rinascita",name:"칸타렐라 (Cantarella)",defaultBody:"voluptuous",baseTags:"cantarella (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (피살리아 가주)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  wuwa_zani:{faction:"wuwa:rinascita",name:"젠니 (Zani)",defaultBody:"voluptuous",baseTags:"zani (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (아베라르도 은행)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shirt","pants","aside","nopan","taut","mess","torn")}
+  }},
+  wuwa_cartethyia:{faction:"wuwa:rinascita",name:"카르티시아 (Cartethyia)",defaultBody:"medium",baseTags:"cartethyia (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (리나시타)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  wuwa_lupa:{faction:"wuwa:rinascita",name:"루파 (Lupa)",defaultBody:"medium",baseTags:"lupa (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (일곱 언덕)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shorts","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_iuno:{faction:"wuwa:rinascita",name:"유노 (Iuno)",defaultBody:"medium",baseTags:"iuno (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (일곱 언덕 사제)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  wuwa_phrolova:{faction:"wuwa:fractsidus",name:"플로로 (Phrolova)",defaultBody:"medium",baseTags:"phrolova (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (잔성회)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_aemeath:{faction:"wuwa:lahairoi",name:"에이메스 (Aemeath)",defaultBody:"medium",baseTags:"aemeath (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (라하이 로이)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_chisa:{faction:"wuwa:lahairoi",name:"치사 (Chisa)",defaultBody:"medium",baseTags:"chisa (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (세일러복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_encore:{faction:"wuwa:blackshores",name:"앙코 (Encore)",defaultBody:"small",baseTags:"encore (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  frieren_frieren:{faction:"frieren:party",name:"프리렌 (Frieren)",defaultBody:"small",baseTags:"frieren, sousou no frieren",skins:{
+    default:{name:"기본 (마법사 복장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  frieren_fern:{faction:"frieren:party",name:"페른 (Fern)",defaultBody:"voluptuous",baseTags:"fern (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (코트 · 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","aside","nopan","taut","mess","torn")}
+  }},
+  frieren_ubel:{faction:"frieren:mages",name:"위벨 (Übel)",defaultBody:"medium",baseTags:"ubel (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (블랙 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  frieren_aura:{faction:"frieren:mages",name:"아우라 (Aura)",defaultBody:"medium",baseTags:"aura (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (단두대의 아우라)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  frieren_flamme:{faction:"frieren:mages",name:"플람메 (Flamme)",defaultBody:"voluptuous",baseTags:"flamme (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (대마법사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","taut","mess","torn")}
+  }},
+  csm_makima:{faction:"csm:public",name:"마키마 (Makima)",defaultBody:"medium",baseTags:"makima (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  csm_power:{faction:"csm:public",name:"파워 (Power)",defaultBody:"small",baseTags:"power (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (공안 · 캐주얼)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","shorts","open","aside","nopan","mess","torn")}
+  }},
+  csm_reze:{faction:"csm:devils",name:"레제 (Reze)",defaultBody:"medium",baseTags:"reze (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (민소매 셔츠 · 쇼츠)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","shorts","open","aside","nopan","mess","torn")}
+  }},
+  csm_kobeni:{faction:"csm:public",name:"코베니 (Kobeni)",defaultBody:"small",baseTags:"higashiyama kobeni, chainsaw man",skins:{
+    default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","mess","torn")}
+  }},
+  csm_asa:{faction:"csm:devils",name:"아사 / 요루 (Asa)",defaultBody:"medium",baseTags:"mitaka asa, chainsaw man",skins:{
+    default:{name:"기본 (교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  }},
+  csm_himeno:{faction:"csm:public",name:"히메노 (Himeno)",defaultBody:"voluptuous",baseTags:"himeno (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  kny_nezuko:{faction:"kimetsu:corps",name:"네즈코 (Nezuko)",defaultBody:"medium",baseTags:"kamado nezuko, kimetsu no yaiba",skins:{
+    default:{name:"기본 (기모노 · 하오리)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  kny_shinobu:{faction:"kimetsu:corps",name:"시노부 (Shinobu)",defaultBody:"medium",baseTags:"kochou shinobu, kimetsu no yaiba",skins:{
+    default:{name:"기본 (귀살대복 · 나비 하오리)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","mess","torn")}
+  }},
+  kny_mitsuri:{faction:"kimetsu:corps",name:"미츠리 (Mitsuri)",defaultBody:"voluptuous",baseTags:"kanroji mitsuri, kimetsu no yaiba",skins:{
+    default:{name:"기본 (귀살대복 · 하오리)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","taut","mess","torn")}
+  }},
+  kny_kanao:{faction:"kimetsu:corps",name:"카나오 (Kanao)",defaultBody:"medium",baseTags:"tsuyuri kanao, kimetsu no yaiba",skins:{
+    default:{name:"기본 (귀살대복 · 망토)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","open","aside","nopan","mess","torn")}
+  }},
+  kny_daki:{faction:"kimetsu:demons",name:"다키 (Daki)",defaultBody:"voluptuous",baseTags:"daki (kimetsu no yaiba), kimetsu no yaiba",skins:{
+    default:{name:"기본 (상현 6)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","aside","nopan","taut","mess","torn")}
+  }},
+  kny_tamayo:{faction:"kimetsu:demons",name:"타마요 (Tamayo)",defaultBody:"medium",baseTags:"tamayo (kimetsu no yaiba), kimetsu no yaiba",skins:{
+    default:{name:"기본 (기모노)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  jjk_maki:{faction:"jjk:tokyo",name:"젠인 마키 (Maki)",defaultBody:"medium",baseTags:"zen'in maki, jujutsu kaisen",skins:{
+    default:{name:"기본 (주술고전 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
+  }},
+  jjk_nobara:{faction:"jjk:tokyo",name:"쿠기사키 노바라 (Nobara)",defaultBody:"medium",baseTags:"kugisaki nobara, jujutsu kaisen",skins:{
+    default:{name:"기본 (주술고전 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
+  }},
+  jjk_meimei:{faction:"jjk:sorcerers",name:"메이메이 (Mei Mei)",defaultBody:"voluptuous",baseTags:"mei mei (jujutsu kaisen), jujutsu kaisen",skins:{
+    default:{name:"기본 (블랙 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","open","aside","nopan","taut","mess","torn")}
+  }},
+  jjk_utahime:{faction:"jjk:sorcerers",name:"우타히메 (Utahime)",defaultBody:"medium",baseTags:"iori utahime, jujutsu kaisen",skins:{
+    default:{name:"기본 (무녀복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shirt","skirt","aside","nopan","mess","torn")}
+  }},
+  jjk_miwa:{faction:"jjk:sorcerers",name:"미와 (Miwa)",defaultBody:"medium",baseTags:"miwa kasumi, jujutsu kaisen",skins:{
+    default:{name:"기본 (교토고 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
+  }},
+  rezero_rem:{faction:"rezero:emilia",name:"렘 (Rem)",defaultBody:"medium",baseTags:"rem (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  rezero_ram:{faction:"rezero:emilia",name:"람 (Ram)",defaultBody:"small",baseTags:"ram (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  rezero_emilia:{faction:"rezero:emilia",name:"에밀리아 (Emilia)",defaultBody:"medium",baseTags:"emilia (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (화이트 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  rezero_echidna:{faction:"rezero:witches",name:"에키드나 (Echidna)",defaultBody:"medium",baseTags:"echidna (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (탐욕의 마녀)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  rezero_priscilla:{faction:"rezero:royal",name:"프리실라 (Priscilla)",defaultBody:"voluptuous",baseTags:"priscilla barielle, re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (진홍 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
+  }},
+  rezero_beatrice:{faction:"rezero:emilia",name:"베아트리스 (Beatrice)",defaultBody:"small",baseTags:"beatrice (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (금서고 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  eva_asuka:{faction:"eva:nerv",name:"아스카 (Asuka)",defaultBody:"medium",baseTags:"souryuu asuka langley, neon genesis evangelion",skins:{
+    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")}
+  }},
+  eva_rei:{faction:"eva:nerv",name:"아야나미 레이 (Rei)",defaultBody:"small",baseTags:"ayanami rei, neon genesis evangelion",skins:{
+    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","mess","torn")}
+  }},
+  eva_misato:{faction:"eva:nerv",name:"미사토 (Misato)",defaultBody:"voluptuous",baseTags:"katsuragi misato, neon genesis evangelion",skins:{
+    default:{name:"기본 (NERV 재킷 · 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","open","aside","nopan","taut","mess","torn")}
+  }},
+  eva_mari:{faction:"eva:nerv",name:"마리 (Mari)",defaultBody:"voluptuous",baseTags:"makinami mari illustrious, neon genesis evangelion",skins:{
+    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")}
   }}
 };
 
@@ -12250,11 +12430,20 @@ const CHAR_FOLDERS=[
   {key:"zzz",label:"젠레스 존 제로 (ZZZ)"},
   {key:"hsr",label:"붕괴: 스타레일 (HSR)"},
   {key:"ef",label:"명일방주: 엔드필드"},
+  {key:"wuwa",label:"명조: 워더링 웨이브"},
+  {key:"frieren",label:"장송의 프리렌"},
+  {key:"csm",label:"체인소 맨"},
+  {key:"kimetsu",label:"귀멸의 칼날"},
+  {key:"jjk",label:"주술회전"},
+  {key:"rezero",label:"Re:제로"},
+  {key:"eva",label:"에반게리온"},
   {key:"custom",label:"내 커스텀 캐릭터"}
 ];
 const CHAR_FACTION_GROUPS=[
   {label:"전체 · 작품별",options:[
-    ["","전체 캐릭터"],["game:zzz","★ 젠레스 존 제로 (전체)"],["game:hsr","★ 붕괴: 스타레일 (전체)"],["game:ef","★ 명일방주: 엔드필드 (전체)"],["custom","★ 내 커스텀 캐릭터"]
+    ["","전체 캐릭터"],["game:zzz","★ 젠레스 존 제로 (전체)"],["game:hsr","★ 붕괴: 스타레일 (전체)"],["game:ef","★ 명일방주: 엔드필드 (전체)"],
+    ["game:wuwa","★ 명조: 워더링 웨이브 (전체)"],["game:frieren","★ 장송의 프리렌 (전체)"],["game:csm","★ 체인소 맨 (전체)"],
+    ["game:kimetsu","★ 귀멸의 칼날 (전체)"],["game:jjk","★ 주술회전 (전체)"],["game:rezero","★ Re:제로 (전체)"],["game:eva","★ 에반게리온 (전체)"],["custom","★ 내 커스텀 캐릭터"]
   ]},
   {label:"젠레스 존 제로 (ZZZ)",options:[
     ["zzz:cunning","교활한 토끼굴 · 파에톤"],["zzz:victoria","빅토리아 하우스키핑"],["zzz:belobog","벨로보그 중공업"],
@@ -12273,15 +12462,37 @@ const CHAR_FACTION_GROUPS=[
     ["ef:rhodes","로도스 아일랜드 파견"],
     ["ef:wuling","무릉 · 홍산과학원"],
     ["ef:allies","탈로스-II 협력 세력"]
+  ]},
+  {label:"명조: 워더링 웨이브",options:[
+    ["wuwa:main","방랑자"],["wuwa:blackshores","검은 해안"],["wuwa:huanglong","황룡 · 금주"],
+    ["wuwa:rinascita","리나시타 · 일곱 언덕"],["wuwa:fractsidus","잔성회"],["wuwa:lahairoi","라하이 로이"]
+  ]},
+  {label:"장송의 프리렌",options:[
+    ["frieren:party","프리렌 일행"],["frieren:mages","마법사 · 마족"]
+  ]},
+  {label:"체인소 맨",options:[
+    ["csm:public","공안 대마 특이과"],["csm:devils","악마 · 하이브리드"]
+  ]},
+  {label:"귀멸의 칼날",options:[
+    ["kimetsu:corps","귀살대 · 주"],["kimetsu:demons","혈귀"]
+  ]},
+  {label:"주술회전",options:[
+    ["jjk:tokyo","도쿄 주술고전"],["jjk:sorcerers","주술사 · 교토고"]
+  ]},
+  {label:"Re:제로",options:[
+    ["rezero:emilia","에밀리아 진영"],["rezero:witches","마녀"],["rezero:royal","왕선 후보"]
+  ]},
+  {label:"에반게리온",options:[
+    ["eva:nerv","NERV · 파일럿"]
   ]}
 ];
 const openCharFolders=new Set();
 
 function getCharGameKey(charObj){
   const faction=charObj?.faction||"custom";
-  if(faction.startsWith("zzz:"))return "zzz";
-  if(faction.startsWith("hsr:"))return "hsr";
-  if(faction.startsWith("ef:"))return "ef";
+  for(const prefix of ["zzz","hsr","ef","wuwa","frieren","csm","kimetsu","jjk","rezero","eva"]){
+    if(faction.startsWith(prefix+":"))return prefix;
+  }
   return "custom";
 }
 
@@ -13898,7 +14109,7 @@ function validateAllRegistries(){
   }
   const validFactions=new Set(CHAR_FACTION_GROUPS.flatMap(group=>group.options.map(([id])=>id)));
   const characters=Object.entries(CHARACTERS);
-  const counts={zzz:0,hsr:0,ef:0};
+  const counts={zzz:0,hsr:0,ef:0,wuwa:0,frieren:0,csm:0,kimetsu:0,jjk:0,rezero:0,eva:0};
   for(const [id,char] of characters){
     const game=getCharGameKey(char);
     const skin=char.skins?.default;
@@ -13908,8 +14119,9 @@ function validateAllRegistries(){
     }
     counts[game]++;
   }
-  if(characters.length!==85||counts.zzz!==45||counts.hsr!==20||counts.ef!==20){
-    throw new Error("Expected 45 ZZZ + 20 HSR + 20 Endfield characters");
+  if(characters.length!==145||counts.zzz!==45||counts.hsr!==30||counts.ef!==20||counts.wuwa!==18||
+    counts.frieren!==5||counts.csm!==6||counts.kimetsu!==6||counts.jjk!==5||counts.rezero!==6||counts.eva!==4){
+    throw new Error("Expected 145 built-in characters across 10 works");
   }
   const styleIds=new Set(DEFAULT_ART_STYLES.map(style=>style.id));
   if(DEFAULT_ART_STYLES.length<1||styleIds.size!==DEFAULT_ART_STYLES.length||REMOVED_STYLE_IDS.some(id=>styleIds.has(id))||DEFAULT_ART_STYLES[0].id!=="ba"||BUILTIN_STYLE_IDS.some(id=>!styleIds.has(id))){

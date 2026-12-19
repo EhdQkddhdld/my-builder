@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "7f315da72831faf622182c8aff1ba953f05eec73c645d7f5055b52fa16af59dc",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1313,
+  "entryCount": 1383,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -903,8 +903,9 @@
       ]
     },
     ":3": {
-      "curatedKo": "고양이입",
+      "curatedKo": "고양이 입 (:3)",
       "aliases": [
+        "고양이입",
         "이모티콘표정"
       ]
     },
@@ -1152,8 +1153,9 @@
       ]
     },
     ";d": {
-      "curatedKo": "윙크웃음",
+      "curatedKo": "윙크 웃음 (;D)",
       "aliases": [
+        "윙크웃음",
         "이모티콘표정"
       ]
     },
@@ -8454,7 +8456,471 @@
         "차이나드레스",
         "중국 의상"
       ]
+    },
+    "topless female": {
+      "curatedKo": "여성 상체 탈의",
+      "aliases": [
+        "상체탈의",
+        "상의 탈의 여성"
+      ]
+    },
+    "topless male": {
+      "curatedKo": "남성 상체 탈의",
+      "aliases": [
+        "남성상체탈의",
+        "남자 상체 탈의"
+      ]
+    },
+    "clothed female nude male": {
+      "curatedKo": "착의 여성·나체 남성",
+      "aliases": [
+        "착의여성나체남성"
+      ]
+    },
+    "clothes lift": {
+      "curatedKo": "옷 들추기",
+      "aliases": [
+        "옷들추기",
+        "옷 올리기"
+      ]
+    },
+    "dress lift": {
+      "curatedKo": "원피스 들추기",
+      "aliases": [
+        "치마올리기",
+        "드레스 들추기"
+      ]
+    },
+    "partially unbuttoned": {
+      "curatedKo": "단추 반쯤 풀림",
+      "aliases": [
+        "부분단추풀림",
+        "반쯤 풀린 단추"
+      ]
+    },
+    "unbuttoned": {
+      "curatedKo": "단추 풀림",
+      "aliases": [
+        "단추풀림",
+        "단추 풀어헤침"
+      ]
+    },
+    "skirt lift": {
+      "curatedKo": "치마 들추기",
+      "aliases": [
+        "치마들추기",
+        "스커트 들추기"
+      ]
+    },
+    "panties aside": {
+      "curatedKo": "팬티 밀기",
+      "aliases": [
+        "팬티밀기",
+        "팬티 옆으로"
+      ]
+    },
+    "crotchless pants": {
+      "curatedKo": "가랑이 트임 바지",
+      "aliases": [
+        "하의종류",
+        "트임 바지"
+      ]
+    },
+    "areola slip": {
+      "curatedKo": "유륜 노출",
+      "aliases": [
+        "유륜노출"
+      ]
+    },
+    "nipple slip": {
+      "curatedKo": "유두 노출",
+      "aliases": [
+        "유두노출",
+        "젖꼭지 노출"
+      ]
+    },
+    "underwear only": {
+      "curatedKo": "속옷 차림",
+      "aliases": [
+        "속옷차림",
+        "속옷만 입음"
+      ]
+    },
+    "panty pull": {
+      "curatedKo": "팬티 내리기",
+      "aliases": [
+        "팬티내리기",
+        "팬티 당기기"
+      ]
+    },
+    "clothes pull": {
+      "curatedKo": "옷 내리기",
+      "aliases": [
+        "옷내리기",
+        "옷 당기기"
+      ]
+    },
+    "breasts out": {
+      "curatedKo": "가슴 꺼내기",
+      "aliases": [
+        "가슴꺼내기",
+        "가슴 노출"
+      ]
+    },
+    "bare legs": {
+      "curatedKo": "맨다리",
+      "aliases": [
+        "다리노출",
+        "맨 다리"
+      ]
+    },
+    "sideboob": {
+      "curatedKo": "옆가슴 노출",
+      "aliases": [
+        "옆가슴",
+        "가슴노출"
+      ]
+    },
+    "standing sex": {
+      "curatedKo": "선 자세 성관계",
+      "aliases": [
+        "선자세성관계",
+        "입위"
+      ]
+    },
+    "after sex": {
+      "curatedKo": "성관계 직후",
+      "aliases": [
+        "성행위이후",
+        "관계 후"
+      ]
+    },
+    "implied after sex": {
+      "curatedKo": "성관계 암시",
+      "aliases": [
+        "성관계암시"
+      ]
+    },
+    "bound wrists": {
+      "curatedKo": "손목 결박",
+      "aliases": [
+        "손목결박",
+        "손목 묶임"
+      ]
+    },
+    "after vaginal": {
+      "curatedKo": "질 삽입 후",
+      "aliases": [
+        "질삽입후"
+      ]
+    },
+    "holding weapon": {
+      "curatedKo": "무기 들기",
+      "aliases": [
+        "무기들기"
+      ]
+    },
+    "holding food": {
+      "curatedKo": "음식 들기",
+      "aliases": [
+        "음식들기"
+      ]
+    },
+    "spread legs": {
+      "curatedKo": "다리 벌리기",
+      "aliases": [
+        "다리벌리기",
+        "쩍벌"
+      ]
+    },
+    "kneeling": {
+      "curatedKo": "무릎 꿇기",
+      "aliases": [
+        "무릎꿇기"
+      ]
+    },
+    "squatting": {
+      "curatedKo": "쪼그려 앉기",
+      "aliases": [
+        "앉은자세",
+        "스쿼트"
+      ]
+    },
+    "standing on one leg": {
+      "curatedKo": "한 발로 서기",
+      "aliases": [
+        "외다리서기",
+        "한쪽 다리 서기"
+      ]
+    },
+    "crossed legs": {
+      "curatedKo": "다리 꼬기",
+      "aliases": [
+        "다리꼬기"
+      ]
+    },
+    "knee up": {
+      "curatedKo": "무릎 올리기",
+      "aliases": [
+        "무릎올리기",
+        "한쪽 무릎 세우기"
+      ]
+    },
+    "knees up": {
+      "curatedKo": "양 무릎 세우기",
+      "aliases": [
+        "무릎세우기"
+      ]
+    },
+    "on side": {
+      "curatedKo": "옆으로 눕기",
+      "aliases": [
+        "누운자세",
+        "측면 누움"
+      ]
+    },
+    "claw pose": {
+      "curatedKo": "발톱 자세",
+      "aliases": [
+        "발톱자세",
+        "손톱 포즈"
+      ]
+    },
+    "bent over": {
+      "curatedKo": "허리 굽히기",
+      "aliases": [
+        "허리굽히기",
+        "숙인 자세"
+      ]
+    },
+    "all fours": {
+      "curatedKo": "네 발 기기",
+      "aliases": [
+        "네발기기",
+        "엎드린 자세"
+      ]
+    },
+    "holding phone": {
+      "curatedKo": "폰 들기",
+      "aliases": [
+        "핸드폰들기",
+        "스마트폰 들기"
+      ]
+    },
+    "light smile": {
+      "curatedKo": "옅은 미소",
+      "aliases": [
+        "옅은미소",
+        "살짝 미소"
+      ]
+    },
+    "tongue out": {
+      "curatedKo": "혀 내밀기",
+      "aliases": [
+        "혀내밀기",
+        "메롱"
+      ]
+    },
+    "clenched teeth": {
+      "curatedKo": "이 악물기",
+      "aliases": [
+        "이악물기",
+        "이를 악물다"
+      ]
+    },
+    "licking lips": {
+      "curatedKo": "입술 핥기",
+      "aliases": [
+        "입술핥기"
+      ]
+    },
+    "furrowed brow": {
+      "curatedKo": "미간 주름",
+      "aliases": [
+        "미간주름",
+        "찌푸린 눈썹"
+      ]
+    },
+    "cropped torso": {
+      "curatedKo": "상체 크롭",
+      "aliases": [
+        "상체크롭"
+      ]
+    },
+    "cropped legs": {
+      "curatedKo": "다리 크롭",
+      "aliases": [
+        "다리크롭"
+      ]
+    },
+    "male focus": {
+      "curatedKo": "남성 중심",
+      "aliases": [
+        "성별초점",
+        "남자 포커스"
+      ]
+    },
+    "animal focus": {
+      "curatedKo": "동물 중심",
+      "aliases": [
+        "동물강조",
+        "동물 포커스"
+      ]
+    },
+    "other focus": {
+      "curatedKo": "기타 중심",
+      "aliases": [
+        "기타초점"
+      ]
+    },
+    "text focus": {
+      "curatedKo": "텍스트 중심",
+      "aliases": [
+        "텍스트초점"
+      ]
+    },
+    "blurry background": {
+      "curatedKo": "흐린 배경",
+      "aliases": [
+        "배경효과",
+        "배경 흐림"
+      ]
+    },
+    "mirror selfie": {
+      "curatedKo": "거울 셀카",
+      "aliases": [
+        "거울셀카"
+      ]
+    },
+    "facing viewer": {
+      "curatedKo": "정면 보기",
+      "aliases": [
+        "정면구도",
+        "카메라 응시"
+      ]
+    },
+    "facing away": {
+      "curatedKo": "등 돌리기",
+      "aliases": [
+        "등돌리기",
+        "뒤돌아섬"
+      ]
+    },
+    "school desk": {
+      "curatedKo": "학교 책상",
+      "aliases": [
+        "학교책상"
+      ]
+    },
+    "cityscape": {
+      "curatedKo": "도시 풍경",
+      "aliases": [
+        "도시풍경",
+        "도시 전경"
+      ]
+    },
+    "transparent background": {
+      "curatedKo": "투명 배경",
+      "aliases": [
+        "투명배경"
+      ]
+    },
+    "black background": {
+      "curatedKo": "검은 배경",
+      "aliases": [
+        "검은배경"
+      ]
+    },
+    "cloudy sky": {
+      "curatedKo": "흐린 하늘",
+      "aliases": [
+        "흐린하늘",
+        "구름 낀 하늘"
+      ]
+    },
+    "anime coloring": {
+      "curatedKo": "애니 채색",
+      "aliases": [
+        "애니채색"
+      ]
+    },
+    "limited palette": {
+      "curatedKo": "제한된 색상",
+      "aliases": [
+        "제한된색상"
+      ]
+    },
+    "drooling": {
+      "curatedKo": "침 흘리기",
+      "aliases": [
+        "침흘리기"
+      ]
+    },
+    "facial": {
+      "curatedKo": "얼굴 사정",
+      "aliases": [
+        "얼굴사정"
+      ]
+    },
+    "cum on breasts": {
+      "curatedKo": "가슴 사정",
+      "aliases": [
+        "가슴사정"
+      ]
+    },
+    "stomach bulge": {
+      "curatedKo": "배 부풀어오름",
+      "aliases": [
+        "신체변형",
+        "복부 팽창"
+      ]
+    },
+    "lens flare": {
+      "curatedKo": "렌즈 플레어",
+      "aliases": [
+        "광원효과"
+      ]
+    },
+    "object insertion": {
+      "curatedKo": "기구 삽입",
+      "aliases": [
+        "기구삽입"
+      ]
+    },
+    "bad anatomy": {
+      "curatedKo": "인체 오류",
+      "aliases": [
+        "인체오류",
+        "해부학 오류"
+      ]
+    },
+    "outside border": {
+      "curatedKo": "틀 밖으로",
+      "aliases": [
+        "틀밖으로",
+        "프레임 밖"
+      ]
+    },
+    "spoken ellipsis": {
+      "curatedKo": "말줄임표 풍선",
+      "aliases": [
+        "말줄임표풍선"
+      ]
+    },
+    "2koma": {
+      "curatedKo": "2컷 만화",
+      "aliases": [
+        "만화형식",
+        "투컷 만화"
+      ]
+    },
+    "open clothes": {
+      "curatedKo": "열린 옷",
+      "aliases": [
+        "옷 풀어헤침",
+        "앞섶 열림"
+      ]
     }
   },
-  "count": 1313
+  "count": 1383
 }
