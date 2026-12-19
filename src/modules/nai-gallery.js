@@ -2636,11 +2636,14 @@
     }
     function safeJSON(data){
       const value=JSON.stringify(data,(k,v)=>{
-        check(!/^(?:__proto__|prototype|constructor|authorization|api[_-]?key|rd_nai_key_v1|access_token|secret)$/i.test(k),"백업할 수 없는 인증 정보 또는 필드가 있어요.");
+        check(!/^(?:__proto__|prototype|constructor|authorization|api[_-]?key|rd_nai_key_v1|mb_ai_search_cfg_v1|access_token|secret)$/i.test(k),"백업할 수 없는 인증 정보 또는 필드가 있어요.");
         return v;
       });
       const secret=localStorage.getItem(KEY_LS);
       check(!secret||secret.length<8||!value.includes(secret),"백업 데이터에 API 키가 포함돼 있어요.");
+      let aiSecret="";
+      try{const aiCfg=JSON.parse(localStorage.getItem("mb_ai_search_cfg_v1")||"null");if(typeof aiCfg?.key==="string")aiSecret=aiCfg.key.trim();}catch(_){}
+      check(!aiSecret||aiSecret.length<8||!value.includes(aiSecret),"백업 데이터에 AI 검색 API 키가 포함돼 있어요.");
       return new Blob([value],{type:"application/json"});
     }
     async function records(){

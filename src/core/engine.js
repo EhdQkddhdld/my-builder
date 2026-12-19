@@ -10366,7 +10366,7 @@ function captureUndoSnapshot(storageKey=null,viewOnly=false){
       poseFavOnly,copySlotKeep,seqIntroMode,
       showPoseVariations,testCopyMode,selectedPreset,presetName:document.getElementById("preset-name")?.value||"",
       artistMixerSlots:artistMixerSlots.map(slot=>({...slot})),artistMixerLastPool,artistMixerQuickCursor},
-    sequence:cloneSequenceState(),manualEdits:typeof exportManualEdits==="function"?exportManualEdits():null,copiedKeys:typeof exportCopiedKeys==="function"?exportCopiedKeys():null,viewOnly};
+    sequence:cloneSequenceState(),projectId:typeof window.rdProjectId==="function"?window.rdProjectId():"",manualEdits:typeof exportManualEdits==="function"?exportManualEdits():null,copiedKeys:typeof exportCopiedKeys==="function"?exportCopiedKeys():null,viewOnly};
 }
 function pushUndoSnapshot(snap){
   if(!snap||ignoreUndo)return;
@@ -10524,8 +10524,11 @@ window.undoLast=async function(){
     const cut=activeSequenceCut();
     applyState(state,cut?{manualEdits:cut.manualEdits,copiedKeys:cut.copiedKeys,fromSequenceSwitch:true}:{manualEdits:snap.manualEdits,copiedKeys:snap.copiedKeys});
     if(sequence)persistSequenceState();
+    if(typeof snap.projectId==="string")window.rdSetProjectId?.(snap.projectId);
     paintSequenceUI();
     syncFavButtons();
+    window.rdSyncCanvasDock?.();
+    window.rdRefreshCanvasQuickSheet?.();
   }
   if(restoredKey===ARTIST_VAULT_KEY){paintArtistVault();refreshArtistMixerOptions();}
   if(restoredKey===CHAR_CUSTOM_KEY||restoredKey===FAVORITES_KEY){
@@ -12165,9 +12168,9 @@ function restoreBackup(data,validateOnly=false){
         }
       }
       if(!ALLOW_EXTRAS.has(ek)||typeof ev!=="string"||ev.length>200000)continue;
-      if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"||ek==="mb_refine_tags_active_v1"||ek==="mb_cast_slots_v1"||ek==="mb_codex_recent_v1"||ek==="rd_recent_chars_v1"){
+      if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"||ek==="mb_refine_tags_active_v1"||ek==="mb_cast_slots_v1"||ek==="mb_codex_recent_v1"||ek==="mb513_scene_presets_v1"||ek==="rd_recent_chars_v1"){
         try{if(!Array.isArray(JSON.parse(ev)))continue;}catch(_){continue;}
-      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"||ek==="mb_tag_cooccur_v1"||ek==="rd_android_haptic_v1"||ek==="mb_tab_tags_v1"||ek==="mb_hidden_builtins_v1"||ek==="mb_ai_search_cfg_v1"){
+      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"||ek==="mb_tag_cooccur_v1"||ek==="rd_android_haptic_v1"||ek==="mb_tab_tags_v1"||ek==="mb_hidden_builtins_v1"){
         try{if(!record(JSON.parse(ev)))continue;}catch(_){continue;}
       }else if(ek==="mb_rel_mode_v1"){
         if(ev!=="mix"&&ev!=="tab")continue;
@@ -12203,7 +12206,7 @@ function restoreBackup(data,validateOnly=false){
 // Validate every settings store before changing any of them. Keep the existing
 // JSON importer independent of the additional gallery transaction.
 async function prepareZipSettings(data){
-  if(data?.backupSchema!==2||!Array.isArray(data.artStyles)||!data.charCustom||
+  if((data?.backupSchema!==2&&data?.backupSchema!==3)||!Array.isArray(data.artStyles)||!data.charCustom||
      !data.favorites||!Array.isArray(data.presets)||!Array.isArray(data.artistVault)||
      !isBackupRecord(data.appExtras)||!("sequence" in data))throw new Error("설정 백업 항목이 누락됐어요.");
   const keys=restoreBackup(data,true);

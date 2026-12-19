@@ -80,7 +80,7 @@ function hasFluidTag(tagSet,tag){
   return tagSet.has(normalizeFeatureTag(tag));
 }
 
-const BACKUP_V3_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_android_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1","mb_tag_cooccur_v1","mb_rel_mode_v1","mb_cast_slots_v1","mb_tab_tags_v1","mb_hidden_builtins_v1","mb_codex_recent_v1","mb_ai_search_cfg_v1","rd_recent_chars_v1","rd_builder_last_tab_v1","mb_tab_sort_v1","rd_v5_transparent_v1"];
+const BACKUP_V3_EXTRA_KEYS=["rd_nai_opts_v1","mb335_lab_qual_uc_v1","rd_v30_prefs_v1","rd_auto_advance_v1","rd_haptic_v1","rd_android_haptic_v1","rd_gal_cols_v1","rd_v5_prompt_v1","mb332_recent_chars_v1","mb_custom_chips_v1","mb_shot_overrides_v1","mb_custom_chips_active_v1","mb_refine_overrides_v1","mb_refine_tags_active_v1","mb_refine_tag_overrides_v1","mb_search_recent_v1","mb_tag_usage_v1","mb_tag_cooccur_v1","mb_rel_mode_v1","mb_cast_slots_v1","mb_tab_tags_v1","mb_hidden_builtins_v1","mb_codex_recent_v1","mb513_scene_presets_v1","rd_recent_chars_v1","rd_builder_last_tab_v1","mb_tab_sort_v1","rd_v5_transparent_v1"];
 function computeBackupChecksum(obj){
   const canonicalize=(v,isTop=false)=>{
     if(v===null||typeof v!=="object")return v;
