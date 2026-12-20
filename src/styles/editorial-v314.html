@@ -5816,6 +5816,61 @@ body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb332-dock-btn{
 body.rd-v30.mb513-is-dragging #mb332-canvas-dock .mb551-tray-list{
  overflow:hidden!important
 }
+/* v5.15.2: 폴드8 펼침(>=840px)에서는 1열 이미지창 높이를 건드리지 않고 2열 도크+손잡이만 하단으로 1:1 슬라이드 */
+@media(min-width:840px){
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body .rd-st-view .mb313-media,
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live #rd-nai-modal .rd-st-body .rd-st-view .mb313-media,
+ body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal .mb313-media{
+  flex:initial!important;
+  height:auto!important;
+  max-height:none!important;
+  opacity:1!important;
+  transform:none!important;
+  will-change:auto!important
+ }
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body .rd-st-view #rd-nai-stage,
+ body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live #rd-nai-modal .rd-st-body .rd-st-view #rd-nai-stage,
+ body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
+  height:clamp(260px,54dvh,390px)!important;
+  max-height:none!important
+ }
+ body.rd-v30[data-studio-tab=image].mb513-shade-live #mb332-dock-wrap,
+ body.rd-v30[data-studio-tab=image].mb513-dock-folded #mb332-dock-wrap{
+  min-height:var(--mb513-unfold-slot-h,auto)!important;
+  justify-content:flex-start!important
+ }
+ body.rd-v30[data-studio-tab=image].mb513-dock-folded:not(.mb513-shade-live) #mb332-canvas-dock{
+  transform:translate3d(0,var(--mb513-folded-offset,0px),0)!important
+ }
+}
+/* v5.15.2: 새 버전 업데이트 알림 바 (다크/라이트 WCAG AA · 44px 터치 타깃) */
+#mb515-update-bar{
+ position:fixed;left:50%;top:max(10px,env(safe-area-inset-top,10px));transform:translateX(-50%);
+ z-index:99990;display:flex;align-items:center;gap:10px;
+ max-width:min(94vw,460px);width:max-content;padding:6px 8px 6px 14px;
+ border-radius:14px;background:#181e30;color:#f1f5f9;
+ border:1px solid rgba(124,155,255,.45);
+ box-shadow:0 12px 30px rgba(0,0,0,.45);
+ font-size:13px;font-weight:700;line-height:1.25
+}
+#mb515-update-bar[hidden]{display:none!important}
+#mb515-update-bar .mb515-upd-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+#mb515-update-bar .mb515-upd-go{
+ min-height:44px;padding:0 14px;border-radius:10px;border:0;
+ background:#4f6df5;color:#fff;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap
+}
+#mb515-update-bar .mb515-upd-close{
+ min-width:44px;min-height:44px;padding:0 8px;border-radius:10px;
+ border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+ color:#cbd5e1;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap
+}
+body.rd-v30.rd-theme-light #mb515-update-bar{
+ background:#ffffff;color:#0f172a;border-color:rgba(37,99,235,.35);
+ box-shadow:0 10px 26px rgba(15,23,42,.16)
+}
+body.rd-v30.rd-theme-light #mb515-update-bar .mb515-upd-close{
+ border-color:#cbd5e1;background:#f1f5f9;color:#334155
+}
 body.rd-v30 .mb550-role-btn{
  min-width:36px!important;padding:0 6px!important;font-size:11.5px!important;font-weight:700!important;
  border-radius:7px!important;border:1px solid rgba(255,255,255,.14)!important;

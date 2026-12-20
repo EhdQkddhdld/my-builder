@@ -11137,6 +11137,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const getModal=()=>document.getElementById('rd-nai-modal')||document.documentElement;
     const getStage=()=>document.querySelector('#rd-nai-modal #rd-nai-stage');
     const getMedia=()=>document.querySelector('#rd-nai-modal .mb313-media');
+    const isUnfold=()=>Boolean(window.matchMedia&&window.matchMedia('(min-width:840px)').matches);
     const clamp01=x=>x<0?0:(x>1?1:x);
     const smoothstep=t=>{const c=clamp01(t);return c*c*(3-2*c);};
     const rubber=(over,dim)=>{
@@ -11242,11 +11243,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      }
      const curDockH=dock.getBoundingClientRect().height||0;
      const foldDockRef=getFoldedDockH();
+     const unfold=isUnfold();
+     const mst=getModal().style;
      if(willFold){
       if(curH>60)lastOpenStageH=curH;
       if(curDockH>80)lastOpenDockH=curDockH;
       const openDockRef=lastOpenDockH>80?lastOpenDockH:212;
       const foldDelta=Math.max(120,openDockRef-foldDockRef);
+      if(unfold){
+       mst.setProperty('--mb513-unfold-slot-h',openDockRef.toFixed(1)+'px');
+       mst.setProperty('--mb513-folded-offset',foldDelta.toFixed(1)+'px');
+      }
       const targetStageH=(curH||openStageRef)+foldDelta;
       setShadeVars(curH||openStageRef,1,0,0,1,0,1,1,0,curDockH||openDockRef,3,52);
       document.body.classList.add('mb513-shade-live');
@@ -11254,16 +11261,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       settleShade(targetStageH,1,0,0,0,()=>{
        document.body.classList.add('mb513-dock-folded');
        syncGrabberState();
-      },18,0.96,1,0,255,foldDockRef,0,52);
+      },18,0.96,1,unfold?foldDelta:0,255,foldDockRef,0,52);
      }else{
       const openDockRef=lastOpenDockH>80?lastOpenDockH:212;
       const foldDelta=Math.max(120,openDockRef-foldDockRef);
       const targetStageH=Math.max(openStageRef,(curH||foldedStageRef)-foldDelta);
-      setShadeVars(curH||foldedStageRef,1,0,0,0,18,0.96,1,0,curDockH||foldDockRef,0,52);
+      setShadeVars(curH||foldedStageRef,1,0,0,0,18,0.96,1,unfold?foldDelta:0,curDockH||foldDockRef,0,52);
       document.body.classList.add('mb513-shade-live');
       void dock.offsetWidth;
       settleShade(targetStageH,1,0,0,1,()=>{
        document.body.classList.remove('mb513-dock-folded');
+       mst.removeProperty('--mb513-unfold-slot-h');
+       mst.removeProperty('--mb513-folded-offset');
        syncGrabberState();
       },0,1,1,0,255,openDockRef,3,52);
      }
@@ -11325,10 +11334,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        const pull=Math.min(maxPull,dy);
        const over=dy>maxPull?rubber(dy-maxPull,110):0;
        const p=clamp01(pull/Math.max(120,maxPull));
+       const unfold=isUnfold();
+       if(unfold){
+        const mst=getModal().style;
+        mst.setProperty('--mb513-unfold-slot-h',openDockRef.toFixed(1)+'px');
+        mst.setProperty('--mb513-folded-offset',maxPull.toFixed(1)+'px');
+       }
        const fade=smoothstep((p-0.08)/0.78);
        const pillW=52+Math.sin(p*Math.PI)*12;
        document.body.classList.add('mb513-shade-live');
-       setShadeVars(startStageH+pull,1,0,0,1-fade,p*18,1-p*0.04,1,over,openDockRef-pull,3*(1-p),pillW);
+       setShadeVars(startStageH+pull,1,0,0,1-fade,p*18,1-p*0.04,1,(unfold?pull:0)+over,openDockRef-pull,3*(1-p),pillW);
       }
      }else if(dState==='expanded'){
       if(dy>0){
@@ -11355,13 +11370,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        const pull=Math.min(maxPull,raw);
        const over=raw>maxPull?rubber(raw-maxPull,110):0;
        const p=clamp01(pull/Math.max(120,maxPull));
+       const unfold=isUnfold();
        const fade=smoothstep((p-0.08)/0.82);
        const pillW=52+Math.sin(p*Math.PI)*12;
        document.body.classList.add('mb513-shade-live');
-       setShadeVars(Math.max(openStageRef,startStageH-pull),1,0,0,fade,(1-p)*18,0.96+p*0.04,1,-over,foldDockRef+pull,3*p,pillW);
+       setShadeVars(Math.max(openStageRef,startStageH-pull),1,0,0,fade,(1-p)*18,0.96+p*0.04,1,(unfold?Math.max(0,maxPull-pull):0)-over,foldDockRef+pull,3*p,pillW);
       }else if(dy>0){
+       const unfold=isUnfold();
+       const maxPull=Math.max(120,openDockRef-foldDockRef);
        document.body.classList.add('mb513-shade-live');
-       setShadeVars(startStageH,1,0,0,0,18,0.96,1,rubber(dy,96),foldDockRef,0,52);
+       setShadeVars(startStageH,1,0,0,0,18,0.96,1,(unfold?maxPull:0)+rubber(dy,96),foldDockRef,0,52);
       }
      }
     };
@@ -11434,10 +11452,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        syncTrayExpandClass();
       },26,0.95,0.97,0,ms);
      }else{
+      const unfold=isUnfold();
+      const foldDelta=Math.max(120,openDockRef-foldDockRef);
       settleShade(startStageH||Math.min(520,Math.round(vh*0.62)),1,0,0,0,()=>{
        inDragPreview=false;
        syncGrabberState();
-      },18,0.96,1,0,ms,foldDockRef,0,52);
+      },18,0.96,1,unfold?foldDelta:0,ms,foldDockRef,0,52);
      }
      setTimeout(()=>{suppressGrabClick=false;},60);
     };
@@ -11483,9 +11503,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       },26,0.95,0.97,0,computeSettleMs(Math.max(0,finalListH+dy),freshVel));
      }else if(dState==='open'&&dy>0){
       haptic();
+      const unfold=isUnfold();
       const foldDockRef=getFoldedDockH();
       const openDockRef=startDockH>80?startDockH:(lastOpenDockH>80?lastOpenDockH:212);
       const foldDelta=Math.max(120,openDockRef-foldDockRef);
+      if(unfold){
+       const mst=getModal().style;
+       mst.setProperty('--mb513-unfold-slot-h',openDockRef.toFixed(1)+'px');
+       mst.setProperty('--mb513-folded-offset',foldDelta.toFixed(1)+'px');
+      }
       const targetStageH=startStageH+foldDelta;
       const rem=Math.max(0,foldDelta-dy);
       settleShade(targetStageH,1,0,0,0,()=>{
@@ -11493,7 +11519,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        previewOpened=false;
        document.body.classList.add('mb513-dock-folded');
        syncGrabberState();
-      },18,0.96,1,0,computeSettleMs(rem,freshVel),foldDockRef,0,52);
+      },18,0.96,1,unfold?foldDelta:0,computeSettleMs(rem,freshVel),foldDockRef,0,52);
      }else if(dState==='folded'&&dy<0){
       haptic();
       const foldDockRef=getFoldedDockH();
@@ -11504,6 +11530,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       settleShade(targetStageH,1,0,0,1,()=>{
        inDragPreview=false;
        document.body.classList.remove('mb513-dock-folded');
+       const mst=getModal().style;
+       mst.removeProperty('--mb513-unfold-slot-h');
+       mst.removeProperty('--mb513-folded-offset');
        syncGrabberState();
       },0,1,1,0,computeSettleMs(rem,freshVel),openDockRef,3,52);
      }else{
@@ -14121,4 +14150,79 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.addEventListener('pageshow',wake);
  window.addEventListener('focus',wake);
 })();
+})();
+
+/* v5.15.2: 새 버전 업데이트 감지 알림 바 (startup + visibilitychange, throttled) */
+(()=>{
+ const MB_APP_WEB_VER='5.15.2';
+ const parseVer=v=>String(v||'').trim().replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
+ const isNewer=(remote,cur)=>{
+  const a=parseVer(remote),b=parseVer(cur),len=Math.max(a.length,b.length,3);
+  for(let i=0;i<len;i++){
+   const x=a[i]||0,y=b[i]||0;
+   if(x!==y)return x>y;
+  }
+  return false;
+ };
+ let dismissedVer='',lastCheckAt=0,barEl=null;
+ const ensureBar=()=>{
+  if(barEl&&document.body.contains(barEl))return barEl;
+  barEl=document.createElement('div');
+  barEl.id='mb515-update-bar';
+  barEl.hidden=true;
+  barEl.setAttribute('role','status');
+  barEl.setAttribute('aria-live','polite');
+  const txt=document.createElement('span');
+  txt.className='mb515-upd-txt';
+  const go=document.createElement('button');
+  go.type='button';
+  go.className='mb515-upd-go';
+  go.textContent='업데이트';
+  go.addEventListener('click',()=>{
+   const v=barEl.dataset.targetVer||MB_APP_WEB_VER;
+   try{
+    const u=new URL(location.href);
+    u.searchParams.set('v',v);
+    u.searchParams.set('t',String(Date.now()));
+    location.replace(u.toString());
+   }catch(_){
+    location.reload();
+   }
+  });
+  const cls=document.createElement('button');
+  cls.type='button';
+  cls.className='mb515-upd-close';
+  cls.textContent='닫기';
+  cls.setAttribute('aria-label','업데이트 알림 닫기');
+  cls.addEventListener('click',()=>{
+   dismissedVer=barEl.dataset.targetVer||'';
+   barEl.hidden=true;
+  });
+  barEl.append(txt,go,cls);
+  document.body.appendChild(barEl);
+  return barEl;
+ };
+ const checkForUpdate=(force=false)=>{
+  const now=Date.now();
+  if(!force&&now-lastCheckAt<60000)return;
+  lastCheckAt=now;
+  fetch('./version.json?t='+now,{cache:'no-store'})
+   .then(r=>r.ok?r.json():null)
+   .then(data=>{
+    if(!data||typeof data!=='object')return;
+    const remote=String(data.web||data.web_version||'').trim();
+    if(!remote||remote===dismissedVer||!isNewer(remote,MB_APP_WEB_VER))return;
+    const bar=ensureBar();
+    bar.dataset.targetVer=remote;
+    const txt=bar.querySelector('.mb515-upd-txt');
+    if(txt)txt.textContent='새 버전 v'+remote.replace(/^v/i,'')+' 업데이트가 있어요';
+    bar.hidden=false;
+   })
+   .catch(()=>{});
+ };
+ window.mb515CheckForUpdate=checkForUpdate;
+ const boot=()=>setTimeout(()=>checkForUpdate(true),1200);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+ else boot();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForUpdate(false);});
 })();
