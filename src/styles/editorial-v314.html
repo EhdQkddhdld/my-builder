@@ -2132,7 +2132,7 @@ body.rd-v30 dialog.mb334-set-dialog .mb334-set-card:has(#mb334-auto-advance) .mb
   min-height:44px!important;padding:0!important;margin:0!important
 }
 body.rd-v30 dialog.mb334-set-dialog .mb314-ratio-row button{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;min-height:54px!important;padding:8px 6px!important
 }
 body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .mb315-step-btn,
 body.rd-v30 dialog.mb334-set-dialog .mb334-stepper-inline .rd-st-lock-btn{min-height:44px!important;height:44px!important}
@@ -6689,4 +6689,58 @@ body.rd-v30 .mb515-raw-pre.is-uc{color:#f6b8c4}
 body.rd-v30.rd-theme-light .mb515-raw-pre{background:rgba(15,23,42,.06);color:#172038}
 body.rd-v30.rd-theme-light .mb515-raw-pre.is-uc{color:#8a1c34}
 
+
+/* === My Builder v5.15.3: Settings Unification, Seed 1-Row Grid, Ratio 2-Line, Danger & Line SVG Icons === */
+.mb5153-ico{
+  width:15px;height:15px;flex:0 0 auto;display:inline-block;vertical-align:-2px;
+}
+.mb5153-sum-lbl{
+  display:inline-flex;align-items:center;gap:6px;min-width:0;
+}
+.mb5153-ico-btn{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+}
+body.rd-v30 dialog.mb334-set-dialog .mb314-ratio-btn b{
+  display:block!important;font-size:13px!important;font-weight:700!important;line-height:1.25!important;white-space:nowrap!important;
+}
+body.rd-v30 dialog.mb334-set-dialog .mb314-ratio-btn small{
+  display:block!important;font-size:13px!important;letter-spacing:-0.03em!important;line-height:1.2!important;opacity:.84!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important;
+}
+body.rd-v30 .rd-sz{min-width:92px!important;padding:8px 6px 6px!important;}
+body.rd-v30 .rd-sz-px{letter-spacing:-0.03em!important;white-space:nowrap!important;}
+body.rd-v30 .rd-st-seed{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;
+}
+body.rd-v30 .rd-st-seed > input{
+  grid-column:1 / -1!important;width:100%!important;min-height:44px!important;box-sizing:border-box!important;
+}
+body.rd-v30 .rd-st-seed > button{
+  width:100%!important;min-height:44px!important;padding:6px 10px!important;margin:0!important;box-sizing:border-box!important;white-space:nowrap!important;
+}
+body.rd-v30 .mb5153-seed-field{display:flex!important;flex-direction:column!important;gap:6px!important;margin-top:6px!important;}
+body.rd-v30 .mb5153-seed-field > span{font-size:13px!important;font-weight:600!important;color:var(--text-muted,#a2a8ba)!important;}
+body.rd-v30 dialog.mb334-set-dialog .mb5153-seed-field input{padding:8px 10px!important;border-radius:10px!important;border:1px solid var(--border-strong,rgba(255,255,255,.14))!important;background:var(--bg-main,#0e1018)!important;color:var(--text-main,#eef0f6)!important;font-size:14px!important;}
+body.rd-v30.rd-theme-light dialog.mb334-set-dialog .mb5153-seed-field input{background:#ffffff!important;color:#0f172a!important;border-color:rgba(15,23,42,.18)!important;}
+body.rd-v30 #rd-nai-settings .mb5153-key-inp-row{display:block!important;width:100%!important;margin-top:8px!important;}
+body.rd-v30 #rd-nai-settings .mb5153-key-inp-row input{width:100%!important;min-height:44px!important;box-sizing:border-box!important;}
+body.rd-v30 #rd-nai-settings .mb5153-key-act-row{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;margin-top:8px!important;
+}
+body.rd-v30 #rd-nai-settings .mb5153-key-act-row > button{
+  width:100%!important;min-height:44px!important;box-sizing:border-box!important;justify-content:center!important;
+}
+body.rd-v30 #rd-nai-settings > .rd-nai-note{margin-top:8px!important;}
+body.rd-v30 dialog.mb5153-key-only-dialog #rd-nai-settings{
+  margin-top:0!important;border:0!important;background:transparent!important;padding:4px 0!important;
+}
+body.rd-v30 dialog.mb5153-key-only-dialog #rd-nai-settings > summary{
+  pointer-events:none!important;margin:0 0 8px 0!important;padding:0!important;min-height:auto!important;border-bottom:0!important;
+}
+body.rd-v30 dialog.mb5153-key-only-dialog #rd-nai-settings > summary::after{display:none!important;}
+body.rd-v30 dialog.mb334-set-dialog .mb335-basic-acts > button.mb5153-danger-btn{
+  color:#fca5a5!important;border-color:rgba(248,113,113,.42)!important;background:rgba(248,113,113,.08)!important;
+}
+body.rd-v30.rd-theme-light dialog.mb334-set-dialog .mb335-basic-acts > button.mb5153-danger-btn{
+  color:#b91c1c!important;border-color:rgba(220,38,38,.38)!important;background:rgba(220,38,38,.06)!important;
+}
 </style>
