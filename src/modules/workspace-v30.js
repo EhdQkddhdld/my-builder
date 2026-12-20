@@ -2670,6 +2670,10 @@ function build(){
   const backupGroup=[...settings.querySelectorAll(':scope > .r25-settings-group, :scope > .r25-settings-adv > .r25-settings-group')].find(s=>(s.querySelector(':scope > h3')?.textContent||'')==='백업 · 데이터');
   const cacheBtn=button('캐시 새로고침',()=>{
    cacheBtn.disabled=true;cacheBtn.textContent='새로고침 중…';
+   if(typeof window.AndroidBridge?.forceWebRefresh==='function'){
+    setTimeout(()=>{if(cacheBtn){cacheBtn.disabled=false;cacheBtn.textContent='캐시 새로고침';}},6000);
+    try{window.AndroidBridge.forceWebRefresh();return;}catch(_){}
+   }
    const u=new URL(location.href);u.searchParams.set('v',APP_VER);u.searchParams.set('_r',String(Date.now()));
    location.replace(u.toString());
   });
@@ -9922,6 +9926,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const opps=proConflicts.get(fk);
    if(!opps||!opps.length)return '';
    const activeSet=new Set();
+   if(scopeSlot){
+    for(const x of scopeSlot.tags||[]){if(!x.disabled)activeSet.add(mb560Query.fold(dispTag(x.tag)));}
+   }
    for(const tid of TAB_TAG_IDS){
     if(tid==='uc')continue;
     const list=scopeSlot?(scopeSlot.targets?.[tid]||[]):(state.tabTags?.[tid]||[]);
@@ -12197,13 +12204,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function activeSearchTags(pending,slotScope=null){
    const tags=new Set(pending.map(mb560Query.fold));
-   const activeIds=new Set(state.activeCustom);
-   const positive=Object.entries(state.tabTags).filter(([k])=>k!=='uc').flatMap(([,xs])=>xs.filter(x=>!x.disabled).map(x=>x.tag));
-   const scopedSlots=Number.isInteger(slotScope)?(castSlots[slotScope]?[castSlots[slotScope]]:[]):
-    (typeof slotScope==='string'&&slotScope?castSlots.filter(s=>s&&s.id===slotScope):castSlots);
+   const isMainOnly=slotScope==='__main__';
+   const isSlotOnly=Number.isInteger(slotScope)||(typeof slotScope==='string'&&slotScope&&!isMainOnly);
+   const activeIds=new Set(isSlotOnly?[]:state.activeCustom);
+   const positive=isSlotOnly?[]:Object.entries(state.tabTags).filter(([k])=>k!=='uc').flatMap(([,xs])=>xs.filter(x=>!x.disabled).map(x=>x.tag));
+   const scopedSlots=isMainOnly?[]:(Number.isInteger(slotScope)?(castSlots[slotScope]?[castSlots[slotScope]]:[]):
+    (isSlotOnly?castSlots.filter(s=>s&&s.id===slotScope):castSlots));
    for(const s of scopedSlots){
     for(const x of s.tags||[])if(!x.disabled)positive.push(x.tag);
-    for(const arr of Object.values(s.targets||{}))for(const x of arr)if(!x.disabled)positive.push(x.tag);
+    for(const [tk,arr] of Object.entries(s.targets||{})){if(tk==='uc')continue;for(const x of arr)if(!x.disabled)positive.push(x.tag);}
     for(const id of s.presetIds||[])activeIds.add(id);
    }
    for(const c of listCustomChips())if(c.cat!=='uc'&&activeIds.has(c.id))positive.push(c.tags);
@@ -12217,25 +12226,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function paintProConflict(b,tag,active,onReplace){
    const old=b.querySelector('.mb560-conflict-badge');
    const entry=b.closest('.mb560-result');
-   const oldRep=entry?.querySelector('.mb5100-replace-btn');
+   entry?.querySelector('.mb5100-replace-btn')?.remove();
    const conflict=proConflict(tag,active);
    const isOn=b.classList.contains('active');
-   if(!conflict||isOn){old?.remove();oldRep?.remove();return;}
+   if(!conflict||isOn){old?.remove();delete b.dataset.conflictOpp;return;}
    const confKo=getKoForTag(conflict)||conflict;
    const badge=old||node('small',null,'mb560-conflict-badge');
    badge.textContent='충돌 · '+confKo;if(!old)b.append(badge);
-   if(entry&&typeof onReplace==='function'){
-    const rep=oldRep||button('바꾸기',()=>{
-     if(entry.closest('[data-stale="1"]'))return;
-     onReplace(tag,conflict);
-    });
-    if(!oldRep){
-     rep.className='mb5100-replace-btn';
-     rep.addEventListener('mousedown',e=>e.preventDefault());
-     entry.append(rep);
-    }
-    rep.setAttribute('aria-label',confKo+' 대신 '+(getKoForTag(tag)||tag)+'으로 바꾸기');
-   }
+   b.dataset.conflictOpp=conflict;
   }
   function proResultRow(buttonNode,tag,active,onReplace){
    const entry=node('div',null,'mb560-result');
@@ -12324,7 +12322,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const relTabId=res.tabId||'';
      const relMode=getRelMode();
      const excl=new Set(res.rows.slice(0,12).map(r=>mb560Query.fold(dispTag(r[10]||r[0]))));
-     const actSet=activeSearchTags(cart.pending());
+     const actSet=activeSearchTags(cart.pending(),cart.getScope?.()??null);
      // Collect alternative/antonym candidates for '다른 선택' and exclude them from '함께 쓰기'
      const altTags=[];
      const altSeen=new Set();
@@ -12542,7 +12540,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    return true;
   }
-  function makeCart(row,input,current,undoKey,insert,finish,remove){
+  function makeCart(row,input,current,undoKey,insert,finish,remove,getScope=null){
    const top=node('div',null,'mb551-sticky-top');
    const captureCartUndo=()=>captureUndoSnapshot(typeof undoKey==='function'?undoKey():undoKey,true);
    const add=button('+ 직접담기',()=>{
@@ -12581,7 +12579,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    let freshGuard=null;
    function setFreshGuard(fn){freshGuard=fn;}
    function syncButtonsAfterChange(changedTags){
-    const active=activeSearchTags([]);
+    const active=activeSearchTags([],typeof getScope==='function'?getScope():null);
     const changedSet=new Set(changedTags.map(t=>normKey(t)));
     for(const b of top.parentElement?.querySelectorAll('.mb510-codex-item[data-tag]')||[]){
      if(changedSet.has(normKey(b.dataset.tag))){
@@ -12593,6 +12591,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    function toggleTagNow(tag,btn){
     const isOn=hasCurrent(tag);
+    if(!isOn){
+     const scope=typeof getScope==='function'?getScope():null;
+     const conflictOpp=proConflict(tag,activeSearchTags([],scope));
+     if(conflictOpp&&hasCurrent(conflictOpp)){
+      replaceTagNow(tag,conflictOpp);
+      return;
+     }
+    }
     const snap=captureCartUndo();
     if(!isOn){
      if(insert(tag,1)){
@@ -12622,7 +12628,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     pushUndoSnapshot(snap);
     learnCooccurrence([...current().map(x=>x.tag),newTag]);
     syncButtonsAfterChange([oldTag,newTag]);
-    window.rdToast?.((getKoForTag(oldTag)||oldTag)+' → '+(getKoForTag(newTag)||newTag)+'으로 바꿨어요','ok');
+    window.rdToast?.((getKoForTag(oldTag)||oldTag)+' → '+(getKoForTag(newTag)||newTag)+'으로 교체했어요','ok');
     finish(1,true);
    }
    function setPicked(tag,on){
@@ -12642,7 +12648,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return b;
    }
    paint();
-   return {top,add,result,paint,setPicked,hasCurrent,replaceTagNow,setFreshGuard,picked:tag=>hasCurrent(tag),pending:()=>[]};
+   return {top,add,result,paint,setPicked,hasCurrent,replaceTagNow,setFreshGuard,getScope:()=>typeof getScope==='function'?getScope():null,picked:tag=>hasCurrent(tag),pending:()=>[]};
   }
   const lastSubTabByRoot=new Map();
   const mb515VsecLimitsByTab=new Map();
@@ -12730,7 +12736,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      window.generate?.();
      if(keepQuery){paintLive();paintRecent();onChange(false);}
      else{paintAll(true);onChange();host.scrollTop=0;}
-    },tag=>toggleTabTag(tabId,tag,1,false,true));
+    },tag=>toggleTabTag(tabId,tag,1,false,true),()=>targetSlot(tabId)?.id||'__main__');
    const directAddBtn=cart.add;
    const getDestInfo=()=>{
     const sl=targetSlot(tabId);
@@ -12784,7 +12790,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     relModeBtn.textContent=curMode==='tab'?'이 탭만':'혼합';
     relModeBtn.classList.toggle('is-tab',curMode==='tab');
     relModeBtn.setAttribute('aria-pressed',String(curMode==='tab'));
-    const actSet=activeSearchTags([]);
+    const actSet=activeSearchTags([],targetSlot(tabId)?.id||'__main__');
     const rels=getRelatedTagsFor(items,8,{tabId,mode:curMode,activeTags:actSet});
     const hasMixFallback=!rels.length&&items.length>0&&curMode==='tab'&&tabId!=='all'&&tabId!=='uc'&&getRelatedTagsFor(items,2,{tabId,mode:'mix',activeTags:actSet}).length>0;
     relSec.hidden=!rels.length&&!hasMixFallback;
@@ -12965,7 +12971,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     if(rawQ&&isCodexIndexing())appendCodexStatusHint(statusLine);
     pro.paint(rawQ,rawQ?proModel:null);
-    const active=activeSearchTags(cart.pending());
+    const active=activeSearchTags(cart.pending(),targetSlot(tabId)?.id||'__main__');
     resGrid.replaceChildren();
     if(!filtered.length&&!fallback.length){
      if(!pro.hasRescue())resGrid.append(node('p',null,'mb504-empty-inline','검색 결과가 없어요. 위 [+ 직접담기]로 영문 태그를 바로 넣을 수 있어요.'));
@@ -13546,7 +13552,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      window.generate?.();
      if(keepQuery){paintLive();onChange(false);}
      else{paintAll(true);onChange();host.scrollTop=0;}
-    },tag=>toggleCastSlotTag(slotIdx,tag,1,true));
+    },tag=>toggleCastSlotTag(slotIdx,tag,1,true),()=>slotIdx);
    const directAddBtn=cart.add;
    const pro=makeProPanel(cart,qInp,()=>onChange(),()=>({slotLabel:getCastSlotLabel(slot,slotIdx),destLabel:getCastSlotLabel(slot,slotIdx)}));
 
@@ -14239,7 +14245,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* v5.15.2: 새 버전 업데이트 감지 알림 바 (startup + visibilitychange, throttled) */
 (()=>{
- const MB_APP_WEB_VER='5.15.2';
+ const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.15.4';
  const parseVer=v=>String(v||'').trim().replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
  const isNewer=(remote,cur)=>{
   const a=parseVer(remote),b=parseVer(cur),len=Math.max(a.length,b.length,3);
@@ -14264,6 +14270,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   go.className='mb515-upd-go';
   go.textContent='업데이트';
   go.addEventListener('click',()=>{
+   if(typeof window.AndroidBridge?.forceWebRefresh==='function'){
+    go.disabled=true;go.textContent='적용 중…';
+    setTimeout(()=>{if(go){go.disabled=false;go.textContent='업데이트';}},6000);
+    try{window.AndroidBridge.forceWebRefresh();return;}catch(_){}
+   }
    const v=barEl.dataset.targetVer||MB_APP_WEB_VER;
    try{
     const u=new URL(location.href);

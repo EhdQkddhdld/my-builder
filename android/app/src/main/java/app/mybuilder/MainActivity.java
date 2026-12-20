@@ -464,10 +464,19 @@ public class MainActivity extends Activity {
             if (body != null) {
                 saveOffline(body);
             } else {
-                body = readOffline();
-                if (body == null) {
+                Uri reqUrl = req.getUrl();
+                boolean forceNet = reqUrl != null
+                        && (reqUrl.getQueryParameter("t") != null || reqUrl.getQueryParameter("_r") != null);
+                if (forceNet) {
                     body = fetchFresh();
                     if (body != null) saveOffline(body);
+                }
+                if (body == null) {
+                    body = readOffline();
+                    if (body == null) {
+                        body = fetchFresh();
+                        if (body != null) saveOffline(body);
+                    }
                 }
             }
             if (body == null) body = offlinePage().getBytes(StandardCharsets.UTF_8);
@@ -766,6 +775,11 @@ public class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_TEXT, t == null ? "" : t);
                 try { startActivity(Intent.createChooser(i, "공유")); } catch (Exception ignored) { }
             });
+        }
+
+        @JavascriptInterface
+        public void forceWebRefresh() {
+            runOnUiThread(MainActivity.this::applyForceRefresh);
         }
 
         @JavascriptInterface
