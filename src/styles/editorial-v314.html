@@ -5715,8 +5715,7 @@ body.rd-v30.mb513-tray-expanded:not(.mb513-shade-live)[data-studio-tab=image] #r
 body.rd-v30.mb513-tray-expanded:not(.mb513-shade-live)[data-studio-tab=image] #rd-nai-modal .mb313-media{
  display:none!important
 }
-/* v5.13.3: 1:1 알림창식 스와이프 실시간 추종 · 숨겨진 전체 프롬프트 점진적 개폐 */
-body.rd-v30 #mb332-canvas-dock{will-change:transform}
+/* v5.15.1: 1:1 알림창식 스와이프 GPU 합성 · 러버밴드 · 방향성 속도 스냅 · 상단 기준 시트 스케일 */
 body.rd-v30 #mb332-canvas-dock .mb513-dock-grabber{order:0!important}
 body.rd-v30 #mb332-canvas-dock .mb550-active-tray{order:1!important}
 body.rd-v30 #mb332-canvas-dock .mb332-dock-btn{order:2}
@@ -5736,21 +5735,31 @@ body.rd-v30.mb513-dock-folded:not(.mb513-shade-live) #mb332-canvas-dock .mb332-d
  display:none!important
 }
 body.rd-v30.mb513-tray-expanded .mb551-tray-list{
- max-height:70dvh
+ max-height:70dvh;overscroll-behavior-y:contain;touch-action:pan-y
 }
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live #rd-nai-modal .rd-st-body .rd-st-view,
 body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal .rd-st-view{
  grid-template-rows:var(--mb513-stage-h,0px) auto minmax(0,1fr)!important
 }
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body .rd-st-view .mb313-media,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live #rd-nai-modal .rd-st-body .rd-st-view .mb313-media,
 body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal .mb313-media{
  display:grid!important;
+ flex:0 0 var(--mb513-stage-h,0px)!important;
  height:var(--mb513-stage-h,0px)!important;
  min-height:0!important;
  max-height:var(--mb513-stage-h,0px)!important;
  overflow:hidden!important;
- opacity:var(--mb513-stage-op,1)
+ opacity:var(--mb513-stage-op,1);
+ transform:translate3d(0,0,0) scale(var(--mb513-stage-scale,1));
+ transform-origin:50% 0%;
+ will-change:height,transform,opacity
 }
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body .rd-st-view #rd-nai-stage,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-live #rd-nai-modal .rd-st-body .rd-st-view #rd-nai-stage,
 body.rd-v30.mb513-shade-live[data-studio-tab=image] #rd-nai-modal #rd-nai-stage{
  display:flex!important;
+ flex:1 1 auto!important;
  height:100%!important;
  min-height:0!important;
  max-height:100%!important;
@@ -5761,22 +5770,50 @@ body.rd-v30.mb513-shade-live #mb332-canvas-dock .mb551-tray-list{
  max-height:var(--mb513-list-h,0px)!important;
  min-height:0!important;
  overflow:hidden!important;
- opacity:var(--mb513-list-op,1)
+ opacity:var(--mb513-list-op,1);
+ will-change:height,opacity
 }
 body.rd-v30.mb513-shade-live #mb332-canvas-dock{
- overflow:hidden!important
+ height:var(--mb513-dock-h,auto)!important;
+ max-height:var(--mb513-dock-h,none)!important;
+ overflow:hidden!important;
+ contain:layout style;
+ transform:translate3d(0,var(--mb513-sheet-y,0px),0);
+ will-change:height,transform
+}
+body.rd-v30.mb513-shade-live #mb332-canvas-dock .mb513-dock-grabber{
+ margin-bottom:var(--mb513-grab-mb,3px)!important;
+ will-change:margin-bottom,background-color,border-color
+}
+body.rd-v30.mb513-shade-live #mb332-canvas-dock .mb513-dock-pill{
+ width:var(--mb513-pill-w,52px)!important
 }
 body.rd-v30.mb513-shade-live #mb332-canvas-dock .mb332-dock-btn{
  opacity:var(--mb513-dock-op,1);
  transform:translate3d(0,var(--mb513-dock-y,0px),0) scale(var(--mb513-dock-scale,1));
+ transform-origin:50% 0%;
  will-change:transform,opacity
 }
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-settle:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body .rd-st-view .mb313-media,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-settle:not(:has(#mb332-quick-sheet:not([hidden]))):not(:has(.flow-refine-options:not(.mb332-refine-collapsed))) #rd-nai-modal .rd-st-body .rd-st-view #rd-nai-stage,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-settle #rd-nai-modal .rd-st-body .rd-st-view .mb313-media,
+body.rd-v30[data-rd-workspace=studio][data-studio-tab=image].mb513-shade-settle #rd-nai-modal .rd-st-body .rd-st-view #rd-nai-stage,
 body.rd-v30.mb513-shade-settle[data-studio-tab=image] #rd-nai-modal .mb313-media,
+body.rd-v30.mb513-shade-settle #mb332-canvas-dock,
+body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb513-dock-grabber,
+body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb513-dock-pill,
 body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb551-tray-list,
 body.rd-v30.mb513-shade-settle #mb332-canvas-dock .mb332-dock-btn{
- transition:height 240ms cubic-bezier(.22,1,.36,1),max-height 240ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1),opacity 220ms ease!important
+ transition:
+  flex-basis var(--mb513-settle-ms,260ms) cubic-bezier(.32,.72,0,1),
+  height var(--mb513-settle-ms,260ms) cubic-bezier(.32,.72,0,1),
+  max-height var(--mb513-settle-ms,260ms) cubic-bezier(.32,.72,0,1),
+  margin-bottom var(--mb513-settle-ms,260ms) cubic-bezier(.32,.72,0,1),
+  width var(--mb513-settle-ms,260ms) cubic-bezier(.32,.72,0,1),
+  transform var(--mb513-settle-ms,260ms) cubic-bezier(.32,.72,0,1),
+  opacity var(--mb513-settle-op-ms,220ms) cubic-bezier(.25,.46,.45,.94)!important
 }
-body.rd-v30.mb513-is-dragging .mb551-tray-list{
+body.rd-v30.mb513-is-dragging #mb332-canvas-dock .mb551-tray-list{
  overflow:hidden!important
 }
 body.rd-v30 .mb550-role-btn{
