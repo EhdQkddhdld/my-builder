@@ -12455,15 +12455,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(resetScroll&&searching&&host.scrollTop!==0)host.scrollTop=0;
   }
   const SUB_FILTERS={
-   char:[['머리·헤어','@char:hair'],['눈·얼굴','@char:face'],['체형·신체','@char:body'],['종족·귀·꼬리','@char:race'],['연령·성별','@char:demo']],
-   cloth:[['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['속옷·수영복','@cloth:inner'],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
+   char:[['연령·성별','@char:demo'],['체형·신체','@char:body'],['종족·귀·꼬리','@char:race'],['머리·헤어','@char:hair'],['눈·얼굴','@char:face']],
+   cloth:[['속옷·수영복','@cloth:inner'],['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
    undress:[['전신 노출·누드','@undress:nude'],['상의 탈의·젖힘','@undress:top'],['하의·속옷 탈의','@undress:bottom'],['옷 찢어짐·흐트러짐','@undress:torn'],['비침·밀착','@undress:sheer']],
    pose:[['정상위','@pose:missionary'],['후배위','@pose:doggy'],['기승위','@pose:cowgirl'],['오럴','@pose:oral'],['가슴·손·발','@pose:hand_foot'],['입위·좌위','@pose:stand_sit'],['애널','@pose:anal'],['단독·자위','@pose:solo'],['사후','@pose:after']],
-   action:[['머리·얼굴','@action:head'],['팔·손','@action:arm'],['다리·발','@action:leg'],['상체·전신','@action:body'],['이동·전투','@action:move']],
+   action:[['상체·전신','@action:body'],['팔·손','@action:arm'],['다리·발','@action:leg'],['머리·얼굴','@action:head'],['이동·전투','@action:move']],
    expr:[['감정·표정','@expr:mood'],['눈·시선','@expr:eyes'],['입·혀','@expr:mouth'],['홍조·눈물','@expr:blush']],
    shot:[['거리·프레이밍','@shot:dist'],['앵글·시점(POV)','@shot:angle'],['부위 포커스','@shot:focus'],['렌즈·심도','@shot:lens']],
    env:[['실내·방','@env:indoor'],['야외·자연','@env:outdoor'],['도시·시설','@env:urban'],['가구·소품',['props']],['소지품·무기',['handheld','weapon']]],
-   light:[['조명·빛','@light:lighting'],['날씨·시간대','@light:weather'],['색감·채색','@light:color'],['연출·질감',['style']],['V5 전용',['nai_v5']]],
+   light:[['조명·빛','@light:lighting'],['색감·채색','@light:color'],['연출·질감',['style']],['날씨·시간대','@light:weather'],['V5 전용',['nai_v5']]],
    fx:[['체액·사정','@fx:fluid'],['땀·김·젖음','@fx:sweat'],['신체 반응·자국','@fx:body'],['화면 효과','@fx:screen']],
    uc:[['품질·작화 붕괴','@uc:quality'],['인체·손가락 오류','@uc:anatomy'],['텍스트·레이아웃','@uc:layout'],['색감·노이즈','@uc:color']]
   };
@@ -12802,6 +12802,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     for(const item of rels){
      const b=button('',()=>{
       const dstTab=(item.crossLabel&&item.vtab&&TAB_TAG_IDS.includes(item.vtab))?item.vtab:tabId;
+      if(dstTab===tabId&&!hasTag(item.tag)){
+       const conflictOpp=proConflict(item.tag,activeSearchTags([],targetSlot(tabId)?.id||'__main__'));
+       if(conflictOpp&&cart.hasCurrent(conflictOpp)){
+        cart.replaceTagNow(item.tag,conflictOpp);
+        paintAll();onChange();
+        return;
+       }
+      }
       toggleTabTag(dstTab,item.tag,1);
       learnCooccurrence([...items.map(x=>x.tag),item.tag]);
       if(dstTab!==tabId)window.rdToast?.(item.crossLabel+' 탭에 함께 담았어요','ok');
@@ -12863,7 +12871,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(toks[1])ko=toks[1];
       else if((firstCounts.get(ko)||0)>1)ko=ko+' ('+tag+')';
      }
-     const b=button('',()=>{const added=toggleTabTag(tabId,tag);if(added){const cur=getTabTags(tabId);if(cur.length>=2)learnCooccurrence(cur.map(x=>x.tag));}paintAll();onChange();});
+     const b=button('',()=>{
+      if(!hasTag(tag)){
+       const conflictOpp=proConflict(tag,activeSearchTags([],targetSlot(tabId)?.id||'__main__'));
+       if(conflictOpp&&cart.hasCurrent(conflictOpp)){
+        cart.replaceTagNow(tag,conflictOpp);
+        paintAll();onChange();
+        return;
+       }
+      }
+      const added=toggleTabTag(tabId,tag);
+      if(added){const cur=getTabTags(tabId);if(cur.length>=2)learnCooccurrence(cur.map(x=>x.tag));}
+      paintAll();onChange();
+     });
      b.setAttribute('aria-pressed',String(hasTag(tag)));
      bindTagLongPress(b,tag,tabId,()=>{paintAll(true);onChange();});
      recentRail.append(paintSearchPill(b,searchChipName(tag,ko),tag));
@@ -13037,7 +13057,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      }
      return proResultRow(b,tag,active,cart.replaceTagNow);
     };
-    const subDefs=!rawQ?(tabId==='cloth_all'?[...SUB_FILTERS.cloth,...SUB_FILTERS.undress]:(SUB_FILTERS[tabId]||null)):null;
+    const subDefs=!rawQ?(tabId==='cloth_all'?[...SUB_FILTERS.undress,...SUB_FILTERS.cloth]:(SUB_FILTERS[tabId]||null)):null;
     if(subDefs){
      codexHead.hidden=true;
      resGrid.classList.add('is-vsec');
@@ -14245,7 +14265,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* v5.15.2: 새 버전 업데이트 감지 알림 바 (startup + visibilitychange, throttled) */
 (()=>{
- const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.15.4';
+ const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.15.5';
  const parseVer=v=>String(v||'').trim().replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
  const isNewer=(remote,cur)=>{
   const a=parseVer(remote),b=parseVer(cur),len=Math.max(a.length,b.length,3);
