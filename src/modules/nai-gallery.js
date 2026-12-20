@@ -36,12 +36,86 @@
   /* ---------- 키 / 옵션 저장 ---------- */
   const getKey=()=>{try{return localStorage.getItem(KEY_LS)||"";}catch(e){return "";}};
   const clearKeyTestStatus=()=>{const ks=$("mb315-key-status");if(ks){ks.hidden=true;ks.textContent="";delete ks.dataset.state;ks.dispatchEvent(new Event("rd:key-test-reset"));}};
-  const setKey=v=>{try{v?localStorage.setItem(KEY_LS,v):localStorage.removeItem(KEY_LS);clearKeyTestStatus();return true;}catch(e){return false;}};
+  const SVG_ICO_KEY='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9"/><path d="M17 6l3 3"/><path d="M14.5 8.5l2.5 2.5"/></svg>';
+  const SVG_ICO_REF='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-4.5 4.5-2.5-2.5L3 19"/></svg>';
+  const SVG_ICO_PIN='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>';
+  const SVG_ICO_DICE='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
+  const SVG_ICO_LOCK='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
+  const SVG_ICO_UNLOCK='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.7"/></svg>';
+  const SVG_ICO_VIBE='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>';
+  const setKey=v=>{try{v?localStorage.setItem(KEY_LS,v):localStorage.removeItem(KEY_LS);clearKeyTestStatus();window.rdV30RefreshHome?.();return true;}catch(e){return false;}};
   function getOpts(){let o={};try{o=JSON.parse(localStorage.getItem(OPT_LS)||"{}")||{};}catch(e){}
     return Object.assign({},DEF,o);}
   function saveOpts(o){try{localStorage.setItem(OPT_LS,JSON.stringify(o));}catch(e){if(e&&e.name==="QuotaExceededError")toast("저장 공간이 부족해 옵션을 저장하지 못했어요.","warn");}}
   function ensureAutoSizeDefault(){try{if(localStorage.getItem(AUTOSIZE_DEF_LS)==="1")return;const o=getOpts();if(!o.autoSize){o.autoSize=true;saveOpts(o);}localStorage.setItem(AUTOSIZE_DEF_LS,"1");}catch(e){}}
   function ensureScale7Default(){/* v3.36.0: V5 권장 CFG(5.0~5.5) 보존을 위해 강제 7 승격 중단 */}
+  function normalizeAutoTag(raw){
+    return String(raw||"")
+      .replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"")
+      .replace(/::$/,"")
+      .replace(/[{}\[\]]/g,"")
+      .replace(/_/g," ")
+      .replace(/\s+/g," ")
+      .trim()
+      .toLowerCase();
+  }
+  function collectCodexAutoSignal(override){
+    let rawTags=[], actorCount=0;
+    if(override&&(Array.isArray(override.codexTags)||typeof override.actorCount==="number")){
+      rawTags=Array.isArray(override.codexTags)?override.codexTags:[];
+      actorCount=Number(override.actorCount)||0;
+    }else if(window.rdMb401Codex&&typeof window.rdMb401Codex.getAutoSizeSignal==="function"){
+      try{
+        const sig=window.rdMb401Codex.getAutoSizeSignal()||{};
+        rawTags=Array.isArray(sig.tags)?sig.tags:[];
+        actorCount=Number(sig.actorCount)||0;
+      }catch(_){}
+    }
+    const tagSet=new Set();
+    for(const item of rawTags){
+      for(const part of String(item||"").split(",")){
+        const n=normalizeAutoTag(part);
+        if(n)tagSet.add(n);
+      }
+    }
+    return {tagSet,actorCount};
+  }
+  function hasCodexTerm(tagSet,terms){
+    for(const term of terms){
+      if(tagSet.has(term))return true;
+    }
+    return false;
+  }
+  function recommendFromCodexTags(tagSet,actorCount){
+    if(!tagSet.size&&actorCount<3)return null;
+    const cWide=hasCodexTerm(tagSet,["wide shot","very wide shot","landscape","scenery","panoramic","panorama","establishing shot","distant view","far away"]);
+    const cFace=hasCodexTerm(tagSet,["face focus","portrait","headshot","extreme close-up","face close-up"]);
+    const cBreast=hasCodexTerm(tagSet,["breast focus"]);
+    const cClose=cBreast||hasCodexTerm(tagSet,["close-up","upper body","eye focus","mouth focus"]);
+    const cFull=hasCodexTerm(tagSet,["full body","wide full body","head to toe"]);
+    const cSide=hasCodexTerm(tagSet,["from side","side view","profile"]);
+    let cMulti3=actorCount>=3||hasCodexTerm(tagSet,["multiple girls","multiple boys","group sex","orgy","gangbang","crowd","many people","reverse gangbang","threesome","foursome"]);
+    if(!cMulti3){
+      for(const t of tagSet){
+        if(/^(?:[3-9]|\d{2,})\+?\s*(?:girls|boys|others)$/.test(t)){cMulti3=true;break;}
+      }
+    }
+    const cLying=hasCodexTerm(tagSet,["lying","on back","on stomach","on side","all fours","doggystyle","top-down bottom-up","sprawled","reclining","prone bone","missionary","spooning","sleeping"]);
+    const cStanding=hasCodexTerm(tagSet,["standing","cowboy shot","from below","from above","dutch angle"]);
+
+    if(cWide)return {size:"1216x832",label:"가로",reason:"도감 와이드·풍경 구도"};
+    if(cMulti3&&!cFace)return {size:"1216x832",label:"가로",reason:"도감 다인원 구도"};
+    if(cLying){
+      if(cSide||cFull)return {size:"1216x832",label:"가로",reason:cSide?"도감 누운 측면 구도":"도감 누운 전신 구도"};
+      if(cFace)return {size:"832x1216",label:"세로",reason:"도감 인물·표정 중심"};
+      return {size:"1024x1024",label:"정사각",reason:"도감 누운·밀착 구도"};
+    }
+    if(cBreast&&!cStanding&&!cFace)return {size:"1024x1024",label:"정사각",reason:"도감 근접 밸런스"};
+    if(cSide&&cFull&&!cStanding)return {size:"1216x832",label:"가로",reason:"도감 측면 전신 구도"};
+    if(cStanding)return {size:"832x1216",label:"세로",reason:"도감 서 있는 세로 구도"};
+    if(cFace||cClose)return {size:"832x1216",label:"세로",reason:"도감 인물 중심 구도"};
+    return null;
+  }
   function recommendSizeForScene(override=null){
     const count=override&&override.count!==undefined?override.count:(typeof getActiveSingle==="function"?getActiveSingle("group-count"):"");
     const phase=override&&override.phase!==undefined?override.phase:(typeof getActiveSingle==="function"?getActiveSingle("group-scene-phase"):"");
@@ -61,8 +135,11 @@
     const isFullTight=Boolean(shot?.fullTight);
     const isSide=/\bfrom side\b/.test(angle);
     const isTwoWidePose=count==="1:2"&&/^(?:1v2-spitroast|1v2-standing-spitroast|1v2-bed-side|1v2-mating-dp|1v2-wall-dp|1v2-cowgirl-oral|1v2-double-oral|1v2-dp-cowgirl)$/.test(pid);
+    const codexSig=collectCodexAutoSignal(override);
+    const codexRec=recommendFromCodexTags(codexSig.tagSet,codexSig.actorCount);
     if(isFullTight)return {size:"832x1216",label:"세로",reason:"원근 밀착(하체→얼굴)"};
     if(isWide)return {size:"1216x832",label:"가로",reason:isMulti3?"다인원 와이드 구도":"와이드 전경 구도"};
+    if(codexRec&&codexRec.reason==="도감 와이드·풍경 구도")return codexRec;
     if(isMulti3&&!isFace)return {size:"1216x832",label:"가로",reason:"다인원 구도 공간 확보"};
     if(isTwoWidePose&&!isFace)return {size:"1216x832",label:"가로",reason:"1:2 좌우 배치 공간 확보"};
     if(phase==="aftersex"&&isFull)return {size:"1216x832",label:"가로",reason:"사후여운 누운 전신"};
@@ -79,6 +156,7 @@
     }
     if(isBreast)return {size:"1024x1024",label:"정사각",reason:"가슴 초근접 밸런스"};
     if(isFace||isUpper)return {size:"832x1216",label:"세로",reason:"상반신·표정 중심"};
+    if(codexRec)return codexRec;
     if(count==="1:2"&&!isFull)return {size:"1024x1024",label:"정사각",reason:"1:2 밀착 밸런스"};
     if(isSide&&isFull)return {size:"1216x832",label:"가로",reason:"측면 전신 구도"};
     return {size:"832x1216",label:"세로",reason:"인물 표준 구도"};
@@ -1100,28 +1178,28 @@
           '<div id="rd-nai-hist" class="rd-nai-hist" aria-label="최근 결과"></div>'+
         '</section>'+
         '<section id="rd-nai-form" class="rd-st-form" aria-label="생성 설정">'+
-          '<details id="rd-nai-settings" class="rd-st-sec rd-st-key"><summary><span>🔑 API 키</span><span id="rd-nai-keyinfo" class="rd-st-sum"></span></summary>'+
-            '<div class="rd-nai-keyrow"><input id="rd-nai-key" type="password" autocomplete="off" spellcheck="false" placeholder="pst-로 시작하는 토큰" aria-label="NovelAI API 키">'+
-            '<button type="button" id="rd-nai-keysave" class="rd-nai-btn">저장</button></div>'+
-            '<div class="rd-nai-keyrow"><span class="rd-nai-note">이 브라우저에만 저장 · HTML 저장/백업에 안 들어가요</span><button type="button" id="rd-nai-keyforget" class="rd-nai-btn ghost">키 지우기</button></div>'+
+          '<details id="rd-nai-settings" class="rd-st-sec rd-st-key"><summary><span class="mb5153-sum-lbl">'+SVG_ICO_KEY+'<span>API 키</span></span><span id="rd-nai-keyinfo" class="rd-st-sum"></span></summary>'+
+            '<div class="rd-nai-keyrow mb5153-key-inp-row"><input id="rd-nai-key" type="password" autocomplete="off" spellcheck="false" placeholder="pst-로 시작하는 토큰" aria-label="NovelAI API 키"></div>'+
+            '<div class="rd-nai-keyrow mb5153-key-act-row"><button type="button" id="rd-nai-keysave" class="rd-nai-btn">저장</button><button type="button" id="rd-nai-keyforget" class="rd-nai-btn ghost">키 지우기</button></div>'+
+            '<p class="rd-nai-note">이 브라우저에만 저장 · HTML 저장/백업에 안 들어가요</p>'+
             '<p class="rd-nai-note">발급: NovelAI 웹 → 설정 → Account → Get Persistent API Token</p></details>'+
           '<div class="rd-st-sec"><div class="rd-st-sz-head"><div class="rd-st-lab">이미지 크기</div><span id="rd-nai-cost" class="rd-nai-cost"></span></div><input type="hidden" id="rd-nai-size" value="'+esc(o.size)+'"><div id="rd-nai-sizes" class="rd-sz-list" role="radiogroup" aria-label="이미지 크기"></div></div>'+
           '<div class="rd-st-sec rd-st-grid">'+
             '<label class="rd-nai-f rd-st-wide"><span>모델</span><select id="rd-nai-model">'+opt(MODELS,o.model)+'</select></label>'+'<div id="mb336-effort-row" class="rd-nai-f rd-st-wide mb336-effort-row"><span>V5 생성 모드</span><div class="mb336-effort-seg" role="group" aria-label="V5 Effort 모드"><button type="button" id="rd-nai-effort-high" class="mb336-effort-btn" data-effort="high" aria-pressed="'+(o.effort!=='medium'?'true':'false')+'">High (고화질)</button><button type="button" id="rd-nai-effort-medium" class="mb336-effort-btn" data-effort="medium" aria-pressed="'+(o.effort==='medium'?'true':'false')+'">V5M (14스텝·빠름)</button></div><p id="mb336-effort-note" class="rd-nai-note" hidden>V5M 모드: 14스텝·Euler A 고정, 커스텀 UC는 -3::강조::로 자동 변환돼요.</p></div>'+
-            '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>스텝 <b id="rd-nai-steps-v">'+esc(o.steps)+'</b></span><button type="button" id="rd-nai-stepslock" class="rd-st-lock-btn" aria-pressed="'+(o.stepsLock?"true":"false")+'" aria-label="스텝 잠금" title="스텝 고정/해제">'+(o.stepsLock?"🔒":"🔓")+'</button></div><input id="rd-nai-steps-r" type="range" min="1" max="50" step="1" value="'+esc(o.steps)+'" aria-label="스텝 슬라이더"'+(o.stepsLock?" disabled":"")+'><input id="rd-nai-steps" aria-label="스텝" type="number" min="1" max="50" step="1" value="'+esc(o.steps)+'"'+(o.stepsLock?" disabled":"")+'></div>'+
-            '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>가이던스(CFG) <b id="rd-nai-scale-v">'+esc(o.scale)+'</b></span><button type="button" id="rd-nai-scalelock" class="rd-st-lock-btn" aria-pressed="'+(o.scaleLock?"true":"false")+'" aria-label="가이던스 잠금" title="가이던스(CFG) 고정/해제">'+(o.scaleLock?"🔒":"🔓")+'</button></div><input id="rd-nai-scale-r" type="range" min="0" max="10" step="0.1" value="'+esc(o.scale)+'" aria-label="CFG 슬라이더"'+(o.scaleLock?" disabled":"")+'><input id="rd-nai-scale" aria-label="가이던스(CFG)" type="number" min="0" max="10" step="0.1" value="'+esc(o.scale)+'"'+(o.scaleLock?" disabled":"")+'></div>'+
+            '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>스텝 <b id="rd-nai-steps-v">'+esc(o.steps)+'</b></span><button type="button" id="rd-nai-stepslock" class="rd-st-lock-btn" aria-pressed="'+(o.stepsLock?"true":"false")+'" aria-label="스텝 잠금" title="스텝 고정/해제">'+(o.stepsLock?SVG_ICO_LOCK:SVG_ICO_UNLOCK)+'</button></div><input id="rd-nai-steps-r" type="range" min="1" max="50" step="1" value="'+esc(o.steps)+'" aria-label="스텝 슬라이더"'+(o.stepsLock?" disabled":"")+'><input id="rd-nai-steps" aria-label="스텝" type="number" min="1" max="50" step="1" value="'+esc(o.steps)+'"'+(o.stepsLock?" disabled":"")+'></div>'+
+            '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>가이던스(CFG) <b id="rd-nai-scale-v">'+esc(o.scale)+'</b></span><button type="button" id="rd-nai-scalelock" class="rd-st-lock-btn" aria-pressed="'+(o.scaleLock?"true":"false")+'" aria-label="가이던스 잠금" title="가이던스(CFG) 고정/해제">'+(o.scaleLock?SVG_ICO_LOCK:SVG_ICO_UNLOCK)+'</button></div><input id="rd-nai-scale-r" type="range" min="0" max="10" step="0.1" value="'+esc(o.scale)+'" aria-label="CFG 슬라이더"'+(o.scaleLock?" disabled":"")+'><input id="rd-nai-scale" aria-label="가이던스(CFG)" type="number" min="0" max="10" step="0.1" value="'+esc(o.scale)+'"'+(o.scaleLock?" disabled":"")+'></div>'+
             '<div class="rd-nai-f rd-st-wide"><span>시드</span><div class="rd-st-seed"><input id="rd-nai-seed" type="text" inputmode="numeric" min="0" max="4294967295" step="1" placeholder="매번 랜덤" value="'+esc(o.seed)+'" aria-label="시드">'+
-              '<button type="button" id="rd-nai-seedrand" class="rd-nai-btn ghost" aria-label="새 랜덤 시드">🎲</button>'+
-              '<button type="button" id="rd-nai-seedlock" class="rd-nai-btn ghost" aria-pressed="'+(o.seedLock?"true":"false")+'">'+(o.seedLock?"🔒 고정":"🔓 랜덤")+'</button></div></div>'+
+              '<button type="button" id="rd-nai-seedrand" class="rd-nai-btn ghost mb5153-ico-btn" aria-label="새 랜덤 시드">'+SVG_ICO_DICE+'<span>새 시드</span></button>'+
+              '<button type="button" id="rd-nai-seedlock" class="rd-nai-btn ghost mb5153-ico-btn" aria-pressed="'+(o.seedLock?"true":"false")+'">'+(o.seedLock?(SVG_ICO_LOCK+"<span>고정</span>"):(SVG_ICO_UNLOCK+"<span>랜덤</span>"))+'</button></div></div>'+
             '<details id="rd-nai-param-inline" class="flow-param-inline"><summary><span>권장 파라미터 안내</span><span aria-hidden="true">▾</span></summary><div id="rd-nai-param-badges" class="flow-param-badges"></div></details>'+
           '</div>'+
-          '<details id="mb338-ref-sec" class="rd-st-sec mb338-sec"><summary><span>🖼️ V5 정밀 · 의상 레퍼런스</span><span id="mb338-ref-sum" class="rd-st-sum">0/3</span></summary>'+
+          '<details id="mb338-ref-sec" class="rd-st-sec mb338-sec"><summary><span class="mb5153-sum-lbl">'+SVG_ICO_REF+'<span>V5 정밀 · 의상 레퍼런스</span></span><span id="mb338-ref-sum" class="rd-st-sum">0/3</span></summary>'+
             '<div class="mb338-ref-acts"><input id="mb338-ref-file" type="file" accept="image/*" hidden>'+
               '<button type="button" id="mb338-ref-file-btn" class="rd-nai-btn ghost mb338-act-btn">+ 이미지 추가</button>'+
               '<button type="button" id="mb338-ref-cur-btn" class="rd-nai-btn ghost mb338-act-btn" disabled>현재 그림 추가</button></div>'+
             '<p id="mb338-ref-note" class="rd-nai-note">장당 +5 Anlas · 캐릭터/화풍/의상(V5) 정밀 유지 (인페인트에는 자동 제외)</p>'+
             '<div id="mb338-ref-list" class="mb338-ref-list"></div></details>'+
-          '<details id="mb338-coord-sec" class="rd-st-sec mb338-sec"><summary><span>📍 캐릭터 2D 좌표 패드</span><span id="mb338-coord-sum" class="rd-st-sum">AI 자동</span></summary>'+
+          '<details id="mb338-coord-sec" class="rd-st-sec mb338-sec"><summary><span class="mb5153-sum-lbl">'+SVG_ICO_PIN+'<span>캐릭터 2D 좌표 패드</span></span><span id="mb338-coord-sum" class="rd-st-sum">AI 자동</span></summary>'+
             '<div class="mb338-coord-top"><span id="mb338-coord-readout" class="rd-nai-note">AI 자동 배치</span>'+
               '<button type="button" id="mb338-coord-reset" class="rd-nai-btn ghost mb338-act-btn" disabled>AI 자동(초기화)</button></div>'+
             '<div id="mb338-coord-pad" class="mb338-coord-pad" aria-label="캐릭터 2D 좌표 배치 패드"></div></details>'+
@@ -1133,7 +1211,7 @@
             '<label class="rd-nai-f rd-st-wide mb338-chk-row"><input id="rd-nai-decrisp" type="checkbox"'+(o.decrisp?' checked':'')+'><span>Decrisp (고CFG 색 번짐·과포화 완화 · V4/V4.5)</span></label>'+
             '<label class="rd-nai-f rd-st-wide"><span>인페인트 엔진</span><select id="rd-nai-inpaint-v5"><option value="v5"'+(o.inpaintV5!==false?' selected':'')+'>V5 네이티브 인페인트 (권장)</option><option value="v45"'+(o.inpaintV5===false?' selected':'')+'>V4.5 인페인트 (호환 폴백)</option></select></label>'+
             '<label class="rd-nai-f rd-st-wide mb338-chk-row"><input id="rd-nai-stream" type="checkbox"'+(o.streamPreview!==false?' checked':'')+'><span>실시간 스트리밍 프리뷰 (생성 중 단계별 미리보기)</span></label>'+
-            '<div id="mb570-vibe-sec" class="rd-nai-f rd-st-wide mb570-vibe-sec"><span>🎨 Vibe Transfer (화풍·색감 전이 · V4/V4.5)</span><div class="mb338-ref-acts"><input id="mb570-vibe-file" type="file" accept="image/*" hidden><button type="button" id="mb570-vibe-add" class="rd-nai-btn ghost mb338-act-btn">+ 화풍 이미지 추가 (최대 2장)</button><button type="button" id="mb570-vibe-clear" class="rd-nai-btn ghost mb338-act-btn" hidden>비우기</button></div><div id="mb570-vibe-list" class="mb338-ref-list"></div></div>'+
+            '<div id="mb570-vibe-sec" class="rd-nai-f rd-st-wide mb570-vibe-sec"><span class="mb5153-sum-lbl">'+SVG_ICO_VIBE+'<span>Vibe Transfer (화풍·색감 전이 · V4/V4.5)</span></span><div class="mb338-ref-acts"><input id="mb570-vibe-file" type="file" accept="image/*" hidden><button type="button" id="mb570-vibe-add" class="rd-nai-btn ghost mb338-act-btn">+ 화풍 이미지 추가 (최대 2장)</button><button type="button" id="mb570-vibe-clear" class="rd-nai-btn ghost mb338-act-btn" hidden>비우기</button></div><div id="mb570-vibe-list" class="mb338-ref-list"></div></div>'+
           '</div></details>'+
         '</section>'+
       '</div>'+
@@ -1270,11 +1348,11 @@
       c.textContent=preciseRefs.length?("Anlas 소모 (+"+(preciseRefs.length*5)+" · 레퍼런스 "+preciseRefs.length+"장"+(extraReasons.length?" · "+extraReasons.join(" · "):"")+")"):(free?"Opus 무료 조건 범위":"Anlas 소모 범위 ("+(extraReasons.join(" · ")||"유료 조건")+")");
       c.title=preciseRefs.length?("정밀 레퍼런스 장당 +5 Anlas 소모"+(extraReasons.length?" + "+extraReasons.join(", "):"")):(free?"1장 · 1024×1024 면적 이하 · 28스텝 이하":"1024×1024 면적 초과 또는 28스텝 초과");}
     paintPreciseRefs();paintCoordPad();
-    const sl=$("rd-nai-seedlock");if(sl){const on=sl.getAttribute("aria-pressed")==="true";sl.textContent=on?"🔒 고정":"🔓 랜덤";sl.classList.toggle("on",on);}
+    const sl=$("rd-nai-seedlock");if(sl){const on=sl.getAttribute("aria-pressed")==="true";sl.innerHTML=on?(SVG_ICO_LOCK+"<span>고정</span>"):(SVG_ICO_UNLOCK+"<span>랜덤</span>");sl.classList.toggle("on",on);}
     for(const [k,lbl] of [["steps","스텝"],["scale","가이던스"]]){
       const lb=$("rd-nai-"+k+"lock");
       const on=lb?lb.getAttribute("aria-pressed")==="true":Boolean(getOpts()[k+"Lock"]);
-      if(lb){lb.textContent=on?"🔒":"🔓";lb.classList.toggle("on",on);lb.setAttribute("aria-label",lbl+(on?" 잠금 해제":" 잠금"));}
+      if(lb){lb.innerHTML=on?SVG_ICO_LOCK:SVG_ICO_UNLOCK;lb.classList.toggle("on",on);lb.setAttribute("aria-label",lbl+(on?" 잠금 해제":" 잠금"));}
       const r=$("rd-nai-"+k+"-r"),num=$("rd-nai-"+k);
       if(r)r.disabled=on;if(num)num.disabled=on;
     }

@@ -1035,9 +1035,21 @@ function status(){
  const text=(id,value)=>{const n=$(id);if(n&&n.textContent!==value)n.textContent=value};
  text('rd-v30-home-summary',homeSceneSummary());
  text('rd-v30-draft-status',prefs.restoreDraft?(draftStatus||'자동 저장 준비 중'):'자동 복원 꺼짐 · 기존 임시 저장 유지');
- let registered=false;try{registered=!!localStorage.getItem('rd_nai_key_v1')}catch(_){}
- text('rd-v30-key-status',registered?'API 키 등록됨 (인증 여부 미확인)':'API 키 미등록');
- const styles=read('nai_art_styles_v2'),recipes=read('nai_mix_recipes_v1');text('rd-v30-counts','내 화풍 '+(Array.isArray(styles)?styles.filter(x=>x?.id!=='ba').length:0)+'개 · 레시피 '+(Array.isArray(recipes)?recipes.length:0)+'개');
+ let registered=false;try{registered=!!(localStorage.getItem('rd_nai_key_v1')||'').trim()}catch(_){}
+ const ks=$('mb315-key-status'),ksState=ks?.dataset?.state||'';
+ const authSummary=window.__mb5153ApiAuthSummary||'';
+ let keyStatusTxt='API 키 미등록';
+ if(registered){
+  if(authSummary)keyStatusTxt='API 키 인증됨 ('+authSummary+')';
+  else if(ksState==='ok'&&ks?.textContent)keyStatusTxt=ks.textContent.replace(/^상태:\s*정상 연결됨/,'API 키 인증됨');
+  else if(ksState==='err')keyStatusTxt='API 키 인증 실패 (키 확인 필요)';
+  else keyStatusTxt='API 키 등록됨 (인증 여부 미확인)';
+ }
+ text('rd-v30-key-status',keyStatusTxt);
+ const styles=read('nai_art_styles_v2');
+ const presetCnt=typeof window.rdMb401Codex?.getScenePresetCount==='function'?window.rdMb401Codex.getScenePresetCount():(Array.isArray(read('mb513_scene_presets_v1'))?read('mb513_scene_presets_v1').length:0);
+ text('rd-v30-counts','내 화풍 '+(Array.isArray(styles)?styles.filter(x=>x?.id!=='ba').length:0)+'개 · 프리셋 '+presetCnt+'개');
+ window.dispatchEvent(new Event('rd:status-updated'));
 }
 function refreshHome(){status();projectBadge()}
 window.rdV30RefreshHome=()=>status();
@@ -1443,11 +1455,23 @@ function mb313MenuDot(){
  }
 }
 window.rd313OpenInputSetup=({keyOnly=false}={})=>{
+ if(keyOnly){
+  const fold=$('rd-nai-settings');
+  if(!fold)return false;
+  const ui=mb313Dialog('API 키 관리',document.activeElement);if(!ui)return false;
+  ui.d.classList.add('mb313-input-setup','mb5153-key-only-dialog');
+  const prevOpen=fold.open;
+  fold.open=true;
+  ui.take(fold);
+  ui.onCleanup(()=>{fold.open=prevOpen;status();});
+  ui.show();
+  $('rd-nai-key')?.focus();
+  return true;
+ }
  const form=$('rd-nai-form');
  if(!form)return false;
  const ui=mb313Dialog('생성 입력·API 설정',document.activeElement);if(!ui)return false;
  ui.d.classList.add('mb313-input-setup');ui.take(form);ui.show();
- if(keyOnly){const fold=$('rd-nai-settings');if(fold)fold.open=true;$('rd-nai-key')?.focus();}
  return true;
 };
 function openPhoneBackup(){
@@ -1621,6 +1645,16 @@ function mb313Menu(trigger, initialTab='basic'){
    if(origParent)origParent.insertBefore(field,origNext?.parentNode===origParent?origNext:null);
   });
  }
+ const seedField=$('rd-nai-seed')?.closest('.rd-nai-f');
+ if(seedField){
+  const seedOrigParent=seedField.parentNode,seedOrigNext=seedField.nextSibling;
+  seedField.classList.add('mb5153-seed-field');
+  paramCard.append(seedField);
+  ui.onCleanup(()=>{
+   seedField.classList.remove('mb5153-seed-field');
+   if(seedOrigParent)seedOrigParent.insertBefore(seedField,seedOrigNext?.parentNode===seedOrigParent?seedOrigNext:null);
+  });
+ }
 
  const studioOptCard=node('section',null,'mb334-set-card');
  studioOptCard.append(node('h3',null,'mb334-set-card-title','스튜디오 옵션'));
@@ -1777,19 +1811,31 @@ function mb313Menu(trigger, initialTab='basic'){
   window.rdToast?.('생성 설정을 기본값으로 복원했어요','ok');
  });
  const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts');
- basicActions.append(resetDef,button('장면 초기화',()=>{
+ const resetSceneBtn=button('장면 초기화',()=>{
   ui.d.addEventListener('close',()=>newScene(),{once:true});ui.d.close();
- }));
+ });
+ resetSceneBtn.classList.add('mb5153-danger-btn');
+ basicActions.append(resetDef,resetSceneBtn);
  basicPane.append(basicActions);
 
  /* === Tab 3: 앱 · API (#19 통합) === */
  status();
  const statusCard=node('section',null,'mb334-set-card mb335-app-status-card');
+ const statKeyLine=node('p',null,'mb335-stat-line',$('rd-v30-key-status')?.textContent||'API 키 확인 중');
+ const statDraftLine=node('p',null,'mb335-stat-line',$('rd-v30-draft-status')?.textContent||'임시 저장 상태 확인 중');
+ const statCountLine=node('p',null,'mb335-stat-line',$('rd-v30-counts')?.textContent||'');
+ const syncAppStatusLines=()=>{
+  statKeyLine.textContent=$('rd-v30-key-status')?.textContent||'API 키 확인 중';
+  statDraftLine.textContent=$('rd-v30-draft-status')?.textContent||'임시 저장 상태 확인 중';
+  statCountLine.textContent=$('rd-v30-counts')?.textContent||'';
+ };
+ window.addEventListener('rd:status-updated',syncAppStatusLines);
+ ui.onCleanup(()=>window.removeEventListener('rd:status-updated',syncAppStatusLines));
  statusCard.append(
   node('h3',null,'mb334-set-card-title','현재 상태'),
-  node('p',null,'mb335-stat-line',$('rd-v30-key-status')?.textContent||'API 키 확인 중'),
-  node('p',null,'mb335-stat-line',$('rd-v30-draft-status')?.textContent||'임시 저장 상태 확인 중'),
-  node('p',null,'mb335-stat-line',$('rd-v30-counts')?.textContent||'')
+  statKeyLine,
+  statDraftLine,
+  statCountLine
  );
  appPane.append(statusCard);
 
@@ -2505,6 +2551,8 @@ function build(){
   let lastSubFetchAt=0,subFetchKey="",subController=null,lastSubInfo=null;
   const paintSubBar=(info)=>{
    lastSubInfo=info||null;
+   window.__mb5153ApiAuthSummary=info?(info.tierTxt+(info.batteryPct!==null?' · 배터리 '+info.batteryPct+'%':'')+' · '+info.totalAnlas.toLocaleString()+' Anlas'):'';
+   status();
    const bar=$('mb3372-sub-bar'),chip=$('mb3372-sub-chip'),v5mBtn=$('mb3372-sub-v5m');
    if(!bar||!chip)return;
    if(!info){bar.hidden=true;chip.textContent="";chip.removeAttribute("title");delete chip.dataset.low;if(v5mBtn)v5mBtn.hidden=true;return;}
@@ -2586,10 +2634,14 @@ function build(){
       summary=info.tierTxt+(info.batteryPct!==null?' · 배터리 '+info.batteryPct+'%':'')+' · '+info.totalAnlas.toLocaleString()+' Anlas';
      }catch(_){}
      if(!isCurrent())return;
+     if(!window.__mb5153ApiAuthSummary&&summary)window.__mb5153ApiAuthSummary=summary;
      keyStatus.textContent='상태: 정상 연결됨 ('+summary+')';keyStatus.dataset.state='ok';keyStatus.hidden=false;
+     status();
      window.rdToast?.('API 연결 정상 ('+summary+')','ok');
     }else if(res.status===401||res.status===403){
+     window.__mb5153ApiAuthSummary='';
      keyStatus.textContent='상태: 키 만료 또는 권한 오류 ('+res.status+')';keyStatus.dataset.state='err';keyStatus.hidden=false;
+     status();
      window.rdToast?.('API 키가 만료됐거나 올바르지 않아요','warn');
     }else if(res.status===429){
      keyStatus.textContent='상태: 요청 제한 (429) — 잠시 뒤 다시 확인';keyStatus.dataset.state='warn';keyStatus.hidden=false;
@@ -13181,6 +13233,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function saveCastSlots(){
    try{localStorage.setItem(CAST_SLOTS_KEY,JSON.stringify(castSlots));}catch(_){}
    window.rdMb401Codex?.syncActiveTray?.();
+   queueMicrotask(()=>window.rdNai?.syncAutoSize?.());
   }
   function syncLegacyCountFromCast(){
    const fCnt=castSlots.filter(isFemaleCastSlot).length;
@@ -13950,7 +14003,39 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
  queueMicrotask(installAiSearchSettings);
+ function getAutoSizeSignal(){
+  const tags=[];
+  for(const [tid,arr] of Object.entries(state.tabTags||{})){
+   if(tid==='uc'||tid==='style'||!Array.isArray(arr))continue;
+   for(const item of arr){
+    const raw=typeof item==='string'?item:item?.tag;
+    if(raw)tags.push(String(raw));
+   }
+  }
+  const customList=typeof listCustomChips==='function'?listCustomChips():[];
+  for(const c of customList){
+   if(c&&c.cat!=='uc'&&c.cat!=='style'&&state.activeCustom?.has?.(c.id)&&c.tags)tags.push(String(c.tags));
+  }
+  let actorCount=0;
+  for(const sl of (Array.isArray(castSlots)?castSlots:[])){
+   if(!sl)continue;
+   if(!isTentacleOnlySlot(sl))actorCount++;
+   for(const item of (Array.isArray(sl.tags)?sl.tags:[])){
+    const raw=typeof item==='string'?item:item?.tag;
+    if(raw)tags.push(String(raw));
+   }
+   for(const [tid,arr] of Object.entries(sl.targets||{})){
+    if(tid==='uc'||tid==='style'||!Array.isArray(arr))continue;
+    for(const item of arr){
+     const raw=typeof item==='string'?item:item?.tag;
+     if(raw)tags.push(String(raw));
+    }
+   }
+  }
+  return {tags,actorCount};
+ }
  window.rdMb401Codex={
+  getAutoSizeSignal,
   getScenePresetCount:()=>readScenePresets().length,
   renderUnifiedPresetTab,
   installAiSearchSettings,
