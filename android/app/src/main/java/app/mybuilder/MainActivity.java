@@ -58,7 +58,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
-import org.json.JSONObject;
 
 /**
  * My Builder — 얇은 WebView 껍데기.
@@ -73,6 +72,7 @@ public class MainActivity extends Activity {
     private static final int LAST_FILE_REQUEST = 0x7fff;
     private static final String FILE_REQUEST_STATE = "mybuilder.fileRequestNext";
     private static final int REQ_PERM = 1002;
+    private static final int REQ_NOTIF_PERM = 1003;
     private static final String FOLDER = "MyBuilder";
 
     private FrameLayout root;
@@ -95,6 +95,8 @@ public class MainActivity extends Activity {
     private boolean pageReady;
     private boolean interacted;
     private boolean checkingUpdate;
+    private boolean pendingForceRefresh;
+    private int launchCount;
     private boolean lastImeVisible;
     private volatile String stagedVersion;
     private volatile byte[] pendingHtml;
@@ -154,8 +156,53 @@ public class MainActivity extends Activity {
         }
 
         root.requestApplyInsets();
+        launchCount = UpdateCheckHelper.incrementLaunchCount(this);
+        if (consumeForceRefresh(getIntent())) pendingForceRefresh = true;
+        UpdateCheckHelper.schedulePeriodicCheck(this);
         if (state != null) web.restoreState(state);
         if (web.getUrl() == null) web.loadUrl(APP_URL);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (consumeForceRefresh(intent)) {
+            pendingForceRefresh = true;
+            if (web != null && !isFinishing() && !isDestroyed()) {
+                applyForceRefresh();
+            }
+        }
+    }
+
+    private boolean consumeForceRefresh(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(UpdateCheckHelper.EXTRA_FORCE_REFRESH, false)) {
+            return false;
+        }
+        intent.removeExtra(UpdateCheckHelper.EXTRA_FORCE_REFRESH);
+        return true;
+    }
+
+    private void maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33 || !resumed || isFinishing() || isDestroyed()) return;
+        if (launchCount < 2) return;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            UpdateCheckHelper.ensureChannel(this);
+            return;
+        }
+        if (UpdateCheckHelper.prefs(this).getBoolean(UpdateCheckHelper.KEY_NOTIF_PERM_ASKED, false)) return;
+        UpdateCheckHelper.prefs(this).edit().putBoolean(UpdateCheckHelper.KEY_NOTIF_PERM_ASKED, true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF_PERM);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIF_PERM && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            UpdateCheckHelper.ensureChannel(this);
+            UpdateCheckHelper.schedulePeriodicCheck(this);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -288,51 +335,39 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Foreground web version check; never discard an active draft ----------
-    private static boolean newerVersion(String remote, String current) {
-        if (remote == null || current == null ||
-                !remote.matches("[0-9]+\\.[0-9]+\\.[0-9]+") ||
-                !current.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) return false;
-        String[] a = remote.split("\\."), b = current.split("\\.");
-        try {
-            for (int i = 0; i < 3; i++) {
-                int c = Integer.compare(Integer.parseInt(a[i]), Integer.parseInt(b[i]));
-                if (c != 0) return c > 0;
-            }
-        } catch (NumberFormatException ignored) { }
-        return false;
-    }
-
     private static String htmlVersion(byte[] body) {
         if (body == null) return null;
         Matcher m = HTML_VERSION.matcher(new String(body, StandardCharsets.UTF_8));
         return m.find() ? m.group(1) : null;
     }
 
-    private String fetchWebVersion() {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(APP_URL + "version.json?t=" + System.currentTimeMillis()).openConnection();
-            c.setConnectTimeout(4000);
-            c.setReadTimeout(4000);
-            c.setUseCaches(false);
-            c.setRequestProperty("Cache-Control", "no-cache");
-            c.setRequestProperty("Pragma", "no-cache");
-            if (c.getResponseCode() != 200) return null;
-            try (InputStream in = c.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[1024];
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    if (out.size() + n > 16384) return null;
-                    out.write(buf, 0, n);
-                }
-                return new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8)).optString("web", null);
+    private void applyForceRefresh() {
+        if (checkingUpdate || web == null || isFinishing() || isDestroyed()) return;
+        pendingForceRefresh = false;
+        checkingUpdate = true;
+        UpdateCheckHelper.cancelUpdateNotification(this);
+        new Thread(() -> {
+            byte[] fresh = fetchFresh();
+            String freshVer = htmlVersion(fresh);
+            final boolean saved = fresh != null && saveOffline(fresh);
+            if (saved && freshVer != null) {
+                stagedVersion = freshVer;
+                UpdateCheckHelper.saveLastSeenWeb(MainActivity.this, freshVer);
+                UpdateCheckHelper.markNotified(MainActivity.this, freshVer);
             }
-        } catch (Exception ignored) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
+            runOnUiThread(() -> {
+                checkingUpdate = false;
+                if (web == null || isFinishing() || isDestroyed()) return;
+                if (!saved) {
+                    toast("최신 버전을 불러오지 못했어요. 네트워크를 확인해 주세요");
+                    return;
+                }
+                pendingHtml = fresh;
+                web.clearCache(true);
+                web.reload();
+                toast(freshVer != null ? "새 버전(v" + freshVer + ")을 적용했어요" : "최신 버전을 적용했어요");
+            });
+        }, "mybuilder-force-refresh").start();
     }
 
     private void checkForWebUpdate() {
@@ -345,14 +380,20 @@ public class MainActivity extends Activity {
             final String current = value != null && value.matches("\\\"[0-9]+\\.[0-9]+\\.[0-9]+\\\"")
                     ? value.substring(1, value.length() - 1) : null;
             if (current == null) { checkingUpdate = false; return; }
+            UpdateCheckHelper.saveLastSeenWeb(MainActivity.this, current);
             new Thread(() -> {
-                String remote = fetchWebVersion();
-                byte[] candidate = newerVersion(remote, current) && !remote.equals(stagedVersion) ? fetchFresh() : null;
+                UpdateCheckHelper.VersionInfo info = UpdateCheckHelper.fetchVersionInfo(APP_URL);
+                String remote = info != null ? info.web : null;
+                byte[] candidate = UpdateCheckHelper.newerVersion(remote, current) && !remote.equals(stagedVersion) ? fetchFresh() : null;
                 // Pages can briefly serve mismatched version.json and HTML; never apply that pair.
                 final byte[] verified = remote != null && remote.equals(htmlVersion(candidate)) ? candidate : null;
                 // Persist before entering the UI thread; only mark successfully saved versions.
                 final boolean saved = verified != null && saveOffline(verified);
-                if (saved) stagedVersion = remote;
+                if (saved) {
+                    stagedVersion = remote;
+                    UpdateCheckHelper.saveLastSeenWeb(MainActivity.this, remote);
+                    UpdateCheckHelper.cancelUpdateNotification(MainActivity.this);
+                }
                 runOnUiThread(() -> {
                     checkingUpdate = false;
                     if (!saved || isFinishing() || isDestroyed()) return;
@@ -405,7 +446,14 @@ public class MainActivity extends Activity {
         @Override public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             pageReady = isAppDoc(Uri.parse(url));
+            if (pageReady && pendingForceRefresh) {
+                applyForceRefresh();
+                return;
+            }
             checkForWebUpdate();
+            if (pageReady) {
+                mainHandler.postDelayed(MainActivity.this::maybeRequestNotificationPermission, 2500L);
+            }
         }
 
         @Override
