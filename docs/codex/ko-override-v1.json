@@ -1,8 +1,8 @@
 {
   "schemaVersion": "ko-override-v1",
-  "baseCodexSha256": "7f315da72831faf622182c8aff1ba953f05eec73c645d7f5055b52fa16af59dc",
+  "baseCodexSha256": "11801b66b0b5a09f9216b3badf03de743fe5c4f0893334103430357dd744b908",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1383,
+  "entryCount": 1389,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -1770,10 +1770,10 @@
       ]
     },
     "doggystyle": {
-      "curatedKo": "후배위",
+      "curatedKo": "도기스타일 후배위",
       "aliases": [
-        "도기스타일",
-        "뒤치기"
+        "후배위",
+        "개자세"
       ]
     },
     "arm tattoo": {
@@ -2290,10 +2290,10 @@
       ]
     },
     "car": {
-      "curatedKo": "자동차",
+      "curatedKo": "승용차",
       "aliases": [
-        "차",
-        "승용차"
+        "자동차",
+        "차"
       ]
     },
     "raised inner eyebrows": {
@@ -3971,10 +3971,10 @@
       ]
     },
     "grey shoes": {
-      "curatedKo": "회색 신발",
+      "curatedKo": "회색 구두",
       "aliases": [
-        "그레이 슈즈",
-        "신발"
+        "회색 신발",
+        "그레이 슈즈"
       ]
     },
     "hair pulled back": {
@@ -5092,10 +5092,10 @@
       ]
     },
     "grey sky": {
-      "curatedKo": "흐린 하늘",
+      "curatedKo": "잿빛 흐린 하늘",
       "aliases": [
-        "하늘",
-        "회색 하늘"
+        "회색 하늘",
+        "흐린 하늘"
       ]
     },
     "holding flag": {
@@ -7960,13 +7960,6 @@
         "형제"
       ]
     },
-    "=_=": {
-      "curatedKo": "지친 반눈(=_=)",
-      "aliases": [
-        "반쯤 감은 눈",
-        "무기력 눈"
-      ]
-    },
     "thick eyebrows": {
       "curatedKo": "굵은 눈썹",
       "aliases": [
@@ -7987,9 +7980,10 @@
       ]
     },
     "watch": {
-      "curatedKo": "손목시계",
+      "curatedKo": "시계",
       "aliases": [
-        "시계"
+        "손목시계",
+        "휴대용 시계"
       ]
     },
     "clock": {
@@ -8059,12 +8053,6 @@
       "aliases": [
         "UMP",
         "기관단총"
-      ]
-    },
-    "cheek": {
-      "curatedKo": "볼",
-      "aliases": [
-        "뺨"
       ]
     },
     "ass focus": {
@@ -8396,13 +8384,6 @@
         "상반신"
       ]
     },
-    "watercolor (medium)": {
-      "curatedKo": "수채화",
-      "aliases": [
-        "수채물감",
-        "워터컬러"
-      ]
-    },
     "rabbit pose": {
       "curatedKo": "토끼 포즈",
       "aliases": [
@@ -8417,16 +8398,19 @@
       ]
     },
     "bow choker": {
-      "curatedKo": "리본 초커",
+      "curatedKo": "보우 초커",
       "aliases": [
-        "목리본"
+        "목리본",
+        "나비리본 초커"
       ]
     },
     "= =": {
       "curatedKo": "무표정 반눈(=_=)",
       "aliases": [
         "뚱한 눈",
-        "반눈 이모티콘"
+        "무기력 눈",
+        "반눈 이모티콘",
+        "반쯤 감은 눈"
       ]
     },
     "cinematic lighting": {
@@ -8627,8 +8611,9 @@
       ]
     },
     "spread legs": {
-      "curatedKo": "다리 벌리기",
+      "curatedKo": "다리 넓게 벌리기",
       "aliases": [
+        "다리 벌리기",
         "다리벌리기",
         "쩍벌"
       ]
@@ -8832,10 +8817,10 @@
       ]
     },
     "cloudy sky": {
-      "curatedKo": "흐린 하늘",
+      "curatedKo": "구름 낀 하늘",
       "aliases": [
         "흐린하늘",
-        "구름 낀 하늘"
+        "구름하늘"
       ]
     },
     "anime coloring": {
@@ -8920,7 +8905,68 @@
         "옷 풀어헤침",
         "앞섶 열림"
       ]
+    },
+    "v-neck": {
+      "curatedKo": "브이넥",
+      "aliases": [
+        "V넥",
+        "넥라인",
+        "파인 옷"
+      ]
+    },
+    "legs apart": {
+      "curatedKo": "다리 살짝 벌리기",
+      "aliases": [
+        "다리 벌리기",
+        "다리자세"
+      ]
+    },
+    "sex from behind": {
+      "curatedKo": "뒤에서 성행위",
+      "aliases": [
+        "후배위",
+        "뒷치기"
+      ]
+    },
+    "motor vehicle": {
+      "curatedKo": "차량",
+      "aliases": [
+        "자동차",
+        "탈것"
+      ]
+    },
+    "wristwatch": {
+      "curatedKo": "손목시계",
+      "aliases": [
+        "시계"
+      ]
+    },
+    "blood on hand": {
+      "curatedKo": "한 손의 피",
+      "aliases": [
+        "손에 묻은 피",
+        "피 묻은 손"
+      ]
+    },
+    "blood on hands": {
+      "curatedKo": "양손의 피",
+      "aliases": [
+        "손에 묻은 피"
+      ]
+    },
+    "ear bow": {
+      "curatedKo": "귀 보우",
+      "aliases": [
+        "귀 리본",
+        "나비리본 귀장식"
+      ]
+    },
+    "grey footwear": {
+      "curatedKo": "회색 신발류",
+      "aliases": [
+        "회색 신발"
+      ]
     }
   },
-  "count": 1383
+  "count": 1389
 }

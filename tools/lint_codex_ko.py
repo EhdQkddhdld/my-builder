@@ -51,6 +51,7 @@ def main():
     useful = sorted([r for r in rows if r[3] not in NOISE_SUBS], key=lambda r: -r[4])
 
     errors = []
+    dup_counts = {}
     for tier_n, max_dup_groups in ((1000, 0), (3000, 15)):
         g = defaultdict(list)
         untr = 0
@@ -61,6 +62,7 @@ def main():
             else:
                 g[ko].append(r[0])
         dups = {k: v for k, v in g.items() if len(v) > 1}
+        dup_counts[tier_n] = len(dups)
         print(f'Top {tier_n:4d}: dup_groups={len(dups)} (max {max_dup_groups}), untranslated={untr}')
         if len(dups) > max_dup_groups:
             errors.append(f'Top {tier_n} dup_groups={len(dups)} > {max_dup_groups}: {list(dups.items())[:5]}')
@@ -77,7 +79,8 @@ def main():
         for e in errors:
             print('FAIL:', e, file=sys.stderr)
         sys.exit(1)
-    print(f'PASS lint_codex_ko: {len(overrides):,} overrides verified (Top 1000 & Top 3000 = 0 collisions)')
+    dup_summary = ', '.join(f'Top {t}={c}' for t, c in dup_counts.items())
+    print(f'PASS lint_codex_ko: {len(overrides):,} overrides verified ({dup_summary} collisions)')
 
 if __name__ == '__main__':
     main()
