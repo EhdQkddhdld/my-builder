@@ -43,6 +43,20 @@
   const SVG_ICO_LOCK='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
   const SVG_ICO_UNLOCK='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.7"/></svg>';
   const SVG_ICO_VIBE='<svg class="mb5153-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>';
+  const createLockIconEl=locked=>{
+    const ns="http://www.w3.org/2000/svg";
+    const s=document.createElementNS(ns,"svg");
+    s.setAttribute("class","mb5153-ico");s.setAttribute("viewBox","0 0 24 24");
+    s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");
+    s.setAttribute("stroke-width","1.9");s.setAttribute("stroke-linecap","round");
+    s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");
+    const r=document.createElementNS(ns,"rect");
+    r.setAttribute("x","5");r.setAttribute("y","11");r.setAttribute("width","14");r.setAttribute("height","9");r.setAttribute("rx","2");
+    const p=document.createElementNS(ns,"path");
+    p.setAttribute("d",locked?"M8 11V7.5a4 4 0 0 1 8 0V11":"M8 11V7.5a4 4 0 0 1 7.6-1.7");
+    s.append(r,p);return s;
+  };
+  const digitJosa=(v,withB,withoutB)=>{const s=String(v??"").trim();const ch=s.slice(-1);return /[013678]/.test(ch)?withB:withoutB;};
   const setKey=v=>{try{v?localStorage.setItem(KEY_LS,v):localStorage.removeItem(KEY_LS);clearKeyTestStatus();window.rdV30RefreshHome?.();return true;}catch(e){return false;}};
   function getOpts(){let o={};try{o=JSON.parse(localStorage.getItem(OPT_LS)||"{}")||{};}catch(e){}
     return Object.assign({},DEF,o);}
@@ -1263,24 +1277,24 @@
     const allShotPick=studioNode("button","샷전체","mb315-batch-btn mb315-batch-allshots");allShotPick.type="button";
     allShotPick.dataset.batch="all-shots";allShotPick.setAttribute("aria-pressed","false");batchSeg.append(allShotPick);
     const batchGo=studioNode("button","","rd-st-go");batchGo.type="button";batchGo.id="mb315-batch-go";
-    const goPill=studioNode("span","~0 토큰 · 무료","mb590-go-pill");
+    const goPill=studioNode("button","~0 토큰 · 무료","mb590-go-pill");
+    goPill.type="button";goPill.id="mb590-go-pill";
     goPill.dataset.tokWarn="ok";goPill.dataset.hasConflict="0";
-    goPill.setAttribute("role","button");goPill.setAttribute("tabindex","0");
     goPill.setAttribute("aria-label","프롬프트 토큰·비용·충돌 점검");
     const showGoLintToast=()=>{
       const pairs=goPill._conflicts||[];
+      const reason=goPill._costReason||"";
       if(pairs.length){
-        toast("충돌 태그: "+pairs.slice(0,4).map(([a,b])=>a+" ↔ "+b).join(", "),"warn");
+        toast("충돌 태그: "+pairs.slice(0,4).map(([a,b])=>a+" ↔ "+b).join(", ")+(reason?" · "+reason:""),"warn");
       }else{
-        toast("프롬프트 점검: "+(goPill.textContent||"정상"),"info");
+        toast("프롬프트 점검: "+(goPill.textContent||"정상")+(reason?" ("+reason+")":""),"info");
       }
     };
-    goPill.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();showGoLintToast();});
-    goPill.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.stopPropagation();e.preventDefault();showGoLintToast();}});
+    goPill.addEventListener("click",e=>{e.stopPropagation();showGoLintToast();});
     const goLabel=studioNode("span","이미지 생성","mb590-go-label");
-    batchGo.append(goPill,goLabel);
+    batchGo.append(goLabel);
     batchSeg.hidden=true;
-    batchGo.addEventListener("click",()=>{batchCount=1;batchAllShots=false;generateConfigured();});batchRow.append(batchSeg,batchGo);
+    batchGo.addEventListener("click",()=>{batchCount=1;batchAllShots=false;generateConfigured();});batchRow.append(batchSeg,goPill,batchGo);
     m.querySelector(".rd-st-foot").prepend(batchRow);
     const dlBtn=$("rd-nai-dl");
     if(dlBtn){
@@ -1332,8 +1346,9 @@
     paintSizes();refreshSettings();paintPreciseRefs();paintCoordPad();
   }
   function updateCost(o=getOpts()){
-    const freeNow=isFree(o)&&(!vibeRefs.length||/^nai-diffusion-5/i.test(String(o.model||"")));
-    const pillEl=$("mb315-batch-go")?.querySelector(".mb590-go-pill");
+    const isV5Model=/^nai-diffusion-5/i.test(String(o.model||""));
+    const freeNow=isFree(o)&&(!vibeRefs.length||isV5Model);
+    const pillEl=$("mb590-go-pill")||$("mb315-batch-go")?.querySelector(".mb590-go-pill");
     if(pillEl){
       let pNow;
       try{pNow=studioMode==="manual"?readStudioPrompt():readPrompt(false,true);}catch(_){return;}
@@ -1341,6 +1356,13 @@
       const words=allPos.trim()?allPos.trim().split(/[\s,]+/).filter(Boolean).length:0;
       const estTok=words?Math.max(1,Math.round(words*1.25)):0;
       const tokLvl=estTok>450?"over":estTok>225?"near":"ok";
+      const [cw,ch]=String(o.size||"").split("x").map(Number);
+      const effSt=(!preciseRefs.length&&/^nai-diffusion-5-full/i.test(String(o.model||""))&&o.effort==="medium")?14:+o.steps;
+      const costReasons=[];
+      if(preciseRefs.length)costReasons.push("정밀 레퍼런스 "+preciseRefs.length+"장");
+      if(cw*ch>FREE_PIXELS)costReasons.push("해상도 1024×1024 초과");
+      if(effSt>FREE_STEPS)costReasons.push("28스텝 초과");
+      if(vibeRefs.length&&!isV5Model)costReasons.push("Vibe Transfer");
       const costTxt=preciseRefs.length?("+"+(preciseRefs.length*5)+" Anlas"):(freeNow?"무료":"유료");
       const promptSets=[collectPositiveTags(pNow?.pos||"",new Set()),...(pNow?.chars||[]).map(c=>collectPositiveTags(c.text||"",new Set()))];
       const pairs=[];
@@ -1353,6 +1375,7 @@
         if(!seenPair.has(pk)&&promptSets.some(ts=>ts.has(na)&&ts.has(nb))){seenPair.add(pk);pairs.push([a,b]);}
       }
       pillEl._conflicts=pairs;
+      pillEl._costReason=costReasons.join(" · ");
       pillEl.dataset.tokWarn=tokLvl;
       pillEl.dataset.hasConflict=pairs.length?"1":"0";
       const parts=["~"+estTok+" 토큰",costTxt];
@@ -1383,11 +1406,11 @@
       c.textContent=preciseRefs.length?("Anlas 소모 (+"+(preciseRefs.length*5)+" · 레퍼런스 "+preciseRefs.length+"장"+(extraReasons.length?" · "+extraReasons.join(" · "):"")+")"):(free?"Opus 무료 조건 범위":"Anlas 소모 범위 ("+(extraReasons.join(" · ")||"유료 조건")+")");
       c.title=preciseRefs.length?("정밀 레퍼런스 장당 +5 Anlas 소모"+(extraReasons.length?" + "+extraReasons.join(", "):"")):(free?"1장 · 1024×1024 면적 이하 · 28스텝 이하":"1024×1024 면적 초과 또는 28스텝 초과");}
     paintPreciseRefs();paintCoordPad();
-    const sl=$("rd-nai-seedlock");if(sl){const on=sl.getAttribute("aria-pressed")==="true";sl.innerHTML=on?(SVG_ICO_LOCK+"<span>고정</span>"):(SVG_ICO_UNLOCK+"<span>랜덤</span>");sl.classList.toggle("on",on);}
+    const sl=$("rd-nai-seedlock");if(sl){const on=sl.getAttribute("aria-pressed")==="true";sl.replaceChildren(createLockIconEl(on),studioNode("span",on?"고정":"랜덤"));sl.classList.toggle("on",on);}
     for(const [k,lbl] of [["steps","스텝"],["scale","가이던스"]]){
       const lb=$("rd-nai-"+k+"lock");
       const on=lb?lb.getAttribute("aria-pressed")==="true":Boolean(getOpts()[k+"Lock"]);
-      if(lb){lb.innerHTML=on?SVG_ICO_LOCK:SVG_ICO_UNLOCK;lb.classList.toggle("on",on);lb.setAttribute("aria-label",lbl+(on?" 잠금 해제":" 잠금"));}
+      if(lb){lb.replaceChildren(createLockIconEl(on));lb.classList.toggle("on",on);lb.setAttribute("aria-label",lbl+(on?" 잠금 해제":" 잠금"));}
       const r=$("rd-nai-"+k+"-r"),num=$("rd-nai-"+k);
       if(r)r.disabled=on;if(num)num.disabled=on;
     }
@@ -1835,7 +1858,7 @@
       histItems=[];
       if(curUrl){URL.revokeObjectURL(curUrl);curUrl=null;}
       cur=null;curBlob=null;
-      showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');
+      showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 체위 · 샷·구도를 고르고 생성해 보세요.</p>');
       $("rd-nai-meta").textContent="";
       $("rd-nai-dl").disabled=true;$("rd-nai-togal").disabled=true;
       if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;
@@ -4039,7 +4062,7 @@
     const lk=$("rd-nai-seedlock");if(lk)lk.setAttribute("aria-pressed","true");
     saveOpts(Object.assign({},o,readForm(),{size:full,seed:String(m.seed),seedLock:true}));
     refreshSettings();window.rdV27ClosePip?.();openModal();selectStudioMode("builder");
-    toast("시드 "+m.seed+"를 고정해 두었어요. 생성을 누르면 큰 그림이 나와요.","ok");
+    toast("시드 "+m.seed+digitJosa(m.seed,"을","를")+" 고정해 두었어요. 생성을 누르면 큰 그림이 나와요.","ok");
   }
 
   function init(){ensureAutoSizeDefault();ensureScale7Default();buildSettings();buildGenButton();buildPrevBar();buildModal();syncAutoSize();buildGallery();

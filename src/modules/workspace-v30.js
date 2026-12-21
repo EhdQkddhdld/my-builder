@@ -120,7 +120,7 @@ function toChosung(s){
  return out;
 }
 function findMissingDesignStep(){
- if(!getActiveSingle('group-count'))return {key:'style',msg:'먼저 01 기본에서 등장 인원을 선택해 주세요'};
+ if(!getActiveSingle('group-count'))return {key:'style',msg:'먼저 01 화풍·등장인물에서 인원을 선택해 주세요'};
  if(!getActiveSingle('group-char'))return {key:'char',msg:'02 캐릭터에서 캐릭터를 선택해 주세요'};
  return null;
 }
@@ -257,7 +257,7 @@ function mountReactionView(d){
  d.dropReactionView=()=>{badge.remove();for(const n of [...chips,...parts,count])n.removeAttribute('data-d3-inactive');heading.textContent=oldHeading;fold.open=oldOpen;};
 }
 const detailGroups=[
- ['style','01 기본',['style']],
+ ['style','01 화풍',['style']],
  ['person','02 인물',['char','cloth','appearance']],
  ['composition','03 장면·연출',['pose','expr','action','intensity','env','light','advanced']]
 ];
@@ -265,7 +265,7 @@ const detailChain=detailGroups.flatMap(g=>g[2]);
 const detailCategories=Object.fromEntries(detailGroups.flatMap(([group,,keys])=>keys.map(key=>[key,group])));
 const detailItemLabels={style:'기본',char:'캐릭터',cloth:'복장',appearance:'외형',pose:'포즈',shot:'샷',expr:'표정·시선',action:'동작·접촉',intensity:'강도',env:'장소',light:'조명',advanced:'분위기'};
 const detailStageMemory=new Map();
-const FLOW_CORE_LABELS={style:'01 기본',char:'02 캐릭터',pose:'03 포즈',shot:'04 샷'};
+const FLOW_CORE_LABELS={style:'01 화풍',char:'02 캐릭터',pose:'03 체위',shot:'04 샷·구도'};
 const FLOW_CORE=Object.keys(FLOW_CORE_LABELS);
 let lastCoreTab='style',jumpBuilderStep;
 function useBuilderSource(){
@@ -500,7 +500,7 @@ function openUnifiedDesign(first='style'){
  const stages=new Map(),links=new Map(),moved=[],seen=new Set();
  const take=(n,s)=>{if(!n?.isConnected||seen.has(n))return;seen.add(n);moved.push({n,p:n.parentNode,next:n.nextSibling});s.append(n);};
  const navChecks=new Map(),navSubs=new Map();
- for(const [key,label] of Object.entries({style:'01 기본',char:'02 캐릭터',pose:'03 포즈',shot:'04 샷'})){
+ for(const [key,label] of Object.entries({style:'01 화풍',char:'02 캐릭터',pose:'03 체위',shot:'04 샷·구도'})){
   const stage=node('section','mb313-'+key,'mb313-stage');stage.tabIndex=-1;
   if(key!=='style'){
    const h=node('h2',null,null,label),hint=node('span',null,null,' ⓘ');hint.setAttribute('aria-hidden','true');h.append(hint);stage.append(h);
@@ -1027,7 +1027,19 @@ window.rdV30Route=setSpace;window.rdV30Current=()=>current;window.rdV30NewScene=
 window.rdV30BackFromGallery=()=>{const target=(galleryReturnSpace&&galleryReturnSpace!=='gallery')?galleryReturnSpace:'home';go(target);};
 function selection(id){const c=document.querySelector('#'+id+' .chip.active');return c?(c.querySelector('.ko')?.textContent||c.dataset.val||c.textContent).trim():''}
 function homeSceneSummary(){
- const parts=[selection('group-style'),selection('group-count'),selection('group-char'),chipKo('group-pose-preset')].filter(Boolean);
+ const slots=read('mb_cast_slots_v1');
+ let castTxt='';
+ if(Array.isArray(slots)&&slots.length){
+  const fCnt=slots.filter(s=>s&&s.kind==='female').length;
+  const pCnt=slots.filter(s=>s&&s.kind!=='female').length;
+  const parts=[];
+  if(fCnt)parts.push('여'+fCnt);
+  if(pCnt)parts.push('자유'+pCnt);
+  castTxt=parts.join(' · ')||(slots.length+'명');
+ }else{
+  castTxt=selection('group-count');
+ }
+ const parts=[selection('group-style'),castTxt,selection('group-char'),chipKo('group-pose-preset')].filter(Boolean);
  return parts.length?parts.join(' · '):'선택 없음 · 새 장면 준비됨';
 }
 function status(){
@@ -1046,9 +1058,11 @@ function status(){
   else keyStatusTxt='API 키 등록됨 (인증 여부 미확인)';
  }
  text('rd-v30-key-status',keyStatusTxt);
- const styles=read('nai_art_styles_v2');
+ const allStyles=typeof readArtStyles==='function'?readArtStyles():(Array.isArray(read('nai_art_styles_v2'))?read('nai_art_styles_v2'):[]);
+ const defIds=new Set((typeof DEFAULT_ART_STYLES!=='undefined'&&Array.isArray(DEFAULT_ART_STYLES))?DEFAULT_ART_STYLES.map(x=>x.id):['ba']);
+ const customCnt=allStyles.filter(x=>x&&!defIds.has(x.id)).length;
  const presetCnt=typeof window.rdMb401Codex?.getScenePresetCount==='function'?window.rdMb401Codex.getScenePresetCount():(Array.isArray(read('mb513_scene_presets_v1'))?read('mb513_scene_presets_v1').length:0);
- text('rd-v30-counts','기본 14종 · 내 화풍 '+(Array.isArray(styles)?styles.filter(x=>x?.id!=='ba').length:0)+'개 · 프리셋 '+presetCnt+'개');
+ text('rd-v30-counts','화풍 '+allStyles.length+'종'+(customCnt?' (내 추가 '+customCnt+')':'')+' · 프리셋 '+presetCnt+'개');
  window.dispatchEvent(new Event('rd:status-updated'));
 }
 function refreshHome(){status();projectBadge()}
@@ -1202,8 +1216,9 @@ function openProjects(trigger){
 }
 window.rdProjects=projects;
 function snapshot(){return {version:1,state:captureState(),manualEdits:exportManualEdits(),copiedKeys:exportCopiedKeys(),cutId:activeSequenceCut()?.id||null,step:B.dataset.rdStep||'step-1'}}
-function saveDraft(){if(!ready||saving||!prefs.restoreDraft||batch()||isRestoringState)return;try{const data=JSON.stringify(snapshot());if(data===lastDraft)return;if(write(DRAFT,JSON.parse(data))){lastDraft=data;draftStatus='임시 저장됨'}else draftStatus='임시 저장 실패'}catch(_){draftStatus='임시 저장 실패'}}
-let draftTimer;function schedule(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{saveDraft();status()},350)}
+let draftDirty=false;
+function saveDraft(){if(!ready||saving||!prefs.restoreDraft||batch()||isRestoringState)return;try{const data=JSON.stringify(snapshot());draftDirty=false;if(data===lastDraft)return;if(write(DRAFT,JSON.parse(data))){lastDraft=data;draftStatus='임시 저장됨'}else draftStatus='임시 저장 실패'}catch(_){draftStatus='임시 저장 실패'}}
+let draftTimer;function schedule(){draftDirty=true;clearTimeout(draftTimer);draftTimer=setTimeout(()=>{saveDraft();status()},350)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft();});
 function ensureDefaultCount1v1(){
  const gc=$('group-count');if(!gc)return;
@@ -1219,7 +1234,7 @@ function restoreDraft(){if(!prefs.restoreDraft)return;const d=read(DRAFT);if(!d|
 function card(parent,title){const n=node('section',null,'rd-v30-card');n.append(node('h2',null,null,title));parent.append(n);return n}
 async function newScene(opts){
  if(busy())return window.rdToast?.('생성 작업 중에는 초기화할 수 없어요','warn');
- if(!await rdConfirm({title:'새 장면 시작',body:'현재 선택(화풍·캐릭터·포즈·샷·다듬기)과 스테이지를 모두 비울까요? 되돌리기로 복구할 수 있어요.',confirmText:'초기화',danger:true}))return;
+ if(!await rdConfirm({title:'새 장면 시작',body:'현재 선택(화풍·캐릭터·체위·샷·세부 태그)과 스테이지를 모두 비울까요? 되돌리기로 복구할 수 있어요.',confirmText:'초기화',danger:true}))return;
  if(busy())return;
  window.rdCloseCanvasQuickSheet?.();
  window.rdCloseCanvasRefine?.();
@@ -1552,11 +1567,11 @@ function openPhoneBackup(){
    const plan=await api.plan(files,settings.checked,scope.value,progress);
    const summary='검증 완료 · 원본 '+plan.count+'장 추가 · 중복 '+plan.duplicates+'장 건너뜀';
    if(!plan.settings&&!plan.count){finish(summary+' · 변경할 내용이 없어요.');return;}
-   ask(summary+'\n'+(plan.settings?'현재 설정·프로젝트·화풍·프리셋·사진을 백업 값으로 덮어씁니다.':'현재 설정은 유지합니다.')+' 기존 보관함은 유지해요. 신뢰하는 파일만 복원하세요.',
+   ask(summary+'\n'+(plan.settings?'현재 설정·프로젝트·화풍·프리셋·사진을 백업 값으로 덮어써요.':'현재 설정은 유지해요.')+' 기존 보관함은 유지해요. 신뢰하는 파일만 복원해 주세요.',
      plan.settings?'덮어쓰기 확인':'원본 추가',async()=>{
       progress('복원 중… 앱을 닫지 마세요.');
       await plan.commit();
-      next=null;info.textContent='복원 완료 · 원본 '+plan.count+'장 추가. 앱을 다시 엽니다.';
+      next=null;info.textContent='복원 완료 · 원본 '+plan.count+'장 추가. 앱을 다시 열어요.';
       setTimeout(()=>location.reload(),1000);
      });
   });
@@ -1928,8 +1943,22 @@ function mb313Menu(trigger, initialTab='basic'){
   appPane.append(advCard);
  }
 
- const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.9'));
- appPane.append(verFooter);
+ const verRow=node('div',null,'mb516-ver-row');
+ const verFooter=node('p',null,'mb335-set-ver','NAI 빌더 v'+(document.querySelector('meta[name=rd-version]')?.content||'5.17.0'));
+ const updCheckBtn=button('업데이트 확인',async()=>{
+  updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
+  try{
+   if(typeof window.mb515CheckForUpdate==='function'){
+    const res=await window.mb515CheckForUpdate(true,{notifyLatest:true});
+    if(res?.hasUpdate&&ui.d.open)ui.d.close();
+   }else{
+    window.rdToast?.('업데이트 확인 기능을 사용할 수 없어요','warn');
+   }
+  }finally{updCheckBtn.disabled=false;updCheckBtn.textContent='업데이트 확인';}
+ });
+ updCheckBtn.className='mb516-upd-check-btn';
+ verRow.append(verFooter,updCheckBtn);
+ appPane.append(verRow);
 
  ui.show();
 }
@@ -2419,10 +2448,10 @@ function build(){
  const homeActions=node('div',null,'r25-home-actions');
  const homeReset=button('초기화',()=>newScene({stayHome:true}));homeReset.id='rd-v30-home-reset';homeReset.setAttribute('aria-label','현재 장면 초기화');
  const homeSettingsBtn=button('설정',()=>mb313Menu(homeSettingsBtn,'app'));homeActions.append(homeReset,homeSettingsBtn);
- homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','캔버스 스튜디오'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭터 · 포즈 · 샷 바로 조절'),mb333HeroSum);const projectHome=button('프로젝트 관리',()=>openProjects(projectHome));
+ homeHead.append(brand,homeActions);const mb332Hero=button('',()=>{window.rdOpenDesignTab?.('image');});mb332Hero.id='mb332-home-hero';mb332Hero.className='mb332-home-hero';const mb333HeroSum=node('span','rd-v30-home-summary','r25-home-scene-summary mb333-hero-sum','선택 없음 · 새 장면 준비됨');mb332Hero.append(node('span',null,'mb332-hero-eyebrow','캔버스 스튜디오'),node('strong',null,'mb332-hero-title','스튜디오 열기'),node('small',null,'mb332-hero-sub','이미지 보며 화풍 · 캐릭터 · 체위 · 샷·구도 바로 조절'),mb333HeroSum);const projectHome=button('프로젝트 관리',()=>openProjects(projectHome));
  projectHome.id='mb400-home';
  home.append(homeHead,mb332Hero,projectHome,launch);
- for(const [s,t,sub,icon] of [['builder','빌더','장면 설계 · 이미지 생성','☷'],['lab','NAI 인스펙터','PNG·WebP 메타 분석 · 화풍 스포이드','🔍'],['gallery','보관함','보관 작품 · 전체 기록','▧'],['codex','태그 도감','4.1만 태그 · 스튜디오 칩 편집 · 추가','▤']]){
+ for(const [s,t,sub,icon] of [['builder','빌더','장면 설계 · 이미지 생성','☷'],['lab','NAI 인스펙터','PNG · WebP 메타 분석 · 화풍 스포이드','🔍'],['gallery','보관함','보관 작품 · 전체 기록','▧'],['codex','태그 도감','4.1만 태그 · 프리셋 편집 · 추가','▤']]){
   if(s==='codex'){
    const b=button('',()=>window.rdMb401Codex?.openCodex?.(b,'browse'));b.id='mb401-home-codex';b.dataset.space='codex';
    const symbol=node('span',null,'rd-v30-launch-icon',icon);symbol.setAttribute('aria-hidden','true');
@@ -2440,11 +2469,11 @@ function build(){
  const l=node('label',null,'rd-v30-setting','시작 화면'),sel=node('select');sel.id='rd-v30-start-mode';for(const [v,t] of [['home','홈 화면'],['last','마지막 작업 공간']]){const o=node('option',null,null,t);o.value=v;sel.append(o)}sel.value=prefs.startMode;sel.addEventListener('change',()=>{prefs.startMode=sel.value;write(PREF,prefs)});l.append(sel);
  const l2=node('label',null,'rd-v30-setting','이전 작업 자동 복원'),cb=node('input','rd-v30-restore-draft');cb.type='checkbox';cb.checked=prefs.restoreDraft;cb.addEventListener('change',()=>{prefs.restoreDraft=cb.checked;write(PREF,prefs);if(cb.checked){lastDraft='';saveDraft()}status()});l2.append(cb);
  const key=button('API 키 관리',()=>{window.rdV27Menu?.(false);go('studio');const block=$('rd-nai-settings');if(block){block.open=true;block.scrollIntoView({block:'nearest'})}});
- const clear=button('임시 저장 비우기',async()=>{if(batch())return;if(!await rdConfirm({title:'임시 저장 비우기',body:'다음 실행 때 복원할 임시 작업만 비웁니다. 현재 작업과 저장한 설정은 유지합니다.',confirmText:'비우기',danger:true}))return;if(batch())return;try{localStorage.removeItem(DRAFT);lastDraft=JSON.stringify(snapshot());draftStatus='임시 저장 비움';status()}catch(_){window.rdToast?.('임시 저장을 비우지 못했어요','warn')}});clear.id='rd-v30-clear-draft';
+ const clear=button('임시 저장 비우기',async()=>{if(batch())return;if(!await rdConfirm({title:'임시 저장 비우기',body:'다음 실행 때 복원할 임시 작업만 비워요. 현재 작업과 저장한 설정은 유지해요.',confirmText:'비우기',danger:true}))return;if(batch())return;try{localStorage.removeItem(DRAFT);lastDraft=JSON.stringify(snapshot());draftStatus='임시 저장 비움';status()}catch(_){window.rdToast?.('임시 저장을 비우지 못했어요','warn')}});clear.id='rd-v30-clear-draft';
  const motionLabel=node('label',null,'rd-v30-setting','모션 줄이기'),motionToggle=node('input','rd-ob-reduced-motion');motionToggle.type='checkbox';motionToggle.checked=window.rdObMotionPreference();motionToggle.addEventListener('change',()=>window.rdObSetMotionPreference(motionToggle.checked));motionLabel.append(motionToggle);
  settings.append(node('h3',null,null,'연결 · API'),key,node('h3',null,null,'화면 · 동작'),l,l2,motionLabel,
   node('h3',null,null,'백업 · 데이터'),clear,button('보관 작품 및 기록 관리',()=>go('gallery')),
-  node('p',null,null,'설정 백업에는 작가 사진과 카드 표지가 포함됩니다. 보관함 원본은 설정의 휴대폰 ZIP 백업에서 함께 저장하세요.'),
+  node('p',null,null,'설정 백업에는 작가 사진과 카드 표지가 포함돼요. 보관함 원본은 설정의 휴대폰 ZIP 백업에서 함께 저장해 주세요.'),
   button('설정 백업 저장',()=>window.exportSettings()),button('백업 파일 불러오기',()=>$('import-file').click()),
   button('앱 HTML 저장',()=>window.downloadSelfHTML()),
   node('h3',null,null,'데이터 패치 JSON'),
@@ -2760,7 +2789,9 @@ function build(){
   }
   const budget=Math.round(gachaCap(n)*20)-lockedTicks;
   if(budget<targetIdx.length*2){
-   window.rdToast?.('잠긴 가중치로는 '+n+'명 상한 '+gachaCap(n).toFixed(2)+'을 맞출 수 없어요. 작가 잠금을 풀거나 가중치를 낮춰 주세요.','warn');
+   const capStr=gachaCap(n).toFixed(2);
+   const capJosa=/[013678]$/.test(capStr)?'을':'를';
+   window.rdToast?.('잠긴 가중치로는 '+n+'명 상한 '+capStr+capJosa+' 맞출 수 없어요. 작가 잠금을 풀거나 가중치를 낮춰 주세요.','warn');
    return false;
   }
   if(!targetIdx.length)return true;
@@ -4329,7 +4360,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
    view.classList.add('flow-refine-layout');
    let wrap=view.querySelector('.flow-refine-wrap');
    if(!wrap){
-    wrap=ep(node('section',null,'flow-refine-wrap'));wrap.setAttribute('aria-label','결과 다듬기');
+    wrap=ep(node('section',null,'flow-refine-wrap'));wrap.setAttribute('aria-label','세부 태그 보정');
     const bar=node('div',null,'flow-refine-bar');
     const sumBtn=button('',()=>{sheet.hidden=!sheet.hidden;});sumBtn.className='flow-refine-summary-btn';
     bar.append(sumBtn);
@@ -4601,7 +4632,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       }
       updateAllDynamicFilters();generate();
      });
-     queueMicrotask(()=>{syncRefineMeta();paintStudioPromptPreview();markRefineDirty();window.rdToast?.('다듬기 옵션만 초기화했어요','ok');});
+     queueMicrotask(()=>{syncRefineMeta();paintStudioPromptPreview();markRefineDirty();window.rdToast?.('세부 태그만 초기화했어요','ok');});
     };
 
     const refinements=node('section',null,'flow-refine-options');
@@ -4649,10 +4680,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     const refHead=node('div',null,'mb315-refine-head');
     const refHeadLeft=node('div',null,'mb315-refine-head-l');
     const refCnt=node('span','mb315-refine-cnt','mb315-refine-cnt');refCnt.hidden=true;
-    const refTitle=node('h2',null,'mb333-ref-title');refTitle.append(mb332Svg('refine',16),document.createTextNode(' 다듬기'));
+    const refTitle=node('h2',null,'mb333-ref-title');refTitle.append(mb332Svg('refine',16),document.createTextNode(' 세부 태그'));
     refHeadLeft.append(refTitle,refCnt);
     const refReset=button('',resetRefinementsOnly);refReset.id='mb315-refine-reset';refReset.className='mb315-refine-reset';refReset.disabled=true;refReset.append(mb332Svg('reset',14),document.createTextNode('초기화'));
-    const refClose=button('✕',()=>{window.rdCloseCanvasRefine?.();});refClose.className='mb332-qclose';refClose.setAttribute('aria-label','다듬기 닫기');
+    const refClose=button('✕',()=>{window.rdCloseCanvasRefine?.();});refClose.className='mb332-qclose';refClose.setAttribute('aria-label','세부 태그 닫기');
     const refHeadRight=node('div',null,'mb332-qhead-btns');refHeadRight.append(refReset,refClose);
     refHead.append(refHeadLeft,refHeadRight);
 
@@ -4687,7 +4718,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         else pre.append(document.createTextNode(seg));
        });
       }
-      const legend=node('div',null,'mb315-hl-legend','노란 강조 = 다듬기에서 추가된 태그');
+      const legend=node('div',null,'mb315-hl-legend','노란 강조 = 세부 태그에서 추가된 태그');
       ui.content.append(legend);
      }else{pre.textContent=fullTxt;}
      const copy=button('전체 프롬프트 복사',()=>copyTracked(fullTxt,[]));
@@ -4833,7 +4864,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     };
     const paintHotfixMeta=()=>{
      const m=buildHotfixMeta();
-     hotfixMeta.textContent=`체위: [${m.cnt}] ${m.poseLbl} (${m.poseId}) · 샷: ${m.shotLbl} (${m.shotId}) · 크기: ${m.sizeTxt} · 시드: ${m.seedVal} · 다듬기: ${m.refTxt}`;
+     hotfixMeta.textContent=`체위: [${m.cnt}] ${m.poseLbl} (${m.poseId}) · 샷: ${m.shotLbl} (${m.shotId}) · 크기: ${m.sizeTxt} · 시드: ${m.seedVal} · 세부 태그: ${m.refTxt}`;
      renderPoseHotfixChips();
     };
     const buildHotfixPayload=(m,stored=false,opts=null)=>{
@@ -4852,7 +4883,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       passLine,
       stored?`- 참고 크기: ${m.sizeTxt}`:`- 크기/시드: ${m.sizeTxt} · 시드 ${m.seedVal}`,
       m.paramLine?`- 설정: ${m.paramLine}`:'',
-      `- 다듬기: ${m.refTxt}`,
+      `- 세부 태그: ${m.refTxt}`,
       diagLine?`- 자동 진단(예상 원인): ${diagLine}`:'',
       `- 증상/안 되는 점: ${note}`,
       `- 확인 질문(체크용): ${checkQuestions}`,
@@ -6024,9 +6055,35 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       szB.textContent=(info.auto?'자동':'수동')+' · '+orientLbl+shotPart;
       szB.setAttribute('data-auto',String(info.auto));
      }
+     const lockedNow=Boolean(window.rdNai?.getRefineSeedLock?.()||$('rd-nai-seedlock')?.getAttribute('aria-pressed')==='true');
+     const lockedSeedVal=String(window.rdNai?.getLockedSeed?.()||$('rd-nai-seed')?.value||'').trim();
      if(sdB){
-      const locked=Boolean(window.rdNai?.getRefineSeedLock?.()||$('rd-nai-seedlock')?.getAttribute('aria-pressed')==='true');
-      sdB.hidden=!locked;sdB.style.display=locked?'':'none';
+      sdB.hidden=!lockedNow;sdB.style.display=lockedNow?'':'none';
+     }
+     let mainSeedChip=$('mb5156-main-seed-chip');
+     if(!mainSeedChip){
+      const bRow=$('mb315-batch-row');
+      if(bRow){
+       mainSeedChip=button('',()=>{
+        const api=window.rdNai;
+        if(!api?.setUnifiedSeedLock)return;
+        const locked=Boolean(api.getRefineSeedLock?.());
+        const res=api.setUnifiedSeedLock(!locked);
+        if(res?.error){window.rdToast?.(res.error,'warn');}
+        else{window.rdToast?.(res?.locked?('시드 '+res.seed+' 고정됨'):'시드 고정 해제됨','ok');}
+        window.rdFlowSyncStudioBadges?.();
+       });
+       mainSeedChip.id='mb5156-main-seed-chip';
+       mainSeedChip.className='mb5156-main-seed-chip';
+       bRow.prepend(mainSeedChip);
+      }
+     }
+     if(mainSeedChip){
+      mainSeedChip.setAttribute('aria-pressed',String(lockedNow));
+      mainSeedChip.classList.toggle('is-locked',lockedNow);
+      mainSeedChip.textContent=lockedNow?'🔒 시드 고정':'🔓 시드';
+      mainSeedChip.title=lockedNow&&lockedSeedVal?('고정 시드: '+lockedSeedVal):'시드 고정 토글';
+      mainSeedChip.setAttribute('aria-label',lockedNow?('시드 고정 해제 ('+lockedSeedVal+')'):'현재 시드 고정');
      }
      window.rdMountSeedInHistBar?.();
      window.rdSyncCanvasDock?.();
@@ -6175,13 +6232,8 @@ function installIcons() {
  sprite.setAttribute('aria-hidden','true');
  addShape(sprite,["symbol",{"id":"mb-studio","viewBox":"0 0 24 24"},[["defs",{},[["mask",{"id":"mb-aperture-cut","maskUnits":"userSpaceOnUse","x":"0","y":"0","width":"24","height":"24"},[["rect",{"width":"24","height":"24","fill":"white"}],["circle",{"cx":"12","cy":"12","r":"3.233333333333333","fill":"black"}]]]]],["g",{"mask":"url(#mb-aperture-cut)","fill":"currentColor","stroke":"none"},[["g",{"transform":"translate(12 12) scale(.3333333333)"},[["path",{"transform":"rotate(0)","d":"M-4 -30 A30 30 0 0 1 24 -18 L7 12 L-4 -7Z"}],["path",{"transform":"rotate(60)","d":"M-4 -30 A30 30 0 0 1 24 -18 L7 12 L-4 -7Z"}],["path",{"transform":"rotate(120)","d":"M-4 -30 A30 30 0 0 1 24 -18 L7 12 L-4 -7Z"}],["path",{"transform":"rotate(180)","d":"M-4 -30 A30 30 0 0 1 24 -18 L7 12 L-4 -7Z"}],["path",{"transform":"rotate(240)","d":"M-4 -30 A30 30 0 0 1 24 -18 L7 12 L-4 -7Z"}],["path",{"transform":"rotate(300)","d":"M-4 -30 A30 30 0 0 1 24 -18 L7 12 L-4 -7Z"}]]]]]]]);
  B.prepend(ep(sprite));
-  const optionPictures={"count":{},"lens":{"none":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"14","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","d":"M22 34 42 14"}]]],"fish-eye lens":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"15","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["ellipse",{"cx":"32","cy":"24","rx":"7","ry":"15","fill":"none","stroke":"currentColor","stroke-width":"1.8"}],["ellipse",{"cx":"32","cy":"24","rx":"15","ry":"7","fill":"none","stroke":"currentColor","stroke-width":"1.8"}]]],"wide angle":["0 0 64 48",[["rect",{"x":"10","y":"12","width":"44","height":"24","rx":"4","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","d":"M16 18l5 6-5 6M48 18l-5 6 5 6"}]]],"dutch angle":["0 0 64 48",[["g",{"transform":"rotate(-14 32 24)"},[["rect",{"x":"14","y":"12","width":"36","height":"24","rx":"3","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["circle",{"cx":"32","cy":"24","r":"5","fill":"currentColor"}]]]]],"depth of field, blurry background":["0 0 64 48",[["circle",{"cx":"26","cy":"24","r":"9","fill":"currentColor"}],["circle",{"cx":"44","cy":"16","r":"5","fill":"currentColor","opacity":".4"}],["circle",{"cx":"46","cy":"31","r":"6","fill":"currentColor","opacity":".25"}]]]},"gaze":{"looking at viewer":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","d":"M12 24s8-10 20-10 20 10 20 10-8 10-20 10-20-10-20-10Z"}],["circle",{"cx":"32","cy":"24","r":"5","fill":"currentColor"}]]],"looking away":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","d":"M12 24s8-10 20-10 20 10 20 10-8 10-20 10-20-10-20-10Z"}],["circle",{"cx":"41","cy":"24","r":"4.5","fill":"currentColor"}]]],"looking at another":["0 0 64 48",[["circle",{"cx":"21","cy":"20","r":"6","fill":"currentColor"}],["circle",{"cx":"44","cy":"20","r":"6","fill":"currentColor","opacity":".45"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","d":"M29 20h8m-3-3 3 3-3 3"}]]],"looking up":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","d":"M12 27s8-10 20-10 20 10 20 10-8 10-20 10-20-10-20-10Z"}],["circle",{"cx":"32","cy":"23","r":"4.5","fill":"currentColor"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","d":"M32 7v6m-3-3 3-3 3 3"}]]],"looking back":["0 0 64 48",[["circle",{"cx":"28","cy":"16","r":"6","fill":"currentColor"}],["path",{"fill":"currentColor","d":"M18 38c0-7 4-12 10-12h4c6 0 10 5 10 12H18Z"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","d":"M40 16h10m-4-4 4 4-4 4"}]]]},"cloth-state":{"default_clothed":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 10 14 14 10 24l6 3 4-7v20h24V20l4 7 6-3-4-10-8-4-4 4h-12l-4-4Z"}],["path",{"fill":"none","stroke":"#171126","stroke-width":"1.8","d":"M32 14v26"}]]],"open jacket":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 9 13 13l-3 11 6 2 3-7v21h10V15l-7-6Zm20 0 9 4 3 11-6 2-3-7v21H35V15l7-6Z"}]]],"open clothes":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 9 13 13l-3 10 6 2 3-6v21h11l2-24-10-7Zm20 0 9 4 3 10-6 2-3-6v21H34l-2-24 10-7Z"}]]],"disheveled clothes":["0 0 64 48",[["path",{"fill":"currentColor","d":"M21 10 12 15l-2 9 6 2 4-6v19l11-3 3 4 10-2V20l5 5 5-4-4-10-8-3-6 7-4-4-3 5-8-6Z"}]]],"torn clothes":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 9 14 13l-4 10 6 3 4-6v19h24V20l4 6 6-3-4-10-8-4-4 4h-12l-4-4Z"}],["path",{"fill":"none","stroke":"#171126","stroke-width":"2.2","stroke-linejoin":"round","d":"M26 18l5 5-4 5 6 6"}]]],"scarf pull":["0 0 64 48",[["path",{"fill":"currentColor","d":"M18 14c0-3 6-5 14-5s14 2 14 5v7c0 3-6 5-14 5s-14-2-14-5v-7Zm22 10h7v16l-7-4V24Z"}]]]},"outfit-addon":{"choker":["0 0 64 48",[["path",{"fill":"currentColor","d":"M16 18c0-3 7-5 16-5s16 2 16 5v6c0 3-7 5-16 5s-16-2-16-5v-6Z"}],["circle",{"cx":"32","cy":"31","r":"4","fill":"none","stroke":"currentColor","stroke-width":"2.4"}]]],"glasses":["0 0 64 48",[["rect",{"x":"10","y":"17","width":"18","height":"13","rx":"4","fill":"none","stroke":"currentColor","stroke-width":"2.6"}],["rect",{"x":"36","y":"17","width":"18","height":"13","rx":"4","fill":"none","stroke":"currentColor","stroke-width":"2.6"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.6","d":"M28 23h8"}]]],"sunglasses":["0 0 64 48",[["rect",{"x":"10","y":"17","width":"18","height":"13","rx":"4","fill":"currentColor"}],["rect",{"x":"36","y":"17","width":"18","height":"13","rx":"4","fill":"currentColor"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.6","d":"M28 22h8"}]]]},"pose-preset":{},"category":{},"distance":{"와이드 샷":["0 0 80 70",[["svg",{"x":"8","y":"6","width":"64","height":"58","viewBox":"-20 -16 120 108","preserveAspectRatio":"xMidYMid slice"},[["circle",{"cx":"40","cy":"11","r":"9","fill":"currentColor"}],["path",{"d":"M34 23 H46 L53 47 H27Z","fill":"currentColor"}],["path",{"d":"M32 27 L22 47 M48 27 L58 47 M34 46 L32 70 M46 46 L48 70","fill":"none","stroke":"currentColor","stroke-width":"7","stroke-linecap":"round"}]]],["path",{"d":"M17 6 H8 V15 M63 6 H72 V15 M72 55 V64 H63 M17 64 H8 V55","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round"}]]]},"angle":{}};
- // Production pictogram pack: 38 approved shapes, exact group/value mappings.
- const productionPictures={"light":{"bright lighting":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"9","fill":"currentColor"}],["path",{"d":"M32 7 V11 M32 37 V41 M15 24 H19 M45 24 H49 M20 12 L23 15 M41 33 L44 36 M44 12 L41 15 M23 33 L20 36","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"dark, dim lighting, dark background":["0 0 64 48",[["path",{"d":"M22 10 H42 L46 21 H18 Z","fill":"currentColor"}],["path",{"d":"M32 21 V39 M24 39 H40","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M18 21 L9 41 H55 L46 21 Z","fill":"currentColor","opacity":".2"}]]],"window light":["0 0 64 48",[["rect",{"x":"14","y":"8","width":"36","height":"30","rx":"3","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M32 8 V38 M14 23 H50","stroke":"currentColor","stroke-width":"2"}],["path",{"d":"M18 14 L8 38 M34 14 L22 42 M48 18 L36 42","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","opacity":".32"}]]],"sunset":["0 0 64 48",[["path",{"d":"M10 31 H54","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M21 31 A11 11 0 0 1 43 31 Z","fill":"currentColor"}],["path",{"d":"M32 10 V15 M17 16 L20 19 M47 16 L44 19","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M16 36 H48 M22 41 H42","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","opacity":".42"}]]]},"gaze":{"looking at another":["0 0 64 48",[["path",{"d":"M8 24 Q20 14 32 24 Q20 34 8 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linejoin":"round"}],["circle",{"cx":"24","cy":"24","r":"3.6","fill":"currentColor"}],["path",{"d":"M35 24 H42 M39 21 L42 24 L39 27","fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","opacity":".7"}],["circle",{"cx":"51","cy":"18","r":"4.5","fill":"currentColor","opacity":".45"}],["path",{"d":"M44 35 C45 28 48 26 51 26 C54 26 57 28 58 35 Z","fill":"currentColor","opacity":".45"}]]],"looking back":["0 0 64 48",[["circle",{"cx":"28","cy":"17","r":"6.5","fill":"currentColor"}],["path",{"d":"M16 39 C18 29 22 26 28 26 C34 26 38 29 40 39 Z","fill":"currentColor","opacity":".48"}],["path",{"d":"M39 14 C50 16 51 27 40 29 M44 25 L40 29 L44 33","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}]]]},"expr-mode":{"pleasure":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M21 20 Q24.5 16.5 28 20 M36 20 Q39.5 16.5 43 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M19 25 L22 27 M23 25 L26 27 M38 25 L41 27 M42 25 L45 27","stroke":"currentColor","stroke-width":"1.6","stroke-linecap":"round","opacity":".5"}],["ellipse",{"cx":"32","cy":"31","rx":"4.2","ry":"3.2","fill":"currentColor"}]]],"resist":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M21 17 L27 20 L21 23 M43 17 L37 20 L43 23","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M26 32 Q29 29.5 32 32 Q35 34.5 38 32","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round"}],["path",{"d":"M44 25 C46 28 46 30 44 31.5 C42 30 42 28 44 25 Z","fill":"currentColor","opacity":".75"}]]],"tease":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["circle",{"cx":"24.5","cy":"20","r":"2.2","fill":"currentColor"}],["path",{"d":"M36 20 Q39.5 17 43 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M24 29 Q32 34 40 29","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M31 32 C31 36.5 36 36.5 36 31.5","fill":"currentColor","opacity":".75"}]]]},"bind":{"bound wrists":["0 0 64 48",[["path",{"d":"M18 10 L25 22 V38 M46 10 L39 22 V38","fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","opacity":".38"}],["path",{"d":"M21 22 H43 M21 26.5 H43 M21 31 H43","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"26.5","r":"3","fill":"currentColor"}]]],"bound arms, arms behind back":["0 0 64 48",[["circle",{"cx":"32","cy":"11","r":"4.5","fill":"currentColor","opacity":".45"}],["path",{"d":"M23 19 L17 28 L27 33 M41 19 L47 28 L37 33","fill":"none","stroke":"currentColor","stroke-width":"3.6","stroke-linecap":"round","stroke-linejoin":"round","opacity":".5"}],["path",{"d":"M25 31 H39 M25 35 H39","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round"}]]],"bound ankles":["0 0 64 48",[["path",{"d":"M23 10 V31 L16 38 M41 10 V31 L48 38","fill":"none","stroke":"currentColor","stroke-width":"4","stroke-linecap":"round","stroke-linejoin":"round","opacity":".38"}],["path",{"d":"M19 24 H45 M19 28.5 H45","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"26.2","r":"2.8","fill":"currentColor"}]]],"rope":["0 0 64 48",[["ellipse",{"cx":"32","cy":"24","rx":"16","ry":"11","fill":"none","stroke":"currentColor","stroke-width":"3.2"}],["ellipse",{"cx":"32","cy":"24","rx":"11","ry":"6.5","fill":"none","stroke":"currentColor","stroke-width":"2.4","opacity":".55"}],["path",{"d":"M44 31 L52 38 M20 17 L13 11","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"shibari":["0 0 64 48",[["path",{"d":"M20 9 H44 L47 39 H17 Z","fill":"currentColor","opacity":".18"}],["path",{"d":"M20 14 H44 M19 24 H45 M18 34 H46 M32 10 L21 24 L32 38 L43 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linejoin":"round"}]]],"handcuffs":["0 0 64 48",[["circle",{"cx":"19","cy":"26","r":"9","fill":"none","stroke":"currentColor","stroke-width":"3"}],["circle",{"cx":"45","cy":"26","r":"9","fill":"none","stroke":"currentColor","stroke-width":"3"}],["path",{"d":"M28 24 H36 M29 21 L35 21","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["circle",{"cx":"19","cy":"26","r":"2","fill":"currentColor","opacity":".5"}],["circle",{"cx":"45","cy":"26","r":"2","fill":"currentColor","opacity":".5"}]]],"ball gag":["0 0 64 48",[["path",{"d":"M9 24 H55","stroke":"currentColor","stroke-width":"3","stroke-linecap":"round","opacity":".5"}],["circle",{"cx":"32","cy":"24","r":"9.5","fill":"currentColor"}],["rect",{"x":"13","y":"20","width":"5","height":"8","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2"}],["rect",{"x":"46","y":"20","width":"5","height":"8","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2"}]]],"blindfold":["0 0 64 48",[["path",{"d":"M8 23 H56","stroke":"currentColor","stroke-width":"2.2","opacity":".45"}],["path",{"d":"M14 18 H50 C51 26 46 31 39 31 C35 31 33 28 32 26 C31 28 29 31 25 31 C18 31 13 26 14 18 Z","fill":"currentColor"}]]],"leash":["0 0 64 48",[["ellipse",{"cx":"32","cy":"17","rx":"15","ry":"6","fill":"none","stroke":"currentColor","stroke-width":"3"}],["circle",{"cx":"32","cy":"25","r":"3.5","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M32 28.5 C32 35 39 38 49 38","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"spreader bar":["0 0 64 48",[["path",{"d":"M14 24 H50","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"}],["circle",{"cx":"14","cy":"24","r":"6","fill":"none","stroke":"currentColor","stroke-width":"2.8"}],["circle",{"cx":"50","cy":"24","r":"6","fill":"none","stroke":"currentColor","stroke-width":"2.8"}],["path",{"d":"M26 20 V28 M38 20 V28","stroke":"currentColor","stroke-width":"2","opacity":".45"}]]],"crotch rope":["0 0 64 48",[["path",{"d":"M18 11 H46 L50 28 L44 39 H35 L32 29 L29 39 H20 L14 28 Z","fill":"currentColor","opacity":".2"}],["path",{"d":"M17 16 H47 M32 16 V36","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"23","r":"2.6","fill":"currentColor"}],["circle",{"cx":"32","cy":"30","r":"2.6","fill":"currentColor"}]]],"breast bondage":["0 0 64 48",[["circle",{"cx":"25","cy":"24","r":"8","fill":"currentColor","opacity":".28"}],["circle",{"cx":"39","cy":"24","r":"8","fill":"currentColor","opacity":".28"}],["path",{"d":"M15 15 H49 M15 33 H49 M32 12 V36","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]]},"place":{"bedroom, bed sheet":["0 0 64 48",[["path",{"d":"M10 15 V38 M54 25 V38 M10 31 H54","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["rect",{"x":"14","y":"23","width":"11","height":"5","rx":"2.5","fill":"currentColor"}],["path",{"d":"M27 25 H52 V31 H27 Z","fill":"currentColor","opacity":".45"}]]],"hotel room, bed sheet":["0 0 64 48",[["rect",{"x":"12","y":"8","width":"40","height":"14","rx":"2","fill":"currentColor","opacity":".22"}],["path",{"d":"M16 18 V12 H22 V18 M28 18 V10 H36 V18 M42 18 V13 H48 V18","fill":"none","stroke":"currentColor","stroke-width":"1.8","opacity":".6"}],["path",{"d":"M10 26 V39 M54 28 V39 M10 34 H54","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["rect",{"x":"14","y":"28","width":"12","height":"4","rx":"2","fill":"currentColor"}],["rect",{"x":"28","y":"29","width":"24","height":"5","rx":"1.5","fill":"currentColor","opacity":".5"}]]],"bathroom, steam":["0 0 64 48",[["path",{"d":"M10 25 H54 V31 C54 35 50 38 45 38 H19 C14 38 10 35 10 31 Z","fill":"currentColor","opacity":".7"}],["path",{"d":"M16 25 V12 C16 10 18 9 20 9 H25 L28 13","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M36 19 C35 16 38 14 37 11 M44 19 C43 16 46 14 45 11","fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","opacity":".5"}]]],"onsen, steam":["0 0 64 48",[["ellipse",{"cx":"32","cy":"34","rx":"21","ry":"6.5","fill":"currentColor","opacity":".32"}],["path",{"d":"M11 34 C11 38 20 41 32 41 C44 41 53 38 53 34","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["path",{"d":"M22 26 C20 21 24 18 22 13 M32 24 C30 19 34 16 32 10 M42 26 C40 21 44 18 42 13","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"office, office chair":["0 0 64 48",[["rect",{"x":"13","y":"10","width":"22","height":"14","rx":"2","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M24 24 V28 M10 28 H40 M14 28 V39 M36 28 V39","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M46 17 V30 H54 M50 30 V39 M45 39 H55","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","opacity":".65"}]]],"classroom, school desk":["0 0 64 48",[["rect",{"x":"10","y":"8","width":"44","height":"16","rx":"2","fill":"currentColor","opacity":".24","stroke":"currentColor","stroke-width":"2"}],["path",{"d":"M17 15 H31 M17 19 H26","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".7"}],["path",{"d":"M18 30 H46 M22 30 V40 M42 30 V40","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"alley, night":["0 0 64 48",[["path",{"d":"M8 8 L24 16 V36 L8 42 Z M56 8 L40 16 V36 L56 42 Z","fill":"currentColor","opacity":".28"}],["path",{"d":"M24 36 H40 M24 16 V36 M40 16 V36","stroke":"currentColor","stroke-width":"2"}],["circle",{"cx":"32","cy":"14","r":"3","fill":"currentColor"}],["path",{"d":"M32 17 L25 36 H39 Z","fill":"currentColor","opacity":".18"}]]],"living room, couch":["0 0 64 48",[["path",{"d":"M15 24 V16 C15 14 17 13 19 13 H45 C47 13 49 14 49 16 V24","fill":"currentColor","opacity":".32"}],["rect",{"x":"11","y":"23","width":"42","height":"12","rx":"3.5","fill":"currentColor","opacity":".82"}],["path",{"d":"M15 35 V39 M49 35 V39","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"kitchen, counter":["0 0 64 48",[["path",{"d":"M22 8 H42 L46 16 H18 Z","fill":"currentColor","opacity":".3"}],["path",{"d":"M10 26 H54 V39 H10 Z","fill":"currentColor","opacity":".22"}],["path",{"d":"M10 26 H54 M26 26 V39 M38 26 V39","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M18 26 V20 C18 18 21 18 22 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}]]],"locker room, steam":["0 0 64 48",[["rect",{"x":"11","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["rect",{"x":"25.5","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["rect",{"x":"40","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["path",{"d":"M14.5 14 H20.5 M29 14 H35 M43.5 14 H49.5 M14.5 18 H20.5 M29 18 H35 M43.5 18 H49.5","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".55"}],["circle",{"cx":"21","cy":"25","r":"1.3","fill":"currentColor"}],["circle",{"cx":"35.5","cy":"25","r":"1.3","fill":"currentColor"}],["circle",{"cx":"50","cy":"25","r":"1.3","fill":"currentColor"}]]],"car interior":["0 0 64 48",[["path",{"d":"M12 22 L17 11 H47 L52 22 Z","fill":"currentColor","opacity":".2","stroke":"currentColor","stroke-width":"2.2","stroke-linejoin":"round"}],["path",{"d":"M10 24 H54 V38 H10 Z","fill":"currentColor","opacity":".18"}],["circle",{"cx":"23","cy":"30","r":"7","fill":"none","stroke":"currentColor","stroke-width":"2.5"}],["path",{"d":"M17 30 H29 M23 30 V37","stroke":"currentColor","stroke-width":"2"}],["rect",{"x":"37","y":"25","width":"12","height":"12","rx":"3","fill":"currentColor","opacity":".55"}]]],"rooftop, night":["0 0 64 48",[["path",{"d":"M10 22 H54 M10 38 H54 M16 22 V38 M26 22 V38 M38 22 V38 M48 22 V38","stroke":"currentColor","stroke-width":"2","opacity":".65"}],["path",{"d":"M10 28 L20 38 M22 22 L38 38 M38 22 L54 38 M20 22 L10 32 M38 22 L22 38 M54 22 L38 38","stroke":"currentColor","stroke-width":"1.4","opacity":".28"}],["path",{"d":"M44 8 A6.5 6.5 0 1 0 50 16 A5 5 0 1 1 44 8 Z","fill":"currentColor"}],["circle",{"cx":"20","cy":"12","r":"1.8","fill":"currentColor","opacity":".75"}]]]}};
- for(const [group,pictures] of Object.entries(productionPictures))Object.assign(optionPictures[group]??={},pictures);
-  // v5.16.1: scenePictures (15), tentaclePictures (6), posePicturesR2 (71) and 57 optionPictures keys are 100% provided by silhouettes-v311.js.
- const v372RefinePictures={"body":{"small":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 11c2 4 2 8 1 12l-2 15h26l-2-15c-1-4-1-8 1-12","opacity":".45"}],["path",{"d":"M24 22c2 3 5 3 7 0M33 22c2 3 5 3 7 0","stroke-width":"2.3"}]]]]],"medium":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 11c2 4 2 8 1 12l-2 15h26l-2-15c-1-4-1-8 1-12","opacity":".45"}],["path",{"d":"M22 21c1 6 7 6 9 1M33 22c2 5 8 5 9-1","stroke-width":"2.3"}]]]]],"voluptuous":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 11c2 4 2 8 1 12l-2 15h26l-2-15c-1-4-1-8 1-12","opacity":".45"}],["path",{"d":"M19 20c0 9 10 9 12 2M33 22c2 7 12 7 12-2","stroke-width":"2.4"}],["path",{"d":"M23 26c1.5 1.5 4 1.5 5 0M36 26c1.5 1.5 4 1.5 5 0","opacity":".45"}]]]]]},"skin-balance":{"":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"13"}],["path",{"d":"M32 7v4M32 37v4M15 24h4M45 24h4","opacity":".45"}],["path",{"d":"M27 24l3 3 7-7"}]]]]],"flat_cel":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"14","y":"10","width":"36","height":"28","rx":"6"}],["path",{"d":"M14 24h36","opacity":".35"}],["circle",{"cx":"24","cy":"17","r":"2.2","fill":"currentColor","stroke":"none"}],["path",{"d":"M22 31h20","opacity":".55"}]]]]],"glossy_anime":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"13","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M25 18c2-2 5-3 7-3","stroke-width":"2.5"}],["path",{"d":"M46 11l1.5 3.5L51 16l-3.5 1.5L46 21l-1.5-3.5L41 16l3.5-1.5Z","fill":"currentColor","stroke":"none"}]]]]],"glossy_body_anime_face":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"23","cy":"20","r":"8"}],["path",{"d":"M20 19h.5M26 19h.5M21 23c1.2 1 2.8 1 4 0"}],["path",{"d":"M38 14c4 3 6 8 5 16-1 5-4 8-7 9","stroke-width":"2.3"}],["path",{"d":"M48 12l1.2 2.8L52 16l-2.8 1.2L48 20l-1.2-2.8L44 16l2.8-1.2Z","fill":"currentColor","stroke":"none"}]]]]]},"helpless":{"bite mark":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 18c4-5 20-5 24 0","stroke-dasharray":"2.5 4.2","stroke-width":"2.8"}],["path",{"d":"M20 30c4 5 20 5 24 0","stroke-dasharray":"2.5 4.2","stroke-width":"2.8"}]]]]],"hickey":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"24","rx":"13","ry":"9","fill":"currentColor","fill-opacity":".18","stroke-dasharray":"3 3"}],["path",{"d":"M24 24c2-2 5-2 8 0 3-2 6-2 8 0M25 26c4 3 10 3 14 0"}]]]]],"handprint":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 38v-9l-3-7M27 26V13M32 25V11M37 26V13M41 29l3-8M24 30c3-2 13-2 17 0v6c0 3-3 5-8 5h-4c-3 0-5-2-5-5Z","fill":"currentColor","fill-opacity":".16"}]]]]],"slap mark":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 33c3-8 10-14 19-16l6 8c-7 5-14 10-20 13Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M44 12l6-3M47 18l7-1M46 25l6 3","opacity":".7"}]]]]],"scratches":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11c5 8 10 17 12 27M28 9c5 9 9 18 11 29M38 11c4 8 8 16 10 25","stroke-width":"2.3"}]]]]],"messy hair":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 32c1-13 7-20 16-20s15 7 16 20"}],["path",{"d":"M22 14c-4-2-7 1-9 5M42 14c5-2 8 1 9 6M28 12c2-4 6-4 8-1M19 25c-4 1-6 4-5 8M45 25c4 1 6 4 5 8"}]]]]],"ahegao":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M24 20c1.5-2 3.5-2 5 0M35 20c1.5-2 3.5-2 5 0"}],["circle",{"cx":"26.5","cy":"18.5","r":"1.3","fill":"currentColor"}],["circle",{"cx":"37.5","cy":"18.5","r":"1.3","fill":"currentColor"}],["path",{"d":"M27 29c2 6 8 6 10 0Z","fill":"currentColor","fill-opacity":".25"}],["path",{"d":"M32 30v5"}]]]]],"torogao":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 21c2 2 5 2 7 0M34 21c2 2 5 2 7 0"}],["path",{"d":"M23 19h7M34 19h7","opacity":".45"}],["path",{"d":"M28 30c2 2.5 6 2.5 8 0"}]]]]],"fucked silly":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 19l5 4M28 19l-5 4M36 19l5 4M41 19l-5 4"}],["path",{"d":"M27 30c2 4 8 4 10 0"}],["path",{"d":"M46 11c2 1 3 3 2 5","opacity":".6"}]]]]],"rolling eyes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["circle",{"cx":"26","cy":"21","r":"3.5"}],["circle",{"cx":"38","cy":"21","r":"3.5"}],["circle",{"cx":"26","cy":"19","r":"1.3","fill":"currentColor"}],["circle",{"cx":"38","cy":"19","r":"1.3","fill":"currentColor"}],["path",{"d":"M28 31c2 1.5 6 1.5 8 0"}]]]]],"heart-shaped pupils":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M26 23l-3-3a2 2 0 0 1 3-2.5A2 2 0 0 1 29 20Z","fill":"currentColor"}],["path",{"d":"M38 23l-3-3a2 2 0 0 1 3-2.5A2 2 0 0 1 41 20Z","fill":"currentColor"}],["path",{"d":"M28 31c2 2 6 2 8 0"}]]]]],"crying":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 21h6M35 21h6"}],["path",{"d":"M26 24c0 0-2 3-2 4.5a2 2 0 0 0 4 0c0-1.5-2-4.5-2-4.5ZM38 24c0 0-2 3-2 4.5a2 2 0 0 0 4 0c0-1.5-2-4.5-2-4.5Z","fill":"currentColor"}],["path",{"d":"M28 33c2-2 6-2 8 0"}]]]]],"streaming tears":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 20h6M35 20h6"}],["path",{"d":"M25 22v12M39 22v12","stroke-width":"2.4","opacity":".75"}],["path",{"d":"M29 32c1.5-1.5 4.5-1.5 6 0"}]]]]],"embarrassed":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 19l5 2M41 19l-5 2M24 23h4M36 23h4"}],["path",{"d":"M21 27l3-2M24 28l3-2M37 27l3-2M40 28l3-2","opacity":".65"}],["path",{"d":"M29 32h6"}]]]]],"nose blush":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M24 20h4M36 20h4"}],["ellipse",{"cx":"32","cy":"26","rx":"6","ry":"3.2","fill":"currentColor","fill-opacity":".28"}],["path",{"d":"M29 32c2 1 4 1 6 0"}]]]]],"blush":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["circle",{"cx":"26","cy":"20","r":"1.4","fill":"currentColor"}],["circle",{"cx":"38","cy":"20","r":"1.4","fill":"currentColor"}],["ellipse",{"cx":"23","cy":"26","rx":"4","ry":"2.5","fill":"currentColor","fill-opacity":".25"}],["ellipse",{"cx":"41","cy":"26","rx":"4","ry":"2.5","fill":"currentColor","fill-opacity":".25"}],["path",{"d":"M29 31c1.5 1.5 4.5 1.5 6 0"}]]]]],"glaring":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M22 18l7 3M42 18l-7 3"}],["circle",{"cx":"26","cy":"22","r":"1.4","fill":"currentColor"}],["circle",{"cx":"38","cy":"22","r":"1.4","fill":"currentColor"}],["path",{"d":"M28 32h8"}]]]]],"half-closed eyes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M22 20h8M34 20h8"}],["path",{"d":"M23 20a3.5 3.5 0 0 0 6 0M35 20a3.5 3.5 0 0 0 6 0","fill":"currentColor","fill-opacity":".35"}],["path",{"d":"M29 31c1.5 1 4.5 1 6 0"}]]]]],"closed eyes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M22 20l6 2-6 2M42 20l-6 2 6 2"}],["path",{"d":"M28 31c2-1.5 6-1.5 8 0"}]]]]],"clenched teeth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"16","y":"17","width":"32","height":"14","rx":"6","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M16 24h32M24 17v14M32 17v14M40 17v14"}]]]]],"biting own lip":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 22c6-6 26-6 32 0-6 6-26 6-32 0Z"}],["path",{"d":"M25 22v5h6v-5","fill":"currentColor","fill-opacity":".28"}]]]]],"wavy mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 25c4-5 8 5 12 0s8 5 12 0 6 4 8 0","stroke-width":"2.5"}]]]]],"covering own mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 18c4-3 20-3 24 0","opacity":".45"}],["rect",{"x":"20","y":"21","width":"24","height":"14","rx":"5","fill":"currentColor","fill-opacity":".2"}],["path",{"d":"M26 21v14M32 21v14M38 21v14"}]]]]],"sheet grab":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 34c8-6 14-12 20-12s12 6 20 12","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M24 24l4-6 4 5 4-5 4 6"}]]]]],"open mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"24","rx":"12","ry":"9","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M24 22h16","opacity":".5"}]]]]],"tongue out":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 20c5-4 23-4 28 0"}],["path",{"d":"M25 21v11a7 7 0 0 0 14 0V21","fill":"currentColor","fill-opacity":".24"}],["path",{"d":"M32 22v11"}]]]]],"drooling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 19c5 4 23 4 28 0"}],["path",{"d":"M36 22v12a3 3 0 0 1-6 0v-4","fill":"currentColor","fill-opacity":".24"}]]]]],"saliva":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c6 3 22 3 28 0M18 32c6-3 22-3 28 0"}],["path",{"d":"M27 18v12M37 18v12","opacity":".75"}]]]]],"trembling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 14c-3 5 3 10 0 15s3 7 0 10M48 14c3 5-3 10 0 15s-3 7 0 10","opacity":".6"}],["circle",{"cx":"32","cy":"24","r":"9"}]]]]],"twitching":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M14 24l7-9 5 14 6-16 6 15 5-10 7 6","stroke-width":"2.3"}]]]]],"female orgasm":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M32 8l3 9 9-3-6 8 9 3-9 3 6 8-9-3-3 9-3-9-9 3 6-8-9-3 9-3-6-8 9 3Z","fill":"currentColor","fill-opacity":".2"}]]]]]},"male-quick":{"default_muscular":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4.5"}],["path",{"d":"M18 22l5-5h18l5 5-3 7-4-2v12H25V27l-4 2Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M26 23h12M32 23v8","opacity":".45"}]]]]],"goblin":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"10"}],["path",{"d":"M22 22l-9-5 5 9M42 22l9-5-5 9"}],["path",{"d":"M28 23l2 1M36 23l-2 1M28 29c2.5 1.5 5.5 1.5 8 0"}]]]]],"giant_diff":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"23","cy":"10","r":"4.5"}],["path",{"d":"M13 20l4-4h12l4 4-2 20H15Z","fill":"currentColor","fill-opacity":".18"}],["circle",{"cx":"46","cy":"24","r":"3.2"}],["path",{"d":"M41 30h10l-1 10h-8Z","opacity":".6"}]]]]],"tall_muscular":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"8.5","r":"4"}],["path",{"d":"M19 17l4-4h18l4 4-3 24H22Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M26 21h12M32 21v9","opacity":".45"}]]]]],"tall_athletic":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"9","r":"4"}],["path",{"d":"M21 17l3-3h16l3 3-3 24H24Z"}],["path",{"d":"M27 23h10","opacity":".45"}]]]]],"tall_slender":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"9","r":"3.8"}],["path",{"d":"M25 16h14l-2 25H27Z"}],["path",{"d":"M32 16v25","opacity":".25"}]]]]],"heavy_bulky":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"10","r":"4.5"}],["path",{"d":"M14 21c2-5 6-6 18-6s16 1 18 6c2 8-1 15-4 19H18c-3-4-6-11-4-19Z","fill":"currentColor","fill-opacity":".18"}]]]]]},"male-build":{"slim":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4"}],["path",{"d":"M26 18h12l-1.5 22h-9Z"}]]]]],"average":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4.2"}],["path",{"d":"M22 18h20l-2 22H24Z","fill":"currentColor","fill-opacity":".1"}]]]]],"muscular":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"10.5","r":"4.2"}],["path",{"d":"M17 19l5-4h20l5 4-4 21H21Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M25 22h14M32 22v8","opacity":".45"}]]]]],"bara":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"9.5","r":"4.2"}],["path",{"d":"M12 20l6-6h28l6 6-5 20H17Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M23 22h18M32 22v10","opacity":".5"}]]]]]},"male-size":{"small":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M26 36V22a6 6 0 0 1 12 0v14","opacity":".6"}],["path",{"d":"M22 36h20","opacity":".35"}],["path",{"d":"M46 22v10M43 25l3-3 3 3","opacity":".6"}]]]]],"large":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M23 38V17a9 9 0 0 1 18 0v21","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M19 38h26","opacity":".35"}]]]]],"huge":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 40V14a12 12 0 0 1 24 0v26","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M16 40h32","opacity":".35"}],["path",{"d":"M49 12v14M46 15l3-3 3 3"}]]]]],"veiny":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 39V16a10 10 0 0 1 20 0v23","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M28 34l3-6-2-5 4-5M36 33l-2-5 3-6","stroke-width":"1.8"}]]]]]},"cloth-state":{"nude":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4.5"}],["path",{"d":"M26 19c-2 6-2 12-1 19h14c1-7 1-13-1-19"}],["path",{"d":"M26 19h12","stroke-dasharray":"2 3","opacity":".4"}]]]]],"topless":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10v13M42 10v13","stroke-dasharray":"2 3","opacity":".4"}],["path",{"d":"M20 26h24l2 14H18Z","fill":"currentColor","fill-opacity":".22"}]]]]],"bottomless":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11l6-2h16l6 2-3 14H21Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M22 29v10M42 29v10","stroke-dasharray":"2 3","opacity":".4"}]]]]],"shirt lift":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 10h28l-2 11c-6 3-18 3-24 0Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 34V24M27 28l5-5 5 5"}]]]]],"tube top pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"18","y":"20","width":"28","height":"12","rx":"3","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 10v8M28 15l4 4 4-4"}]]]]],"open jacket":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 10l8-2 4 30h-10Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M48 10l-8-2-4 30h10Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M28 24h8","opacity":".45"}]]]]],"jacket pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 11l10-2 2 29H17Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M48 11l-10-2-2 29h11Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M20 24h-7M15 21l-3 3 3 3M44 24h7M49 21l3 3-3 3"}]]]]],"open clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 10h11l-3 28H18Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M46 10H35l3 28h8Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M29 18l3 4 3-4"}]]]]],"off shoulder":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M14 20c5-4 31-4 36 0l-4 18H18Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M20 12c3 2 5 4 5 6M44 12c-3 2-5 4-5 6","opacity":".5"}]]]]],"detached sleeves":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"22","y":"13","width":"20","height":"24","rx":"4","opacity":".4"}],["path",{"d":"M12 20l6-2-2 18-6 2Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M52 20l-6-2 2 18 6 2Z","fill":"currentColor","fill-opacity":".22"}]]]]],"skirt lift":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 12h24l6 20c-8-4-28-4-36 0Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 40V30M27 34l5-5 5 5"}]]]]],"dress lift":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 9h16l2 10 8 15c-10-4-26-4-36 0l8-15Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M32 41V32M28 35l4-4 4 4"}]]]]],"dress aside":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 9h20l4 29H32l-4-14-10 14Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M22 28h10M29 25l3 3-3 3"}]]]]],"shorts aside":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 13h28l2 18H36l-4-6-4 6H16Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M26 24h12M35 21l3 3-3 3"}]]]]],"pants pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 20h24l2 18H35l-3-9-3 9H18Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 9v8M28 14l4 4 4-4"}]]]]],"panties aside":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 15h32l-10 18-10 0Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M30 24h14M40 20l4 4-4 4"}]]]]],"no panties":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 15h28l-14 19Z","stroke-dasharray":"3 3","opacity":".5"}],["path",{"d":"M20 34L44 12","stroke-width":"2.2"}]]]]],"swimsuit pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M21 10l4 12-5 14h24l-5-14 4-12","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M28 28h12M37 25l3 3-3 3"}]]]]],"thighhighs pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10h8v28h-8Z","opacity":".4"}],["path",{"d":"M35 18h8v20h-8Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M39 9v7M36 13l3 3 3-3"}]]]]],"clothes pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 12h28v24H18Z","opacity":".35"}],["path",{"d":"M26 24h16M38 20l4 4-4 4"}]]]]],"disheveled clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M17 13l14-4 16 5-3 24-26-2Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M23 20l8 5M39 17l-5 8M25 31l12-3"}]]]]],"torn clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M17 11h30v26H17Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M25 11l4 7-5 6 6 6-3 7","stroke-width":"2.3"}]]]]],"taut clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10c4 5 4 9 0 14 4 5 4 9 0 14h20c-4-5-4-9 0-14-4-5-4-9 0-14Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M14 24h5M45 24h5"}]]]]]},"common-outfit":{"bunny":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M25 22c-2-9-1-14 2-14s4 5 3 14M39 22c2-9 1-14-2-14s-4 5-3 14"}],["path",{"d":"M22 24h20l-3 15H25Z","fill":"currentColor","fill-opacity":".18"}],["circle",{"cx":"32","cy":"30","r":"2.2","fill":"currentColor","stroke":"none"}]]]]],"maid":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 14c4-4 20-4 24 0"}],["path",{"d":"M22 18h20l6 20H16Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M26 22h12v14H26Z","fill":"currentColor","fill-opacity":".22"}]]]]],"sailor":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11h28l-4 14H22Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M18 11l14 11 14-11M32 22v7M29 29l3-3 3 3"}],["path",{"d":"M20 27h24l4 12H16Z"}]]]]],"ol":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M19 10h26l2 28H17Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M26 10l6 10 6-10M32 20v12M29 10l3 6 3-6"}]]]]],"lingerie":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 13v8c2 4 8 4 12 0 4 4 10 4 12 0v-8","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M20 29h24l-12 10Z","fill":"currentColor","fill-opacity":".2"}]]]]],"microbikini":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M23 12l-4 10h10l-3-10M41 12l4 10H35l3-10","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M25 31h14l-7 8Z","fill":"currentColor","fill-opacity":".22"}]]]]],"sukusui":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 10v6l-4 12 12 11 12-11-4-12v-6","fill":"currentColor","fill-opacity":".2"}],["rect",{"x":"27","y":"18","width":"10","height":"4","rx":"1"}]]]]],"qipao":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 10h16l3 29H35v-9l-3 9H21Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M26 14h12M34 14l4 6M28 19h5"}]]]]],"miko":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 14l10-4h12l10 4-3 10H19Z"}],["path",{"d":"M21 24h22l5 15H16Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M25 10l7 10 7-10"}]]]]],"gym":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10h20l-2 13H24Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M22 27h20l2 12H35l-3-5-3 5H20Z","fill":"currentColor","fill-opacity":".16"}]]]]],"goth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 11h16l10 27H14Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M14 38c3-3 6-3 9 0s6 3 9 0 6-3 9 0 6 3 9 0"}],["path",{"d":"M32 14v8M29 18h6"}]]]]],"boyfriend":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11l6-2h16l6 2 4 12-6 3-2-6v19H22V20l-2 6-6-3Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M32 14v24","stroke-dasharray":"1.5 4.5"}]]]]]},"outfit-addon":{"wet_sheer":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 12h24l2 26H18Z","stroke-dasharray":"3 2.5","opacity":".6"}],["path",{"d":"M26 16c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6ZM38 22c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z","fill":"currentColor","fill-opacity":".28"}]]]]],"see_through":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"16","y":"10","width":"32","height":"28","rx":"6","stroke-dasharray":"3 3"}],["circle",{"cx":"32","cy":"24","r":"7","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M22 24c3-5 17-5 20 0-3 5-17 5-20 0Z"}]]]]],"torn_pantyhose":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 9h8l-2 30h-8Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M34 9h8l2 30h-8Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M24 20l4 4-3 4 4 3M36 16l4 4-3 5"}]]]]],"garter_belt":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11h28v5H18Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M24 16v14M40 16v14"}],["rect",{"x":"19","y":"30","width":"10","height":"9","rx":"2","fill":"currentColor","fill-opacity":".16"}],["rect",{"x":"35","y":"30","width":"10","height":"9","rx":"2","fill":"currentColor","fill-opacity":".16"}]]]]],"thigh_strap":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M23 9c-1 10-1 20 0 30M41 9c1 10 1 20 0 30","opacity":".45"}],["rect",{"x":"20","y":"20","width":"24","height":"7","rx":"2","fill":"currentColor","fill-opacity":".24"}],["circle",{"cx":"32","cy":"23.5","r":"2"}]]]]]},"female-hand":{"lift_breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 20c2 6 8 6 11 1M33 21c3 5 9 5 11-1"}],["path",{"d":"M23 35v-8M20 30l3-3 3 3M41 35v-8M38 30l3-3 3 3"}]]]]],"bite_clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 14c4 4 20 4 24 0"}],["path",{"d":"M27 16v6l5 3 5-3v-6","fill":"currentColor","fill-opacity":".2"}],["path",{"d":"M18 36l9-14h10l9 14","opacity":".6"}]]]]],"double_peace":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 36v-8l-3-12M22 28l3-12M15 28h10v8H15Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M42 36v-8l-3-12M46 28l3-12M39 28h10v8H39Z","fill":"currentColor","fill-opacity":".14"}]]]]],"arms_around_neck":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"14","r":"6"}],["path",{"d":"M16 36c0-10 6-14 16-14s16 4 16 14"}],["path",{"d":"M22 22c4 4 16 4 20 0","stroke-width":"2.5"}]]]]],"hands_on_chest":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 12h32v24H16Z","opacity":".3"}],["path",{"d":"M24 30v-9M27 30v-10M30 30v-8M34 30v-8M37 30v-10M40 30v-9"}]]]]],"spread_pussy":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M26 14c-4 6-4 14 0 20M38 14c4 6 4 14 0 20"}],["path",{"d":"M22 24h-9M16 20l-4 4 4 4M42 24h9M48 20l4 4-4 4"}]]]]],"cover_breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 22l28 6M46 22l-28 6","stroke-width":"2.6"}],["path",{"d":"M22 14c4-3 16-3 20 0","opacity":".4"}]]]]],"finger_to_mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 18c4-3 16-3 20 0M24 22c4 3 12 3 16 0"}],["path",{"d":"M32 39V21","stroke-width":"3"}]]]]]},"tough":{"kissing":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"24","cy":"24","r":"9"}],["circle",{"cx":"40","cy":"24","r":"9"}],["path",{"d":"M32 15l-2-2a1.6 1.6 0 0 1 2-2.2A1.6 1.6 0 0 1 34 13Z","fill":"currentColor"}]]]]],"grabbing another's hair":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"36","cy":"26","r":"10"}],["path",{"d":"M27 20c-4-4-8-5-13-4M14 21l6-2-2 6"}]]]]],"hair pulling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"38","cy":"26","r":"9"}],["path",{"d":"M29 22c-6-2-11-2-16 0M17 18l-5 4 5 4"}]]]]],"ear biting":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M28 12c8 0 13 5 13 12s-5 12-11 12c-3 0-5-2-5-5"}],["path",{"d":"M32 18c3 0 5 2 5 6M15 24h9M21 21l3 3-3 3"}]]]]],"breast squeezing":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 22c2 7 9 7 12 1M32 23c3 6 10 6 12-1","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M16 26l6-2M48 26l-6-2"}]]]]],"spanking":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c6-3 12-1 14 4 2-5 8-7 14-4 4 4 4 14-4 19-6 3-14 3-20 0-8-5-8-15-4-19Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M44 12l5-4M48 18l6-1M46 24l5 3"}]]]]],"mouth covering":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["rect",{"x":"21","y":"25","width":"22","height":"9","rx":"3","fill":"currentColor","fill-opacity":".24"}],["path",{"d":"M26 25v9M32 25v9M38 25v9"}]]]]],"back of head support":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"34","cy":"24","r":"11"}],["path",{"d":"M16 16c4 4 4 12 0 16","stroke-width":"2.8"}],["path",{"d":"M12 24h6"}]]]]],"breast sucking":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 24c4-8 14-8 18 0-4 8-14 8-18 0Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M38 24h10M42 20l-4 4 4 4"}]]]]],"nipple tweak":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 28c6-10 22-10 28 0","opacity":".5"}],["circle",{"cx":"32","cy":"20","r":"2.5","fill":"currentColor"}],["path",{"d":"M25 12l5 6M39 12l-5 6"}]]]]],"groping breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M19 23c2 6 8 6 11 1M34 24c3 5 9 5 11-1"}],["path",{"d":"M22 32c2-3 4-4 7-4M42 32c-2-3-4-4-7-4"}]]]]],"torso grab":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 10c2 8 2 16 0 28h16c-2-12-2-20 0-28","opacity":".5"}],["path",{"d":"M14 22h36M14 28h36","stroke-width":"2.4"}]]]]],"grabbing another's ass":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M17 18c5-4 13-2 15 4 2-6 10-8 15-4 4 5 3 14-5 18-7 3-13 3-20 0-8-4-9-13-5-18Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M13 26l6-2M51 26l-6-2"}]]]]],"holding hips":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10c-2 8-5 14-4 28M42 10c2 8 5 14 4 28","opacity":".55"}],["path",{"d":"M12 24h8M17 20l4 4-4 4M52 24h-8M47 20l-4 4 4 4"}]]]]],"fingering":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 14c-4 6-4 14 0 20M42 14c4 6 4 14 0 20","opacity":".45"}],["path",{"d":"M30 39V22a2 2 0 0 1 4 0v17","fill":"currentColor","fill-opacity":".2"}]]]]],"thigh grab":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 9l-3 30M40 9l3 30","opacity":".5"}],["path",{"d":"M15 24h10M49 24H39","stroke-width":"2.5"}]]]]],"spreading legs":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M32 14L17 38M32 14l15 24","stroke-width":"2.5"}],["path",{"d":"M21 28h-8M16 25l-3 3 3 3M43 28h8M48 25l3 3-3 3"}]]]]],"ankle grip":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M27 10v22l-5 6h14l-3-6V10","opacity":".55"}],["path",{"d":"M20 26h24","stroke-width":"2.6"}]]]]]},"extremity":{"curled toes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 32c6 4 18 4 26 0 4-2 6-6 4-9-2-2-5-1-6 1-1-3-4-4-6-2-2-3-5-3-7-1-2-2-6-1-7 2-3 2-5 6-4 9Z","fill":"currentColor","fill-opacity":".16"}]]]]],"arched back":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 36c6-16 24-22 40-10","stroke-width":"2.6"}],["path",{"d":"M32 12v7M29 15l3-3 3 3","opacity":".7"}]]]]],"clenched hands":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"18","y":"15","width":"28","height":"20","rx":"7","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M25 15v10M32 15v10M39 15v10M18 26h28"}]]]]],"body blush":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4"}],["path",{"d":"M23 18h18l-2 21H25Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M26 24l4-2M34 24l4-2M26 30l4-2M34 30l4-2","opacity":".6"}]]]]],"stomach bulge":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11c0 8 0 12 4 17 5 5 15 5 20 0 4-5 4-9 4-17","opacity":".45"}],["path",{"d":"M24 26c3-7 13-7 16 0","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M32 37v-7M29 33l3-3 3 3"}]]]]]},"overlay":{"cut-in":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"9","width":"44","height":"30","rx":"4","opacity":".45"}],["rect",{"x":"30","y":"13","width":"20","height":"16","rx":"3","fill":"currentColor","fill-opacity":".22"}],["circle",{"cx":"40","cy":"21","r":"4"}]]]]],"xray":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"12","y":"9","width":"40","height":"30","rx":"5","stroke-dasharray":"3 2.5"}],["path",{"d":"M32 13v22M24 19c4 3 12 3 16 0M24 27c4 3 12 3 16 0"}]]]]]},"cine-frame":{"full_room":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"9","width":"44","height":"30","rx":"3"}],["path",{"d":"M10 39l12-10h20l12 10M22 9v20M42 9v20","opacity":".45"}]]]]],"top_down":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M10 15V9h6M48 9h6v6M54 33v6h-6M16 39h-6v-6","opacity":".55"}],["circle",{"cx":"32","cy":"24","r":"9"}],["path",{"d":"M32 10v8M29 15l3 3 3-3"}]]]]],"floor_low":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M10 15V9h6M48 9h6v6M54 33v6h-6M16 39h-6v-6","opacity":".55"}],["path",{"d":"M14 35h36"}],["path",{"d":"M32 33V16M28 20l4-4 4 4"}]]]]],"cctv":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M14 16l24-6 6 12-24 6Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M44 22l6 4M18 27v11M12 38h12"}],["circle",{"cx":"44","cy":"14","r":"2","fill":"currentColor"}]]]]],"ots":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 39c0-9 6-14 14-14v14Z","fill":"currentColor","fill-opacity":".28"}],["circle",{"cx":"42","cy":"18","r":"5"}],["path",{"d":"M35 37c1-7 4-11 7-11s6 4 7 11"}]]]]],"extreme_wide":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"24","rx":"22","ry":"14"}],["path",{"d":"M14 18c10 4 26 4 36 0M14 30c10-4 26-4 36 0","opacity":".55"}]]]]],"phone_rec":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"18","y":"7","width":"28","height":"34","rx":"4"}],["circle",{"cx":"25","cy":"14","r":"2.2","fill":"currentColor"}],["path",{"d":"M30 14h10M28 36h8","opacity":".55"}]]]]],"peeping":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"9","width":"14","height":"30","fill":"currentColor","fill-opacity":".25"}],["rect",{"x":"40","y":"9","width":"14","height":"30","fill":"currentColor","fill-opacity":".25"}],["circle",{"cx":"32","cy":"24","r":"4"}]]]]],"split_2":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"10","width":"44","height":"28","rx":"4"}],["path",{"d":"M32 10v28","stroke-width":"2.4"}],["circle",{"cx":"21","cy":"24","r":"4","opacity":".5"}],["circle",{"cx":"43","cy":"24","r":"4","opacity":".5"}]]]]]},"fluids":{"cum in pussy":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 14c-4 7-4 15 0 22M42 14c4 7 4 15 0 22","opacity":".5"}],["path",{"d":"M32 16c0 0-5 7-5 11a5 5 0 0 0 10 0c0-4-5-11-5-11Z","fill":"currentColor","fill-opacity":".28"}]]]]],"pussy juice stain, pussy juice trail":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"34","rx":"16","ry":"5","fill":"currentColor","fill-opacity":".2"}],["path",{"d":"M26 14v14M32 11v19M38 15v13"}]]]]],"cumdrip, cum string":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 14h32","opacity":".45"}],["path",{"d":"M24 14v16a3 3 0 0 0 6 0v-9M38 14v21a3 3 0 0 0 6 0v-12","fill":"currentColor","fill-opacity":".22"}]]]]],"cum in ass":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c5-4 12-2 14 4 2-6 9-8 14-4 4 5 3 13-4 17","opacity":".5"}],["path",{"d":"M32 23c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9Z","fill":"currentColor","fill-opacity":".28"}]]]]],"cum in mouth, facial":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M24 27c2 4 14 4 16 0","fill":"currentColor","fill-opacity":".2"}],["circle",{"cx":"24","cy":"21","r":"2","fill":"currentColor"}],["circle",{"cx":"39","cy":"24","r":"2.2","fill":"currentColor"}]]]]],"cum on body, cum on breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 12h24l-2 26H22Z","opacity":".4"}],["path",{"d":"M27 18c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6ZM37 23c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z","fill":"currentColor","fill-opacity":".28"}]]]]],"female ejaculation":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M32 36V14M32 36L19 18M32 36l13-18","stroke-width":"2.2"}],["circle",{"cx":"17","cy":"14","r":"2","fill":"currentColor"}],["circle",{"cx":"32","cy":"10","r":"2","fill":"currentColor"}],["circle",{"cx":"47","cy":"14","r":"2","fill":"currentColor"}]]]]],"saliva trail, drooling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c6 4 22 4 28 0"}],["path",{"d":"M26 20v14M34 21v16a2.5 2.5 0 0 0 5 0v-8","fill":"currentColor","fill-opacity":".22"}]]]]]}};
- for(const [g,m] of Object.entries(v372RefinePictures))Object.assign(optionPictures[g]??={},m);
+ /* v5.16.0: pruned 110 SVG keys 100% superseded by silhouettes-v311.js (-111KB) */
+ const optionPictures={"lens":{"none":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"14","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","d":"M22 34 42 14"}]]],"fish-eye lens":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"15","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["ellipse",{"cx":"32","cy":"24","rx":"7","ry":"15","fill":"none","stroke":"currentColor","stroke-width":"1.8"}],["ellipse",{"cx":"32","cy":"24","rx":"15","ry":"7","fill":"none","stroke":"currentColor","stroke-width":"1.8"}]]],"wide angle":["0 0 64 48",[["rect",{"x":"10","y":"12","width":"44","height":"24","rx":"4","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","d":"M16 18l5 6-5 6M48 18l-5 6 5 6"}]]],"dutch angle":["0 0 64 48",[["g",{"transform":"rotate(-14 32 24)"},[["rect",{"x":"14","y":"12","width":"36","height":"24","rx":"3","fill":"none","stroke":"currentColor","stroke-width":"2.4"}],["circle",{"cx":"32","cy":"24","r":"5","fill":"currentColor"}]]]]],"depth of field, blurry background":["0 0 64 48",[["circle",{"cx":"26","cy":"24","r":"9","fill":"currentColor"}],["circle",{"cx":"44","cy":"16","r":"5","fill":"currentColor","opacity":".4"}],["circle",{"cx":"46","cy":"31","r":"6","fill":"currentColor","opacity":".25"}]]]},"gaze":{"looking at viewer":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","d":"M12 24s8-10 20-10 20 10 20 10-8 10-20 10-20-10-20-10Z"}],["circle",{"cx":"32","cy":"24","r":"5","fill":"currentColor"}]]],"looking away":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","d":"M12 24s8-10 20-10 20 10 20 10-8 10-20 10-20-10-20-10Z"}],["circle",{"cx":"41","cy":"24","r":"4.5","fill":"currentColor"}]]],"looking at another":["0 0 64 48",[["path",{"d":"M8 24 Q20 14 32 24 Q20 34 8 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linejoin":"round"}],["circle",{"cx":"24","cy":"24","r":"3.6","fill":"currentColor"}],["path",{"d":"M35 24 H42 M39 21 L42 24 L39 27","fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","opacity":".7"}],["circle",{"cx":"51","cy":"18","r":"4.5","fill":"currentColor","opacity":".45"}],["path",{"d":"M44 35 C45 28 48 26 51 26 C54 26 57 28 58 35 Z","fill":"currentColor","opacity":".45"}]]],"looking up":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.4","d":"M12 27s8-10 20-10 20 10 20 10-8 10-20 10-20-10-20-10Z"}],["circle",{"cx":"32","cy":"23","r":"4.5","fill":"currentColor"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","d":"M32 7v6m-3-3 3-3 3 3"}]]],"looking back":["0 0 64 48",[["circle",{"cx":"28","cy":"17","r":"6.5","fill":"currentColor"}],["path",{"d":"M16 39 C18 29 22 26 28 26 C34 26 38 29 40 39 Z","fill":"currentColor","opacity":".48"}],["path",{"d":"M39 14 C50 16 51 27 40 29 M44 25 L40 29 L44 33","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round"}]]]},"cloth-state":{"default_clothed":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 10 14 14 10 24l6 3 4-7v20h24V20l4 7 6-3-4-10-8-4-4 4h-12l-4-4Z"}],["path",{"fill":"none","stroke":"#171126","stroke-width":"1.8","d":"M32 14v26"}]]],"open jacket":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 10l8-2 4 30h-10Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M48 10l-8-2-4 30h10Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M28 24h8","opacity":".45"}]]]]],"open clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 10h11l-3 28H18Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M46 10H35l3 28h8Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M29 18l3 4 3-4"}]]]]],"disheveled clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M17 13l14-4 16 5-3 24-26-2Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M23 20l8 5M39 17l-5 8M25 31l12-3"}]]]]],"torn clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M17 11h30v26H17Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M25 11l4 7-5 6 6 6-3 7","stroke-width":"2.3"}]]]]],"scarf pull":["0 0 64 48",[["path",{"fill":"currentColor","d":"M18 14c0-3 6-5 14-5s14 2 14 5v7c0 3-6 5-14 5s-14-2-14-5v-7Zm22 10h7v16l-7-4V24Z"}]]],"nude":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4.5"}],["path",{"d":"M26 19c-2 6-2 12-1 19h14c1-7 1-13-1-19"}],["path",{"d":"M26 19h12","stroke-dasharray":"2 3","opacity":".4"}]]]]],"topless":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10v13M42 10v13","stroke-dasharray":"2 3","opacity":".4"}],["path",{"d":"M20 26h24l2 14H18Z","fill":"currentColor","fill-opacity":".22"}]]]]],"bottomless":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11l6-2h16l6 2-3 14H21Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M22 29v10M42 29v10","stroke-dasharray":"2 3","opacity":".4"}]]]]],"shirt lift":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 10h28l-2 11c-6 3-18 3-24 0Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 34V24M27 28l5-5 5 5"}]]]]],"tube top pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"18","y":"20","width":"28","height":"12","rx":"3","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 10v8M28 15l4 4 4-4"}]]]]],"jacket pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 11l10-2 2 29H17Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M48 11l-10-2-2 29h11Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M20 24h-7M15 21l-3 3 3 3M44 24h7M49 21l3 3-3 3"}]]]]],"off shoulder":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M14 20c5-4 31-4 36 0l-4 18H18Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M20 12c3 2 5 4 5 6M44 12c-3 2-5 4-5 6","opacity":".5"}]]]]],"detached sleeves":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"22","y":"13","width":"20","height":"24","rx":"4","opacity":".4"}],["path",{"d":"M12 20l6-2-2 18-6 2Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M52 20l-6-2 2 18 6 2Z","fill":"currentColor","fill-opacity":".22"}]]]]],"skirt lift":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 12h24l6 20c-8-4-28-4-36 0Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 40V30M27 34l5-5 5 5"}]]]]],"dress lift":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 9h16l2 10 8 15c-10-4-26-4-36 0l8-15Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M32 41V32M28 35l4-4 4 4"}]]]]],"dress aside":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 9h20l4 29H32l-4-14-10 14Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M22 28h10M29 25l3 3-3 3"}]]]]],"shorts aside":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 13h28l2 18H36l-4-6-4 6H16Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M26 24h12M35 21l3 3-3 3"}]]]]],"pants pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 20h24l2 18H35l-3-9-3 9H18Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M32 9v8M28 14l4 4 4-4"}]]]]],"panties aside":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 15h32l-10 18-10 0Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M30 24h14M40 20l4 4-4 4"}]]]]],"no panties":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 15h28l-14 19Z","stroke-dasharray":"3 3","opacity":".5"}],["path",{"d":"M20 34L44 12","stroke-width":"2.2"}]]]]],"swimsuit pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M21 10l4 12-5 14h24l-5-14 4-12","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M28 28h12M37 25l3 3-3 3"}]]]]],"thighhighs pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10h8v28h-8Z","opacity":".4"}],["path",{"d":"M35 18h8v20h-8Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M39 9v7M36 13l3 3 3-3"}]]]]],"clothes pull":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 12h28v24H18Z","opacity":".35"}],["path",{"d":"M26 24h16M38 20l4 4-4 4"}]]]]],"taut clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10c4 5 4 9 0 14 4 5 4 9 0 14h20c-4-5-4-9 0-14-4-5-4-9 0-14Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M14 24h5M45 24h5"}]]]]]},"outfit-addon":{"choker":["0 0 64 48",[["path",{"fill":"currentColor","d":"M16 18c0-3 7-5 16-5s16 2 16 5v6c0 3-7 5-16 5s-16-2-16-5v-6Z"}],["circle",{"cx":"32","cy":"31","r":"4","fill":"none","stroke":"currentColor","stroke-width":"2.4"}]]],"glasses":["0 0 64 48",[["rect",{"x":"10","y":"17","width":"18","height":"13","rx":"4","fill":"none","stroke":"currentColor","stroke-width":"2.6"}],["rect",{"x":"36","y":"17","width":"18","height":"13","rx":"4","fill":"none","stroke":"currentColor","stroke-width":"2.6"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.6","d":"M28 23h8"}]]],"sunglasses":["0 0 64 48",[["rect",{"x":"10","y":"17","width":"18","height":"13","rx":"4","fill":"currentColor"}],["rect",{"x":"36","y":"17","width":"18","height":"13","rx":"4","fill":"currentColor"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.6","d":"M28 22h8"}]]],"wet_sheer":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 12h24l2 26H18Z","stroke-dasharray":"3 2.5","opacity":".6"}],["path",{"d":"M26 16c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6ZM38 22c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z","fill":"currentColor","fill-opacity":".28"}]]]]],"see_through":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"16","y":"10","width":"32","height":"28","rx":"6","stroke-dasharray":"3 3"}],["circle",{"cx":"32","cy":"24","r":"7","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M22 24c3-5 17-5 20 0-3 5-17 5-20 0Z"}]]]]],"torn_pantyhose":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 9h8l-2 30h-8Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M34 9h8l2 30h-8Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M24 20l4 4-3 4 4 3M36 16l4 4-3 5"}]]]]],"garter_belt":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11h28v5H18Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M24 16v14M40 16v14"}],["rect",{"x":"19","y":"30","width":"10","height":"9","rx":"2","fill":"currentColor","fill-opacity":".16"}],["rect",{"x":"35","y":"30","width":"10","height":"9","rx":"2","fill":"currentColor","fill-opacity":".16"}]]]]],"thigh_strap":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M23 9c-1 10-1 20 0 30M41 9c1 10 1 20 0 30","opacity":".45"}],["rect",{"x":"20","y":"20","width":"24","height":"7","rx":"2","fill":"currentColor","fill-opacity":".24"}],["circle",{"cx":"32","cy":"23.5","r":"2"}]]]]]},"distance":{"와이드 샷":["0 0 80 70",[["svg",{"x":"8","y":"6","width":"64","height":"58","viewBox":"-20 -16 120 108","preserveAspectRatio":"xMidYMid slice"},[["circle",{"cx":"40","cy":"11","r":"9","fill":"currentColor"}],["path",{"d":"M34 23 H46 L53 47 H27Z","fill":"currentColor"}],["path",{"d":"M32 27 L22 47 M48 27 L58 47 M34 46 L32 70 M46 46 L48 70","fill":"none","stroke":"currentColor","stroke-width":"7","stroke-linecap":"round"}]]],["path",{"d":"M17 6 H8 V15 M63 6 H72 V15 M72 55 V64 H63 M17 64 H8 V55","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round"}]]]},"light":{"bright lighting":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"9","fill":"currentColor"}],["path",{"d":"M32 7 V11 M32 37 V41 M15 24 H19 M45 24 H49 M20 12 L23 15 M41 33 L44 36 M44 12 L41 15 M23 33 L20 36","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"dark, dim lighting, dark background":["0 0 64 48",[["path",{"d":"M22 10 H42 L46 21 H18 Z","fill":"currentColor"}],["path",{"d":"M32 21 V39 M24 39 H40","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M18 21 L9 41 H55 L46 21 Z","fill":"currentColor","opacity":".2"}]]],"window light":["0 0 64 48",[["rect",{"x":"14","y":"8","width":"36","height":"30","rx":"3","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M32 8 V38 M14 23 H50","stroke":"currentColor","stroke-width":"2"}],["path",{"d":"M18 14 L8 38 M34 14 L22 42 M48 18 L36 42","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","opacity":".32"}]]],"sunset":["0 0 64 48",[["path",{"d":"M10 31 H54","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M21 31 A11 11 0 0 1 43 31 Z","fill":"currentColor"}],["path",{"d":"M32 10 V15 M17 16 L20 19 M47 16 L44 19","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M16 36 H48 M22 41 H42","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","opacity":".42"}]]]},"expr-mode":{"pleasure":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M21 20 Q24.5 16.5 28 20 M36 20 Q39.5 16.5 43 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M19 25 L22 27 M23 25 L26 27 M38 25 L41 27 M42 25 L45 27","stroke":"currentColor","stroke-width":"1.6","stroke-linecap":"round","opacity":".5"}],["ellipse",{"cx":"32","cy":"31","rx":"4.2","ry":"3.2","fill":"currentColor"}]]],"resist":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M21 17 L27 20 L21 23 M43 17 L37 20 L43 23","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M26 32 Q29 29.5 32 32 Q35 34.5 38 32","fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round"}],["path",{"d":"M44 25 C46 28 46 30 44 31.5 C42 30 42 28 44 25 Z","fill":"currentColor","opacity":".75"}]]],"tease":["0 0 64 48",[["circle",{"cx":"32","cy":"24","r":"16","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["circle",{"cx":"24.5","cy":"20","r":"2.2","fill":"currentColor"}],["path",{"d":"M36 20 Q39.5 17 43 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M24 29 Q32 34 40 29","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}],["path",{"d":"M31 32 C31 36.5 36 36.5 36 31.5","fill":"currentColor","opacity":".75"}]]]},"bind":{"bound wrists":["0 0 64 48",[["path",{"d":"M18 10 L25 22 V38 M46 10 L39 22 V38","fill":"none","stroke":"currentColor","stroke-width":"4.2","stroke-linecap":"round","opacity":".38"}],["path",{"d":"M21 22 H43 M21 26.5 H43 M21 31 H43","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"26.5","r":"3","fill":"currentColor"}]]],"bound arms, arms behind back":["0 0 64 48",[["circle",{"cx":"32","cy":"11","r":"4.5","fill":"currentColor","opacity":".45"}],["path",{"d":"M23 19 L17 28 L27 33 M41 19 L47 28 L37 33","fill":"none","stroke":"currentColor","stroke-width":"3.6","stroke-linecap":"round","stroke-linejoin":"round","opacity":".5"}],["path",{"d":"M25 31 H39 M25 35 H39","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round"}]]],"bound ankles":["0 0 64 48",[["path",{"d":"M23 10 V31 L16 38 M41 10 V31 L48 38","fill":"none","stroke":"currentColor","stroke-width":"4","stroke-linecap":"round","stroke-linejoin":"round","opacity":".38"}],["path",{"d":"M19 24 H45 M19 28.5 H45","stroke":"currentColor","stroke-width":"2.8","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"26.2","r":"2.8","fill":"currentColor"}]]],"rope":["0 0 64 48",[["ellipse",{"cx":"32","cy":"24","rx":"16","ry":"11","fill":"none","stroke":"currentColor","stroke-width":"3.2"}],["ellipse",{"cx":"32","cy":"24","rx":"11","ry":"6.5","fill":"none","stroke":"currentColor","stroke-width":"2.4","opacity":".55"}],["path",{"d":"M44 31 L52 38 M20 17 L13 11","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"shibari":["0 0 64 48",[["path",{"d":"M20 9 H44 L47 39 H17 Z","fill":"currentColor","opacity":".18"}],["path",{"d":"M20 14 H44 M19 24 H45 M18 34 H46 M32 10 L21 24 L32 38 L43 24 Z","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linejoin":"round"}]]],"handcuffs":["0 0 64 48",[["circle",{"cx":"19","cy":"26","r":"9","fill":"none","stroke":"currentColor","stroke-width":"3"}],["circle",{"cx":"45","cy":"26","r":"9","fill":"none","stroke":"currentColor","stroke-width":"3"}],["path",{"d":"M28 24 H36 M29 21 L35 21","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["circle",{"cx":"19","cy":"26","r":"2","fill":"currentColor","opacity":".5"}],["circle",{"cx":"45","cy":"26","r":"2","fill":"currentColor","opacity":".5"}]]],"ball gag":["0 0 64 48",[["path",{"d":"M9 24 H55","stroke":"currentColor","stroke-width":"3","stroke-linecap":"round","opacity":".5"}],["circle",{"cx":"32","cy":"24","r":"9.5","fill":"currentColor"}],["rect",{"x":"13","y":"20","width":"5","height":"8","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2"}],["rect",{"x":"46","y":"20","width":"5","height":"8","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2"}]]],"blindfold":["0 0 64 48",[["path",{"d":"M8 23 H56","stroke":"currentColor","stroke-width":"2.2","opacity":".45"}],["path",{"d":"M14 18 H50 C51 26 46 31 39 31 C35 31 33 28 32 26 C31 28 29 31 25 31 C18 31 13 26 14 18 Z","fill":"currentColor"}]]],"leash":["0 0 64 48",[["ellipse",{"cx":"32","cy":"17","rx":"15","ry":"6","fill":"none","stroke":"currentColor","stroke-width":"3"}],["circle",{"cx":"32","cy":"25","r":"3.5","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M32 28.5 C32 35 39 38 49 38","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"spreader bar":["0 0 64 48",[["path",{"d":"M14 24 H50","stroke":"currentColor","stroke-width":"3.2","stroke-linecap":"round"}],["circle",{"cx":"14","cy":"24","r":"6","fill":"none","stroke":"currentColor","stroke-width":"2.8"}],["circle",{"cx":"50","cy":"24","r":"6","fill":"none","stroke":"currentColor","stroke-width":"2.8"}],["path",{"d":"M26 20 V28 M38 20 V28","stroke":"currentColor","stroke-width":"2","opacity":".45"}]]],"crotch rope":["0 0 64 48",[["path",{"d":"M18 11 H46 L50 28 L44 39 H35 L32 29 L29 39 H20 L14 28 Z","fill":"currentColor","opacity":".2"}],["path",{"d":"M17 16 H47 M32 16 V36","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["circle",{"cx":"32","cy":"23","r":"2.6","fill":"currentColor"}],["circle",{"cx":"32","cy":"30","r":"2.6","fill":"currentColor"}]]],"breast bondage":["0 0 64 48",[["circle",{"cx":"25","cy":"24","r":"8","fill":"currentColor","opacity":".28"}],["circle",{"cx":"39","cy":"24","r":"8","fill":"currentColor","opacity":".28"}],["path",{"d":"M15 15 H49 M15 33 H49 M32 12 V36","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]]},"place":{"bedroom, bed sheet":["0 0 64 48",[["path",{"d":"M10 15 V38 M54 25 V38 M10 31 H54","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["rect",{"x":"14","y":"23","width":"11","height":"5","rx":"2.5","fill":"currentColor"}],["path",{"d":"M27 25 H52 V31 H27 Z","fill":"currentColor","opacity":".45"}]]],"hotel room, bed sheet":["0 0 64 48",[["rect",{"x":"12","y":"8","width":"40","height":"14","rx":"2","fill":"currentColor","opacity":".22"}],["path",{"d":"M16 18 V12 H22 V18 M28 18 V10 H36 V18 M42 18 V13 H48 V18","fill":"none","stroke":"currentColor","stroke-width":"1.8","opacity":".6"}],["path",{"d":"M10 26 V39 M54 28 V39 M10 34 H54","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["rect",{"x":"14","y":"28","width":"12","height":"4","rx":"2","fill":"currentColor"}],["rect",{"x":"28","y":"29","width":"24","height":"5","rx":"1.5","fill":"currentColor","opacity":".5"}]]],"bathroom, steam":["0 0 64 48",[["path",{"d":"M10 25 H54 V31 C54 35 50 38 45 38 H19 C14 38 10 35 10 31 Z","fill":"currentColor","opacity":".7"}],["path",{"d":"M16 25 V12 C16 10 18 9 20 9 H25 L28 13","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M36 19 C35 16 38 14 37 11 M44 19 C43 16 46 14 45 11","fill":"none","stroke":"currentColor","stroke-width":"2","stroke-linecap":"round","opacity":".5"}]]],"onsen, steam":["0 0 64 48",[["ellipse",{"cx":"32","cy":"34","rx":"21","ry":"6.5","fill":"currentColor","opacity":".32"}],["path",{"d":"M11 34 C11 38 20 41 32 41 C44 41 53 38 53 34","fill":"none","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}],["path",{"d":"M22 26 C20 21 24 18 22 13 M32 24 C30 19 34 16 32 10 M42 26 C40 21 44 18 42 13","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"office, office chair":["0 0 64 48",[["rect",{"x":"13","y":"10","width":"22","height":"14","rx":"2","fill":"none","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M24 24 V28 M10 28 H40 M14 28 V39 M36 28 V39","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}],["path",{"d":"M46 17 V30 H54 M50 30 V39 M45 39 H55","fill":"none","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round","opacity":".65"}]]],"classroom, school desk":["0 0 64 48",[["rect",{"x":"10","y":"8","width":"44","height":"16","rx":"2","fill":"currentColor","opacity":".24","stroke":"currentColor","stroke-width":"2"}],["path",{"d":"M17 15 H31 M17 19 H26","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".7"}],["path",{"d":"M18 30 H46 M22 30 V40 M42 30 V40","stroke":"currentColor","stroke-width":"2.4","stroke-linecap":"round"}]]],"alley, night":["0 0 64 48",[["path",{"d":"M8 8 L24 16 V36 L8 42 Z M56 8 L40 16 V36 L56 42 Z","fill":"currentColor","opacity":".28"}],["path",{"d":"M24 36 H40 M24 16 V36 M40 16 V36","stroke":"currentColor","stroke-width":"2"}],["circle",{"cx":"32","cy":"14","r":"3","fill":"currentColor"}],["path",{"d":"M32 17 L25 36 H39 Z","fill":"currentColor","opacity":".18"}]]],"living room, couch":["0 0 64 48",[["path",{"d":"M15 24 V16 C15 14 17 13 19 13 H45 C47 13 49 14 49 16 V24","fill":"currentColor","opacity":".32"}],["rect",{"x":"11","y":"23","width":"42","height":"12","rx":"3.5","fill":"currentColor","opacity":".82"}],["path",{"d":"M15 35 V39 M49 35 V39","stroke":"currentColor","stroke-width":"2.6","stroke-linecap":"round"}]]],"kitchen, counter":["0 0 64 48",[["path",{"d":"M22 8 H42 L46 16 H18 Z","fill":"currentColor","opacity":".3"}],["path",{"d":"M10 26 H54 V39 H10 Z","fill":"currentColor","opacity":".22"}],["path",{"d":"M10 26 H54 M26 26 V39 M38 26 V39","stroke":"currentColor","stroke-width":"2.2"}],["path",{"d":"M18 26 V20 C18 18 21 18 22 20","fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round"}]]],"locker room, steam":["0 0 64 48",[["rect",{"x":"11","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["rect",{"x":"25.5","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["rect",{"x":"40","y":"9","width":"13","height":"29","rx":"1.5","fill":"none","stroke":"currentColor","stroke-width":"2.1"}],["path",{"d":"M14.5 14 H20.5 M29 14 H35 M43.5 14 H49.5 M14.5 18 H20.5 M29 18 H35 M43.5 18 H49.5","stroke":"currentColor","stroke-width":"1.8","stroke-linecap":"round","opacity":".55"}],["circle",{"cx":"21","cy":"25","r":"1.3","fill":"currentColor"}],["circle",{"cx":"35.5","cy":"25","r":"1.3","fill":"currentColor"}],["circle",{"cx":"50","cy":"25","r":"1.3","fill":"currentColor"}]]],"car interior":["0 0 64 48",[["path",{"d":"M12 22 L17 11 H47 L52 22 Z","fill":"currentColor","opacity":".2","stroke":"currentColor","stroke-width":"2.2","stroke-linejoin":"round"}],["path",{"d":"M10 24 H54 V38 H10 Z","fill":"currentColor","opacity":".18"}],["circle",{"cx":"23","cy":"30","r":"7","fill":"none","stroke":"currentColor","stroke-width":"2.5"}],["path",{"d":"M17 30 H29 M23 30 V37","stroke":"currentColor","stroke-width":"2"}],["rect",{"x":"37","y":"25","width":"12","height":"12","rx":"3","fill":"currentColor","opacity":".55"}]]],"rooftop, night":["0 0 64 48",[["path",{"d":"M10 22 H54 M10 38 H54 M16 22 V38 M26 22 V38 M38 22 V38 M48 22 V38","stroke":"currentColor","stroke-width":"2","opacity":".65"}],["path",{"d":"M10 28 L20 38 M22 22 L38 38 M38 22 L54 38 M20 22 L10 32 M38 22 L22 38 M54 22 L38 38","stroke":"currentColor","stroke-width":"1.4","opacity":".28"}],["path",{"d":"M44 8 A6.5 6.5 0 1 0 50 16 A5 5 0 1 1 44 8 Z","fill":"currentColor"}],["circle",{"cx":"20","cy":"12","r":"1.8","fill":"currentColor","opacity":".75"}]]]},"body":{"small":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 11c2 4 2 8 1 12l-2 15h26l-2-15c-1-4-1-8 1-12","opacity":".45"}],["path",{"d":"M24 22c2 3 5 3 7 0M33 22c2 3 5 3 7 0","stroke-width":"2.3"}]]]]],"medium":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 11c2 4 2 8 1 12l-2 15h26l-2-15c-1-4-1-8 1-12","opacity":".45"}],["path",{"d":"M22 21c1 6 7 6 9 1M33 22c2 5 8 5 9-1","stroke-width":"2.3"}]]]]],"voluptuous":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 11c2 4 2 8 1 12l-2 15h26l-2-15c-1-4-1-8 1-12","opacity":".45"}],["path",{"d":"M19 20c0 9 10 9 12 2M33 22c2 7 12 7 12-2","stroke-width":"2.4"}],["path",{"d":"M23 26c1.5 1.5 4 1.5 5 0M36 26c1.5 1.5 4 1.5 5 0","opacity":".45"}]]]]]},"skin-balance":{"":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"13"}],["path",{"d":"M32 7v4M32 37v4M15 24h4M45 24h4","opacity":".45"}],["path",{"d":"M27 24l3 3 7-7"}]]]]],"flat_cel":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"14","y":"10","width":"36","height":"28","rx":"6"}],["path",{"d":"M14 24h36","opacity":".35"}],["circle",{"cx":"24","cy":"17","r":"2.2","fill":"currentColor","stroke":"none"}],["path",{"d":"M22 31h20","opacity":".55"}]]]]],"glossy_anime":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"13","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M25 18c2-2 5-3 7-3","stroke-width":"2.5"}],["path",{"d":"M46 11l1.5 3.5L51 16l-3.5 1.5L46 21l-1.5-3.5L41 16l3.5-1.5Z","fill":"currentColor","stroke":"none"}]]]]],"glossy_body_anime_face":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"23","cy":"20","r":"8"}],["path",{"d":"M20 19h.5M26 19h.5M21 23c1.2 1 2.8 1 4 0"}],["path",{"d":"M38 14c4 3 6 8 5 16-1 5-4 8-7 9","stroke-width":"2.3"}],["path",{"d":"M48 12l1.2 2.8L52 16l-2.8 1.2L48 20l-1.2-2.8L44 16l2.8-1.2Z","fill":"currentColor","stroke":"none"}]]]]]},"helpless":{"bite mark":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 18c4-5 20-5 24 0","stroke-dasharray":"2.5 4.2","stroke-width":"2.8"}],["path",{"d":"M20 30c4 5 20 5 24 0","stroke-dasharray":"2.5 4.2","stroke-width":"2.8"}]]]]],"hickey":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"24","rx":"13","ry":"9","fill":"currentColor","fill-opacity":".18","stroke-dasharray":"3 3"}],["path",{"d":"M24 24c2-2 5-2 8 0 3-2 6-2 8 0M25 26c4 3 10 3 14 0"}]]]]],"handprint":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 38v-9l-3-7M27 26V13M32 25V11M37 26V13M41 29l3-8M24 30c3-2 13-2 17 0v6c0 3-3 5-8 5h-4c-3 0-5-2-5-5Z","fill":"currentColor","fill-opacity":".16"}]]]]],"slap mark":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 33c3-8 10-14 19-16l6 8c-7 5-14 10-20 13Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M44 12l6-3M47 18l7-1M46 25l6 3","opacity":".7"}]]]]],"scratches":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11c5 8 10 17 12 27M28 9c5 9 9 18 11 29M38 11c4 8 8 16 10 25","stroke-width":"2.3"}]]]]],"messy hair":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 32c1-13 7-20 16-20s15 7 16 20"}],["path",{"d":"M22 14c-4-2-7 1-9 5M42 14c5-2 8 1 9 6M28 12c2-4 6-4 8-1M19 25c-4 1-6 4-5 8M45 25c4 1 6 4 5 8"}]]]]],"ahegao":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M24 20c1.5-2 3.5-2 5 0M35 20c1.5-2 3.5-2 5 0"}],["circle",{"cx":"26.5","cy":"18.5","r":"1.3","fill":"currentColor"}],["circle",{"cx":"37.5","cy":"18.5","r":"1.3","fill":"currentColor"}],["path",{"d":"M27 29c2 6 8 6 10 0Z","fill":"currentColor","fill-opacity":".25"}],["path",{"d":"M32 30v5"}]]]]],"torogao":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 21c2 2 5 2 7 0M34 21c2 2 5 2 7 0"}],["path",{"d":"M23 19h7M34 19h7","opacity":".45"}],["path",{"d":"M28 30c2 2.5 6 2.5 8 0"}]]]]],"fucked silly":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 19l5 4M28 19l-5 4M36 19l5 4M41 19l-5 4"}],["path",{"d":"M27 30c2 4 8 4 10 0"}],["path",{"d":"M46 11c2 1 3 3 2 5","opacity":".6"}]]]]],"rolling eyes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["circle",{"cx":"26","cy":"21","r":"3.5"}],["circle",{"cx":"38","cy":"21","r":"3.5"}],["circle",{"cx":"26","cy":"19","r":"1.3","fill":"currentColor"}],["circle",{"cx":"38","cy":"19","r":"1.3","fill":"currentColor"}],["path",{"d":"M28 31c2 1.5 6 1.5 8 0"}]]]]],"heart-shaped pupils":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M26 23l-3-3a2 2 0 0 1 3-2.5A2 2 0 0 1 29 20Z","fill":"currentColor"}],["path",{"d":"M38 23l-3-3a2 2 0 0 1 3-2.5A2 2 0 0 1 41 20Z","fill":"currentColor"}],["path",{"d":"M28 31c2 2 6 2 8 0"}]]]]],"crying":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 21h6M35 21h6"}],["path",{"d":"M26 24c0 0-2 3-2 4.5a2 2 0 0 0 4 0c0-1.5-2-4.5-2-4.5ZM38 24c0 0-2 3-2 4.5a2 2 0 0 0 4 0c0-1.5-2-4.5-2-4.5Z","fill":"currentColor"}],["path",{"d":"M28 33c2-2 6-2 8 0"}]]]]],"streaming tears":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 20h6M35 20h6"}],["path",{"d":"M25 22v12M39 22v12","stroke-width":"2.4","opacity":".75"}],["path",{"d":"M29 32c1.5-1.5 4.5-1.5 6 0"}]]]]],"embarrassed":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M23 19l5 2M41 19l-5 2M24 23h4M36 23h4"}],["path",{"d":"M21 27l3-2M24 28l3-2M37 27l3-2M40 28l3-2","opacity":".65"}],["path",{"d":"M29 32h6"}]]]]],"nose blush":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M24 20h4M36 20h4"}],["ellipse",{"cx":"32","cy":"26","rx":"6","ry":"3.2","fill":"currentColor","fill-opacity":".28"}],["path",{"d":"M29 32c2 1 4 1 6 0"}]]]]],"blush":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["circle",{"cx":"26","cy":"20","r":"1.4","fill":"currentColor"}],["circle",{"cx":"38","cy":"20","r":"1.4","fill":"currentColor"}],["ellipse",{"cx":"23","cy":"26","rx":"4","ry":"2.5","fill":"currentColor","fill-opacity":".25"}],["ellipse",{"cx":"41","cy":"26","rx":"4","ry":"2.5","fill":"currentColor","fill-opacity":".25"}],["path",{"d":"M29 31c1.5 1.5 4.5 1.5 6 0"}]]]]],"glaring":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M22 18l7 3M42 18l-7 3"}],["circle",{"cx":"26","cy":"22","r":"1.4","fill":"currentColor"}],["circle",{"cx":"38","cy":"22","r":"1.4","fill":"currentColor"}],["path",{"d":"M28 32h8"}]]]]],"half-closed eyes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M22 20h8M34 20h8"}],["path",{"d":"M23 20a3.5 3.5 0 0 0 6 0M35 20a3.5 3.5 0 0 0 6 0","fill":"currentColor","fill-opacity":".35"}],["path",{"d":"M29 31c1.5 1 4.5 1 6 0"}]]]]],"closed eyes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M22 20l6 2-6 2M42 20l-6 2 6 2"}],["path",{"d":"M28 31c2-1.5 6-1.5 8 0"}]]]]],"clenched teeth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"16","y":"17","width":"32","height":"14","rx":"6","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M16 24h32M24 17v14M32 17v14M40 17v14"}]]]]],"biting own lip":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 22c6-6 26-6 32 0-6 6-26 6-32 0Z"}],["path",{"d":"M25 22v5h6v-5","fill":"currentColor","fill-opacity":".28"}]]]]],"wavy mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 25c4-5 8 5 12 0s8 5 12 0 6 4 8 0","stroke-width":"2.5"}]]]]],"covering own mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 18c4-3 20-3 24 0","opacity":".45"}],["rect",{"x":"20","y":"21","width":"24","height":"14","rx":"5","fill":"currentColor","fill-opacity":".2"}],["path",{"d":"M26 21v14M32 21v14M38 21v14"}]]]]],"sheet grab":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 34c8-6 14-12 20-12s12 6 20 12","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M24 24l4-6 4 5 4-5 4 6"}]]]]],"open mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"24","rx":"12","ry":"9","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M24 22h16","opacity":".5"}]]]]],"tongue out":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 20c5-4 23-4 28 0"}],["path",{"d":"M25 21v11a7 7 0 0 0 14 0V21","fill":"currentColor","fill-opacity":".24"}],["path",{"d":"M32 22v11"}]]]]],"drooling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 19c5 4 23 4 28 0"}],["path",{"d":"M36 22v12a3 3 0 0 1-6 0v-4","fill":"currentColor","fill-opacity":".24"}]]]]],"saliva":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c6 3 22 3 28 0M18 32c6-3 22-3 28 0"}],["path",{"d":"M27 18v12M37 18v12","opacity":".75"}]]]]],"trembling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 14c-3 5 3 10 0 15s3 7 0 10M48 14c3 5-3 10 0 15s-3 7 0 10","opacity":".6"}],["circle",{"cx":"32","cy":"24","r":"9"}]]]]],"twitching":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M14 24l7-9 5 14 6-16 6 15 5-10 7 6","stroke-width":"2.3"}]]]]],"female orgasm":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M32 8l3 9 9-3-6 8 9 3-9 3 6 8-9-3-3 9-3-9-9 3 6-8-9-3 9-3-6-8 9 3Z","fill":"currentColor","fill-opacity":".2"}]]]]]},"male-quick":{"default_muscular":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4.5"}],["path",{"d":"M18 22l5-5h18l5 5-3 7-4-2v12H25V27l-4 2Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M26 23h12M32 23v8","opacity":".45"}]]]]],"goblin":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"10"}],["path",{"d":"M22 22l-9-5 5 9M42 22l9-5-5 9"}],["path",{"d":"M28 23l2 1M36 23l-2 1M28 29c2.5 1.5 5.5 1.5 8 0"}]]]]],"giant_diff":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"23","cy":"10","r":"4.5"}],["path",{"d":"M13 20l4-4h12l4 4-2 20H15Z","fill":"currentColor","fill-opacity":".18"}],["circle",{"cx":"46","cy":"24","r":"3.2"}],["path",{"d":"M41 30h10l-1 10h-8Z","opacity":".6"}]]]]],"tall_muscular":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"8.5","r":"4"}],["path",{"d":"M19 17l4-4h18l4 4-3 24H22Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M26 21h12M32 21v9","opacity":".45"}]]]]],"tall_athletic":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"9","r":"4"}],["path",{"d":"M21 17l3-3h16l3 3-3 24H24Z"}],["path",{"d":"M27 23h10","opacity":".45"}]]]]],"tall_slender":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"9","r":"3.8"}],["path",{"d":"M25 16h14l-2 25H27Z"}],["path",{"d":"M32 16v25","opacity":".25"}]]]]],"heavy_bulky":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"10","r":"4.5"}],["path",{"d":"M14 21c2-5 6-6 18-6s16 1 18 6c2 8-1 15-4 19H18c-3-4-6-11-4-19Z","fill":"currentColor","fill-opacity":".18"}]]]]]},"male-build":{"slim":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4"}],["path",{"d":"M26 18h12l-1.5 22h-9Z"}]]]]],"average":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4.2"}],["path",{"d":"M22 18h20l-2 22H24Z","fill":"currentColor","fill-opacity":".1"}]]]]],"muscular":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"10.5","r":"4.2"}],["path",{"d":"M17 19l5-4h20l5 4-4 21H21Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M25 22h14M32 22v8","opacity":".45"}]]]]],"bara":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"9.5","r":"4.2"}],["path",{"d":"M12 20l6-6h28l6 6-5 20H17Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M23 22h18M32 22v10","opacity":".5"}]]]]]},"male-size":{"small":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M26 36V22a6 6 0 0 1 12 0v14","opacity":".6"}],["path",{"d":"M22 36h20","opacity":".35"}],["path",{"d":"M46 22v10M43 25l3-3 3 3","opacity":".6"}]]]]],"large":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M23 38V17a9 9 0 0 1 18 0v21","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M19 38h26","opacity":".35"}]]]]],"huge":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 40V14a12 12 0 0 1 24 0v26","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M16 40h32","opacity":".35"}],["path",{"d":"M49 12v14M46 15l3-3 3 3"}]]]]],"veiny":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 39V16a10 10 0 0 1 20 0v23","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M28 34l3-6-2-5 4-5M36 33l-2-5 3-6","stroke-width":"1.8"}]]]]]},"common-outfit":{"bunny":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M25 22c-2-9-1-14 2-14s4 5 3 14M39 22c2-9 1-14-2-14s-4 5-3 14"}],["path",{"d":"M22 24h20l-3 15H25Z","fill":"currentColor","fill-opacity":".18"}],["circle",{"cx":"32","cy":"30","r":"2.2","fill":"currentColor","stroke":"none"}]]]]],"maid":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 14c4-4 20-4 24 0"}],["path",{"d":"M22 18h20l6 20H16Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M26 22h12v14H26Z","fill":"currentColor","fill-opacity":".22"}]]]]],"sailor":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11h28l-4 14H22Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M18 11l14 11 14-11M32 22v7M29 29l3-3 3 3"}],["path",{"d":"M20 27h24l4 12H16Z"}]]]]],"ol":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M19 10h26l2 28H17Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M26 10l6 10 6-10M32 20v12M29 10l3 6 3-6"}]]]]],"lingerie":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 13v8c2 4 8 4 12 0 4 4 10 4 12 0v-8","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M20 29h24l-12 10Z","fill":"currentColor","fill-opacity":".2"}]]]]],"microbikini":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M23 12l-4 10h10l-3-10M41 12l4 10H35l3-10","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M25 31h14l-7 8Z","fill":"currentColor","fill-opacity":".22"}]]]]],"sukusui":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 10v6l-4 12 12 11 12-11-4-12v-6","fill":"currentColor","fill-opacity":".2"}],["rect",{"x":"27","y":"18","width":"10","height":"4","rx":"1"}]]]]],"qipao":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 10h16l3 29H35v-9l-3 9H21Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M26 14h12M34 14l4 6M28 19h5"}]]]]],"miko":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 14l10-4h12l10 4-3 10H19Z"}],["path",{"d":"M21 24h22l5 15H16Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M25 10l7 10 7-10"}]]]]],"gym":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10h20l-2 13H24Z","fill":"currentColor","fill-opacity":".16"}],["path",{"d":"M22 27h20l2 12H35l-3-5-3 5H20Z","fill":"currentColor","fill-opacity":".16"}]]]]],"goth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 11h16l10 27H14Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M14 38c3-3 6-3 9 0s6 3 9 0 6-3 9 0 6 3 9 0"}],["path",{"d":"M32 14v8M29 18h6"}]]]]],"boyfriend":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11l6-2h16l6 2 4 12-6 3-2-6v19H22V20l-2 6-6-3Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M32 14v24","stroke-dasharray":"1.5 4.5"}]]]]]},"female-hand":{"lift_breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 20c2 6 8 6 11 1M33 21c3 5 9 5 11-1"}],["path",{"d":"M23 35v-8M20 30l3-3 3 3M41 35v-8M38 30l3-3 3 3"}]]]]],"bite_clothes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 14c4 4 20 4 24 0"}],["path",{"d":"M27 16v6l5 3 5-3v-6","fill":"currentColor","fill-opacity":".2"}],["path",{"d":"M18 36l9-14h10l9 14","opacity":".6"}]]]]],"double_peace":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 36v-8l-3-12M22 28l3-12M15 28h10v8H15Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M42 36v-8l-3-12M46 28l3-12M39 28h10v8H39Z","fill":"currentColor","fill-opacity":".14"}]]]]],"arms_around_neck":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"14","r":"6"}],["path",{"d":"M16 36c0-10 6-14 16-14s16 4 16 14"}],["path",{"d":"M22 22c4 4 16 4 20 0","stroke-width":"2.5"}]]]]],"hands_on_chest":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 12h32v24H16Z","opacity":".3"}],["path",{"d":"M24 30v-9M27 30v-10M30 30v-8M34 30v-8M37 30v-10M40 30v-9"}]]]]],"spread_pussy":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M26 14c-4 6-4 14 0 20M38 14c4 6 4 14 0 20"}],["path",{"d":"M22 24h-9M16 20l-4 4 4 4M42 24h9M48 20l4 4-4 4"}]]]]],"cover_breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 22l28 6M46 22l-28 6","stroke-width":"2.6"}],["path",{"d":"M22 14c4-3 16-3 20 0","opacity":".4"}]]]]],"finger_to_mouth":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 18c4-3 16-3 20 0M24 22c4 3 12 3 16 0"}],["path",{"d":"M32 39V21","stroke-width":"3"}]]]]]},"tough":{"kissing":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"24","cy":"24","r":"9"}],["circle",{"cx":"40","cy":"24","r":"9"}],["path",{"d":"M32 15l-2-2a1.6 1.6 0 0 1 2-2.2A1.6 1.6 0 0 1 34 13Z","fill":"currentColor"}]]]]],"grabbing another's hair":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"36","cy":"26","r":"10"}],["path",{"d":"M27 20c-4-4-8-5-13-4M14 21l6-2-2 6"}]]]]],"hair pulling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"38","cy":"26","r":"9"}],["path",{"d":"M29 22c-6-2-11-2-16 0M17 18l-5 4 5 4"}]]]]],"ear biting":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M28 12c8 0 13 5 13 12s-5 12-11 12c-3 0-5-2-5-5"}],["path",{"d":"M32 18c3 0 5 2 5 6M15 24h9M21 21l3 3-3 3"}]]]]],"breast squeezing":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 22c2 7 9 7 12 1M32 23c3 6 10 6 12-1","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M16 26l6-2M48 26l-6-2"}]]]]],"spanking":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c6-3 12-1 14 4 2-5 8-7 14-4 4 4 4 14-4 19-6 3-14 3-20 0-8-5-8-15-4-19Z","fill":"currentColor","fill-opacity":".12"}],["path",{"d":"M44 12l5-4M48 18l6-1M46 24l5 3"}]]]]],"mouth covering":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["rect",{"x":"21","y":"25","width":"22","height":"9","rx":"3","fill":"currentColor","fill-opacity":".24"}],["path",{"d":"M26 25v9M32 25v9M38 25v9"}]]]]],"back of head support":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"34","cy":"24","r":"11"}],["path",{"d":"M16 16c4 4 4 12 0 16","stroke-width":"2.8"}],["path",{"d":"M12 24h6"}]]]]],"breast sucking":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 24c4-8 14-8 18 0-4 8-14 8-18 0Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M38 24h10M42 20l-4 4 4 4"}]]]]],"nipple tweak":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 28c6-10 22-10 28 0","opacity":".5"}],["circle",{"cx":"32","cy":"20","r":"2.5","fill":"currentColor"}],["path",{"d":"M25 12l5 6M39 12l-5 6"}]]]]],"groping breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M19 23c2 6 8 6 11 1M34 24c3 5 9 5 11-1"}],["path",{"d":"M22 32c2-3 4-4 7-4M42 32c-2-3-4-4-7-4"}]]]]],"torso grab":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 10c2 8 2 16 0 28h16c-2-12-2-20 0-28","opacity":".5"}],["path",{"d":"M14 22h36M14 28h36","stroke-width":"2.4"}]]]]],"grabbing another's ass":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M17 18c5-4 13-2 15 4 2-6 10-8 15-4 4 5 3 14-5 18-7 3-13 3-20 0-8-4-9-13-5-18Z","fill":"currentColor","fill-opacity":".14"}],["path",{"d":"M13 26l6-2M51 26l-6-2"}]]]]],"holding hips":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 10c-2 8-5 14-4 28M42 10c2 8 5 14 4 28","opacity":".55"}],["path",{"d":"M12 24h8M17 20l4 4-4 4M52 24h-8M47 20l-4 4 4 4"}]]]]],"fingering":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 14c-4 6-4 14 0 20M42 14c4 6 4 14 0 20","opacity":".45"}],["path",{"d":"M30 39V22a2 2 0 0 1 4 0v17","fill":"currentColor","fill-opacity":".2"}]]]]],"thigh grab":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M24 9l-3 30M40 9l3 30","opacity":".5"}],["path",{"d":"M15 24h10M49 24H39","stroke-width":"2.5"}]]]]],"spreading legs":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M32 14L17 38M32 14l15 24","stroke-width":"2.5"}],["path",{"d":"M21 28h-8M16 25l-3 3 3 3M43 28h8M48 25l3 3-3 3"}]]]]],"ankle grip":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M27 10v22l-5 6h14l-3-6V10","opacity":".55"}],["path",{"d":"M20 26h24","stroke-width":"2.6"}]]]]]},"extremity":{"curled toes":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 32c6 4 18 4 26 0 4-2 6-6 4-9-2-2-5-1-6 1-1-3-4-4-6-2-2-3-5-3-7-1-2-2-6-1-7 2-3 2-5 6-4 9Z","fill":"currentColor","fill-opacity":".16"}]]]]],"arched back":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 36c6-16 24-22 40-10","stroke-width":"2.6"}],["path",{"d":"M32 12v7M29 15l3-3 3 3","opacity":".7"}]]]]],"clenched hands":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"18","y":"15","width":"28","height":"20","rx":"7","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M25 15v10M32 15v10M39 15v10M18 26h28"}]]]]],"body blush":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"11","r":"4"}],["path",{"d":"M23 18h18l-2 21H25Z","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M26 24l4-2M34 24l4-2M26 30l4-2M34 30l4-2","opacity":".6"}]]]]],"stomach bulge":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 11c0 8 0 12 4 17 5 5 15 5 20 0 4-5 4-9 4-17","opacity":".45"}],["path",{"d":"M24 26c3-7 13-7 16 0","fill":"currentColor","fill-opacity":".22"}],["path",{"d":"M32 37v-7M29 33l3-3 3 3"}]]]]]},"overlay":{"cut-in":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"9","width":"44","height":"30","rx":"4","opacity":".45"}],["rect",{"x":"30","y":"13","width":"20","height":"16","rx":"3","fill":"currentColor","fill-opacity":".22"}],["circle",{"cx":"40","cy":"21","r":"4"}]]]]],"xray":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"12","y":"9","width":"40","height":"30","rx":"5","stroke-dasharray":"3 2.5"}],["path",{"d":"M32 13v22M24 19c4 3 12 3 16 0M24 27c4 3 12 3 16 0"}]]]]]},"cine-frame":{"full_room":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"9","width":"44","height":"30","rx":"3"}],["path",{"d":"M10 39l12-10h20l12 10M22 9v20M42 9v20","opacity":".45"}]]]]],"top_down":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M10 15V9h6M48 9h6v6M54 33v6h-6M16 39h-6v-6","opacity":".55"}],["circle",{"cx":"32","cy":"24","r":"9"}],["path",{"d":"M32 10v8M29 15l3 3 3-3"}]]]]],"floor_low":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M10 15V9h6M48 9h6v6M54 33v6h-6M16 39h-6v-6","opacity":".55"}],["path",{"d":"M14 35h36"}],["path",{"d":"M32 33V16M28 20l4-4 4 4"}]]]]],"cctv":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M14 16l24-6 6 12-24 6Z","fill":"currentColor","fill-opacity":".18"}],["path",{"d":"M44 22l6 4M18 27v11M12 38h12"}],["circle",{"cx":"44","cy":"14","r":"2","fill":"currentColor"}]]]]],"ots":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 39c0-9 6-14 14-14v14Z","fill":"currentColor","fill-opacity":".28"}],["circle",{"cx":"42","cy":"18","r":"5"}],["path",{"d":"M35 37c1-7 4-11 7-11s6 4 7 11"}]]]]],"extreme_wide":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"24","rx":"22","ry":"14"}],["path",{"d":"M14 18c10 4 26 4 36 0M14 30c10-4 26-4 36 0","opacity":".55"}]]]]],"phone_rec":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"18","y":"7","width":"28","height":"34","rx":"4"}],["circle",{"cx":"25","cy":"14","r":"2.2","fill":"currentColor"}],["path",{"d":"M30 14h10M28 36h8","opacity":".55"}]]]]],"peeping":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"9","width":"14","height":"30","fill":"currentColor","fill-opacity":".25"}],["rect",{"x":"40","y":"9","width":"14","height":"30","fill":"currentColor","fill-opacity":".25"}],["circle",{"cx":"32","cy":"24","r":"4"}]]]]],"split_2":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"x":"10","y":"10","width":"44","height":"28","rx":"4"}],["path",{"d":"M32 10v28","stroke-width":"2.4"}],["circle",{"cx":"21","cy":"24","r":"4","opacity":".5"}],["circle",{"cx":"43","cy":"24","r":"4","opacity":".5"}]]]]]},"fluids":{"cum in pussy":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M22 14c-4 7-4 15 0 22M42 14c4 7 4 15 0 22","opacity":".5"}],["path",{"d":"M32 16c0 0-5 7-5 11a5 5 0 0 0 10 0c0-4-5-11-5-11Z","fill":"currentColor","fill-opacity":".28"}]]]]],"pussy juice stain, pussy juice trail":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["ellipse",{"cx":"32","cy":"34","rx":"16","ry":"5","fill":"currentColor","fill-opacity":".2"}],["path",{"d":"M26 14v14M32 11v19M38 15v13"}]]]]],"cumdrip, cum string":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M16 14h32","opacity":".45"}],["path",{"d":"M24 14v16a3 3 0 0 0 6 0v-9M38 14v21a3 3 0 0 0 6 0v-12","fill":"currentColor","fill-opacity":".22"}]]]]],"cum in ass":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c5-4 12-2 14 4 2-6 9-8 14-4 4 5 3 13-4 17","opacity":".5"}],["path",{"d":"M32 23c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9Z","fill":"currentColor","fill-opacity":".28"}]]]]],"cum in mouth, facial":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"32","cy":"24","r":"15","stroke-width":"2"}],["path",{"d":"M24 27c2 4 14 4 16 0","fill":"currentColor","fill-opacity":".2"}],["circle",{"cx":"24","cy":"21","r":"2","fill":"currentColor"}],["circle",{"cx":"39","cy":"24","r":"2.2","fill":"currentColor"}]]]]],"cum on body, cum on breasts":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M20 12h24l-2 26H22Z","opacity":".4"}],["path",{"d":"M27 18c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6ZM37 23c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z","fill":"currentColor","fill-opacity":".28"}]]]]],"female ejaculation":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M32 36V14M32 36L19 18M32 36l13-18","stroke-width":"2.2"}],["circle",{"cx":"17","cy":"14","r":"2","fill":"currentColor"}],["circle",{"cx":"32","cy":"10","r":"2","fill":"currentColor"}],["circle",{"cx":"47","cy":"14","r":"2","fill":"currentColor"}]]]]],"saliva trail, drooling":["0 0 64 48",[["g",{"fill":"none","stroke":"currentColor","stroke-width":"2.1","stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M18 16c6 4 22 4 28 0"}],["path",{"d":"M26 20v14M34 21v16a2.5 2.5 0 0 0 5 0v-8","fill":"currentColor","fill-opacity":".22"}]]]]]}};
  if(window.rdSilhouettesV311)for(const [g,m] of Object.entries(window.rdSilhouettesV311))Object.assign(optionPictures[g]??={},m);
  const quickPictures={"default":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 10 14 14 10 24l6 3 4-7v20h24V20l4 7 6-3-4-10-8-4-4 4h-12l-4-4Z"}],["path",{"fill":"none","stroke":"#171126","stroke-width":"1.8","d":"M32 14v26"}]]],"disheveled":["0 0 64 48",[["path",{"fill":"currentColor","d":"M21 10 12 15l-2 9 6 2 4-6v19l11-3 3 4 10-2V20l5 5 5-4-4-10-8-3-6 7-4-4-3 5-8-6Z"}]]],"aside":["0 0 64 48",[["path",{"fill":"currentColor","d":"M16 14h32v5c-7 2-11 10-13 19h-6c-2-9-6-17-13-19v-5Z"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2.2","stroke-linecap":"round","d":"M34 33h14m-4-3 4 3-4 3"}]]],"topless":["0 0 64 48",[["path",{"fill":"none","stroke":"currentColor","stroke-width":"2","stroke-dasharray":"3 3","d":"M22 9h20l3 13H19l3-13Z"}],["path",{"fill":"currentColor","d":"M20 26h24l4 15H16l4-15Z"}]]],"bottomless":["0 0 64 48",[["path",{"fill":"currentColor","d":"M22 8 15 12l-3 9 5 2 3-5v9h24v-9l3 5 5-2-3-9-7-4-4 3h-12l-4-3Z"}],["path",{"fill":"none","stroke":"currentColor","stroke-width":"2","stroke-dasharray":"3 3","d":"M21 31h22l2 10H19l2-10Z"}]]],"nude":["0 0 64 48",[["circle",{"cx":"32","cy":"10","r":"5","fill":"currentColor"}],["path",{"fill":"currentColor","d":"M25 17c-2 4-2 9 1 12l-2 13h6l2-10 2 10h6l-2-13c3-3 3-8 1-12H25Z"}]]]};
  function decorateOption(control){
@@ -6290,7 +6342,7 @@ function installIcons() {
  document.querySelectorAll(controls).forEach(decorate);
  observer.observe(B,{childList:true,subtree:true,characterData:true});
 }
-function init(){const originalCopy=window.copyTracked;if(typeof originalCopy==='function'){window.copyTracked=async function(){const ok=await originalCopy.apply(this,arguments);if(ok)window.rdHaptic?.('copy');return ok}}build();installIcons();setTimeout(wrapSave,0);window.rdHandleBack=back;window.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229||hotfixNoteComposing)return;if(batch()&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();return}if(e.key==='Escape'&&back()){e.preventDefault();e.stopImmediatePropagation()}},true);for(const evType of ['pointerdown','click'])document.addEventListener(evType,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header,#rd-v27-undo,#rd-v27-chaos')&&!e.target.closest('#rd-thumbs-make,#rd-v30-nav')){e.preventDefault();e.stopImmediatePropagation();window.rdToast?.('썸네일 작업 중에는 설정을 변경할 수 없어요','warn')}},true);for(const type of ['beforeinput','input','change','keydown'])document.addEventListener(type,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header')){e.preventDefault();e.stopImmediatePropagation()}},true);document.addEventListener('click',e=>{if(!batch()&&e.isTrusted&&e.target.closest?.('#btn-chaos')&&current!=='builder')setSpace('builder')},true);for(const type of ['click','change'])document.addEventListener(type,schedule);for(const type of ['input','keyup'])document.addEventListener(type,e=>{if(!e?.isComposing&&!hotfixNoteComposing&&!isMemoInput(e.target))schedule();});window.addEventListener('pagehide',saveDraft);window.addEventListener('pageshow',()=>{if(current==='home')refreshHome()});setInterval(()=>{if(document.visibilityState==='visible'){saveDraft();status()}},10000)}
+function init(){const originalCopy=window.copyTracked;if(typeof originalCopy==='function'){window.copyTracked=async function(){const ok=await originalCopy.apply(this,arguments);if(ok)window.rdHaptic?.('copy');return ok}}build();installIcons();setTimeout(wrapSave,0);window.rdHandleBack=back;window.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229||hotfixNoteComposing)return;if(batch()&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();return}if(e.key==='Escape'&&back()){e.preventDefault();e.stopImmediatePropagation()}},true);for(const evType of ['pointerdown','click'])document.addEventListener(evType,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header,#rd-v27-undo,#rd-v27-chaos')&&!e.target.closest('#rd-thumbs-make,#rd-v30-nav')){e.preventDefault();e.stopImmediatePropagation();window.rdToast?.('썸네일 작업 중에는 설정을 변경할 수 없어요','warn')}},true);for(const type of ['beforeinput','input','change','keydown'])document.addEventListener(type,e=>{if(batch()&&e.isTrusted&&e.target.closest?.('#rd-main,#rd-v30-lab,#rd-left header')){e.preventDefault();e.stopImmediatePropagation()}},true);document.addEventListener('click',e=>{if(!batch()&&e.isTrusted&&e.target.closest?.('#btn-chaos')&&current!=='builder')setSpace('builder')},true);for(const type of ['click','change'])document.addEventListener(type,schedule);for(const type of ['input','keyup'])document.addEventListener(type,e=>{if(!e?.isComposing&&!hotfixNoteComposing&&!isMemoInput(e.target))schedule();});window.addEventListener('pagehide',saveDraft);window.addEventListener('pageshow',()=>{if(current==='home')refreshHome()});setInterval(()=>{if(document.visibilityState==='visible'){if(draftDirty||!lastDraft)saveDraft();status()}},10000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
  // V5: optional scene prose only. Read just its setting from legacy saves.
@@ -7746,7 +7798,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    name:eff.label,
    isDefault:true,
    modified:eff.modified,
-   title:eff.label+' · 다듬기 태그 칩 편집',
+   title:eff.label+' · 세부 태그 칩 편집',
    sub:'칩 이름 · 내부 NAI V5 태그 · 가중치 · UC를 자유롭게 수정하세요',
    sections:[
     {key:'tags',label:'적용 태그 목록',text:eff.tags||''},
@@ -7761,7 +7813,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!saveRefineTagOverrides(ovAll))return false;
     window.generate?.();
     window._mb409RefreshRefineCustom?.();
-    window.rdToast?.('다듬기 태그 칩을 저장했어요','ok');
+    window.rdToast?.('세부 태그 칩을 저장했어요','ok');
    },
    onReset(){
     const ovAll=readRefineTagOverrides();
@@ -7992,7 +8044,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    strip=node('div','mb418-refine-status-strip');
    strip.setAttribute('data-nai-ephemeral','');
    strip.setAttribute('role','group');
-   strip.setAttribute('aria-label','활성 및 보류 다듬기 상태');
+   strip.setAttribute('aria-label','활성 및 보류 세부 태그 상태');
    reasonBar=node('div','mb418-refine-reason-bar');
    reasonBar.setAttribute('data-nai-ephemeral','');
    reasonBar.setAttribute('role','status');
@@ -8152,7 +8204,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    name:lbl,
    isDefault:true,
    modified:Boolean(ov),
-   title:lbl+' · 다듬기 칩 편집',
+   title:lbl+' · 세부 태그 칩 편집',
    sub:'태그 추가·삭제 및 NAI V5 가중치 조절 (기본값 복원 가능)',
    sections:[{key:'tags',label:'적용 태그',text:effText}],
    onSave(nextMap){
@@ -8169,7 +8221,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!saveRefineOverrides(cur))return false;
     applyAllRefineOverrides();
     window.generate?.();
-    window.rdToast?.('다듬기 칩 변경사항을 저장했어요','ok');
+    window.rdToast?.('세부 태그 칩 변경사항을 저장했어요','ok');
    },
    onReset:ov?()=>{
     const cur=readRefineOverrides();
@@ -8177,7 +8229,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!saveRefineOverrides(cur))return false;
     applyAllRefineOverrides();
     window.generate?.();
-    window.rdToast?.('다듬기 칩을 기본값으로 복원했어요','ok');
+    window.rdToast?.('세부 태그 칩을 기본값으로 복원했어요','ok');
    }:null
   };
  }
@@ -8409,7 +8461,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    isDefault:false,
    modified:false,
    title:ch.name+' · 내 칩 편집',
-   sub:'다듬기 탭 1탭 켜기/끄기 · 꾹탭으로 바로 수정',
+   sub:'세부 태그 탭 1탭 켜기/끄기 · 꾹탭으로 바로 수정',
    sections:[
     {key:'tags',label:'적용 태그 목록',text:ch.tags||''},
     {key:'neg',label:'UC · 네거티브 태그 (선택)',text:ch.neg||''}
@@ -8942,7 +8994,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    syncPreview();
 
   const foot=node('div',null,'mb401-ed-foot');
-  const saveLbl=catMode==='light'?'조명 칩으로 저장·켜기':'배경 칩으로 저장·켜기';
+  const saveLbl=catMode==='light'?'조명 프리셋으로 저장·켜기':'배경 프리셋으로 저장·켜기';
   const saveBtn=button(saveLbl,()=>{
    const items=getWeightedItems();
    const tagStr=serializeWeightedTags(items);
@@ -9008,7 +9060,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function openNewChipModal(anchor,preset={},onDone,onBack){
   const existingCodex=document.querySelector('dialog.mb401-codex-dialog[open]');
   if(existingCodex)existingCodex.close();
-  const ui=mb313Dialog('새 다듬기 칩 추가',anchor);
+  const ui=mb313Dialog('새 세부 태그 칩 추가',anchor);
   if(!ui)return;
   ui.d.classList.add('mb401-ed-dialog');
   let backHandled=false,skipCloseBack=false;
@@ -9023,7 +9075,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let selRefineCat=REFINE_TAG_CATS.has(preset.cat)?preset.cat:(REFINE_TAG_CATS.has(lastCodexRefineSub)?lastCodexRefineSub:'expr');
 
   const refSubRow=node('div',null,'mb401-cats');
-  refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','다듬기 탭 선택');
+  refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','세부 태그 탭 선택');
   for(const [rk,rl] of REFINE_SUBS){
    const rb=button(rl,()=>{
     selRefineCat=rk;
@@ -9055,7 +9107,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   const paintRecTags=()=>{
    recWrap.replaceChildren();
-   const catName=(REFINE_SUBS.find(([k])=>k===selRefineCat)||['','다듬기'])[1];
+   const catName=(REFINE_SUBS.find(([k])=>k===selRefineCat)||['','세부 태그'])[1];
    recWrap.append(node('div',null,'mb417-rec-title',catName+' 추천 태그 · 탭하여 추가/해제'));
    const row=node('div',null,'mb417-rec-row');
    const seen=new Set();
@@ -9289,7 +9341,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    lastCodexRefineSub=selRefineCat;
    window._mb409RefreshRefineCustom?.();
    window.generate?.();
-   window.rdToast?.('새 다듬기 칩 "'+name+'"을 추가하고 켰어요','ok');
+   window.rdToast?.('새 세부 태그 칩 "'+name+'"을 추가하고 켰어요','ok');
    skipCloseBack=Boolean(onDone);
    ui.d.close();
    if(onDone)onDone();
@@ -9318,7 +9370,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const tabBar=node('div',null,'mb401-seg');
   tabBar.setAttribute('role','group');tabBar.setAttribute('aria-label','도감 보기 전환');
   const tBrowse=button('태그 도감 (4.1만)',()=>{tab='browse';paint();});
-  const tChips=button('스튜디오 칩 구성',()=>{tab='chips';paint();});
+  const tChips=button('프리셋 · 칩 관리',()=>{tab='chips';paint();});
   tabBar.append(tBrowse,tChips);
 
   const stage=node('div',null,'mb401-stage');
@@ -9485,7 +9537,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        navigator.clipboard?.writeText(finalTag).then(()=>window.rdToast?.('"'+finalTag+'" 복사했어요','ok')).catch(()=>window.rdToast?.('복사 실패','warn'));
       });
       cp.className='mb401-mini-btn';
-      const mk=button('+칩',()=>{
+      const mk=button('+프리셋',()=>{
        if(query.trim()){pushRecentSearch(query.trim());paintRecent();}
        const guessCat=r[2]==='scenery'?'env':(r[2]==='pose'?'action':(r[2]==='appearance'?'expr':'fx'));
        lastCodexChipKind='refine';
@@ -9496,7 +9548,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       acts.append(ed,cp,mk);
       top.append(titleWrap,acts);
       bindTagLongPress(card,finalTag,guessTabId,()=>renderResults());
-      const metaLine=node('span',null,'mb401-meta',(CAT_LABEL[r[2]]||r[2])+(r[3]&&r[3]!=='unclassified'?' · '+r[3]:'')+' · '+fmtCount(r[4]));
+      const SUBCAT_KO={demographics:'인물·성별',meta:'메타',anatomy:'신체',expression:'표정',gesture:'손·제스처',posture:'자세',interaction:'상호작용',camera:'카메라',layout:'구도',top:'상의',bottom:'하의',outfit:'전신 의상',underwear:'속옷',legwear:'다리 의상',footwear:'신발',headwear:'머리 장식',eyewear:'안경·눈',accents:'액세서리',hair:'헤어',eyes:'눈',setting:'장소',props:'소품',atmosphere:'분위기·조명',handheld:'소품',weapon:'무기',animal:'동물',physiological:'신체 반응',kinetic:'동작 효과',combat:'전투',style:'화풍·색감',shading:'명암',complexity:'디테일',era:'시대',character:'캐릭터',copyright:'작품',artist:'작가'};
+      const subKo=r[3]&&r[3]!=='unclassified'?(SUBCAT_KO[r[3]]||r[3]):'';
+      const metaLine=node('span',null,'mb401-meta',(CAT_LABEL[r[2]]||r[2])+(subKo?' · '+subKo:'')+' · '+fmtCount(r[4]));
       card.append(top);
       if(r[5])card.append(node('p',null,'mb401-desc',r[5]));
       card.append(metaLine);
@@ -9573,16 +9627,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
    const topBar=node('div',null,'mb401-chips-top');
    const kindRow=node('div',null,'mb401-cats');
-   kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','스튜디오 칩 종류');
+   kindRow.setAttribute('role','group');kindRow.setAttribute('aria-label','프리셋·칩 종류');
    const kindBtns=[];
-   for(const [k,l] of [['pose','포즈'],['shot','샷'],['refine','다듬기']]){
+   for(const [k,l] of [['pose','체위'],['shot','샷·구도'],['refine','세부 태그']]){
     const kb=button(l,()=>{chipKind=k;lastCodexChipKind=k;syncKinds();renderChipList();});
     kb.dataset.kind=k;kb.className='mb401-cat-chip';
     kindBtns.push(kb);kindRow.append(kb);
    }
 
    const poseCntRow=node('div',null,'mb401-cats');
-   poseCntRow.setAttribute('role','group');poseCntRow.setAttribute('aria-label','포즈 인원 필터');
+   poseCntRow.setAttribute('role','group');poseCntRow.setAttribute('aria-label','체위 인원 필터');
    for(const [cv,cl] of COUNT_OPTS){
     const cb=button(cl,()=>{
      poseCountFilter=cv;lastCodexPoseCount=cv;
@@ -9595,7 +9649,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
 
    const refSubRow=node('div',null,'mb401-cats');
-   refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','다듬기 탭 필터');
+   refSubRow.setAttribute('role','group');refSubRow.setAttribute('aria-label','세부 태그 탭 필터');
    for(const [rk,rl] of REFINE_SUBS){
     const rb=button(rl,()=>{
      refineSubFilter=rk;lastCodexRefineSub=rk;
@@ -9611,12 +9665,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const sRow=node('div',null,'mb401-add-row');
    const cinp=node('input',null,'mb401-input');
    cinp.type='search';cinp.value=chipQuery;
-   cinp.placeholder='칩 이름 · 초성 · 포함 태그 검색 (예: 로우앵글, 역광, low angle)';
-   cinp.setAttribute('aria-label','스튜디오 칩 검색');
+   cinp.placeholder='이름 · 초성 · 포함 태그 검색 (예: 로우앵글, 역광, low angle)';
+   cinp.setAttribute('aria-label','프리셋·칩 검색');
    const cClr=button('×',()=>{
     chipQuery='';cinp.value='';syncCClr();renderChipList();cinp.focus();
    });
-   cClr.className='mb401-clr-btn';cClr.setAttribute('aria-label','칩 검색어 지우기');
+   cClr.className='mb401-clr-btn';cClr.setAttribute('aria-label','검색어 지우기');
    const syncCClr=()=>{cClr.hidden=!cinp.value;};
    sRow.append(cinp,cClr);
    syncCClr();
@@ -9630,7 +9684,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const g=button(gLbl,()=>openPromptGuideModal(refineSubFilter,anchor,()=>{lastCodexChipKind='refine';lastCodexRefineSub=refineSubFilter;openCodex(anchor,'chips');},()=>openCodex(anchor,'chips')));
       g.className='mb401-btn mb401-primary';actRow.append(g);
      }else{
-      const b=button('+ 새 다듬기 칩',()=>openNewChipModal(anchor,{cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
+      const b=button('+ 새 세부 태그 칩',()=>openNewChipModal(anchor,{cat:refineSubFilter},null,()=>openCodex(anchor,'chips')));
       b.className='mb401-btn mb401-primary';actRow.append(b);
      }
     }
@@ -9718,7 +9772,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     stat.textContent='총 '+total.toLocaleString()+'건 중 '+shown.toLocaleString()+'건 표시';
     if(!shown){
-     list.append(node('p',null,'mb401-empty',chipKind==='pose'&&!total?'이 인원에 저장된 체위가 없어요. 스튜디오에서 태그를 담아 칩으로 저장할 수 있어요.':'일치하는 칩이 없어요. 다른 검색어나 카테고리를 선택해 보세요.'));
+     list.append(node('p',null,'mb401-empty',chipKind==='pose'&&!total?'이 인원에 저장된 체위가 없어요. 스튜디오에서 태그를 담아 프리셋으로 저장할 수 있어요.':'일치하는 프리셋·칩이 없어요. 다른 검색어나 카테고리를 선택해 보세요.'));
     }
    };
 
@@ -9778,7 +9832,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     cats:['pose'],subs:['interaction','combat']
    },
    shot:{
-    label:'샷',
+    label:'샷·구도',
     placeholder:'카메라 · 구도 검색',
     quick:[['cowboy shot','반신 샷'],['upper body','상반신'],['full body','전신'],['close-up','클로즈업'],['wide shot','와이드 샷'],['straight-on','정면'],['from side','측면'],['from behind','후방'],['from above','부감 (위에서)'],['from below','로우앵글'],['pov','1인칭 POV'],['dutch angle','기울임 구도']],
     cats:['pose','other'],subs:['camera','layout']
@@ -9790,7 +9844,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     cats:['clothing'],subs:[]
    },
    expr:{
-    label:'표정',
+    label:'표정·시선',
     placeholder:'표정 · 시선 검색',
     quick:[['blush','홍조'],['ahegao','아헤가오'],['half-closed eyes','반쯤 감은 눈'],['tears','눈물'],['open mouth','벌린 입'],['looking at viewer','정면 시선'],['looking back','뒤돌아봄'],['flustered','당황'],['smile','미소'],['biting own lip','입술 깨물기']],
     cats:['pose','appearance'],subs:['expression','eyes']
@@ -9800,11 +9854,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     quick:[['nude','알몸'],['completely nude','완전 나체'],['topless','상의 탈의'],['bottomless','하의 탈의'],['skirt lift','치마 들침'],['clothes lift','옷 올림'],['panty pull','팬티 내림'],['panties aside','팬티 젖힘'],['partially undressed','반탈의'],['open clothes','열린 옷'],['torn clothes','찢어진 옷'],['no panties','노팬티']]
    },
    action:{
-    label:'동작·자세',placeholder:'동작·자세 검색',cats:['pose'],subs:[],
+    label:'동작',placeholder:'동작 · 자세 검색',cats:['pose'],subs:[],
     quick:[['arms up','양팔 들기'],['hands up','두 손 들기'],['arms behind back','뒷짐·결박'],['sheet grab','시트 움켜쥠'],['covering breasts','가슴 가리기'],['spread legs','다리 벌림'],['legs up','다리 들기'],['leg lock','다리 감싸기'],['all fours','네발 자세'],['kneeling','무릎 꿇기'],['squatting','쪼그려 앉기'],['arched back','허리 아치']]
    },
    uc:{
-    label:'제외(UC)',placeholder:'제외할 태그 검색',cats:['other'],subs:[],
+    label:'제외 (UC)',placeholder:'제외할 태그 검색',cats:['other'],subs:[],
     quick:[['censored','검열'],['mosaic censoring','모자이크'],['bar censor','검은 막대'],['watermark','워터마크'],['speech bubble','말풍선'],['lowres','저해상도'],['bad anatomy','인체 오류'],['bad hands','손 오류'],['simple background','단순 배경'],['monochrome','흑백'],['comic','만화'],['blurry','흐림']]
    },
    fx:{
@@ -9814,7 +9868,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     cats:['pose','appearance'],subs:['physiological','kinetic','anatomy']
    },
    env:{
-    label:'배경·소품',
+    label:'배경',
     placeholder:'장소 · 배경 검색',
     quick:[['bedroom','침실'],['on bed','침대 위'],['hotel room','호텔 룸'],['bathroom','욕실'],['classroom','교실'],['onsen','온천'],['couch','소파'],['desk','책상'],['window','창문'],['mirror','거울']],
     cats:['scenery','equipment','creature'],subs:['setting','props','handheld','weapon','animal']
@@ -9827,7 +9881,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    },
    cloth_all:{
     label:'의상·노출',
-    placeholder:'의상 · 속옷 · 탈의 검색',
+    placeholder:'의상·탈의 검색',
     quick:[['school uniform','교복'],['lingerie','란제리'],['thighhighs','니삭스'],['swimsuit','수영복'],['nude','알몸'],['topless','상의 탈의'],['skirt lift','치마 들침'],['open clothes','열린 옷']],
     cats:['clothing'],subs:[]
    },
@@ -10135,12 +10189,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const HARD_JUNK=/(?:^|_)(?:commentary|translation_request|translated|check_translation|partially_translated|bad_(?:id|pixiv_id|twitter_id|link|source)|source_request|non-web_source|commission|variant_set|image_sample|md5_mismatch|revision|rescan|upscaled|check_commentary|missing_commentary|untranslatable_commentary|photoshop_\(medium\)|clip_studio_paint|ibispaint|procreate|paid_reward|patreon_reward|fanbox_reward|gumroad_reward|skeb_commission|username|twitter_logo|weibo_logo|patreon_logo|web_address|credits|credits_page|creator_connection|artist_self-reference|check_character|tagme|third-party_edit|artist_request|copyright_request|absurd_filesize)(?:$|_)/;
   const VIRTUAL_RULES=[
    ['uc',/^(?:censored|bar_censor|mosaic_censoring|convenient_censoring|watermark|signature|artist_name|artist_logo|character_signature|dated|multiple_views|lowres|worst_quality|bad_quality|bad_anatomy|bad_hands|extra_digits|fewer_digits|extra_limbs|jpeg_artifacts|scan_artifacts)$/],
-   ['shot',/^(?:full_body|upper_body|lower_body|cowboy_shot|close-up|portrait|wide_shot|medium_shot|dutch_angle|from_(?:front|side|behind|above|below)|pov(?:_.*)?|.*_out_of_frame|cropped_.*|.*_focus|tachi-e|profile|straight-on|depth_of_field|blurry_background|fisheye)$/],
+   ['env',/^portrait_\(object\)$/],
+   ['shot',/^(?:full_body|upper_body|lower_body|cowboy_shot|close-up|portrait|wide_shot|absurdly_wide_shot|very_wide_shot|medium_shot|dutch_angle|from_(?:front|side|behind|above|below)|pov(?:_.*)?|.*_out_of_frame|cropped_(?:torso|legs|shoulders|head|arms|arm|body|face|hands|feet|wings|tail|hair)|.*_focus|tachi-e|profile|straight-on|depth_of_field|blurry_background|fisheye)$/],
    ['pose',/(?:^|_)(?:sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|fingering|fisting|spitroast|cowgirl|missionary|doggystyle|facesitting|penetration|threesome|foursome|gangbang|group_sex|irrumatio|frottage|grinding|masturbation|bondage|shibari|bound(?:_.*)?|restraint|tentacle_sex|after_sex|69|mating_press|piledriver|spooning|prone_bone|straddling)(?:$|_)/],
    ['action',/(?:^|_)(?:grab|grabbing|groping|touching|choking|strangling|spanking|slapping|hitting|kissing|kiss|hug|hugging|embrace|holding_hands|hand_on|hair_pull|pulling_another's)(?:_|$)/],
    ['undress',/(?:^|_)(?:nude|naked|topless|bottomless|undress(?:ed|ing)?|clothes_lift|skirt_lift|dress_lift|shirt_lift|panty_pull|pants_pull|shorts_pull|bra_pull|bra_lift|panties_aside|panties_down|open_clothes|open_shirt|open_jacket|unbuttoned|disheveled|torn_clothes|ripped_.*|no_bra|no_panties|underwear_only|areola_slip|nipple_slip|wardrobe_malfunction|crotchless|exposed_.*|bare_shoulders|off_shoulder|see-through)(?:$|_)/],
-   ['expr',/^(?:looking_(?:at_viewer|at_another|back|down|up|away|to_the_side|ahead)|eye_contact|averting_eyes|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
+   ['expr',/^(?:looking_.*|eye_contact|averting_eyes|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
    ['action',/^(?:hands_up|hands_behind_back|arm_up|arms_up|arms_behind_back|head_rest|leg_lock|grabbing_own_.*|grabbing_sheets|holding_(?!hands$).*|reaching_.*|hugging_object)$/],
+   ['action',/(?:^|_)(?:sucking|licking|biting|fondling|caressing|tweaking|pinching|nipple_tweak|nipple_pull|nipple_pinch|nipple_rub|nipple_stimulation|breast_squeeze|breast_grab|breast_press)(?:_|$)/],
    ['fx',/^(?:blurry|blurry_foreground|motion_blur|motion_lines|speed_lines|chromatic_aberration|lens_flare|bokeh|wet|wet_clothes|wet_skin|steam|sweat|cum(?:_.*)?|pussy_juice(?:_.*)?|saliva(?:_.*)?|drooling|stomach_bulge|body_blush|hickey|bite_mark)$/],
    ['cloth',/^(?:kimono|apron|armor|maid|fur_trim|buttons|detached_collar|dougi|school_uniform|lingerie|swimsuit|bikini)$/],
    ['char',/^(?:halo|futanari|horse_girl|cat_girl|fox_girl|demon_girl|yuri|makeup|piercing|tattoo|.*_ears|.*_tail|.*_horns|.*_wings|erune|viera|zora|squirrel_girl)$/],
@@ -10533,8 +10589,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    const inTab=matches.filter(h=>local(h.rec));
    const outside=matches.filter(h=>!local(h.rec));
-   // Never hide cross-tab exact/verified answers (tier 1, or chosung tier <= 2 when no better inTab exact exists)
-   const promoteOutside=outside.filter(h=>h.tier===1||(IS_CHO_ONLY_RE.test(raw)&&h.tier<=2&&(!inTab.length||h.tier<=inTab[0].tier))).slice(0,3);
+   // Strictly separate in-tab results from full-codex cross-tab results (never mix cross-tab into inTab)
+   const promoteOutside=[];
    if(promoteOutside.length){
     const promSet=new Set(promoteOutside);
     for(const h of promoteOutside)result.crossTabTags.add(mb560Query.fold(dispTag(h.rec.r[10]||h.rec.r[0])));
@@ -10543,7 +10599,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     result.fallbackRows=outside.filter(h=>!promSet.has(h)).slice(0,60).map(h=>h.rec.r);
    }else{
     result.rows=inTab.map(h=>h.rec.r);
-    result.fallbackRows=inTab.length<3?outside.slice(0,60).map(h=>h.rec.r):[];
+    result.fallbackRows=outside.slice(0,60).map(h=>h.rec.r);
    }
    const first=matches[0];
    // Verified short-query completions (<= 3 chips, including 2-char Korean queries like '포니' -> '포니테일')
@@ -11333,6 +11389,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      node('span',null,'mb513-dock-hint','▼ 내려서 이미지창 크게')
     );
     dock.prepend(grabber);
+    const mountFootSeedChip=()=>{
+     const bRow=$('mb315-batch-row');
+     if(!bRow||$('mb5156-main-seed-chip'))return;
+     const seedChip=button('',()=>{
+      const api=window.rdNai;
+      if(!api?.setUnifiedSeedLock)return;
+      const locked=Boolean(api.getRefineSeedLock?.());
+      const res=api.setUnifiedSeedLock(!locked);
+      if(res?.error){window.rdToast?.(res.error,'warn');}
+      else{window.rdToast?.(res?.locked?('시드 '+res.seed+' 고정됨'):'시드 고정 해제됨','ok');}
+      window.rdFlowSyncStudioBadges?.();
+     });
+     seedChip.id='mb5156-main-seed-chip';
+     seedChip.className='mb5156-main-seed-chip';
+     seedChip.setAttribute('aria-pressed','false');
+     bRow.prepend(seedChip);
+     window.rdFlowSyncStudioBadges?.();
+    };
+    mountFootSeedChip();
+    queueMicrotask(mountFootSeedChip);
     const abortShadeSwipe=()=>{
      const wasPreview=previewOpened;
      vTrack=false;vDragging=false;suppressGrabClick=false;
@@ -12754,7 +12830,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    /* 3) Search Bar (Promoted above Quick Chips for immediate search) */
    const searchBar=node('div',null,'mb510-search-row');
    const qInp=node('input',null,'mb401-input mb510-search-inp');
-   qInp.type='search';qInp.placeholder=meta.placeholder+' · 초성/오타 지원';qInp.value=tabSearchQueries[tabId]||'';
+   qInp.type='search';qInp.placeholder=meta.placeholder+' (초성/오타)';qInp.value=tabSearchQueries[tabId]||'';
    qInp.setAttribute('aria-label',meta.label+' 태그 검색');
    const cart=makeCart(searchBar,qInp,()=>getTabTags(tabId),()=>targetSlot(tabId)?CAST_SLOTS_KEY:TAB_TAGS_KEY,
     (tag,weight)=>toggleTabTag(tabId,tag,weight,false,true),(count,keepQuery)=>{
@@ -12803,7 +12879,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    bindKeyboardDismiss(qInp,[host,codexSec,resGrid]);
    const layout=(resetScroll=false)=>syncTagSearchLayout(host,qInp,resetScroll);
 
-   let filtered=[],fallback=[],shown=60,lastFuzzy=false,proModel=null;
+   let filtered=[],fallback=[],shown=60,lastFuzzy=false,proModel=null,searchScope='tab',lastScopeQuery='';
    let initialQuick=true;
    const hasTag=tag=>{
     const k=normKey(tag);
@@ -12913,7 +12989,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      recentRail.append(paintSearchPill(b,searchChipName(tag,ko),tag));
     }
     recentRow.append(recentRail);
-    const clrRecent=button('비우기',()=>{
+    const clrRecent=button('기록 삭제',()=>{
      const snapshot=recent.slice();
      recent.length=0;
      try{localStorage.removeItem('mb_search_recent_v1');}catch(_){}
@@ -13017,6 +13093,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     pro.paint(rawQ,rawQ?proModel:null);
     const active=activeSearchTags(cart.pending(),targetSlot(tabId)?.id||'__main__');
     resGrid.replaceChildren();
+    if(!rawQ){lastScopeQuery='';searchScope='tab';}
     if(!filtered.length&&!fallback.length){
      if(!pro.hasRescue())resGrid.append(node('p',null,'mb504-empty-inline','검색 결과가 없어요. 위 [+ 직접담기]로 영문 태그를 바로 넣을 수 있어요.'));
      moreBtn.hidden=true;
@@ -13076,7 +13153,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const isCross=fbSet.has(r)||(crossSet&&crossSet.has(mb560Query.fold(tag)));
      if(isCross){
       const rec=smartByTag.get(mb560Query.fold(tag));
-      const srcLbl=TAB_SEARCH_META[rec?.vtab]?.label||'타 분류';
+      const srcLbl=TAB_SEARCH_META[rec?.vtab]?.label||(rec?.vtab==='char'?'캐릭터':'기타');
       b.append(node('small',null,'mb5100-dest-badge',srcLbl+' → '+destInfo.destLabel));
      }
      return proResultRow(b,tag,active,cart.replaceTagNow);
@@ -13097,6 +13174,94 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      const rest=sortedMain.filter(r=>!used.has(r));
      if(rest.length)groups.push(['기타',rest]);
      const frag=document.createDocumentFragment();
+     const openTabGroupModal=(editing,trigger)=>{
+      const ui=mb313Dialog(editing?'내 분류 라인 편집':'내 분류 라인 만들기',trigger);
+      if(!ui)return;
+      ui.d.classList.add('mb5156-rename-dlg');
+      const form=node('form',null,'mb5156-rename-form');
+      const lbl1=node('label',null,'mb5156-rename-lbl','분류 이름');
+      const nameI=node('input',null,'mb401-input mb5156-rename-inp');
+      nameI.type='text';nameI.maxLength=24;nameI.value=editing?.name||'';nameI.placeholder='예: 자주 쓰는 구도, 야외 연출';
+      const lbl2=node('label',null,'mb5156-rename-lbl','포함할 태그 (쉼표로 구분 · 영문/한글)');
+      const ta=node('textarea',null,'mb401-input mb5156-grp-ta');
+      ta.rows=3;ta.value=editing?(editing.tags||[]).join(', '):'';
+      ta.placeholder='예: hand focus, pov hands, upper body';
+      const curTabTags=getTabTags(tabId).map(x=>dispTag(x.tag)).filter(Boolean);
+      const fillBtn=button('현재 담은 태그 불러오기 ('+curTabTags.length+'개)',()=>{
+       if(!curTabTags.length){window.rdToast?.('이 탭에 담은 태그가 아직 없어요','warn');return;}
+       const curList=(ta.value||'').split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
+       const merged=[...new Set([...curList,...curTabTags])];
+       ta.value=merged.join(', ');
+      });
+      fillBtn.className='mb5156-grp-fill-btn';
+      const acts=node('div',null,'mb5156-rename-acts');
+      const cancelB=button('취소',()=>ui.d.close());cancelB.className='mb5156-rename-cancel';
+      const okB=button('저장',()=>{});okB.type='submit';okB.className='mb5156-rename-ok';
+      form.addEventListener('submit',e=>{
+       e.preventDefault();
+       const cleanName=(nameI.value||'').trim().slice(0,24);
+       const rawTags=(ta.value||'').split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
+       if(!cleanName){window.rdToast?.('분류 이름을 입력해 주세요','warn');nameI.focus();return;}
+       if(!rawTags.length){window.rdToast?.('태그를 1개 이상 입력해 주세요','warn');ta.focus();return;}
+       const resolved=[...new Set(rawTags.map(tok=>{
+        const fold=mb560Query.fold(tok);
+        const exact=smartByTag.get(fold);
+        if(exact)return dispTag(exact.r[10]||exact.r[0]);
+        return tok;
+       }))];
+       const cur=readTabCustomGroups(tabId);
+       mb5156Seq+=1;
+       const next=editing
+        ?cur.map(g=>g.id===editing.id?{...g,name:cleanName,tags:resolved}:g)
+        :[{id:'tg_'+Date.now().toString(36)+'_'+mb5156Seq.toString(36),name:cleanName,tags:resolved},...cur];
+       ui.d.close();
+       if(writeTabCustomGroups(tabId,next)){
+        paintCodex(false);
+        window.rdToast?.('"'+cleanName+'" 분류 라인을 저장했어요','ok');
+       }
+      });
+      acts.append(cancelB,okB);
+      form.append(lbl1,nameI,lbl2,ta,fillBtn,acts);
+      ui.content.append(form);
+      ui.show();
+      requestAnimationFrame(()=>{nameI.focus();});
+     };
+     const customGroups=readTabCustomGroups(tabId);
+     const custHead=node('div',null,'mb5156-tab-grp-bar');
+     const addGrpBtn=button('+ 내 분류 라인 만들기',()=>openTabGroupModal(null,addGrpBtn));
+     addGrpBtn.className='mb5156-tab-grp-add';
+     custHead.append(addGrpBtn);
+     frag.append(custHead);
+     for(const cg of customGroups){
+      const sec=node('div',null,'mb513-vsec mb5156-custom-vsec');
+      const hd=node('div',null,'mb513-vsec-hd');
+      const title=node('div',null,'mb513-vsec-title');
+      title.append(node('span',null,'mb513-vsec-dot'),node('span',null,null,cg.name),node('span',null,'mb513-vsec-cnt',cg.tags.length+'개'));
+      hd.append(title);
+      const acts=node('div',null,'mb513-vsec-acts');
+      const edB=button('편집',()=>openTabGroupModal(cg,edB));edB.className='mb513-vsec-fold';
+      const delB=button('삭제',async()=>{
+       if(!await rdConfirm({title:'내 분류 삭제',body:'"'+cg.name+'" 분류 라인을 삭제할까요?',confirmText:'삭제',danger:true}))return;
+       const next=readTabCustomGroups(tabId).filter(x=>x.id!==cg.id);
+       if(writeTabCustomGroups(tabId,next)){paintCodex(false);window.rdToast?.('분류 라인을 삭제했어요','ok');}
+      });
+      delB.className='mb513-vsec-fold is-del';
+      acts.append(edB,delB);
+      hd.append(acts);
+      const grid=node('div',null,'mb513-vsec-grid');
+      for(const t of cg.tags){
+       const rec=smartByTag.get(mb560Query.fold(t));
+       if(rec?.r){grid.append(makeCard(rec.r));}
+       else{
+        const ko=getKoForTag(t)||t;
+        const b=cart.result(t,hasTag(t),stamp);
+        appendSearchTagLabel(b,t,ko,{card:true});
+        grid.append(proResultRow(b,t,active,cart.replaceTagNow));
+       }
+      }
+      sec.append(hd,grid);
+      frag.append(sec);
+     }
      for(const [sLabel,rows] of groups){
       const lim=vsecLimits.get(sLabel)||VSEC_INIT;
       const sec=node('div',null,'mb513-vsec');
@@ -13127,14 +13292,72 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      codexHead.hidden=false;
      resGrid.classList.remove('is-vsec');
      const frag=document.createDocumentFragment();
-     const visibleRows=sortedMain.concat(sortedFallback).slice(0,shown);
-     for(const r of visibleRows){
-      if(r===sortedFallback[0])frag.append(node('strong',null,'mb540-fallback','전체 도감에서 찾은 결과 · '+destInfo.destLabel+'에 적용'));
-      frag.append(makeCard(r));
+     const splitScope=Boolean(rawQ&&tabId!=='all');
+     if(splitScope){
+      if(rawQ!==lastScopeQuery){
+       lastScopeQuery=rawQ;
+       searchScope=sortedMain.length>0?'tab':'all';
+      }else if(searchScope==='tab'&&!sortedMain.length&&sortedFallback.length){
+       searchScope='all';
+      }else if(searchScope==='all'&&!sortedFallback.length&&sortedMain.length){
+       searchScope='tab';
+      }
+      const tabShortLbl=(meta.label||'이 탭').replace(/\s*\([^)]*\)/g,'').trim()||'현 탭';
+      const scopeBar=node('div',null,'mb5156-scope-seg');
+      scopeBar.setAttribute('role','tablist');
+      scopeBar.setAttribute('aria-label','검색 범위 선택');
+      const mkScopeBtn=(mode,lbl,cnt,disabled)=>{
+       const on=searchScope===mode;
+       const sb=button(lbl+' ('+cnt.toLocaleString()+')',()=>{
+        if(disabled||searchScope===mode)return;
+        searchScope=mode;shown=60;
+        paintCodex(false);
+       });
+       sb.className='mb5156-scope-btn'+(on?' is-active':'');
+       sb.setAttribute('role','tab');
+       sb.setAttribute('aria-selected',String(on));
+       sb.disabled=disabled;
+       return sb;
+      };
+      scopeBar.append(
+       mkScopeBtn('tab',tabShortLbl+' 내',sortedMain.length,sortedMain.length===0),
+       mkScopeBtn('all','전체 도감',sortedFallback.length,sortedFallback.length===0)
+      );
+      frag.append(scopeBar);
+      if(searchScope==='tab'){
+       const visibleRows=sortedMain.slice(0,shown);
+       for(const r of visibleRows)frag.append(makeCard(r));
+       if(sortedFallback.length){
+        const jumpBtn=button('전체 도감에서 찾은 결과 '+sortedFallback.length.toLocaleString()+'개 보기 →',()=>{
+         searchScope='all';shown=60;paintCodex(false);
+        });
+        jumpBtn.className='mb5156-scope-jump';
+        frag.append(jumpBtn);
+       }
+       moreBtn.hidden=sortedMain.length<=shown;
+       if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,sortedMain.length-shown)+')';
+      }else{
+       if(!sortedMain.length){
+        frag.append(node('p',null,'mb5156-scope-note',tabShortLbl+' 탭 내 일치 태그가 없어 전체 도감 결과를 보여드려요 · '+destInfo.destLabel+'에 적용'));
+       }else{
+        frag.append(node('strong',null,'mb540-fallback','전체 도감 결과 ('+sortedFallback.length.toLocaleString()+'개) · '+destInfo.destLabel+'에 적용'));
+       }
+       const visibleRows=sortedFallback.slice(0,shown);
+       for(const r of visibleRows)frag.append(makeCard(r));
+       moreBtn.hidden=sortedFallback.length<=shown;
+       if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,sortedFallback.length-shown)+')';
+      }
+      resGrid.append(frag);
+     }else{
+      const visibleRows=sortedMain.concat(sortedFallback).slice(0,shown);
+      for(const r of visibleRows){
+       if(r===sortedFallback[0])frag.append(node('strong',null,'mb540-fallback','전체 도감에서 찾은 결과 · '+destInfo.destLabel+'에 적용'));
+       frag.append(makeCard(r));
+      }
+      resGrid.append(frag);
+      moreBtn.hidden=sortedMain.length+sortedFallback.length<=shown;
+      if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,sortedMain.length+sortedFallback.length-shown)+')';
      }
-     resGrid.append(frag);
-     moreBtn.hidden=sortedMain.length+sortedFallback.length<=shown;
-     if(!moreBtn.hidden)moreBtn.textContent='더 보기 (+'+Math.min(60,sortedMain.length+sortedFallback.length-shown)+')';
     }
    };
    const paintAll=(reset=false)=>{paintLive();paintRecent();paintCodex(reset);};
@@ -13923,11 +14146,103 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const mi=String(d.getMinutes()).padStart(2,'0');
    return mm+'/'+dd+' '+hh+':'+mi;
   }
+  const MB5156_PRESET_GRP_KEY='mb5156_preset_groups_v1';
+  const MB5156_TAB_GRP_KEY='mb5156_tab_groups_v1';
+  let mb5156Seq=0;
+  function readPresetGroups(){
+   try{
+    const arr=JSON.parse(localStorage.getItem(MB5156_PRESET_GRP_KEY)||'[]');
+    return Array.isArray(arr)?arr.filter(g=>g&&g.id&&g.name):[];
+   }catch(_){return [];}
+  }
+  function writePresetGroups(arr){
+   try{localStorage.setItem(MB5156_PRESET_GRP_KEY,JSON.stringify(Array.isArray(arr)?arr:[]));return true;}
+   catch(_){return false;}
+  }
+  function readAllTabCustomGroups(){
+   try{
+    const obj=JSON.parse(localStorage.getItem(MB5156_TAB_GRP_KEY)||'{}');
+    return obj&&typeof obj==='object'&&!Array.isArray(obj)?obj:{};
+   }catch(_){return {};}
+  }
+  function readTabCustomGroups(tid){
+   const all=readAllTabCustomGroups();
+   const arr=all[tid];
+   return Array.isArray(arr)?arr.filter(g=>g&&g.id&&g.name&&Array.isArray(g.tags)):[];
+  }
+  function writeTabCustomGroups(tid,arr){
+   try{
+    const all=readAllTabCustomGroups();
+    all[tid]=Array.isArray(arr)?arr:[];
+    localStorage.setItem(MB5156_TAB_GRP_KEY,JSON.stringify(all));
+    return true;
+   }catch(_){return false;}
+  }
+  function openTextInputModal(title,label,initVal,placeholder,trigger,onSubmit){
+   const ui=mb313Dialog(title,trigger);
+   if(!ui)return;
+   ui.d.classList.add('mb5156-rename-dlg');
+   const form=node('form',null,'mb5156-rename-form');
+   const lbl=node('label',null,'mb5156-rename-lbl',label);
+   const inp=node('input',null,'mb401-input mb5156-rename-inp');
+   inp.type='text';inp.maxLength=32;inp.value=initVal||'';inp.placeholder=placeholder||'이름 입력 (최대 32자)';
+   const acts=node('div',null,'mb5156-rename-acts');
+   const cancelBtn=button('취소',()=>ui.d.close());
+   cancelBtn.className='mb5156-rename-cancel';
+   const okBtn=button('저장',()=>{});
+   okBtn.type='submit';
+   okBtn.className='mb5156-rename-ok';
+   form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const clean=(inp.value||'').trim().slice(0,32);
+    if(!clean){window.rdToast?.('이름을 입력해 주세요','warn');inp.focus();return;}
+    ui.d.close();
+    onSubmit(clean);
+   });
+   acts.append(cancelBtn,okBtn);
+   form.append(lbl,inp,acts);
+   ui.content.append(form);
+   ui.show();
+   requestAnimationFrame(()=>{inp.focus();inp.select();});
+  }
   function renderUnifiedPresetTab(host,opts={}){
    const onChange=typeof opts.onChange==='function'?opts.onChange:()=>{};
    const wrap=node('div',null,'mb513-preset-wrap');
    const saveCard=node('div',null,'mb513-preset-save-card');
    const saveMeta=node('div',null,'mb513-preset-save-meta');
+   let selectedGroupId='';
+   const foldedGroups=new Set();
+   const grpBar=node('div',null,'mb5156-grp-bar');
+   const paintGrpBar=()=>{
+    grpBar.replaceChildren();
+    const groups=readPresetGroups();
+    if(selectedGroupId&&!groups.some(g=>g.id===selectedGroupId))selectedGroupId='';
+    const addPill=(gid,lbl)=>{
+     const on=selectedGroupId===gid;
+     const b=button(lbl,()=>{selectedGroupId=gid;paintGrpBar();});
+     b.className='mb5156-grp-pill'+(on?' is-active':'');
+     b.setAttribute('aria-pressed',String(on));
+     grpBar.append(b);
+    };
+    addPill('','기본');
+    for(const g of groups)addPill(g.id,g.name);
+    const addBtn=button('+ 분류',()=>{
+     openTextInputModal('새 분류 라인 만들기','프리셋을 묶을 분류 이름을 입력해 주세요','','예: 실내 연출, 데이트, 야외',addBtn,clean=>{
+      const cur=readPresetGroups();
+      mb5156Seq+=1;
+      const id='pg_'+Date.now().toString(36)+'_'+mb5156Seq.toString(36);
+      cur.push({id,name:clean});
+      if(writePresetGroups(cur)){
+       selectedGroupId=id;
+       paintGrpBar();
+       paintList();
+       window.rdToast?.('"'+clean+'" 분류 라인을 추가했어요','ok');
+      }
+     });
+    });
+    addBtn.className='mb5156-grp-add';
+    grpBar.append(addBtn);
+   };
    const saveRow=node('div',null,'mb513-preset-save-row');
    const nameInp=node('input',null,'mb401-input mb513-preset-inp');
    nameInp.type='text';nameInp.maxLength=32;nameInp.placeholder='프리셋 이름 입력 (비우면 자동 이름)';
@@ -13946,6 +14261,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     list.unshift({
      id:'sp_'+Date.now().toString(36)+'_'+scenePresetSeq.toString(36),
      name,
+     groupId:selectedGroupId||'',
      createdAt:Date.now(),
      tabTags:snap.tabTags,
      slotTargets:snap.slotTargets,
@@ -13961,7 +14277,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    saveBtn.className='mb510-mini-btn mb510-accent mb513-preset-save-btn';
    nameInp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();saveBtn.click();}});
    saveRow.append(nameInp,saveBtn);
-   saveCard.append(saveMeta,saveRow);
+   saveCard.append(saveMeta,grpBar,saveRow);
 
    const searchRow=node('div',null,'mb513-preset-search');
    const qInp=node('input',null,'mb401-input mb510-search-inp');
@@ -14002,7 +14318,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      listHost.append(node('div',null,'mb513-preset-empty','검색 결과와 일치하는 프리셋이 없어요.'));
      return;
     }
-    for(const p of filtered){
+    const groups=readPresetGroups();
+    const validGrpIds=new Set(groups.map(g=>g.id));
+    const renderPresetCard=p=>{
      const card=node('div',null,'mb513-preset-card');
      const hd=node('div',null,'mb513-preset-card-hd');
      const titleWrap=node('div',null,'mb513-preset-title-wrap');
@@ -14013,13 +14331,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      titleWrap.append(titleEl,node('span',null,'mb513-preset-sub',subParts));
 
      const tools=node('div',null,'mb513-preset-tools');
-     const renameBtn=button('이름',async()=>{
-      const next=window.prompt('프리셋 새 이름을 입력해 주세요',p.name);
-      if(next===null)return;
-      const clean=next.trim().slice(0,32);
-      if(!clean||clean===p.name)return;
-      const list=readScenePresets().map(x=>x.id===p.id?{...x,name:clean}:x);
-      if(writeScenePresets(list)){paintList();window.rdToast?.('프리셋 이름을 바꿨어요','ok');}
+     const renameBtn=button('이름',()=>{
+      openTextInputModal('프리셋 이름 변경','프리셋 새 이름을 입력해 주세요',p.name,'프리셋 이름 (최대 32자)',renameBtn,clean=>{
+       if(clean===p.name)return;
+       const list=readScenePresets().map(x=>x.id===p.id?{...x,name:clean}:x);
+       if(writeScenePresets(list)){paintList();window.rdToast?.('프리셋 이름을 바꿨어요','ok');}
+      });
      });
      renameBtn.className='mb513-preset-ico-btn';
      renameBtn.setAttribute('aria-label',p.name+' 이름 변경');
@@ -14030,7 +14347,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      });
      delBtn.className='mb513-preset-ico-btn is-del';
      delBtn.setAttribute('aria-label',p.name+' 삭제');
-     tools.append(renameBtn,delBtn);
+     const moveBtn=button('분류',()=>{
+      const curGrps=readPresetGroups();
+      const ui=mb313Dialog('프리셋 분류 이동',moveBtn);
+      if(!ui)return;
+      ui.d.classList.add('mb5156-rename-dlg');
+      const box=node('div',null,'mb5156-move-list');
+      const pick=(gid,lbl)=>{
+       const active=(p.groupId||'')===gid;
+       const opt=button(lbl+(active?' ✓':''),()=>{
+        ui.d.close();
+        const nextList=readScenePresets().map(x=>x.id===p.id?{...x,groupId:gid}:x);
+        if(writeScenePresets(nextList)){paintList();window.rdToast?.('"'+lbl+'" 분류로 옮겼어요','ok');}
+       });
+       opt.className='mb5156-move-opt'+(active?' is-active':'');
+       box.append(opt);
+      };
+      pick('','기본');
+      for(const g of curGrps)pick(g.id,g.name);
+      ui.content.append(box);
+      ui.show();
+     });
+     moveBtn.className='mb513-preset-ico-btn';
+     moveBtn.setAttribute('aria-label',p.name+' 분류 이동');
+     tools.append(moveBtn,renameBtn,delBtn);
      hd.append(titleWrap,tools);
 
      const tags=collectPresetPreviewTags(p);
@@ -14061,11 +14401,69 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      card.append(hd);
      if(tags.length)card.append(tagWrap);
      card.append(acts);
-     listHost.append(card);
+     return card;
+    };
+    if(!groups.length){
+     for(const p of filtered)listHost.append(renderPresetCard(p));
+    }else{
+     const sections=[];
+     for(const g of groups){
+      const rows=filtered.filter(p=>p.groupId===g.id);
+      if(rows.length||!q)sections.push({id:g.id,name:g.name,custom:true,rows});
+     }
+     const baseRows=filtered.filter(p=>!p.groupId||!validGrpIds.has(p.groupId));
+     if(baseRows.length)sections.push({id:'',name:'기본',custom:false,rows:baseRows});
+     for(const sec of sections){
+      const box=node('div',null,'mb513-vsec mb5156-preset-sec');
+      const hd=node('div',null,'mb513-vsec-hd');
+      const title=node('div',null,'mb513-vsec-title');
+      title.append(node('span',null,'mb513-vsec-dot'),node('span',null,null,sec.name),node('span',null,'mb513-vsec-cnt',sec.rows.length+'개'));
+      hd.append(title);
+      const secActs=node('div',null,'mb513-vsec-acts');
+      const isFolded=foldedGroups.has(sec.id);
+      const foldB=button(isFolded?'펼치기':'접기',()=>{
+       if(foldedGroups.has(sec.id))foldedGroups.delete(sec.id);else foldedGroups.add(sec.id);
+       paintList();
+      });
+      foldB.className='mb513-vsec-fold';
+      secActs.append(foldB);
+      if(sec.custom){
+       const renG=button('이름',()=>{
+        openTextInputModal('분류 이름 변경','새 분류 이름을 입력해 주세요',sec.name,'분류 이름',renG,clean=>{
+         const nextG=readPresetGroups().map(x=>x.id===sec.id?{...x,name:clean}:x);
+         if(writePresetGroups(nextG)){paintGrpBar();paintList();window.rdToast?.('분류 이름을 바꿨어요','ok');}
+        });
+       });
+       renG.className='mb513-vsec-fold';
+       const delG=button('삭제',async()=>{
+        if(!await rdConfirm({title:'분류 삭제',body:'"'+sec.name+'" 분류만 삭제할까요? 안의 프리셋은 기본 분류로 이동돼요.',confirmText:'삭제',danger:true}))return;
+        const nextG=readPresetGroups().filter(x=>x.id!==sec.id);
+        const nextP=readScenePresets().map(x=>x.groupId===sec.id?{...x,groupId:''}:x);
+        writePresetGroups(nextG);writeScenePresets(nextP);
+        if(selectedGroupId===sec.id)selectedGroupId='';
+        paintGrpBar();paintList();
+        window.rdToast?.('분류를 삭제했어요 (프리셋은 기본에 보관됨)','ok');
+       });
+       delG.className='mb513-vsec-fold is-del';
+       secActs.append(renG,delG);
+      }
+      hd.append(secActs);
+      box.append(hd);
+      if(!isFolded){
+       const bodyList=node('div',null,'mb5156-preset-sec-list');
+       if(!sec.rows.length){
+        bodyList.append(node('div',null,'mb5156-preset-sec-empty','이 분류에 저장된 프리셋이 아직 없어요.'));
+       }else{
+        for(const p of sec.rows)bodyList.append(renderPresetCard(p));
+       }
+       box.append(bodyList);
+      }
+      listHost.append(box);
+     }
     }
    };
 
-   const paintAll=()=>{paintSaveMeta();paintList();};
+   const paintAll=()=>{paintSaveMeta();paintGrpBar();paintList();};
    qInp.addEventListener('input',paintList);
    if(!state.loaded)loadCodex().then(()=>{if(wrap.isConnected)paintList();}).catch(()=>{});
    paintAll();
@@ -14328,9 +14726,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 })();
 
-/* v5.15.2: 새 버전 업데이트 감지 알림 바 (startup + visibilitychange, throttled) */
+/* v5.16.0: 새 버전 업데이트 감지 알림 바 (startup + visibilitychange + focus + 5m visible poll + manual trigger) */
 (()=>{
- const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.16.0';
+ const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.17.0';
  const parseVer=v=>String(v||'').trim().replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
  const isNewer=(remote,cur)=>{
   const a=parseVer(remote),b=parseVer(cur),len=Math.max(a.length,b.length,3);
@@ -14384,27 +14782,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   document.body.appendChild(barEl);
   return barEl;
  };
- const checkForUpdate=(force=false)=>{
+ const checkForUpdate=(force=false,opts={})=>{
+  const notifyLatest=Boolean(opts&&opts.notifyLatest);
   const now=Date.now();
-  if(!force&&now-lastCheckAt<60000)return;
+  if(!force&&!notifyLatest&&now-lastCheckAt<60000)return Promise.resolve({ok:true,throttled:true});
   lastCheckAt=now;
-  fetch('./version.json?t='+now,{cache:'no-store'})
+  if(notifyLatest)dismissedVer='';
+  return fetch('./version.json?t='+now,{cache:'no-store'})
    .then(r=>r.ok?r.json():null)
    .then(data=>{
-    if(!data||typeof data!=='object')return;
+    if(!data||typeof data!=='object'){
+     if(notifyLatest)window.rdToast?.('버전 정보를 확인하지 못했어요 (오프라인 또는 로컬 파일)','warn');
+     return {ok:false,hasUpdate:false};
+    }
     const remote=String(data.web||data.web_version||'').trim();
-    if(!remote||remote===dismissedVer||!isNewer(remote,MB_APP_WEB_VER))return;
+    if(!remote||!isNewer(remote,MB_APP_WEB_VER)){
+     if(notifyLatest)window.rdToast?.('이미 최신 버전 (v'+MB_APP_WEB_VER+')이에요','ok');
+     return {ok:true,hasUpdate:false,remote,cur:MB_APP_WEB_VER};
+    }
+    if(remote===dismissedVer&&!notifyLatest)return {ok:true,hasUpdate:true,dismissed:true,remote,cur:MB_APP_WEB_VER};
     const bar=ensureBar();
     bar.dataset.targetVer=remote;
     const txt=bar.querySelector('.mb515-upd-txt');
-    if(txt)txt.textContent='새 버전 v'+remote.replace(/^v/i,'')+' 업데이트가 있어요';
+    if(txt)txt.textContent='새 버전 v'+remote.replace(/^v/i,'')+' 업데이트';
     bar.hidden=false;
+    if(notifyLatest)window.rdToast?.('새 버전 v'+remote.replace(/^v/i,'')+'이 있어요. 상단 업데이트를 눌러 주세요','ok');
+    return {ok:true,hasUpdate:true,remote,cur:MB_APP_WEB_VER};
    })
-   .catch(()=>{});
+   .catch(()=>{
+    if(notifyLatest)window.rdToast?.('업데이트를 확인하지 못했어요. 네트워크를 확인해 주세요','warn');
+    return {ok:false,hasUpdate:false};
+   });
  };
  window.mb515CheckForUpdate=checkForUpdate;
  const boot=()=>setTimeout(()=>checkForUpdate(true),1200);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
  else boot();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForUpdate(false);});
+ window.addEventListener('focus',()=>{if(document.visibilityState==='visible')checkForUpdate(false);});
+ setInterval(()=>{if(document.visibilityState==='visible')checkForUpdate(false);},300000);
 })();

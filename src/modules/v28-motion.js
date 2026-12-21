@@ -140,7 +140,7 @@ function parentFor(img){return img.closest(".rd-gal-item,#rd-gv-stage,.rd-nai-st
 function mark(img,state){img.classList.remove("rd-v28-image-loading","rd-v28-image-ready","rd-v28-image-error");img.classList.add("rd-v28-image-"+state);parentFor(img)?.classList.toggle("rd-v28-skeleton",state==="loading");}
 window.rdV28ImagePending=img=>mark(img,"loading");
 window.rdV28WatchImage=function(img){if(!img)return;if(!watched.has(img)){watched.add(img);img.addEventListener("load",()=>mark(img,"ready"));img.addEventListener("error",()=>mark(img,"error"));}if(img.getAttribute("src")&&img.complete)mark(img,img.naturalWidth>0?"ready":"error");else mark(img,"loading");};
-function observeImages(){const sel=".rd-gal-item img,#rd-gv-img,#rd-nai-stage img,#rd-prev-card img";const scan=n=>{if(n.nodeType!==1)return;if(n.matches(sel))window.rdV28WatchImage(n);n.querySelectorAll(sel).forEach(window.rdV28WatchImage);};scan(body);const ob=new MutationObserver(records=>{for(const r of records){if(r.type==="attributes"){if(r.target.matches(sel))window.rdV28WatchImage(r.target);}else r.addedNodes.forEach(scan);}});ob.observe(body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});}
+function observeImages(){const sel=".rd-gal-item img,#rd-gv-img,#rd-nai-stage img,#rd-prev-card img";const scan=n=>{if(n.nodeType!==1)return;if(n.tagName==="IMG"){if(n.matches(sel))window.rdV28WatchImage(n);return;}if(n.childElementCount)n.querySelectorAll(sel).forEach(window.rdV28WatchImage);};scan(body);const ob=new MutationObserver(records=>{for(const r of records){if(r.type==="attributes"){if(r.target.tagName==="IMG"&&r.target.matches(sel))window.rdV28WatchImage(r.target);}else if(r.addedNodes.length){r.addedNodes.forEach(scan);}}});ob.observe(body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});}
 /* v3.29.0 60~120Hz VRR delta-time spring engine & tactile micro-press (ephemeral, zero innerHTML/Math.random) */
 const v29Trackers=new WeakMap(),v29ActiveBoxes=new Set();
 let v29SyncRaf=0,v29PressedEl=null,v29Ob=null;
@@ -263,13 +263,16 @@ function initV29Motion(){
  v29Ob=new MutationObserver(records=>{
   if(v29SyncRaf||reduce())return;
   for(const r of records){
-   if(r.target.classList?.contains("rd-v29-pill"))continue;
+   const t=r.target;
+   if(t.classList?.contains("rd-v29-pill"))continue;
    if(r.type==="attributes"){
-    if(r.target===body){v29ScheduleSync(true);return;}
-    if(r.target.closest?.("#r25-tabs,.mb313-stage-nav")){v29ScheduleSync(false);return;}
+    if(t===body){v29ScheduleSync(true);return;}
+    if((r.attributeName==="aria-pressed"||r.attributeName==="aria-current"||r.attributeName==="hidden")&&(t.parentElement?.id==="r25-tabs"||t.parentElement?.classList?.contains("mb313-stage-nav")||t.id==="r25-tabs"||t.classList?.contains("mb313-stage-nav"))){
+     v29ScheduleSync(false);return;
+    }
    }else if(r.addedNodes.length){
     for(const n of r.addedNodes){
-     if(n.nodeType===1&&!n.classList?.contains("rd-v29-pill")&&(n.matches?.("#r25-tabs,.mb313-stage-nav")||n.querySelector?.(".mb313-stage-nav"))){
+     if(n.nodeType===1&&!n.classList?.contains("rd-v29-pill")&&(n.id==="r25-tabs"||n.classList?.contains("mb313-stage-nav")||(n.childElementCount>0&&n.querySelector?.(".mb313-stage-nav")))){
       v29ScheduleSync(true);return;
      }
     }

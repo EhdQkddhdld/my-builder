@@ -47,8 +47,15 @@
   function start(){
     run();
     let q=false;
-    new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;run();});})
-      .observe(document.body,{childList:true,subtree:true});
+    const ob=new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;run();});});
+    const targets=["vault-list","artist-mixer-slots","artist-vault-fold","artist-mixer-fold"].map(id=>document.getElementById(id)).filter(Boolean);
+    if(targets.length){
+      const roots=targets.filter(t=>!targets.some(other=>other!==t&&other.contains(t)));
+      for(const t of roots)ob.observe(t,{childList:true,subtree:true});
+    }else{
+      const main=document.getElementById("rd-main");
+      if(main)ob.observe(main,{childList:true,subtree:true});
+    }
     document.addEventListener("change",e=>{if(e.target&&e.target.closest&&e.target.closest("#artist-mixer-slots"))tagMixer();},true);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
