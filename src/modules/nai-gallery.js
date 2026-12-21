@@ -59,6 +59,31 @@
       .trim()
       .toLowerCase();
   }
+  function collectPositiveTags(text,outSet){
+    const s=String(text||"");
+    if(!s.trim())return outSet;
+    if(window.rdSceneEngine&&typeof window.rdSceneEngine.parseNaiAst==="function"){
+      const walk=(nodes,inNeg)=>{
+        for(const nd of nodes||[]){
+          if(nd.kind==="tag"){
+            if(inNeg)continue;
+            const n=normalizeAutoTag(nd.norm||nd.core||nd.raw);
+            if(n)outSet.add(n);
+          }else if(nd.kind==="weight"){
+            walk(nd.children,inNeg||nd.weight<0);
+          }
+        }
+      };
+      walk(window.rdSceneEngine.parseNaiAst(s),false);
+      return outSet;
+    }
+    for(const part of s.split(",")){
+      if(/^\s*-\s*(?:\d+(?:\.\d+)?|\.\d+)::/.test(part))continue;
+      const n=normalizeAutoTag(part);
+      if(n)outSet.add(n);
+    }
+    return outSet;
+  }
   function collectCodexAutoSignal(override){
     let rawTags=[], actorCount=0;
     if(override&&(Array.isArray(override.codexTags)||typeof override.actorCount==="number")){
@@ -72,12 +97,7 @@
       }catch(_){}
     }
     const tagSet=new Set();
-    for(const item of rawTags){
-      for(const part of String(item||"").split(",")){
-        const n=normalizeAutoTag(part);
-        if(n)tagSet.add(n);
-      }
-    }
+    for(const item of rawTags)collectPositiveTags(item,tagSet);
     return {tagSet,actorCount};
   }
   function hasCodexTerm(tagSet,terms){
@@ -222,7 +242,11 @@
     return (Number.isFinite(c.x)&&Number.isFinite(c.y))?(c.x.toFixed(2)+","+c.y.toFixed(2)):"";
   }
   function studioCellValue(v){
-    return /^[A-E][1-5]$/.test(v)?{x:(2*"ABCDE".indexOf(v[0])+1)/10,y:(2*(Number(v[1])-1)+1)/10}:null;
+    if(/^[A-E][1-5]$/.test(v))return {x:(2*"ABCDE".indexOf(v[0])+1)/10,y:(2*(Number(v[1])-1)+1)/10};
+    const m=/^(\d(?:\.\d+)?),(\d(?:\.\d+)?)$/.exec(String(v||"").trim());
+    if(!m)return null;
+    const x=Number(m[1]),y=Number(m[2]);
+    return (Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=1&&y>=0&&y<=1)?{x,y}:null;
   }
   let studioFields=null, studioMode="builder";
   function selectStudioMode(mode){
@@ -260,7 +284,9 @@
       const lab=studioNode("label",undefined,"rd-v27-field"),select=studioNode("select");lab.append(studioNode("span","위치"));
       const auto=studioNode("option","AI's choice");auto.value="";select.append(auto);
       for(const x of "ABCDE")for(let y=1;y<=5;y++){const op=studioNode("option",x+y);op.value=x+y;select.append(op);}
-      select.value=studioCellLabel(c.cell);lab.append(select);card.append(lab);chars.push({text,uc,select});
+      const lbl=studioCellLabel(c.cell);
+      if(lbl&&!/^[A-E][1-5]$/.test(lbl)){const cont=studioNode("option",lbl+" (연속)");cont.value=lbl;select.append(cont);}
+      select.value=lbl;lab.append(select);card.append(lab);chars.push({text,uc,select});
     }
     if(n)host.append(studioNode("p","좌표는 모든 활성 캐릭터를 수동 지정하거나 모두 AI's choice로 지정하세요. 빈 긍정 칸은 요청에서 제외됩니다.","rd-nai-note"));
     studioFields={main,neg,chars};
@@ -727,15 +753,20 @@
       if(window.rdSceneEngine?.filterNaiAst)return window.rdSceneEngine.filterNaiAst(String(text),nd=>keepTag((nd.prefix||"")+(nd.norm||nd.core||nd.raw||"")));
       return String(text).split(",").map(s=>s.trim()).filter(keepTag).join(", ");
     };
-    const normPosForStrip=String(p.pos||"").replace(/_/g," ");
-    const baseFullUndress=FULL_UNDRESS_RE.test(normPosForStrip);
-    const baseTopUndress=!baseFullUndress&&TOP_UNDRESS_RE.test(normPosForStrip);
-    const baseBotUndress=!baseFullUndress&&BOT_UNDRESS_RE.test(normPosForStrip);
+    const posTagsForStrip=[...collectPositiveTags(p.pos,new Set())].join(", ");
+    const baseFullUndress=FULL_UNDRESS_RE.test(posTagsForStrip);
+    const baseTopUndress=!baseFullUndress&&TOP_UNDRESS_RE.test(posTagsForStrip);
+    const baseBotUndress=!baseFullUndress&&BOT_UNDRESS_RE.test(posTagsForStrip);
+    const baseEffectiveFull=baseFullUndress||(baseTopUndress&&baseBotUndress);
     const charStripModes=p.chars.map(c=>{
-      const normC=String(c.text||"").replace(/_/g," ");
-      if(baseFullUndress||FULL_UNDRESS_RE.test(normC))return "full";
-      if(baseTopUndress||TOP_UNDRESS_RE.test(normC))return "top";
-      if(baseBotUndress||BOT_UNDRESS_RE.test(normC))return "bot";
+      const normC=[...collectPositiveTags(c.text,new Set())].join(", ");
+      const cFull=baseEffectiveFull||FULL_UNDRESS_RE.test(normC);
+      if(cFull)return "full";
+      const cTop=baseTopUndress||TOP_UNDRESS_RE.test(normC);
+      const cBot=baseBotUndress||BOT_UNDRESS_RE.test(normC);
+      if(cTop&&cBot)return "full";
+      if(cTop)return "top";
+      if(cBot)return "bot";
       return "";
     });
     const cc=p.chars.map((c,i)=>({char_caption:charStripModes[i]?stripOutfitTags(c.text,charStripModes[i]):c.text,centers:[useCoords?(resolvedCells[i]||{x:0.5,y:0.5}):{x:0.5,y:0.5}]}));
@@ -747,11 +778,11 @@
     const ucPresetNum=isV5Medium?0:resolveUcPresetNum(o.model,"none");
     // v3.35.6: NAI server quality/UC presets removed; always send None + qualityToggle:false.
     const extraUc=String(o.customUc||"").trim();
-    const baseStripMode=baseFullUndress?"full":(baseTopUndress?"top":(baseBotUndress?"bot":""));
+    const baseStripMode=baseEffectiveFull?"full":(baseTopUndress?"top":(baseBotUndress?"bot":""));
     let effectivePos=baseStripMode?stripOutfitTags(p.pos,baseStripMode):p.pos;
     let v5Transparent=false;
     try{v5Transparent=localStorage.getItem("rd_v5_transparent_v1")==="1";}catch(_){}
-    if(isV5AnyModel&&v5Transparent&&!/\btransparent[\s_]+background\b/i.test(String(effectivePos||""))){
+    if(isV5AnyModel&&v5Transparent&&!o._noTransparent&&!/\btransparent[\s_]+background\b/i.test(String(effectivePos||""))){
       effectivePos=effectivePos?(effectivePos+", transparent background"):"transparent background";
     }
     let baseNeg=p.neg;
@@ -812,7 +843,7 @@
             return true;
           });
         }
-        if(baseFullUndress||charStripModes.includes("full")){
+        if(baseEffectiveFull||charStripModes.includes("full")){
           for(const ct of ["clothes","dressed","outfit","uniform"]){const k=normNegKey(ct);if(!seenNeg.has(k)){seenNeg.add(k);framingDedup.push(ct);}}
         }
         const blocks=[fmtNegBlock("-3::",extraDedup),fmtNegBlock("-2::",framingDedup)].filter(Boolean);
@@ -825,6 +856,7 @@
     const runSteps=isV5Medium?14:+o.steps;
     const runModel=isV5Medium?"nai-diffusion-5-full-medium":o.model;
     const isV5Run=/^nai-diffusion-5/i.test(String(runModel||""));
+    const useVibe=!o._noRefs&&!isV5Run&&vibeRefs.length>0;
     const runSampler=isV5Medium?"k_euler_ancestral":(isV5Run&&o.sampler==="ddim_v3"?"k_euler_ancestral":o.sampler);
     const runNoise=isV5Run?((o.noise==="native"||o.noise==="karras")?o.noise:"karras"):(o.noise||"karras");
     const runRescale=isV5Medium?0:+(o.rescale||0);
@@ -832,8 +864,8 @@
       params_version:4,width:w,height:h,scale:+o.scale,sampler:runSampler,steps:runSteps,seed,n_samples:1,
       ucPreset:ucPresetNum,qualityToggle:false,dynamic_thresholding:(!isV5Run&&Boolean(o.decrisp)),controlnet_strength:1,legacy:false,
       add_original_image:false,cfg_rescale:runRescale,noise_schedule:runNoise,legacy_v3_extend:false,uncond_scale:1,
-      negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:(!isV5Run&&vibeRefs.length)?vibeRefs.map(v=>v.b64):[],reference_information_extracted_multiple:(!isV5Run&&vibeRefs.length)?vibeRefs.map(v=>Number(v.info??1)):[],
-      reference_strength_multiple:(!isV5Run&&vibeRefs.length)?vibeRefs.map(v=>Number(v.strength??0.6)):[],skip_cfg_above_sigma:(!isV5Run&&Boolean(o.varietyPlus))?(/nai-diffusion-4-5/i.test(runModel)?58:19):null,extra_noise_seed:seed,
+      negative_prompt:effectiveNeg,prompt:effectivePos,reference_image_multiple:useVibe?vibeRefs.map(v=>v.b64):[],reference_information_extracted_multiple:useVibe?vibeRefs.map(v=>Number(v.info??1)):[],
+      reference_strength_multiple:useVibe?vibeRefs.map(v=>Number(v.strength??0.6)):[],skip_cfg_above_sigma:(!isV5Run&&Boolean(o.varietyPlus))?(/nai-diffusion-4-5/i.test(runModel)?58:19):null,extra_noise_seed:seed,
       use_coords:useCoords,
       v4_prompt:{use_coords:useCoords,use_order:p.chars.length>0,caption:{base_caption:effectivePos,char_captions:cc}},
       legacy_uc:false,
@@ -1310,12 +1342,15 @@
       const estTok=words?Math.max(1,Math.round(words*1.25)):0;
       const tokLvl=estTok>450?"over":estTok>225?"near":"ok";
       const costTxt=preciseRefs.length?("+"+(preciseRefs.length*5)+" Anlas"):(freeNow?"무료":"유료");
-      const tagSet=new Set(allPos.toLowerCase().replace(/_/g," ").split(",").map(s=>s.replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,"").replace(/::$/,"").trim()).filter(Boolean));
+      const promptSets=[collectPositiveTags(pNow?.pos||"",new Set()),...(pNow?.chars||[]).map(c=>collectPositiveTags(c.text||"",new Set()))];
       const pairs=[];
+      const seenPair=new Set();
       const ants=(typeof mb560Antonyms!=="undefined"&&Array.isArray(mb560Antonyms))?mb560Antonyms:[];
       for(const [a,b] of ants){
         const na=String(a||"").toLowerCase().replace(/_/g," "),nb=String(b||"").toLowerCase().replace(/_/g," ");
-        if(na&&nb&&tagSet.has(na)&&tagSet.has(nb))pairs.push([a,b]);
+        if(!na||!nb)continue;
+        const pk=na+"|"+nb;
+        if(!seenPair.has(pk)&&promptSets.some(ts=>ts.has(na)&&ts.has(nb))){seenPair.add(pk);pairs.push([a,b]);}
       }
       pillEl._conflicts=pairs;
       pillEl.dataset.tokWarn=tokLvl;
@@ -2437,7 +2472,8 @@
               let t="";try{t=await res.text();}catch(e){}
               const failure=new Error(errMsg(res.status,t));failure.status=res.status;throw failure;
             }
-            const buf=await res.arrayBuffer();
+            let buf;
+            try{buf=await res.arrayBuffer();}catch(e){if(cancelled)throw new Error("__cancel");throw new Error(e&&e.name==="AbortError"?"응답이 너무 늦어요 (120초 초과). 잠시 뒤 다시 시도해 주세요.":"네트워크 연결이 끊겨 이미지를 받지 못했어요.");}
             if(cancelled)throw new Error("__cancel");
             img=await unzipFirstImage(buf);
           }
@@ -2579,7 +2615,7 @@
       const inp=$("rd-nai-key");const v=(inp.value||"").trim();
       if(!v){toast("키를 입력해 주세요.","warn");return;}
       if(!setKey(v)){toast("키를 저장하지 못했어요 (저장소 오류).","warn");return;}
-      inp.value="";refreshSettings();window.rdV3372RefreshSub?.(false);const d=$("rd-nai-settings");if(d)d.open=false;toast(/^pst-/.test(v)?"키 저장 완료":"키 저장 완료 (보통 pst-로 시작해요)","ok");return;}
+      inp.value="";refreshSettings();window.rdV3372RefreshSub?.(false);const d=$("rd-nai-settings");if(d&&!d.closest("dialog.mb5153-key-only-dialog[open]"))d.open=false;toast(/^pst-/.test(v)?"키 저장 완료":"키 저장 완료 (보통 pst-로 시작해요)","ok");return;}
     if(t.closest("#rd-nai-keyforget")){if(!setKey("")){toast("키 삭제에 실패했어요.","warn");return;}const inp=$("rd-nai-key");if(inp)inp.value="";refreshSettings();toast("키를 지웠어요","ok");return;}
   });
   document.addEventListener("keydown",ev=>{
@@ -3442,6 +3478,8 @@
       const dx=arr[1].x-arr[0].x,dy=arr[1].y-arr[0].y;
       return {dist:Math.max(10,Math.hypot(dx,dy)),mx:(arr[0].x+arr[1].x)/2,my:(arr[0].y+arr[1].y)/2};
     };
+    const clearFsPointers=()=>{clearTimeout(fsTapTimer);fsTapTimer=0;pts.clear();pX=null;pY=0;pId=null;dragMode=null;fsSwiped=false;root.style.background="";};
+    stage._rdClearFsPointers=clearFsPointers;
     stage.addEventListener("pointerdown",ev=>{
       if(ev.target.closest?.(".rd-fs-nav"))return;
       pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
@@ -3484,6 +3522,7 @@
       }
     },{passive:true});
     const finishPointer=ev=>{
+      if(!pts.has(ev.pointerId))return;
       pts.delete(ev.pointerId);
       if(dragMode==="pinch"){
         if(pts.size<2){
@@ -3512,9 +3551,14 @@
         else if(dy>85&&dy>Math.abs(dx)*1.25){fsSwiped=true;closeFullscreen();}
       }
     };
-    stage.addEventListener("pointerup",finishPointer,{passive:true});
-    stage.addEventListener("pointercancel",ev=>{
+    window.addEventListener("pointerup",finishPointer,{passive:true});
+    window.addEventListener("pointercancel",ev=>{
+      if(!pts.has(ev.pointerId))return;
       pts.delete(ev.pointerId);
+      if(dragMode==="pinch"){
+        if(pts.size<2){dragMode=null;pX=null;pId=null;applyFsTransform(true);}
+        return;
+      }
       if(pId===ev.pointerId){pX=null;pId=null;dragMode=null;root.style.background="";applyFsTransform(true);}
     },{passive:true});
     zoomBtn.addEventListener("click",()=>resetFsZoom(true));
@@ -3656,10 +3700,12 @@
   function closeFullscreen(){
     const root=$("rd-fs-viewer");
     if(!root||root.hidden)return false;
+    $("rd-fs-stage")?._rdClearFsPointers?.();
     resetFsZoom(false);
     fsReq++;root.hidden=true;document.body.classList.remove("rd-fs-open");
     clearFsTempUrl();
     const img=$("rd-fs-img");if(img)img.removeAttribute("src");
+    const navImg=$("rd-fs-navimg");if(navImg)navImg.removeAttribute("src");
     fsMode=null;fsItems=[];fsIdx=0;
     return true;
   }
@@ -3955,7 +4001,7 @@
     if(!p||!p.pos.trim()){toast("먼저 프롬프트를 만들어 주세요.","warn");return;}
     const pWithShot={...p,studio:true,_shotObj:typeof window.getCurrentShot==="function"?window.getCurrentShot():null};
     const base=getOpts();
-    const o=Object.assign({},base,{size:PREV_SIZE,steps:base.stepsLock?base.steps:PREV_STEPS,seedLock:false,seed:"",_noRefs:true,_noCustomCoords:true});
+    const o=Object.assign({},base,{size:PREV_SIZE,steps:base.stepsLock?base.steps:PREV_STEPS,seedLock:false,seed:"",_noRefs:true,_noCustomCoords:true,_noTransparent:true});
     const seed=randU32();
     const body=buildBody(pWithShot,o,seed);
     const frozen=freezeGenerationMeta(body,captureState(),"preview");
@@ -3968,7 +4014,8 @@
       try{res=await fetch(ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:ac.signal,credentials:"omit",referrerPolicy:"no-referrer"});}
       catch(e){if(cancelled)throw new Error("__cancel");throw new Error(e&&e.name==="AbortError"?"응답이 너무 늦어요 (120초 초과). 잠시 뒤 다시 시도해 주세요.":"네트워크/CORS 오류: NovelAI 서버에 연결하지 못했어요.");}
       if(!res.ok){if(res.status===429)noteStudioRateLimit(res.headers.get("Retry-After"));let tx="";try{tx=await res.text();}catch(e){}throw new Error(errMsg(res.status,tx));}
-      const buf=await res.arrayBuffer();
+      let buf;
+      try{buf=await res.arrayBuffer();}catch(e){if(cancelled)throw new Error("__cancel");throw new Error(e&&e.name==="AbortError"?"응답이 너무 늦어요 (120초 초과). 잠시 뒤 다시 시도해 주세요.":"네트워크 연결이 끊겨 미리보기를 받지 못했어요.");}
       if(cancelled)throw new Error("__cancel");
       const img=await unzipFirstImage(buf);
       const blob=new Blob([img.data],{type:mimeOf(img.name)});
@@ -4035,7 +4082,7 @@
     };
     const baseModelKey=String(o.model||"").replace(/-inpainting$/i,"");
     const inpaintModel=INPAINT_MODEL_MAP[baseModelKey]||"nai-diffusion-4-5-full-inpainting";
-    const body=buildBody(p,{...o,model:inpaintModel,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true,_noFramingUc:true},seed);
+    const body=buildBody(p,{...o,model:inpaintModel,effort:isV5MediumInpaint?"medium":"high",size:normW+"x"+normH,qualityPreset:"default",customQuality:"",customUc:"",_noRefs:true,_noCustomCoords:true,_noFramingUc:true,_noTransparent:true},seed);
     const stVal=Math.max(0.05,Math.min(1,Number(strength)||1));
     body.model=inpaintModel;
     body.action="infill";
@@ -4083,7 +4130,8 @@
           let t="";try{t=await res.text();}catch(e){}
           const err=new Error(errMsg(res.status,t));err.status=res.status;throw err;
         }
-        const buf=await res.arrayBuffer();
+        let buf;
+        try{buf=await res.arrayBuffer();}catch(fe){if(cancelled)throw new Error("__cancel");throw new Error(fe&&fe.name==="AbortError"?"응답이 너무 늦어요 (120초 초과). 잠시 뒤 다시 시도해 주세요.":"네트워크 연결이 끊겨 인페인트 결과를 받지 못했어요.");}
         if(cancelled)throw new Error("__cancel");
         const img=await unzipFirstImage(buf);
         if(cancelled)throw new Error("__cancel");
@@ -4247,6 +4295,7 @@
     d.addEventListener("click",ev=>{if(ev.target.closest("[data-close]")||ev.target===d){d.close();}});
     d.querySelector("#mb570-dir-run").addEventListener("click",async()=>{
       if(busy||window.rd210PoseBusy?.()){toast("현재 다른 생성 작업이 진행 중이에요.","warn");return;}
+      if(Date.now()<studioRateLimitUntil){const left=Math.ceil((studioRateLimitUntil-Date.now())/1000);toast("요청 한도 대기 중이에요. "+left+"초 뒤 다시 시도해 주세요.","warn");return;}
       if(navigator.onLine===false){toast("오프라인 상태예요. 네트워크 연결을 확인해 주세요.","warn");return;}
       const btn=d.querySelector("#mb570-dir-run");btn.disabled=true;btn.textContent="처리 중…";
       setBusy(true);dirAC=new AbortController();
@@ -4273,7 +4322,12 @@
         window.AndroidBridge?.hapticKind?.("success","normal");
         toast("NAI 공식 보정("+reqType+") 완료 · 보관함에 저장됐어요.","ok");
         d.close();
-        if(saved){await galPaint();const idx=galItems.findIndex(x=>x.id===saved.id);if(idx>=0)viewOpen(idx);}
+        if(saved){
+          await galPaint();
+          let idx=galItems.findIndex(x=>x.id===saved.id);
+          if(idx<0&&libMode!=="hist"){libMode="hist";await galPaint();idx=galItems.findIndex(x=>x.id===saved.id);}
+          if(idx>=0)viewOpen(idx);
+        }
       }catch(err){
         if(err?.name==="AbortError"){if(d.open)toast("응답이 너무 늦거나 취소됐어요.","warn");}
         else toast("보정 실패: "+(err?.message||err),"warn");
@@ -4308,6 +4362,7 @@
     });
     d.querySelector("#mb570-enh-run").addEventListener("click",async()=>{
       if(busy||window.rd210PoseBusy?.()){toast("현재 다른 생성 작업이 진행 중이에요.","warn");return;}
+      if(Date.now()<studioRateLimitUntil){const left=Math.ceil((studioRateLimitUntil-Date.now())/1000);toast("요청 한도 대기 중이에요. "+left+"초 뒤 다시 시도해 주세요.","warn");return;}
       if(navigator.onLine===false){toast("오프라인 상태예요. 네트워크 연결을 확인해 주세요.","warn");return;}
       const btn=d.querySelector("#mb570-enh-run");btn.disabled=true;btn.textContent="생성 중…";
       setBusy(true);enhAC=new AbortController();
@@ -4315,11 +4370,13 @@
       try{
         const b64=await blobToBase64Pure(srcBlob);const {w,h}=await getImageDims(srcBlob);
         const up=d.querySelector("#mb570-enh-up").checked;
-        const tw=up?Math.min(1536,Math.round(w*1.5/64)*64):w,th=up?Math.min(1536,Math.round(h*1.5/64)*64):h;
+        const scaleUp=up?Math.min(1.5,1536/Math.max(w||1,h||1)):1;
+        const tw=Math.max(64,Math.round((w*scaleUp)/64)*64),th=Math.max(64,Math.round((h*scaleUp)/64)*64);
         const o=getOpts();const seed=randU32();
         const prevChars=Array.isArray(rec.meta?.chars)?rec.meta.chars.map(c=>({text:c.prompt||"",uc:c.uc||"",cell:c.cell||null})):[];
-        const body=buildBody({pos:rec.meta?.prompt||"",neg:rec.meta?.uc||"",chars:prevChars},{...o,size:tw+"x"+th,_noRefs:true,_noCustomCoords:true},seed);
+        const body=buildBody({pos:rec.meta?.prompt||"",neg:rec.meta?.uc||"",chars:prevChars},{...o,size:tw+"x"+th,_noRefs:true,_noCustomCoords:true,_noTransparent:true},seed);
         body.action="img2img";body.parameters.image=b64;body.parameters.strength=Number(sEl.value);body.parameters.noise=Number(nEl.value);
+        const frozenBody={...body,parameters:{...body.parameters,image:"[img2img]"}};
         const resp=await fetch(ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+k,"Content-Type":"application/json","Accept":"*/*"},body:JSON.stringify(body),signal:enhAC.signal,credentials:"omit",referrerPolicy:"no-referrer"});
         if(!resp.ok){
           if(resp.status===429)noteStudioRateLimit(resp.headers.get("Retry-After"));
@@ -4328,12 +4385,18 @@
         }
         const ab=await resp.arrayBuffer();const raw=await unzipFirstImage(ab);
         const outBlob=raw instanceof Blob?raw:new Blob([raw.data],{type:mimeOf(raw.name||"image.png")});
-        const saved=await galAdd(outBlob,{...(rec.meta||{}),model:body.model,width:tw,height:th,size:tw+"x"+th,steps:body.parameters.steps,scale:body.parameters.scale,sampler:body.parameters.sampler,noise:body.parameters.noise_schedule,rescale:body.parameters.cfg_rescale,seed,enhanced:true,lineage:{parentId:rec.id,kind:"enhance"},createdAt:Date.now()});
+        const frozen=freezeGenerationMeta(frozenBody,rec.meta?.builderState||captureState(),"enhance");
+        const saved=await galAdd(outBlob,{...(rec.meta||{}),...frozen,...sentPromptMeta(frozen.body),model:body.model,width:tw,height:th,size:tw+"x"+th,steps:body.parameters.steps,scale:body.parameters.scale,sampler:body.parameters.sampler,noise:body.parameters.noise_schedule,rescale:body.parameters.cfg_rescale,seed,enhanced:true,lineage:{parentId:rec.id,kind:"enhance"},createdAt:Date.now()});
         galRefreshCount();
         window.AndroidBridge?.hapticKind?.("success","normal");
         toast("화질 보강 완료 · 보관함에 저장됐어요.","ok");
         d.close();
-        if(saved){await galPaint();const idx=galItems.findIndex(x=>x.id===saved.id);if(idx>=0)viewOpen(idx);}
+        if(saved){
+          await galPaint();
+          let idx=galItems.findIndex(x=>x.id===saved.id);
+          if(idx<0&&libMode!=="hist"){libMode="hist";await galPaint();idx=galItems.findIndex(x=>x.id===saved.id);}
+          if(idx>=0)viewOpen(idx);
+        }
       }catch(err){
         if(err?.name==="AbortError"){if(d.open)toast("응답이 너무 늦거나 취소됐어요.","warn");}
         else toast("화질 보강 실패: "+(err?.message||err),"warn");

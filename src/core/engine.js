@@ -10360,7 +10360,11 @@ function safeRemoveStorage(key,opts={}){
 function captureUndoSnapshot(storageKey=null,viewOnly=false){
   if(ignoreUndo)return null;
   let storage=null;
-  if(storageKey){try{storage=[storageKey,localStorage.getItem(storageKey)];}catch(error){notifyStorageError(error);return null;}}
+  if(Array.isArray(storageKey)){
+    const entries=[];
+    try{for(const k of storageKey){if(k)entries.push([k,localStorage.getItem(k)]);}}catch(error){notifyStorageError(error);return null;}
+    if(entries.length)storage={multi:true,entries};
+  }else if(storageKey){try{storage=[storageKey,localStorage.getItem(storageKey)];}catch(error){notifyStorageError(error);return null;}}
   return {state:JSON.parse(JSON.stringify(captureState())),storage,
     view:{poseQuery:document.getElementById("pose-search").value,
       poseFavOnly,copySlotKeep,seqIntroMode,
@@ -10489,14 +10493,25 @@ window.undoLast=async function(){
   const snap=undoStack[undoStack.length-1];
   const {state,storage,view,sequence,viewOnly}=snap;
   if(snap.artistThumb){if(rd210ThumbWriting)return;try{await rd210WritePhoto(snap.artistThumb.key,snap.artistThumb.blob,false);}catch(e){window.rdToast?.(e.message,"warn");return;}const index=undoStack.indexOf(snap);if(index>=0)undoStack.splice(index,1);window.rdV28UndoChanged?.();paintUndoButton();return;}
-  let restoredKey=null;
+  const restoredKeys=[];
   if(storage){
-    const [key,value]=storage;
-    const restored=value===null?safeRemoveStorage(key):safeSetStorage(key,value);
-    if(!restored)return;
-    restoredKey=key;
-    if(key==="mb_refine_overrides_v1")window.rdMb401Codex?.applyAllRefineOverrides();
-    if(key==="mb_custom_chips_v1"||key==="mb_shot_overrides_v1"||key==="mb_refine_tag_overrides_v1"||key===PROMPT_OVERRIDES_KEY)window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
+    const pairs=(storage&&!Array.isArray(storage)&&storage.multi&&Array.isArray(storage.entries))?storage.entries:[storage];
+    const prevVals=pairs.map(([k])=>{try{return [k,localStorage.getItem(k)];}catch(_){return [k,null];}});
+    let okCount=0;
+    for(const [key,value] of pairs){
+      const restored=value===null?safeRemoveStorage(key):safeSetStorage(key,value);
+      if(!restored){
+        for(let i=okCount-1;i>=0;i--){
+          const [rk,rv]=prevVals[i];
+          if(rv===null)safeRemoveStorage(rk,{silent:true});else safeSetStorage(rk,rv,{silent:true});
+        }
+        return;
+      }
+      okCount++;
+      restoredKeys.push(key);
+    }
+    if(restoredKeys.includes("mb_refine_overrides_v1"))window.rdMb401Codex?.applyAllRefineOverrides();
+    if(restoredKeys.some(k=>k==="mb_custom_chips_v1"||k==="mb_shot_overrides_v1"||k==="mb_refine_tag_overrides_v1"||k===PROMPT_OVERRIDES_KEY))window.rdMb401Codex?.syncCustomChipsAfterUndo?.();
   }
   undoStack.pop();
   window.rdV28UndoChanged?.();
@@ -10530,17 +10545,17 @@ window.undoLast=async function(){
     window.rdSyncCanvasDock?.();
     window.rdRefreshCanvasQuickSheet?.();
   }
-  if(restoredKey===ARTIST_VAULT_KEY){paintArtistVault();refreshArtistMixerOptions();}
-  if(restoredKey===CHAR_CUSTOM_KEY||restoredKey===FAVORITES_KEY){
+  if(restoredKeys.includes(ARTIST_VAULT_KEY)){paintArtistVault();refreshArtistMixerOptions();}
+  if(restoredKeys.includes(CHAR_CUSTOM_KEY)||restoredKeys.includes(FAVORITES_KEY)){
     paintCharacters(getActiveSingle("group-char"));
     syncCharEditorFromSelection();
   }
-  if(restoredKey===FAVORITES_KEY)updateOptionsByCount();
-  if(restoredKey===ART_STYLES_KEY){paintArtStyles();syncArtEditorFromSelection();paintArtResult();}
-  if(restoredKey===PRESETS_KEY)paintPresetButtons();
-  if(restoredKey===HISTORY_KEY)paintHistory();
-  if(restoredKey===MIX_RECIPES_KEY)rd210PaintRecipes();
-  if(restoredKey===PROJECT_KEY)window.rdOnProjectsRestored?.();
+  if(restoredKeys.includes(FAVORITES_KEY))updateOptionsByCount();
+  if(restoredKeys.includes(ART_STYLES_KEY)){paintArtStyles();syncArtEditorFromSelection();paintArtResult();}
+  if(restoredKeys.includes(PRESETS_KEY))paintPresetButtons();
+  if(restoredKeys.includes(HISTORY_KEY))paintHistory();
+  if(restoredKeys.includes(MIX_RECIPES_KEY))rd210PaintRecipes();
+  if(restoredKeys.includes(PROJECT_KEY))window.rdOnProjectsRestored?.();
   if(viewOnly){paintAutoRollToggle();paintCopybar();}
   paintUndoButton();
   }finally{undoBusy=false;}
@@ -12167,16 +12182,18 @@ function restoreBackup(data,validateOnly=false){
           }else if(!strings(entry.addTags)||!strings(entry.removeTags))reject();
         }
       }
-      if(!ALLOW_EXTRAS.has(ek)||typeof ev!=="string"||ev.length>200000)continue;
+      if(!ALLOW_EXTRAS.has(ek)||typeof ev!=="string")continue;
+      const maxLen=ek==="mb513_scene_presets_v1"?1000000:200000;
+      if(ev.length>maxLen){if(ek==="mb513_scene_presets_v1")reject();continue;}
       if(ek==="mb_custom_chips_v1"||ek==="mb_custom_chips_active_v1"||ek==="mb_refine_tags_active_v1"||ek==="mb_cast_slots_v1"||ek==="mb_codex_recent_v1"||ek==="mb513_scene_presets_v1"||ek==="rd_recent_chars_v1"){
-        try{if(!Array.isArray(JSON.parse(ev)))continue;}catch(_){continue;}
-      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"||ek==="mb_tag_cooccur_v1"||ek==="rd_android_haptic_v1"||ek==="mb_tab_tags_v1"||ek==="mb_hidden_builtins_v1"){
+        try{if(!Array.isArray(JSON.parse(ev))){if(ek==="mb513_scene_presets_v1")reject();continue;}}catch(_){if(ek==="mb513_scene_presets_v1")reject();continue;}
+      }else if(ek==="mb_shot_overrides_v1"||ek==="mb_refine_tag_overrides_v1"||ek==="mb_tag_cooccur_v1"||ek==="rd_android_haptic_v1"||ek==="mb_tab_tags_v1"||ek==="mb_hidden_builtins_v1"||ek==="mb513_user_tag_overrides_v1"){
         try{if(!record(JSON.parse(ev)))continue;}catch(_){continue;}
       }else if(ek==="mb_rel_mode_v1"){
         if(ev!=="mix"&&ev!=="tab")continue;
       }else if(ek==="mb_tab_sort_v1"){
         if(ev!=="pop"&&ev!=="recent"&&ev!=="ko")continue;
-      }else if(ek==="rd_v5_transparent_v1"){
+      }else if(ek==="rd_v5_transparent_v1"||ek==="rd_ob_motion_v1"){
         if(ev!=="0"&&ev!=="1")continue;
       }else if(ek==="rd_builder_last_tab_v1"){
         if(!ev||ev.length>64)continue;
@@ -12263,6 +12280,8 @@ window.downloadSelfHTML=function(){
   const clone=document.documentElement.cloneNode(true);
   clone.querySelectorAll("[data-flow-search-hide]").forEach(n=>n.removeAttribute("data-flow-search-hide"));
   clone.removeAttribute("data-ob-reduced");clone.querySelectorAll("[data-ob-busy],[data-ob-success]").forEach(n=>{n.removeAttribute("data-ob-busy");n.removeAttribute("data-ob-success")});
+  const cloneBody=clone.querySelector("body");
+  if(cloneBody){for(const c of [...cloneBody.classList]){if(/^mb513-/.test(c)||c==="mb313-keyboard"||c==="mb5103-kbd-compact")cloneBody.classList.remove(c);}}
   clone.querySelectorAll("[data-rd-ephemeral],.wave-undo").forEach(n=>n.remove());
   clone.querySelectorAll(".wave-split").forEach(w=>{const b=w.firstElementChild;if(b&&!b.classList.contains("wave-pencil"))w.replaceWith(b);else w.remove();});
   clone.querySelectorAll(".hf015-legacy").forEach(n=>n.replaceWith(...n.childNodes));

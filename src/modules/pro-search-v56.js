@@ -33,37 +33,40 @@ const mb560Query=(()=>{
  const skip=new Set(['하는','되는','있는','하고','그리고','하면서','같이','오는','내리는','부는','입고','신고','쓰고','들고','채로','상태로','with','and','the']);
  const suffix=/(?:하는|되는|에서|으로|에게|처럼|까지|부터|의|을|를|이|가|은|는|에|로|한|된|며|고)$/;
  const colors={검정색:'black',검은색:'black',검정:'black',검은:'black',블랙:'black',흑색:'black',흑:'black',하얀색:'white',흰색:'white',하얀:'white',흰:'white',화이트:'white',백색:'white',백:'white',빨간색:'red',빨강색:'red',붉은색:'red',빨간:'red',빨강:'red',붉은:'red',레드:'red',진홍:'crimson',파란색:'blue',파랑색:'blue',파란:'blue',파랑:'blue',블루:'blue',하늘색:'light blue',네이비:'navy',남색:'dark blue',민트색:'mint',민트:'mint',초록색:'green',녹색:'green',초록:'green',그린:'green',핑크색:'pink',분홍색:'pink',핑크:'pink',분홍:'pink',보라색:'purple',보라:'purple',퍼플:'purple',연보라:'lavender',금발:'blonde',노란색:'yellow',노랑색:'yellow',노란:'yellow',노랑:'yellow',주황색:'orange',주황:'orange',오렌지:'orange',갈색:'brown',브라운:'brown',은색:'silver',은발:'silver',회색:'grey',그레이:'grey',베이지색:'beige',베이지:'beige',금색:'gold',골드:'gold',투명:'transparent',젖은:'wet',찢어진:'torn',시스루:'see-through',비치는:'see-through',광택:'shiny',유광:'glossy',라텍스:'latex',가죽:'leather',데님:'denim',청:'denim',니트:'knit',벨벳:'velvet',실크:'silk',줄무늬:'striped',스트라이프:'striped',체크:'plaid',물방울:'polka dot',꽃무늬:'floral',레이스:'lace',프릴:'frilled',긴:'long',짧은:'short',타이트:'tight',헐렁한:'loose',오버핏:'oversized',민소매:'sleeveless',반팔:'short sleeves',긴팔:'long sleeves'};
- const nouns={'가터벨트':'garter belt','스타킹':'thighhighs','팬티스타킹':'pantyhose','니삭스':'thighhighs','양말':'socks','셔츠':'shirt','와이셔츠':'dress shirt','블라우스':'blouse','티셔츠':'t-shirt','니트':'sweater','스웨터':'sweater','후드':'hoodie','후드티':'hoodie','가디건':'cardigan','조끼':'vest','코트':'coat','트렌치코트':'trench coat','재킷':'jacket','자켓':'jacket','블레이저':'blazer','망토':'cape','치마':'skirt','스커트':'skirt','미니스커트':'miniskirt','플리츠스커트':'pleated skirt','바지':'pants','청바지':'jeans','반바지':'shorts','레깅스':'leggings','드레스':'dress','원피스':'dress','웨딩드레스':'wedding dress','이브닝드레스':'evening gown','정장':'suit','교복':'school uniform','세일러복':'sailor uniform','메이드복':'maid','수영복':'swimsuit','비키니':'bikini','유카타':'yukata','기모노':'kimono','한복':'hanbok','치파오':'china dress','앞치마':'apron','속옷':'underwear','브라':'bra','팬티':'panties','란제리':'lingerie','코르셋':'corset','바디수트':'bodysuit','레오타드':'leotard','잠옷':'pajamas','장갑':'gloves','손가락장갑':'fingerless gloves','리본':'ribbon','넥타이':'necktie','나비넥타이':'bowtie','스카프':'scarf','목도리':'scarf','초커':'choker','목걸이':'necklace','귀걸이':'earrings','반지':'ring','팔찌':'bracelet','시계':'watch','벨트':'belt','가방':'bag','백팩':'backpack','우산':'umbrella','모자':'hat','베레모':'beret','캡':'cap','왕관':'crown','티아라':'tiara','헤드폰':'headphones','안경':'glasses','선글라스':'sunglasses','마스크':'mask','안대':'eyepatch','구두':'shoes','하이힐':'high heels','부츠':'boots','운동화':'sneakers','로퍼':'loafers','샌들':'sandals','슬리퍼':'slippers','머리':'hair','머리카락':'hair','포니테일':'ponytail','트윈테일':'twintails','단발':'short hair','장발':'long hair','앞머리':'bangs','눈':'eyes','입술':'lips','날개':'wings','꼬리':'tail','귀':'ears','뿔':'horns','배경':'background','하늘':'sky','구름':'clouds','바다':'ocean','숲':'forest','방':'room','침대':'bed','소파':'sofa','창문':'window','꽃':'flowers','장미':'rose','검':'sword','총':'gun','책':'book','컵':'cup','밤':'night','낮':'day','비':'rain','눈꽃':'snow','미소':'smile','웃음':'smile','홍조':'blush','눈물':'tears','역광':'backlighting','노을':'sunset','달빛':'moonlight','햇살':'sunlight'};
+ const nouns={'가터벨트':'garter belt','스타킹':'thighhighs','팬티스타킹':'pantyhose','니삭스':'thighhighs','양말':'socks','셔츠':'shirt','와이셔츠':'dress shirt','블라우스':'blouse','티셔츠':'t-shirt','니트':'sweater','스웨터':'sweater','후드':'hoodie','후드티':'hoodie','가디건':'cardigan','조끼':'vest','코트':'coat','트렌치코트':'trench coat','재킷':'jacket','자켓':'jacket','블레이저':'blazer','망토':'cape','치마':'skirt','스커트':'skirt','미니스커트':'miniskirt','플리츠스커트':'pleated skirt','바지':'pants','청바지':'jeans','반바지':'shorts','레깅스':'leggings','드레스':'dress','원피스':'dress','웨딩드레스':'wedding dress','이브닝드레스':'evening gown','정장':'suit','교복':'school uniform','세일러복':'serafuku','메이드복':'maid','수영복':'swimsuit','비키니':'bikini','유카타':'yukata','기모노':'kimono','한복':'hanbok','치파오':'china dress','앞치마':'apron','속옷':'underwear','브라':'bra','팬티':'panties','란제리':'lingerie','코르셋':'corset','바디수트':'bodysuit','레오타드':'leotard','잠옷':'pajamas','장갑':'gloves','손가락장갑':'fingerless gloves','리본':'ribbon','넥타이':'necktie','나비넥타이':'bowtie','스카프':'scarf','목도리':'scarf','초커':'choker','목걸이':'necklace','귀걸이':'earrings','반지':'ring','팔찌':'bracelet','시계':'watch','벨트':'belt','가방':'bag','백팩':'backpack','우산':'umbrella','모자':'hat','베레모':'beret','캡':'baseball cap','왕관':'crown','티아라':'tiara','헤드폰':'headphones','안경':'glasses','선글라스':'sunglasses','마스크':'mask','안대':'eyepatch','구두':'shoes','하이힐':'high heels','부츠':'boots','운동화':'sneakers','로퍼':'loafers','샌들':'sandals','슬리퍼':'slippers','머리':'hair','머리카락':'hair','포니테일':'ponytail','트윈테일':'twintails','단발':'short hair','장발':'long hair','앞머리':'bangs','눈':'eyes','입술':'lips','날개':'wings','꼬리':'tail','귀':'ears','뿔':'horns','배경':'background','하늘':'sky','구름':'cloud','바다':'ocean','숲':'forest','방':'room','침대':'bed','소파':'couch','창문':'window','꽃':'flower','장미':'rose','검':'sword','총':'gun','책':'book','컵':'cup','밤':'night','낮':'day','비':'rain','눈꽃':'snow','미소':'smile','웃음':'smile','홍조':'blush','눈물':'tears','역광':'backlighting','노을':'sunset','달빛':'moonlight','햇살':'sunlight'};
  /* v5.15.0: Korean multi-word phrase interpreter (longest-first greedy match) */
  const koPhrases=[
-  ['바람에 날리는 머리','windblown hair'],['바람에 흩날리는 머리','windblown hair'],['바람에 날리는','wind'],
+  ['바람에 날리는 머리','floating hair'],['바람에 흩날리는 머리','floating hair'],['바람에 날리는','wind'],
   ['위에서 내려다보는','from above'],['위에서 내려다봄','from above'],['아래에서 올려다보는','from below'],['아래에서 올려다봄','from below'],
   ['눈을 감고','closed eyes'],['눈 감고','closed eyes'],['눈을 감은','closed eyes'],['눈 감은','closed eyes'],['반쯤 감은 눈','half-closed eyes'],
   ['고개를 돌리고','turning head'],['고개 돌리고','turning head'],['고개를 돌린','turning head'],['고개 돌린','turning head'],
   ['고개 숙이고','head down'],['고개 젖히고','head back'],
-  ['뒤돌아보며','looking back'],['뒤돌아보는','looking back'],['뒤돌아보고','looking back'],['어깨 너머로','looking over shoulder'],
+  ['뒤돌아보며','looking back'],['뒤돌아보는','looking back'],['뒤돌아보고','looking back'],['어깨 너머로','looking back'],
   ['비가 오는','rain'],['비 오는','rain'],['비오는','rain'],['비 내리는','rain'],['눈이 오는','snowing'],['눈 오는','snowing'],['눈 내리는','snowing'],
   ['정면 바라보는','looking at viewer'],['카메라 바라보는','looking at viewer'],['시선 회피','looking away'],['옆을 보는','looking to the side'],
   ['활짝 웃는','laughing'],['활짝 웃음','laughing'],['입 벌리고','open mouth'],['입 다물고','closed mouth'],['혀 내밀고','tongue out'],['입술 깨물고','biting own lip'],
   ['손 잡고','holding hands'],['팔짱 끼고','crossed arms'],['다리 꼬고','crossed legs'],['무릎 꿇고','kneeling'],
-  ['벽에 기대어','leaning on wall'],['창문 밖','looking out window'],['허리 꺾고','arched back'],
+  ['벽에 기대어','leaning on wall'],['창문 밖','looking outside'],['허리 꺾고','arched back'],
   ['가슴 가리고','covering breasts'],['치마 들추고','skirt lift'],['옷 들추고','clothes lift'],
-  ['상의 탈의','topless'],['하의 탈의','bottomless'],['젖은 옷','wet clothes'],['찢어진 옷','torn clothes'],['비치는 옷','see-through'],
+  ['상의 탈의','topless'],['하의 탈의','bottomless'],['젖은 옷','wet clothes'],['찢어진 옷','torn clothes'],['비치는 옷','see-through clothes'],
   ['밤 하늘','night sky'],['밤하늘','night sky'],['해 질 녘','sunset'],['노을 지는','sunset']
  ];
  const colorKeysDesc=Object.keys(colors).sort((a,b)=>b.length-a.length);
  const nounKeysDesc=Object.keys(nouns).sort((a,b)=>b.length-a.length);
  function matchColorToken(tok){
+  if(Object.hasOwn(colors,tok))return colors[tok];
   const clean=tok.replace(/(?:의|은|는|이|가|을|를|에|로)$/,'');
   if(Object.hasOwn(colors,clean))return colors[clean];
   const noSaek=clean.replace(/색$/,'');
   if(noSaek&&Object.hasOwn(colors,noSaek))return colors[noSaek];
   return null;
  }
- function matchNounToken(tok){
+ function matchNounToken(tok,allowAscii=false){
+  if(Object.hasOwn(nouns,tok))return nouns[tok];
+  if(Object.hasOwn(colors,tok))return null;
   const clean=tok.replace(/(?:에서|으로|에게|처럼|까지|부터|의|을|를|이|가|은|는|에|로|과|와|랑|이랑)$/,'');
   if(Object.hasOwn(nouns,clean))return nouns[clean];
-  if(/^[a-z][a-z0-9-]*$/i.test(clean))return fold(clean);
+  if(allowAscii&&/^[a-z][a-z0-9-]*$/i.test(clean))return fold(clean);
   return null;
  }
  function resolveColorNoun(cVal,nVal,records){
@@ -80,7 +83,7 @@ const mb560Query=(()=>{
   if(modRec&&nounRec)return {tags:[modRec.nai||modRec.tag,nounRec.nai||nounRec.tag]};
   return null;
  }
- function parse(raw,syn){
+ function parse(raw,syn,exactKo){
   const tokens=String(raw||'').slice(0,220).trim().split(/\s+/).filter(Boolean);
   const exclusions=[],uc=[],terms=[];
   for(const src of tokens){
@@ -88,14 +91,15 @@ const mb560Query=(()=>{
    const t=fold(p===terms?src:src.slice(1));
    if(!t||skip.has(t))continue;
    const tail=t.replace(suffix,'');
-   const key=/[가-힣]/.test(t)&&tail.length>=2&&!Object.hasOwn(syn,t)?tail:t;
+   const keepExact=Object.hasOwn(syn,t)||Object.hasOwn(colors,t)||Object.hasOwn(nouns,t)||(exactKo&&typeof exactKo.has==='function'&&exactKo.has(compact(t)));
+   const key=/[가-힣]/.test(t)&&tail.length>=2&&!keepExact?tail:t;
    p.push(key);
   }
   return {tokens,exclusions,uc,terms};
  }
  function compound(q,records){
   let work=fold(q);
-  if(!work)return null;
+  if(!work||!/[가-힣]/.test(work))return null;
   const resolvedTags=[];
   const resolvedRecs=[];
   const pushTag=tag=>{
@@ -122,19 +126,19 @@ const mb560Query=(()=>{
    if(skip.has(tok)){used[i]=true;continue;}
    /* 2a) Adjacent pair: [color, noun] OR [noun, color] (order-independent!) */
    if(i+1<rawToks.length&&!used[i+1]){
-    const c1=matchColorToken(tok),n2=matchNounToken(rawToks[i+1]);
+    const c1=matchColorToken(tok),n2=matchNounToken(rawToks[i+1],true);
     if(c1&&n2){
      const hit=resolveColorNoun(c1,n2,records);
      if(hit){hit.tags.forEach(pushTag);used[i]=used[i+1]=true;continue;}
     }
-    const n1=matchNounToken(tok),c2=matchColorToken(rawToks[i+1]);
+    const n1=matchNounToken(tok,true),c2=matchColorToken(rawToks[i+1]);
     if(n1&&c2){
      const hit=resolveColorNoun(c2,n1,records);
      if(hit){hit.tags.forEach(pushTag);used[i]=used[i+1]=true;continue;}
     }
    }
-   /* 2b) Standalone exact/known noun first (e.g. '청바지' -> 'jeans' before glued color split) */
-   const exactNoun=matchNounToken(tok);
+   /* 2b) Standalone known Korean noun first (e.g. '청바지' -> 'jeans' before glued color split) */
+   const exactNoun=matchNounToken(tok,false);
    if(exactNoun&&records.has(exactNoun)&&(resolvedTags.length||rawToks.length>=2)){
     pushTag(exactNoun);used[i]=true;continue;
    }
@@ -143,7 +147,7 @@ const mb560Query=(()=>{
    for(const ck of colorKeysDesc){
     if(tok.startsWith(ck)&&tok.length>ck.length){
      const rest=tok.slice(ck.length).replace(/^색/,'');
-     const nv=matchNounToken(rest);
+     const nv=matchNounToken(rest,false);
      if(nv){
       const hit=resolveColorNoun(colors[ck],nv,records);
       if(hit){hit.tags.forEach(pushTag);used[i]=true;gluedHit=true;break;}
@@ -152,8 +156,8 @@ const mb560Query=(()=>{
    }
    if(gluedHit)continue;
   }
-  if(!resolvedTags.length)return null;
-  if(resolvedTags.length===1&&resolvedRecs.length===1&&used.every(Boolean)){
+  if(!resolvedTags.length||!used.every(Boolean))return null;
+  if(resolvedTags.length===1&&resolvedRecs.length===1){
    return {record:resolvedRecs[0]};
   }
   return {tags:resolvedTags,records:resolvedRecs};
