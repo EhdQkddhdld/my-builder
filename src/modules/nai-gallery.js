@@ -4548,15 +4548,16 @@
       const validSamplers=new Set(SAMPLERS.map(x=>x[0]));
       const validNoises=new Set(NOISE.map(x=>x[0]));
       const normalizeSampler=(raw)=>{
-        const s=String(raw||"").trim().toLowerCase();
-        if(!s)return "";
-        if(validSamplers.has(s))return s;
+        const rawLow=String(raw||"").trim().toLowerCase();
+        if(!rawLow)return "";
+        if(validSamplers.has(rawLow))return rawLow;
+        const s=rawLow.replace(/_/g," ");
         if(/euler\s*a|euler\s*ancestral/.test(s))return "k_euler_ancestral";
         if(/^euler$/.test(s))return "k_euler";
-        if(/dpm\+\+\s*2s\s*a/.test(s))return "k_dpmpp_2s_ancestral";
-        if(/dpm\+\+\s*2m\s*sde/.test(s))return "k_dpmpp_2m_sde";
-        if(/dpm\+\+\s*2m/.test(s))return "k_dpmpp_2m";
-        if(/dpm\+\+\s*sde/.test(s))return "k_dpmpp_sde";
+        if(/(?:dpm\+\+|dpmpp)\s*2s\s*a/.test(s))return "k_dpmpp_2s_ancestral";
+        if(/(?:dpm\+\+|dpmpp)\s*2m\s*sde/.test(s))return "k_dpmpp_2m_sde";
+        if(/(?:dpm\+\+|dpmpp)\s*2m/.test(s))return "k_dpmpp_2m";
+        if(/(?:dpm\+\+|dpmpp)\s*sde/.test(s))return "k_dpmpp_sde";
         if(/ddim/.test(s))return "ddim_v3";
         return "";
       };
