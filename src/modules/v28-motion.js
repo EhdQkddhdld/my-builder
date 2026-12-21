@@ -261,6 +261,7 @@ function initV29Motion(){
   if(e.target?.closest?.("#r25-tabs,.mb313-stage-nav,.rd-v30-launch,.mb312-poses,.mb312-shot-cards"))v29ScheduleSync(false);
  },{passive:true});
  v29Ob=new MutationObserver(records=>{
+  if(v29SyncRaf||reduce())return;
   for(const r of records){
    if(r.target.classList?.contains("rd-v29-pill"))continue;
    if(r.type==="attributes"){

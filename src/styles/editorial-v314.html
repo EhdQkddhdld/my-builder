@@ -5857,7 +5857,7 @@ body.rd-v30.mb513-is-dragging #mb332-canvas-dock .mb551-tray-list{
 #mb515-update-bar .mb515-upd-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
 #mb515-update-bar .mb515-upd-go{
  min-height:44px;padding:0 14px;border-radius:10px;border:0;
- background:#4f6df5;color:#fff;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap
+ background:#4350ba;color:#fff;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap
 }
 #mb515-update-bar .mb515-upd-close{
  min-width:44px;min-height:44px;padding:0 8px;border-radius:10px;
@@ -6742,5 +6742,161 @@ body.rd-v30 dialog.mb334-set-dialog .mb335-basic-acts > button.mb5153-danger-btn
 }
 body.rd-v30.rd-theme-light dialog.mb334-set-dialog .mb335-basic-acts > button.mb5153-danger-btn{
   color:#b91c1c!important;border-color:rgba(220,38,38,.38)!important;background:rgba(220,38,38,.06)!important;
+}
+
+/* === v5.16.0 Wave 3: Dark UX Polish, Touch Targets, Reduced Motion, Narrow Tray Wrap === */
+html[data-ob-reduced] *,
+html[data-ob-reduced] *::before,
+html[data-ob-reduced] *::after{
+  animation-duration:0.001ms!important;
+  animation-iteration-count:1!important;
+  transition-duration:0.001ms!important;
+  scroll-behavior:auto!important;
+}
+/* 344px home card PNG·WebP line-break guard */
+body.rd-v30 .rd-v30-launch .sub,
+body.rd-v30 .rd-v30-launch small,
+body.rd-v30 .mb332-home-card-sub{
+  word-break:keep-all!important;
+  overflow-wrap:break-word!important;
+}
+/* Differentiate Recent Clear (ghost/subtle) from Tray Clear to prevent mis-taps */
+body.rd-v30 #mb332-quick-sheet :is(.mb550-recent-row,.mb332-qrecent) button.mb564-recent-clear{
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 10px!important;
+  background:transparent!important;
+  border:1px dashed rgba(148,163,184,.36)!important;
+  color:#9aa4c2!important;
+  font-size:11.5px!important;
+  font-weight:600!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(.mb550-recent-row,.mb332-qrecent) button.mb564-recent-clear:hover{
+  color:#dce5ff!important;
+  border-color:rgba(148,163,184,.6)!important;
+}
+/* Hide canvas dock grabber on wide split-screen (>=840px) */
+@media (min-width: 840px){
+  body.rd-v30 .mb513-dock-grabber{
+    display:none!important;
+  }
+}
+/* Ensure Studio toasts clear the bottom action bar */
+body.rd-v30[data-rd-workspace="builder"] #rd-toasts{
+  bottom:calc(92px + env(safe-area-inset-bottom, 0px))!important;
+}
+body.rd-v30[data-rd-workspace="builder"] .mb570-undo-toast{
+  bottom:calc(96px + env(safe-area-inset-bottom, 0px))!important;
+}
+/* Expanded touch targets (40-44px) for small Studio controls */
+body.rd-v30 .mb530-cast-del{
+  min-width:40px!important;
+  min-height:40px!important;
+}
+body.rd-v30 .mb513-vsec-more{
+  min-height:40px!important;
+  padding:0 12px!important;
+}
+body.rd-v30 .mb515-dest-cycle-btn{
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 11px!important;
+}
+body.rd-v30 .mb515-raw-copy{
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 11px!important;
+}
+body.rd-v30 .mb572-tab-pill{
+  min-height:40px!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(.mb572-search-clr,.mb332-qsearch-clr,.mb401-clr-btn),
+body.rd-v30 .mb510-search-row :is(.mb572-search-clr,.mb401-clr-btn){
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  min-height:40px!important;
+}
+body.rd-v30 .mb520-back-btn{
+  min-width:44px!important;
+  min-height:44px!important;
+}
+body.rd-v30 .mb513-dock-grabber{
+  min-height:40px!important;
+}
+/* 344px narrow screen: 2-line tray row wrap with 40px touch targets */
+@media (max-width: 390px){
+  body.rd-v30 .mb551-tray-row{
+    flex-wrap:wrap!important;
+    padding:8px 9px!important;
+    gap:6px 5px!important;
+    min-height:auto!important;
+  }
+  body.rd-v30 .mb551-tray-row .mb551-tray-name{
+    flex:1 0 100%!important;
+    min-width:0!important;
+    padding-right:0!important;
+  }
+  body.rd-v30 .mb551-tray-row .mb551-tray-name .mb562-tag-primary{
+    font-size:13.5px!important;
+  }
+  body.rd-v30 .mb551-tray-row .mb551-tray-name .mb562-tag-secondary{
+    font-size:11.5px!important;
+  }
+  body.rd-v30 .mb551-tray-row button{
+    height:40px!important;
+    min-height:40px!important;
+  }
+  body.rd-v30 .mb551-tray-row button.mb550-role-btn{
+    min-width:44px!important;
+    padding:0 9px!important;
+    font-size:12px!important;
+  }
+  body.rd-v30 .mb551-tray-row button.mb513-toggle-btn{
+    min-width:42px!important;
+    padding:0 9px!important;
+    font-size:11.5px!important;
+  }
+  body.rd-v30 .mb551-tray-row button.mb564-tray-wt-btn,
+  body.rd-v30 .mb551-tray-row button.mb564-tray-del{
+    min-width:40px!important;
+    width:40px!important;
+    font-size:15px!important;
+  }
+  body.rd-v30 .mb551-tray-row button.mb564-tray-wt-val{
+    min-width:46px!important;
+    padding:0 6px!important;
+    font-size:12.5px!important;
+  }
+  /* 344px per-tab 담은 태그 (.mb510-live-row) 2-line wrap + 40px touch targets */
+  body.rd-v30 #mb332-quick-sheet .mb510-live-row,
+  body.rd-v30 #mb332-canvas-dock .mb510-live-row,
+  body.rd-v30 .mb510-live-row{
+    flex-wrap:wrap!important;
+    gap:6px!important;
+    padding:8px 9px!important;
+    min-height:auto!important;
+  }
+  body.rd-v30 #mb332-quick-sheet .mb510-live-row .mb510-live-info,
+  body.rd-v30 #mb332-canvas-dock .mb510-live-row .mb510-live-info,
+  body.rd-v30 .mb510-live-row .mb510-live-info{
+    flex:1 0 100%!important;
+    min-width:0!important;
+  }
+  body.rd-v30 #mb332-quick-sheet .mb510-live-row .mb510-live-ctrl,
+  body.rd-v30 #mb332-canvas-dock .mb510-live-row .mb510-live-ctrl,
+  body.rd-v30 .mb510-live-row .mb510-live-ctrl{
+    width:100%!important;
+    justify-content:flex-end!important;
+    gap:5px!important;
+  }
+  body.rd-v30 #mb332-quick-sheet .mb510-live-row .mb510-live-ctrl button,
+  body.rd-v30 #mb332-canvas-dock .mb510-live-row .mb510-live-ctrl button,
+  body.rd-v30 .mb510-live-row .mb510-live-ctrl button{
+    min-height:40px!important;
+    height:40px!important;
+    min-width:40px!important;
+  }
+
 }
 </style>

@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "07918f6cd80391b322e48ba65dab47e756e01176b37822932952f572095422a1",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1389,
+  "entryCount": 1412,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -8965,6 +8965,152 @@
       "curatedKo": "회색 신발류",
       "aliases": [
         "회색 신발"
+      ]
+    },
+    "sig mpx": {
+      "curatedKo": "SIG MPX 기관단총",
+      "aliases": [
+        "MPX",
+        "시그 MPX"
+      ]
+    },
+    "h&k mp5": {
+      "curatedKo": "H&K MP5 기관단총",
+      "aliases": [
+        "MP5",
+        "엠피5"
+      ]
+    },
+    "akm": {
+      "curatedKo": "AKM 돌격소총",
+      "aliases": [
+        "에이케이엠",
+        "소련 돌격소총"
+      ]
+    },
+    "uwu": {
+      "curatedKo": "우우 표정 (uwu)",
+      "aliases": [
+        "uwu",
+        "고양이 미소"
+      ]
+    },
+    "sig 516": {
+      "curatedKo": "SIG 516 돌격소총",
+      "aliases": [
+        "시그 516"
+      ]
+    },
+    "artoria pendragon (royal icing) (fate) (cosplay)": {
+      "curatedKo": "알트리아 로열 아이싱 코스프레",
+      "aliases": [
+        "아르토리아 로열 아이싱"
+      ]
+    },
+    "bilingual": {
+      "curatedKo": "이중 언어 표기",
+      "aliases": [
+        "2개 국어",
+        "바이링구얼"
+      ]
+    },
+    "ship name": {
+      "curatedKo": "함선명 표기",
+      "aliases": [
+        "배 이름"
+      ]
+    },
+    "record": {
+      "curatedKo": "레코드판",
+      "aliases": [
+        "LP판",
+        "바이닐"
+      ]
+    },
+    "extraction": {
+      "curatedKo": "배경 제거 추출",
+      "aliases": [
+        "누끼",
+        "배경 분리"
+      ]
+    },
+    "fake ad": {
+      "curatedKo": "가짜 광고 패러디",
+      "aliases": [
+        "광고 패러디"
+      ]
+    },
+    "unlimited blade works (fate)": {
+      "curatedKo": "무한의 검제",
+      "aliases": [
+        "UBW",
+        "고유결계"
+      ]
+    },
+    "familymart": {
+      "curatedKo": "패밀리마트",
+      "aliases": [
+        "편의점"
+      ]
+    },
+    "k/da (league of legends)": {
+      "curatedKo": "K/DA (리그 오브 레전드)",
+      "aliases": [
+        "케이디에이"
+      ]
+    },
+    "star guardian (league of legends)": {
+      "curatedKo": "별 수호자 (리그 오브 레전드)",
+      "aliases": [
+        "스타 가디언"
+      ]
+    },
+    "bokura wa ima no naka de": {
+      "curatedKo": "우리들은 지금 속에서",
+      "aliases": [
+        "보쿠이마"
+      ]
+    },
+    "natsuiro egao de 1 2 jump!": {
+      "curatedKo": "여름빛 미소로 1,2,Jump!",
+      "aliases": [
+        "나츠이로"
+      ]
+    },
+    "sore wa bokutachi no kiseki": {
+      "curatedKo": "그것은 우리들의 기적",
+      "aliases": [
+        "소레보쿠"
+      ]
+    },
+    "no thank you! (k-on!)": {
+      "curatedKo": "NO, Thank You! (케이온)",
+      "aliases": [
+        "케이온 엔딩"
+      ]
+    },
+    "kimi to semi blue (idolmaster)": {
+      "curatedKo": "너와 세미 블루 (아이돌마스터)",
+      "aliases": [
+        "세미 블루"
+      ]
+    },
+    "weibo logo": {
+      "curatedKo": "웨이보 로고",
+      "aliases": [
+        "Weibo"
+      ]
+    },
+    "watermark grid": {
+      "curatedKo": "격자 워터마크",
+      "aliases": [
+        "그리드 워터마크"
+      ]
+    },
+    "bad hentai-foundry id": {
+      "curatedKo": "깨진 헨타이파운드리 ID",
+      "aliases": [
+        "출처 링크 오류"
       ]
     }
   },
