@@ -6951,4 +6951,126 @@ body.rd-v30 .mb332-home-card-sub{
     min-height:40px!important;height:40px!important;min-width:40px!important;
   }
 }
+
+/* === NAI Builder v5.18.0: Real-Device UX 16-Item Polish & Dark Readability === */
+
+/* #2: Compact seed lock chip inside history bar next to 꾹 이전컷 */
+body.rd-v30 #mb315-hist-bar .mb315-hist-acts{
+  display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important;
+}
+body.rd-v30 #mb315-hist-bar #mb5156-main-seed-chip{
+  min-height:36px!important;height:36px!important;padding:0 11px!important;
+  font-size:13px!important;font-weight:700!important;border-radius:9px!important;
+  background:rgba(255,255,255,.07)!important;border:1px solid rgba(164,178,224,.26)!important;
+  color:#e4eaf9!important;white-space:nowrap!important;flex:0 0 auto!important;
+}
+body.rd-v30 #mb315-hist-bar #mb5156-main-seed-chip.is-locked{
+  background:rgba(110,123,242,.28)!important;border-color:#8a98ff!important;color:#fff!important;
+}
+
+/* #1: Inline busy state on #mb315-batch-go without separate cancel/progress bar */
+body.rd-v30 #mb315-batch-go[data-ob-busy]{
+  background:#3b4696!important;color:#f5f7ff!important;opacity:.92!important;cursor:progress!important;
+}
+
+/* #3: Bigger Inpaint canvas after removing viewRow & strRow */
+body.rd-v30 #mb334-inpaint-dlg :is(.mb334-inp-canvas-box,.mb334-inp-stage,.mb334-inp-bg){
+  max-height:clamp(250px,calc(95dvh - 265px),68dvh)!important;
+}
+
+/* #4: Pure edge-to-edge fullscreen viewer (no HUD / no toolbars) */
+.mb518-pure-fs{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  background:#000!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;margin:0!important;touch-action:manipulation;cursor:zoom-out;
+}
+.mb518-pure-fs[hidden]{display:none!important;}
+.mb518-pure-fs-img{
+  width:100vw!important;height:100dvh!important;max-width:100vw!important;max-height:100dvh!important;
+  object-fit:contain!important;display:block!important;user-select:none;-webkit-user-select:none;
+}
+
+/* #5: Double-tap viewer unified bottom toolbar wrap cleanly on narrow phones */
+body.rd-v30 #rd-fs-viewer .rd-fs-bottom{
+  display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important;
+  padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px))!important;
+}
+body.rd-v30 #rd-fs-viewer .rd-fs-bottom .rd-fs-act{
+  min-height:44px!important;padding:0 12px!important;font-size:13px!important;font-weight:700!important;
+}
+
+/* #6: Settings seed row — number box only, hide 새 시드 / 랜덤 */
+body.rd-v30 .mb5153-seed-field .rd-st-seed{
+  display:grid!important;grid-template-columns:1fr!important;
+}
+body.rd-v30 #rd-nai-seedrand,
+body.rd-v30 #rd-nai-seedlock{
+  display:none!important;
+}
+
+/* #9: Character tab — unified [slot bar] -> [search bar] & 3-column grid on char2 */
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar{
+  margin:0 0 8px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > :is(.mb336-qsearch-wrap,.mb551-sticky-top){
+  margin:0 0 10px!important;padding:0!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb510-quick-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb510-quick-grid > button{
+  width:100%!important;min-height:44px!important;justify-content:center!important;
+  text-align:center!important;border-radius:11px!important;padding:8px 6px!important;
+  font-size:13px!important;font-weight:600!important;
+}
+
+/* #12: Uniform search box vertical spacing & input-to-button gap across all tabs */
+body.rd-v30 #mb332-quick-sheet .mb510-search-row,
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap{
+  display:flex!important;align-items:center!important;
+  gap:8px!important;flex-wrap:nowrap!important;
+  margin:6px 0 10px!important;padding:0!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(input.mb401-input,input.mb336-qsearch)[type=search]{
+  flex:1 1 0!important;min-width:0!important;
+  min-height:44px!important;height:44px!important;padding:0 13px!important;
+  font-size:14px!important;border-radius:11px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row > button:not(.mb572-search-clr),
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap > button:not(.mb572-search-clr){
+  flex:0 0 auto!important;min-height:44px!important;height:44px!important;padding:0 14px!important;
+  font-size:13px!important;font-weight:700!important;border-radius:11px!important;white-space:nowrap!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row > button.mb572-search-clr{
+  flex:0 0 auto!important;min-height:44px!important;height:44px!important;min-width:44px!important;padding:0!important;
+}
+
+/* #11 & #13: Dark-mode readability, text luminance, border clarity & visual hierarchy */
+body.rd-v30:not(.rd-theme-light){
+  --text-main:#F7F8FC!important;
+  --text-muted:#C2CAE0!important;
+  --text-dim:#A3AEC9!important;
+}
+body.rd-v30:not(.rd-theme-light) ::placeholder{
+  color:#9CA8C7!important;opacity:1!important;
+}
+body.rd-v30:not(.rd-theme-light) :is(.mb510-en,.mb401-en,.mb332-qsub,.mb513-vsec-cnt,.mb579-opt-copy small,.mb336-drop-sub,.mb332-hero-sub,.rd-v30-launch small,.mb515-app-version){
+  color:#B4BED8!important;
+}
+body.rd-v30:not(.rd-theme-light) :is(.mb520-sec-lbl,.mb513-vsec-title,.mb334-set-card-title,.mb510-live-title){
+  color:#ECEFF9!important;font-weight:700!important;letter-spacing:-0.01em;
+}
+body.rd-v30:not(.rd-theme-light) :is(.mb332-qpill,.mb510-card,.mb401-card,.mb334-set-card,.mb510-live-sec,.mb510-quick-grid > button,.mb513-char-active-bar){
+  border-color:rgba(164,180,232,.2)!important;
+}
+body.rd-v30:not(.rd-theme-light) :is(.mb332-qpill,.mb510-card,.mb401-card){
+  color:#F2F4FB!important;font-size:13.5px!important;line-height:1.35!important;
+}
+body.rd-v30:not(.rd-theme-light) :is(.mb332-qpill.active,.mb510-card.active,.mb401-card.active,.mb510-quick-grid > button[aria-pressed="true"],.mb510-quick-grid > button.active){
+  background:rgba(110,123,242,.26)!important;border-color:#8a98ff!important;color:#ffffff!important;
+}
+body.rd-v30:not(.rd-theme-light) :is(input.mb401-input,input.mb336-qsearch,.mb334-inp-prompt,#rd-nai-seed){
+  background:#151927!important;border-color:rgba(164,180,232,.26)!important;color:#F7F8FC!important;
+}
+
 </style>

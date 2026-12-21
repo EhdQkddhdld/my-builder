@@ -60,7 +60,7 @@ import java.util.regex.Pattern;
 import java.util.regex.Matcher;
 
 /**
- * My Builder — 얇은 WebView 껍데기.
+ * NAI Builder — 얇은 WebView 껍데기.
  * 내용(HTML)은 GitHub Pages(BuildConfig.APP_URL)에서 불러온다.
  *  - 앱을 열 때마다 HTML을 네트워크에서 새로 받아(캐시 우회) 보여 주고, 받은 사본을 앱 안에 저장한다.
  *  - 인터넷이 없으면 마지막으로 받은 사본으로 연다.
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
     private static final String FILE_REQUEST_STATE = "mybuilder.fileRequestNext";
     private static final int REQ_PERM = 1002;
     private static final int REQ_NOTIF_PERM = 1003;
-    private static final String FOLDER = "MyBuilder";
+    private static final String FOLDER = "NAIBuilder";
 
     private FrameLayout root;
     private WebView web;
@@ -96,6 +96,8 @@ public class MainActivity extends Activity {
     private boolean interacted;
     private boolean checkingUpdate;
     private boolean pendingForceRefresh;
+    private static final int MAX_SHARED_IMAGE_BYTES = 25 * 1024 * 1024;
+    private volatile String pendingSharedJs;
     private int launchCount;
     private boolean lastImeVisible;
     private volatile String stagedVersion;
@@ -158,6 +160,7 @@ public class MainActivity extends Activity {
         root.requestApplyInsets();
         launchCount = UpdateCheckHelper.incrementLaunchCount(this);
         if (consumeForceRefresh(getIntent())) pendingForceRefresh = true;
+        handleShareIntent(getIntent());
         UpdateCheckHelper.schedulePeriodicCheck(this);
         if (state != null) web.restoreState(state);
         if (web.getUrl() == null) web.loadUrl(APP_URL);
@@ -172,6 +175,77 @@ public class MainActivity extends Activity {
             if (web != null && !isFinishing() && !isDestroyed()) {
                 applyForceRefresh();
             }
+        }
+        handleShareIntent(intent);
+    }
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        final String intentType = intent.getType();
+        if (intentType == null || !intentType.startsWith("image/")) return;
+        Uri streamUri = Build.VERSION.SDK_INT >= 33
+                ? intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class)
+                : intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (streamUri == null && intent.getClipData() != null && intent.getClipData().getItemCount() > 0) {
+            streamUri = intent.getClipData().getItemAt(0).getUri();
+        }
+        final Uri uri = streamUri;
+        if (uri == null || !"content".equalsIgnoreCase(uri.getScheme())) return;
+        intent.setAction(null);
+        new Thread(() -> {
+            try {
+                String resolved = intentType;
+                if ("image/*".equals(intentType)) {
+                    String detected = getContentResolver().getType(uri);
+                    resolved = (detected != null && detected.startsWith("image/")) ? detected : "image/png";
+                }
+                final String mime = resolved;
+                byte[] raw;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) {
+                        toast("공유받은 이미지를 읽지 못했어요");
+                        return;
+                    }
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream(65536);
+                    byte[] buf = new byte[32768];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        if (bo.size() + n > MAX_SHARED_IMAGE_BYTES) {
+                            toast("25MB 이하 이미지만 분석할 수 있어요");
+                            return;
+                        }
+                        bo.write(buf, 0, n);
+                    }
+                    if (bo.size() == 0) {
+                        toast("공유받은 이미지가 비어 있어요");
+                        return;
+                    }
+                    raw = bo.toByteArray();
+                }
+                String b64 = Base64.encodeToString(raw, Base64.NO_WRAP);
+                raw = null;
+                String name = "shared_image." + (mime.contains("webp") ? "webp" : (mime.contains("jpeg") || mime.contains("jpg") ? "jpg" : "png"));
+                String js = "window.rdInspectSharedImage&&window.rdInspectSharedImage("
+                        + org.json.JSONObject.quote(b64) + ","
+                        + org.json.JSONObject.quote(mime) + ","
+                        + org.json.JSONObject.quote(name) + ");";
+                pendingSharedJs = js;
+                runOnUiThread(this::deliverPendingSharedImage);
+            } catch (Throwable ignored) {
+                toast("공유받은 이미지를 읽지 못했어요");
+            }
+        }, "naibuilder-share-read").start();
+    }
+
+    private void deliverPendingSharedImage() {
+        if (!pageReady || web == null || isFinishing() || isDestroyed()) return;
+        final String js = pendingSharedJs;
+        if (js == null) return;
+        pendingSharedJs = null;
+        try {
+            web.evaluateJavascript(js, null);
+        } catch (Throwable ignored) {
+            toast("공유받은 이미지를 열지 못했어요");
         }
     }
 
@@ -452,6 +526,7 @@ public class MainActivity extends Activity {
             }
             checkForWebUpdate();
             if (pageReady) {
+                deliverPendingSharedImage();
                 mainHandler.postDelayed(MainActivity.this::maybeRequestNotificationPermission, 2500L);
             }
         }
@@ -574,7 +649,7 @@ public class MainActivity extends Activity {
 
     private static String offlinePage() {
         return "<!DOCTYPE html><html lang=ko><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                + "<title>NAI 빌더</title><style>body{background:#101113;color:#E1DCD4;font:16px/1.6 sans-serif;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px}"
+                + "<title>NAI Builder</title><style>body{background:#101113;color:#E1DCD4;font:16px/1.6 sans-serif;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px}"
                 + "button{margin-top:16px;font-size:16px;padding:12px 22px;border-radius:12px;border:0;background:#F3EDE2;color:#111}</style></head>"
                 + "<body><div><p>처음 한 번은 인터넷 연결이 필요해요.<br>연결한 뒤 다시 시도해 주세요.</p>"
                 + "<button onclick='location.reload()'>다시 시도</button></div></body></html>";

@@ -154,7 +154,7 @@ final class UpdateCheckHelper {
                 "앱 업데이트 알림",
                 NotificationManager.IMPORTANCE_DEFAULT
         );
-        ch.setDescription("새 My Builder 웹 버전이 공개되면 알림을 표시합니다.");
+        ch.setDescription("새 NAI Builder 웹 버전이 공개되면 알림을 표시합니다.");
         nm.createNotificationChannel(ch);
     }
 
@@ -189,7 +189,7 @@ final class UpdateCheckHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        String title = "My Builder 새 버전 (v" + info.web + ")";
+        String title = "NAI Builder 새 버전 (v" + info.web + ")";
         String body = conciseNote(info.note);
 
         Notification n = new Notification.Builder(ctx, CHANNEL_ID)

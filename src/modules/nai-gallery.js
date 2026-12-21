@@ -7,7 +7,7 @@
   if(window.__rdNaiLoaded)return; window.__rdNaiLoaded=true;
   const ENDPOINT="https://image.novelai.net/ai/generate-image";
   const STREAM_ENDPOINT="https://image.novelai.net/ai/generate-image-stream";
-  const KEY_LS="rd_nai_key_v1", OPT_LS="rd_nai_opts_v1", AUTOSIZE_DEF_LS="rd_nai_autosize_def_v3146", SCALE7_DEF_LS="rd_nai_scale7_def_v3359";
+  const KEY_LS="rd_nai_key_v1", OPT_LS="rd_nai_opts_v1", AUTOSIZE_DEF_LS="rd_nai_autosize_def_v5180", SCALE7_DEF_LS="rd_nai_scale7_def_v3359";
   const FREE_PIXELS=1048576, FREE_STEPS=28;
   const MODELS=[["nai-diffusion-5-full","V5 Full"],["nai-diffusion-5-curated","V5 Curated"],["nai-diffusion-4-5-full","V4.5 Full"],["nai-diffusion-4-5-curated","V4.5 Curated"]];
   const SIZES=[["832x1216","세로 832×1216"],["1216x832","가로 1216×832"],["1024x1024","정사각 1024×1024"],["1024x1536","세로 대형 1024×1536 (Anlas)"],["1536x1024","가로 대형 1536×1024 (Anlas)"]];
@@ -1235,8 +1235,8 @@
             '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>스텝 <b id="rd-nai-steps-v">'+esc(o.steps)+'</b></span><button type="button" id="rd-nai-stepslock" class="rd-st-lock-btn" aria-pressed="'+(o.stepsLock?"true":"false")+'" aria-label="스텝 잠금" title="스텝 고정/해제">'+(o.stepsLock?SVG_ICO_LOCK:SVG_ICO_UNLOCK)+'</button></div><input id="rd-nai-steps-r" type="range" min="1" max="50" step="1" value="'+esc(o.steps)+'" aria-label="스텝 슬라이더"'+(o.stepsLock?" disabled":"")+'><input id="rd-nai-steps" aria-label="스텝" type="number" min="1" max="50" step="1" value="'+esc(o.steps)+'"'+(o.stepsLock?" disabled":"")+'></div>'+
             '<div class="rd-nai-f"><div class="rd-st-lock-head"><span>가이던스(CFG) <b id="rd-nai-scale-v">'+esc(o.scale)+'</b></span><button type="button" id="rd-nai-scalelock" class="rd-st-lock-btn" aria-pressed="'+(o.scaleLock?"true":"false")+'" aria-label="가이던스 잠금" title="가이던스(CFG) 고정/해제">'+(o.scaleLock?SVG_ICO_LOCK:SVG_ICO_UNLOCK)+'</button></div><input id="rd-nai-scale-r" type="range" min="0" max="10" step="0.1" value="'+esc(o.scale)+'" aria-label="CFG 슬라이더"'+(o.scaleLock?" disabled":"")+'><input id="rd-nai-scale" aria-label="가이던스(CFG)" type="number" min="0" max="10" step="0.1" value="'+esc(o.scale)+'"'+(o.scaleLock?" disabled":"")+'></div>'+
             '<div class="rd-nai-f rd-st-wide"><span>시드</span><div class="rd-st-seed"><input id="rd-nai-seed" type="text" inputmode="numeric" min="0" max="4294967295" step="1" placeholder="매번 랜덤" value="'+esc(o.seed)+'" aria-label="시드">'+
-              '<button type="button" id="rd-nai-seedrand" class="rd-nai-btn ghost mb5153-ico-btn" aria-label="새 랜덤 시드">'+SVG_ICO_DICE+'<span>새 시드</span></button>'+
-              '<button type="button" id="rd-nai-seedlock" class="rd-nai-btn ghost mb5153-ico-btn" aria-pressed="'+(o.seedLock?"true":"false")+'">'+(o.seedLock?(SVG_ICO_LOCK+"<span>고정</span>"):(SVG_ICO_UNLOCK+"<span>랜덤</span>"))+'</button></div></div>'+
+              '<button type="button" id="rd-nai-seedrand" class="rd-nai-btn ghost mb5153-ico-btn" hidden aria-label="새 랜덤 시드">'+SVG_ICO_DICE+'<span>새 시드</span></button>'+
+              '<button type="button" id="rd-nai-seedlock" class="rd-nai-btn ghost mb5153-ico-btn" hidden aria-pressed="'+(o.seedLock?"true":"false")+'">'+(o.seedLock?(SVG_ICO_LOCK+"<span>고정</span>"):(SVG_ICO_UNLOCK+"<span>랜덤</span>"))+'</button></div></div>'+
             '<details id="rd-nai-param-inline" class="flow-param-inline"><summary><span>권장 파라미터 안내</span><span aria-hidden="true">▾</span></summary><div id="rd-nai-param-badges" class="flow-param-badges"></div></details>'+
           '</div>'+
           '<details id="mb338-ref-sec" class="rd-st-sec mb338-sec"><summary><span class="mb5153-sum-lbl">'+SVG_ICO_REF+'<span>V5 정밀 · 의상 레퍼런스</span></span><span id="mb338-ref-sum" class="rd-st-sum">0/3</span></summary>'+
@@ -1550,7 +1550,7 @@
     paintStageMeta(p,variant);
     $("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!rec.saved;
     if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;
-    if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;
+    if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=false;
     if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;
     syncPinBtn();
     paintHist();window.rdFlowSyncRefine?.(rec);
@@ -1831,7 +1831,7 @@
         $("rd-nai-dl").disabled=true;$("rd-nai-togal").disabled=true;
         if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;
         if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;
-        if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;
+        if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=true;
         syncPinBtn();
         paintHist();
       }
@@ -1863,7 +1863,7 @@
       $("rd-nai-dl").disabled=true;$("rd-nai-togal").disabled=true;
       if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;
       if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;
-      if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;
+      if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=true;
       syncPinBtn();
       paintHist();
       galRefreshCount();
@@ -2248,10 +2248,20 @@
   function setBusy(on){
     busy=on;const gb=$("rd-nai-gen");if(gb){gb.disabled=on;gb.classList.toggle("busy",on);}
     const go=$("rd-nai-go");if(go){go.disabled=on;go.toggleAttribute("data-ob-busy",on);if(on)go.removeAttribute("data-ob-success");go.textContent=on?"생성 중…":(batchAllShots?"샷 전체 생성":(batchCount>1?"생성 ×"+batchCount:"생성"));}
-    const bRow=$("mb315-batch-row");if(bRow){bRow.hidden=on;for(const x of bRow.querySelectorAll("button"))x.disabled=on;}
+    const bRow=$("mb315-batch-row");
+    if(bRow){
+      bRow.hidden=false;
+      for(const x of bRow.querySelectorAll("button"))x.disabled=on;
+      const bGo=$("mb315-batch-go");
+      if(bGo){
+        bGo.toggleAttribute("data-ob-busy",on);
+        const lbl=bGo.querySelector(".mb590-go-label");
+        if(lbl)lbl.textContent=on?"생성 중…":(batchAllShots?"샷 전체 생성":(batchCount>1?"이미지 생성 ×"+batchCount:"이미지 생성"));
+      }
+    }
     const sr=$("mb315-stop-rest");if(sr&&!on){sr.hidden=true;sr.disabled=false;sr.textContent="남은 취소";}
     poseShotAB.refresh();
-    const c=$("rd-nai-cancel");if(c)c.hidden=!on;const a=$("rd-nai-again");if(a)a.disabled=on;
+    const c=$("rd-nai-cancel");if(c)c.hidden=true;const a=$("rd-nai-again");if(a)a.disabled=on;
     const pb=$("rd-prev-btn");if(pb){if(on){pb.disabled=true;pb.classList.add("busy");pb.setAttribute("aria-disabled","true");}else{pb.classList.remove("busy");syncPrev();}}syncPreviewActions();
   }
   // Session log contains counts only. Never retain request bodies, keys or images.
@@ -2396,7 +2406,7 @@
     if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;
     if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;
     if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;
-    if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;
+    if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=true;
     if($("rd-nai-meta"))$("rd-nai-meta").textContent="";
     window.rdCloseCanvasQuickSheet?.();window.rdCloseCanvasRefine?.();
     window.rdOpenDesignTab?.("result");
@@ -2556,7 +2566,7 @@
         window.rdV28GenerationError?.(msg,"studio");
       }
     }finally{clearInterval(elapsedTimer);curAC=null;setBusy(false);jobs.finish();stopAfterCurrent=false;
-      if(cur){$("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;syncPinBtn();}
+      if(cur){$("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=false;syncPinBtn();}
     }
   }
 
@@ -2656,6 +2666,12 @@
     if(t.id==="rd-nai-seed"){
       const cleaned=String(t.value||"").replace(/\D+/g,"").slice(0,10);
       if(t.value!==cleaned)t.value=cleaned;
+      const validSeed=cleaned!==""&&Number.isInteger(Number(cleaned))&&Number(cleaned)>=0&&Number(cleaned)<=4294967295;
+      const sl=$("rd-nai-seedlock");
+      if(sl)sl.setAttribute("aria-pressed",String(validSeed));
+      refineSeedLock=validSeed;
+      saveOpts(Object.assign({},readForm(),{seed:cleaned,seedLock:validSeed}));
+      window.rdFlowSyncStudioBadges?.();
     }
     if((t.id==="rd-nai-steps"||t.id==="rd-nai-steps-r")&&$("rd-nai-stepslock")?.getAttribute("aria-pressed")==="true")return;
     if((t.id==="rd-nai-scale"||t.id==="rd-nai-scale-r")&&$("rd-nai-scalelock")?.getAttribute("aria-pressed")==="true")return;
@@ -3486,8 +3502,11 @@
     const bottom=studioNode("div",undefined,"rd-fs-bottom");
     const dl=studioNode("button","⬇ 저장","rd-fs-act");dl.type="button";dl.id="rd-fs-dl";
     const pin=studioNode("button","📌 핀","rd-fs-act");pin.type="button";pin.id="rd-fs-pin";pin.setAttribute("aria-pressed","false");
+    const inp=studioNode("button","🖌 인페인트","rd-fs-act");inp.type="button";inp.id="rd-fs-inpaint";
+    const cov=studioNode("button","🖼 표지","rd-fs-act");cov.type="button";cov.id="rd-fs-cover";
+    const pfs=studioNode("button","⛶ 전체화면","rd-fs-act");pfs.type="button";pfs.id="rd-fs-purefs";
     const cp=studioNode("button","📋 복사","rd-fs-act");cp.type="button";cp.id="rd-fs-copy";
-    bottom.append(dl,pin,cp);
+    bottom.append(dl,pin,inp,cov,pfs,cp);
 
     root.append(top,stage,bottom);
     document.body.append(root);
@@ -3644,6 +3663,23 @@
       paintFsHud();
       toast(rec.pinned?"갤러리에 핀 했어요":"갤러리에서 뺐어요","ok");
     });
+    inp.addEventListener("click",async()=>{
+      const rec=fsCurrentRec();if(!rec)return;
+      const fromGal=fsMode==="gallery";
+      closeFullscreen();
+      if(fromGal){viewClose();window.rdV30Route?.("studio");}
+      if(!cur||cur.id!==rec.id){try{await showFromGallery(rec.id);}catch(_){return;}}
+      setTimeout(()=>{$("mb334-inpaint-btn")?.click();},40);
+    });
+    cov.addEventListener("click",async()=>{
+      const rec=fsCurrentRec();if(!rec)return;
+      if(!cur||cur.id!==rec.id){try{await showFromGallery(rec.id);}catch(_){return;}}
+      $("mb3372-cover-btn")?.click();
+    });
+    pfs.addEventListener("click",()=>{
+      const src=$("rd-fs-img")?.getAttribute("src");
+      if(src&&window.rdOpenPureFullscreen)window.rdOpenPureFullscreen(src);
+    });
     cp.addEventListener("click",()=>{
       const rec=fsCurrentRec();if(rec?.meta)copyGalleryPrompt(rec.meta);
     });
@@ -3670,6 +3706,9 @@
       pin.setAttribute("aria-pressed",String(!!rec.pinned));
       pin.textContent=rec.pinned?"📌 핀 해제":"📌 핀";
     }
+    const inpBtn=$("rd-fs-inpaint"),covBtn=$("rd-fs-cover");
+    if(inpBtn)inpBtn.disabled=!rec;
+    if(covBtn)covBtn.disabled=!rec;
   }
   async function paintFsItem(){
     const rec=fsCurrentRec();const img=$("rd-fs-img");if(!rec||!img)return;
@@ -4124,7 +4163,7 @@
       if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;
       if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;
       if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;
-      if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;
+      if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=true;
       const stage=$("rd-nai-stage");
       if(stage){
         stage.className="rd-nai-stage load";
@@ -4188,7 +4227,7 @@
         $("rd-nai-dl").disabled=false;$("rd-nai-togal").disabled=!cur.saved;
         if($("rd-nai-fs"))$("rd-nai-fs").disabled=false;
         if($("rd-nai-copy"))$("rd-nai-copy").disabled=false;
-        if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;
+        if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=false;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=false;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=false;
         syncPinBtn();
       }
     }
@@ -4473,7 +4512,7 @@
   }
   function openGalleryItem(id){try{galOpen(id,"hist");}catch(_){}}
 
-  window.rdNai={updateCost,listRecentThumbs,openGalleryItem,addVibeRefFromBlob,addPreciseRefFromBlob,jobs,cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{setOrigin(null);stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();vibeRefs=[];paintVibeRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
+  window.rdNai={updateCost,listRecentThumbs,openGalleryItem,addVibeRefFromBlob,addPreciseRefFromBlob,jobs,cutSettings,phoneBackup,leaveGalleryView,reuseSettings,toggleABCompare,decodeMsgpack,getPreciseRefs:()=>preciseRefs.map(r=>({id:r.id,type:r.type,strength:r.strength,fidelity:r.fidelity,label:r.label,b64Len:r.b64.length})),addPreciseRef:addPreciseRefItem,clearPreciseRefs,getCustomCoords:()=>Object.fromEntries([...customCoords.entries()].map(([k,v])=>[k,{...v}])),setCustomCoord,clearCustomCoords,paintCoordPad,stopHoldCompare:()=>stopHoldCompare(),runInpaint,getOpts,setQualityUcOpts:patch=>{const next=Object.assign({},getOpts(),patch||{});saveOpts(next);refreshSettings();return next;},getCurBlob:()=>curBlob,getCurUrl:()=>curUrl,recommendSizeForScene,researchInput:()=>studioMode==="manual"&&studioFields?{mode:"manual",prompt:readStudioPrompt()}:{mode:"builder",prompt:readPrompt()},galAdd,galFull,sentPromptMeta,compareOptions:getOpts,previewCurrentPrompt:()=>studioMode==="manual"?readStudioPrompt():readPrompt(true,true),defaultOptions:()=>({...DEF}),generateSingle:(count=1)=>generate(null,null,count),compareKey:getKey,isBusy:()=>busy,claimCompare:()=>{if(busy||window.rd210PoseBusy?.())return false;compareOwned=true;setBusy(true);return true;},releaseCompare:()=>{if(compareOwned){compareOwned=false;setBusy(false);}},readPrompt,buildBody,unzipFirstImage,isFree,galList,galOpen,galSetPinned,openModal,closeGallery:galClose,prevMissing,syncPrev,_KEY_LS:KEY_LS,_ENDPOINT:"https://image.novelai.net/ai/generate-image",_PREV:{size:PREV_SIZE,steps:PREV_STEPS},refineGenerate:()=>generate(null,{refine:true}),getLockedSeed:()=>getLockedSeedState().seed,getRefineSeedLock:()=>getLockedSeedState().locked,setRefineSeedLock:(v,explicitSeed)=>setUnifiedSeedLock(Boolean(v),explicitSeed).locked,setUnifiedSeedLock,resetRefineSession:()=>{setOrigin(null);stopHoldCompare();prepareHold(false);if(typeof exitABCompare==="function")exitABCompare(true,true);clearPreciseRefs();vibeRefs=[];paintVibeRefs();clearCustomCoords();newRefineGroup();refineSeedLock=false;if(curUrl){try{URL.revokeObjectURL(curUrl);}catch(_){}curUrl=null;}cur=null;curBlob=null;const sb=$("rd-nai-seedlock");if(sb)sb.setAttribute("aria-pressed","false");const si=$("rd-nai-seed");if(si)si.value="";if($("mb334-inpaint-btn"))$("mb334-inpaint-btn").disabled=true;if($("mb3372-cover-btn"))$("mb3372-cover-btn").disabled=true;if($("mb518-pure-fs-btn"))$("mb518-pure-fs-btn").disabled=true;saveOpts(Object.assign({},readForm(),{seed:"",seedLock:false}));refreshSettings();if(typeof showState==="function")showState("idle",'<div class="rd-nai-ph" aria-hidden="true"></div><p>화풍 · 캐릭터 · 포즈 · 샷을 고르고 생성해 보세요.</p>');const meta=$("rd-nai-meta");if(meta)meta.textContent="";if($("rd-nai-dl"))$("rd-nai-dl").disabled=true;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;if($("rd-nai-fs"))$("rd-nai-fs").disabled=true;if($("rd-nai-copy"))$("rd-nai-copy").disabled=true;syncPinBtn();syncAutoSize();window.rdFlowSyncRefine?.(null);},getCurRec:()=>cur,showRecById:showFromGallery,openFullscreen,closeFullscreen,syncAutoSize,getAutoSizeInfo,recommendSizeForScene,
     resetToDefaults:()=>{
       const rec=recommendSizeForScene();
       const next=Object.assign({},DEF,{size:rec.size,autoSize:true,seed:"",seedLock:false});

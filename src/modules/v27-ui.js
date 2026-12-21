@@ -14,7 +14,7 @@ window.rdV27ClosePip=()=>{if(!body.classList.contains("rd-v27-pip-open"))return 
 window.rdV27Menu=menu;
 function summary(){
  const names=["group-style","group-count","group-char","group-pose-preset","group-shot"].map(id=>{const c=document.querySelector("#"+id+" .chip.active");return c?(c.querySelector(".ko")?.textContent||c.dataset.val||c.textContent||"").trim():"";}).filter(Boolean);
- const ws=window.rdV30Current?.();const value=ws&&ws!=="builder"?({home:"NAI 빌더",lab:"NAI 인스펙터",studio:"스튜디오",gallery:"보관함"}[ws]||"NAI 빌더"):(ws==="builder"?"빌더":(names.join(" · ")||"선택 없음"));const t=$("rd-v27-summary");if(t&&t.textContent!==value){t.textContent=value;t.title=value;}
+ const ws=window.rdV30Current?.();const value=ws&&ws!=="builder"?({home:"NAI Builder",lab:"NAI 인스펙터",studio:"스튜디오",gallery:"보관함"}[ws]||"NAI Builder"):(ws==="builder"?"빌더":(names.join(" · ")||"선택 없음"));const t=$("rd-v27-summary");if(t&&t.textContent!==value){t.textContent=value;t.title=value;}
  const u=$("rd-v27-undo"),orig=$("btn-undo");if(u&&orig)u.disabled=orig.disabled;
  const cp=$("rd-v27-copy");if(cp)cp.disabled=!copySlots.some(s=>s.name==="메인"&&s.text);
  window.rdNai?.syncPrev();
@@ -32,7 +32,7 @@ function init(){
  bar.append(label,undo,reset,chaos,mb);body.append(bar);
  const scr=ephemeral(node("div","rd-v27-menu-scrim"));scr.addEventListener("click",()=>menu(false));body.append(scr);
  const ps=ephemeral(node("div","rd-v27-pip-scrim"));ps.addEventListener("click",()=>pip(false));body.append(ps);
- const header=document.querySelector("#rd-left header");const extras=ephemeral(node("div","rd-v27-menu-extra"));extras.append(node("b",null,null,"NAI 빌더 v@@MB_VERSION@@"),node("small",null,null,"코어 v3.67.0"));
+ const header=document.querySelector("#rd-left header");const extras=ephemeral(node("div","rd-v27-menu-extra"));extras.append(node("b",null,null,"NAI Builder v@@MB_VERSION@@"),node("small",null,null,"코어 v3.67.0"));
  extras.append(btn(null,"완성 프롬프트 보기","m3-btn m3-btn-tonal",()=>{menu(false);if(window.rdShowStudioPrompt)return window.rdShowStudioPrompt();window.rdV30Route?.("builder");window.jumpToStep("step-4");}),btn(null,"새 장면 시작","m3-btn m3-btn-danger",async ()=>{if(window.rdV30NewScene){menu(false);return window.rdV30NewScene();}if(!await rdConfirm({title:"초기화 확인",body:"모든 선택을 초기화할까요? 되돌리기로 복구할 수 있습니다.",confirmText:"초기화",danger:true}))return;menu(false);window.resetAllSelections();summary();}));
  extras.append(btn(null,"도움말 · 패치 노트","m3-btn m3-btn-outlined",()=>{menu(false);const d=document.querySelector(".corner-dock>details");if(d){window.rdSheet?.open("도움말 · 패치 노트",{nodes:[d]});}}));
  header.prepend(extras);

@@ -78,7 +78,7 @@ function build(versionFile) {
   assert(/^\d{4}-\d{2}-\d{2}$/.test(version.web_updated) && typeof version.note==='string','invalid release metadata');
   assert.equal(html.split('@@MB_VERSION@@').length,7,'version marker count');
   html=html.replaceAll('@@MB_VERSION@@',version.web);
-  const release=version.web==='3.5.7'?'':'<strong>My Builder v'+version.web+' ('+version.web_updated+')</strong><br>• '+escapeHtml(version.note)+'<br>';
+  const release=version.web==='3.5.7'?'':'<strong>NAI Builder v'+version.web+' ('+version.web_updated+')</strong><br>• '+escapeHtml(version.note)+'<br>';
   html=once(html,'@@MB_RELEASE_NOTE@@',release);
   assert(!html.includes('@@MB_'),'unresolved marker');
   return Buffer.from(html,'utf8');
