@@ -6058,7 +6058,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        });
        chip.id='mb5156-main-seed-chip';
        chip.className='mb5156-main-seed-chip';
-       const initLocked=Boolean(window.rdNai?.getRefineSeedLock?.());
+       const initLocked=Boolean(window.rdNai?.getRefineSeedLock?.()||$('rd-nai-seedlock')?.getAttribute('aria-pressed')==='true');
        chip.textContent=initLocked?'🔒 시드':'🔓 시드';
        chip.classList.toggle('is-locked',initLocked);
        chip.setAttribute('aria-pressed',initLocked?'true':'false');
