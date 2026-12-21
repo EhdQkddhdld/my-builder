@@ -1,15 +1,15 @@
 {
-  "web": "5.18.2",
+  "web": "5.19.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-22",
   "apk": "1.5.5",
   "apk_version_code": 12,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.18.2 인스펙터 ComfyUI 지원 핫픽스: PNG(tEXt·iTXt·zTXt)·WebP(EXIF·XMP)·Stealth(Alpha·RGB)의 ComfyUI 노드 그래프를 자동 분석해 긍정 프롬프트·네거티브(UC)·시드/스텝/CFG/샘플러/해상도/체크포인트를 정상 추출하고, 커스텀 워크플로에서도 JSON 원문이 화풍 칩으로 깨져 들어가지 않게 차단",
+  "note": "v5.19.0 3트랙 대정비(성능·UI 마감·구조 다이어트): 도감 Stage-1 즉시 렌더링 & 백그라운드 프리로드로 첫 오픈 지연 대폭 단축 · 퀵시트 이중 테두리 제거 & 44px 터치 영역 통일 · 펼침 홈 3열 1행 · ComfyUI 언더스코어 샘플러 매핑 · workspace-v30.js 3분할 및 polish-v519.html 분리/중복 CSS 정리",
   "web_notes": [
-    "ComfyUI 메타데이터 자동 파싱: PNG tEXt/iTXt/zTXt, WebP EXIF/XMP, Stealth Alpha/RGB에 담긴 ComfyUI 노드 그래프를 감지해 KSampler 연결을 따라 긍정·부정(UC) 프롬프트와 생성 파라미터(시드·스텝·CFG·샘플러·스케줄러·해상도·체크포인트명)를 깔끔하게 추출해요.",
-    "JSON 칩 유출 차단: Stealth/WebP/workflow 경로에 JSON 원문이 섞여 들어올 때 화풍 태그 칩으로 쪼개져 표시되지 않도록 막고, 텍스트 노드를 찾지 못한 커스텀 워크플로는 안내 메시지로 깔끔하게 표시해요.",
-    "기존 NAI(tEXt/v4_prompt/캐릭터/Stealth) 및 A1111(parameters) 인스펙터 파싱은 그대로 유지돼요."
+    "체감 성능 대폭 개선: 4.1만 도감을 Stage-1 즉시 분류 버킷으로 먼저 그려 탭 오픈 지연을 크게 줄이고, 앱 부팅 후 유휴 시간에 백그라운드 프리로드·비동기 Stage-2 역인덱싱을 수행해요.",
+    "UI 마감 & ComfyUI 샘플러 매핑: 퀵시트 검색창 우측 이중 경계선을 제거하고 뒤로가기/탭 필/대상 바/더 보기를 전부 44px·13px 이상으로 통일했어요. 펼침 화면(≥840px) 홈 카드를 3열 1행으로 정리하고 euler_ancestral·dpmpp_2m 등 ComfyUI 샘플러 스튜디오 적용을 지원해요.",
+    "구조 다이어트: 902KB 단일 workspace-v30.js를 workspace-v30.js(470KB)·codex-v401.js(409KB)·app-runtime-v516.js(4.8KB)로 분리하고, 중복·구형 CSS를 정리하며 polish-v519.html을 분리했어요."
   ],
-  "web_version": "5.18.2"
+  "web_version": "5.19.0"
 }
