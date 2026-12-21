@@ -1,15 +1,15 @@
 {
-  "web": "5.18.1",
+  "web": "5.18.2",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-22",
   "apk": "1.5.5",
   "apk_version_code": 12,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.18.1 실기 핫픽스 + 전 탭 V5 자연어 팩(130종): 시드 잠금 칩 초기 라벨/36px 톤 통일 · 장면 초기화 프리셋 활성 점 제거 · 검색창 좌우 대칭 44px 단일행·이중 여백 제거 · 체위 기본·삽입 최상단(happy 제외) 및 다인·결박 분리 · 샷·구도 및 전 탭 V5 자연어 130종 추가",
+  "note": "v5.18.2 인스펙터 ComfyUI 지원 핫픽스: PNG(tEXt·iTXt·zTXt)·WebP(EXIF·XMP)·Stealth(Alpha·RGB)의 ComfyUI 노드 그래프를 자동 분석해 긍정 프롬프트·네거티브(UC)·시드/스텝/CFG/샘플러/해상도/체크포인트를 정상 추출하고, 커스텀 워크플로에서도 JSON 원문이 화풍 칩으로 깨져 들어가지 않게 차단",
   "web_notes": [
-    "실기 UI 핫픽스 3건: 시드 고정 칩의 초기 라벨('🔓 시드'/'🔒 시드')과 36px 톤을 통일하고, 장면 초기화 시 프리셋 탭의 활성 점을 제거했으며, 검색창을 좌우 대칭 44px 단일행으로 맞추고 하단 이중 여백을 정리했어요.",
-    "체위·샷 분류 개편: 체위 탭 최상단에 '기본·삽입'(happy_sex 제외)을 신설하고 '다인·그룹'·'결박·속박'을 분리했으며, after_vaginal 등을 사후 분류에 편입하고 샷·구도 미편입 태그를 보강했어요.",
-    "전 탭 V5 자연어 팩 130종: 탑다운·오버헤드·아이레벨·시네마틱·분위기·배경 등 V5 자연어 태그 130종을 한글 라벨·설명·동의어와 함께 도감에 추가했어요."
+    "ComfyUI 메타데이터 자동 파싱: PNG tEXt/iTXt/zTXt, WebP EXIF/XMP, Stealth Alpha/RGB에 담긴 ComfyUI 노드 그래프를 감지해 KSampler 연결을 따라 긍정·부정(UC) 프롬프트와 생성 파라미터(시드·스텝·CFG·샘플러·스케줄러·해상도·체크포인트명)를 깔끔하게 추출해요.",
+    "JSON 칩 유출 차단: Stealth/WebP/workflow 경로에 JSON 원문이 섞여 들어올 때 화풍 태그 칩으로 쪼개져 표시되지 않도록 막고, 텍스트 노드를 찾지 못한 커스텀 워크플로는 안내 메시지로 깔끔하게 표시해요.",
+    "기존 NAI(tEXt/v4_prompt/캐릭터/Stealth) 및 A1111(parameters) 인스펙터 파싱은 그대로 유지돼요."
   ],
-  "web_version": "5.18.1"
+  "web_version": "5.18.2"
 }
