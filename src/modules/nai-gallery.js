@@ -3227,9 +3227,9 @@
         el("div",{class:"rd-gal-head"},
           el("div",{class:"rd-gal-title"},el("b",{id:"rd-gal-heading"},"보관함"),el("span",{id:"rd-gal-info",class:"rd-gal-info"})),
           el("div",{class:"rd-gal-tools"},
-            action("rd-gal-selmode","선택"," ghost"),
+            action("rd-gal-selmode",""," ghost mb5205-gal-icon",{"aria-label":"선택",title:"선택"}),
             action("rd-gal-prune","미핀 정리"," ghost"),
-            action("rd-gal-clear","비우기"," ghost danger"),
+            action("rd-gal-clear",""," ghost danger mb5205-gal-icon",{"aria-label":"기록 비우기",title:"기록 비우기"}),
             btn("✕",{class:"rd-nai-x","data-gal-close":"","aria-label":"닫기"}))),
         el("div",{class:"mb315-gal-bar"},
           el("div",{class:"rd-lib-modes",role:"tablist","aria-label":"보관함 필터"},
@@ -3241,7 +3241,7 @@
         el("div",{class:"mb322-gal-search"},
           el("input",{id:"rd-gal-search",type:"search",placeholder:"캐릭터 · 체위 · 시드 · 메모 검색","aria-label":"보관함 검색",autocomplete:"off"}),
           btn("✕",{id:"rd-gal-search-clear",class:"mb322-gal-search-clr","aria-label":"검색어 지우기",hidden:""}),
-          btn("필터",{id:"mb343-filter","aria-haspopup":"dialog"})),
+          btn("",{id:"mb343-filter",class:"mb5205-gal-icon","aria-haspopup":"dialog","aria-label":"필터",title:"필터"})),
         el("div",{id:"rd-gal-selbar",class:"rd-gal-selbar",hidden:""},
           el("span",{id:"rd-gal-selcount"},"0개 선택"),
           action("rd-gal-selall","전체 선택"," ghost"),
@@ -3251,6 +3251,18 @@
           action("rd-gal-selcancel","취소"," ghost")),
         el("div",{id:"rd-gal-grid",class:"rd-gal-grid",role:"list"}));
       host.append(g);
+      const mkGalSvg=(paths)=>{
+        const NS="http://www.w3.org/2000/svg";
+        const s=document.createElementNS(NS,"svg");
+        s.setAttribute("width","18");s.setAttribute("height","18");s.setAttribute("viewBox","0 0 24 24");
+        s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","2");
+        s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");
+        for(const d of paths){const p=document.createElementNS(NS,"path");p.setAttribute("d",d);s.append(p);}
+        return s;
+      };
+      $("rd-gal-selmode")?.replaceChildren(mkGalSvg(["M9 11l3 3L22 4","M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"]));
+      $("rd-gal-clear")?.replaceChildren(mkGalSvg(["M3 6h18","M8 6V4h8v2","M19 6l-1 14H6L5 6","M10 11v6","M14 11v6"]));
+      $("mb343-filter")?.replaceChildren(mkGalSvg(["M4 6h16","M7 12h10","M10 18h4"]));
       $("mb343-filter").addEventListener("click",openGalleryFilters);
       const sInp=$("rd-gal-search"),sClr=$("rd-gal-search-clear");
       if(sInp){
@@ -3410,7 +3422,18 @@
       galQuery="";$("rd-gal-search").value="";$("rd-gal-search-clear").hidden=true;
     }
     const trigger=$("mb343-filter"),n=Object.keys(f).length;
-    trigger.textContent=n?"필터 "+n:"필터";
+    if(trigger){
+      const NS="http://www.w3.org/2000/svg";
+      const s=document.createElementNS(NS,"svg");
+      s.setAttribute("width","18");s.setAttribute("height","18");s.setAttribute("viewBox","0 0 24 24");
+      s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","2");
+      s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");
+      for(const d of ["M4 6h16","M7 12h10","M10 18h4"]){const p=document.createElementNS(NS,"path");p.setAttribute("d",d);s.append(p);}
+      if(n){const b=studioNode("span");b.className="mb5205-filter-cnt";b.textContent=String(n);trigger.replaceChildren(s,b);}
+      else trigger.replaceChildren(s);
+      const flbl=n?("필터 "+n+"개 적용"):"필터";
+      trigger.setAttribute("aria-label",flbl);trigger.title=flbl;
+    }
     trigger.classList.toggle("mb343-on",!!n);
     $("rd-gal-grid").scrollTop=0;
     if(repaint)galPaint();
@@ -3462,7 +3485,7 @@
     const t=$("rd-gal-tab");if(t)t.dataset.count=pinned.length?String(pinned.length):"";
     const info=$("rd-gal-info");if(info)info.textContent=shown.length?shown.length+"장 · "+fmtBytes(bytes):"비어 있음";
     const head=$("rd-gal-heading");if(head)head.textContent="보관함";
-    const clr=$("rd-gal-clear");if(clr)clr.textContent=limitedGallery()?(libMode==="gal"?"결과 핀 해제":"결과 비우기"):libMode==="gal"?"핀 모두 해제":libMode==="hist"?"기록 비우기":"이 분류 비우기";
+    const clr=$("rd-gal-clear");if(clr){const clbl=limitedGallery()?(libMode==="gal"?"결과 핀 해제":"결과 비우기"):libMode==="gal"?"핀 모두 해제":libMode==="hist"?"기록 비우기":"이 분류 비우기";clr.setAttribute("aria-label",clbl);clr.title=clbl;}
     for(const b of document.querySelectorAll("[data-lib-mode]"))b.setAttribute("aria-pressed",String(b.dataset.libMode===libMode));
     window.rdV30RefreshHome?.();return all;
   }

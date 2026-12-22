@@ -5941,25 +5941,45 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
 
       const castBar=node('div',null,'mb530-cast-bar');
       castBar.setAttribute('role','group');castBar.setAttribute('aria-label','등장인물 슬롯');
+      const mkCastSvg=(paths,circles=[],sz=16)=>{
+       const NS='http://www.w3.org/2000/svg';
+       const s=document.createElementNS(NS,'svg');
+       s.setAttribute('width',String(sz));s.setAttribute('height',String(sz));s.setAttribute('viewBox','0 0 24 24');
+       s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','2.1');
+       s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+       s.setAttribute('aria-hidden','true');
+       for(const [cx,cy,r] of circles){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',r);s.append(c);}
+       for(const d of paths){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);s.append(p);}
+       return s;
+      };
+      const paintSlotBtn=(btnEl,sl,idx)=>{
+       const fullLbl=api401?.getCastSlotLabel?.(sl,idx)||(idx===0?'캐릭':'캐릭'+(idx+1));
+       const shortLbl=/^캐릭\d*$/.test(fullLbl)?String(idx+1):fullLbl;
+       const txt=node('span',null,'mb5205-slot-lbl',shortLbl);
+       btnEl.replaceChildren(mkCastSvg(['M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6'],[['12','8','4']],16),txt);
+       btnEl.setAttribute('aria-label',fullLbl);
+       btnEl.title=fullLbl;
+      };
       const slotBtnMap=[];
       const refreshSlotLabels=()=>{
        const curSlots=api401?.getCastSlots?.()||slots;
        for(const item of slotBtnMap){
         const sl=curSlots[item.idx];
-        if(sl)item.btn.textContent=api401?.getCastSlotLabel?.(sl,item.idx)||(item.idx===0?'캐릭':'캐릭'+(item.idx+1));
+        if(sl)paintSlotBtn(item.btn,sl,item.idx);
        }
       };
       for(let i=0;i<slots.length;i++){
        const sl=slots[i];
        const sw=node('div',null,'mb530-cast-slot-wrap');
        const lbl=api401?.getCastSlotLabel?.(sl,i)||(i===0?'캐릭':'캐릭'+(i+1));
-       const sb=button(lbl,()=>{
+       const sb=button('',()=>{
         if(batch()||busy())return;
         api401?.setActiveCastIdx?.(i);
         mb332RenderQuickSheet({keepScroll:false});
        });
-       sb.className='mb530-cast-slot'+(i===activeIdx?' active':'');
+       sb.className='mb530-cast-slot mb5205-cast-slot-icon'+(i===activeIdx?' active':'');
        sb.setAttribute('aria-pressed',String(i===activeIdx));
+       paintSlotBtn(sb,sl,i);
        slotBtnMap.push({idx:i,btn:sb});
        sw.append(sb);
        if(slots.length>1){
@@ -5996,16 +6016,20 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        },{passive:true});
       }
       if(slots.length<6){
-       const addF=button('+ 캐릭',()=>{
+       const addF=button('',()=>{
         if(batch()||busy())return;
         if(api401?.addCastSlot?.('female')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
        });
-       addF.className='mb530-cast-add mb513-cast-add-inline';
-       const addP=button('+ 자유',()=>{
+       addF.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
+       addF.setAttribute('aria-label','캐릭 슬롯 추가');addF.title='캐릭 추가';
+       addF.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6','M19 8v6','M16 11h6'],[['9','8','4']],18));
+       const addP=button('',()=>{
         if(batch()||busy())return;
         if(api401?.addCastSlot?.('partner')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
        });
-       addP.className='mb530-cast-add mb513-cast-add-inline';
+       addP.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
+       addP.setAttribute('aria-label','자유 슬롯 추가');addP.title='자유 슬롯 추가';
+       addP.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6 1.2 0 2.3.2 3.3.7','M15 21l-1.5.5.5-1.5 5.2-5.2a1.4 1.4 0 0 1 2 2Z'],[['9','8','4']],18));
        castBar.append(addF,addP);
       }
       const kindHost=node('div',null,'mb563-kind-host');
