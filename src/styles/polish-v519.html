@@ -193,7 +193,8 @@ body.rd-v30 #mb332-canvas-dock .mb540-global-search,
 body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:static!important;top:auto!important;z-index:auto!important}
 
 /* #12 & #8: Main Home header vertical alignment + balanced vertical fit (2-col strictly <840px so unfolded keeps 3-col) */
-body.rd-v30 #rd-v30-home{min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1{margin:0!important;line-height:1.15!important}
