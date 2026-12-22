@@ -5939,8 +5939,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const activeIdx=Math.max(0,Math.min(slots.length-1,api401?.getActiveCastIdx?.()||0));
       const activeSlot=slots[activeIdx]||slots[0];
 
-      const castBar=node('div',null,'mb530-cast-bar');
+      const castBar=node('div',null,'mb530-cast-bar mb5207-cast-shell');
       castBar.setAttribute('role','group');castBar.setAttribute('aria-label','등장인물 슬롯');
+      const castScroll=node('div',null,'mb5207-cast-scroll');
+      castBar.append(castScroll);
       const mkCastSvg=(paths,circles=[],sz=16)=>{
        const NS='http://www.w3.org/2000/svg';
        const s=document.createElementNS(NS,'svg');
@@ -5992,7 +5994,33 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         db.setAttribute('aria-label',lbl+' 슬롯 삭제');
         sw.append(db);
        }
-       castBar.append(sw);
+       castScroll.append(sw);
+      }
+      {
+       let pDown=false,pStartX=0,pStartY=0,pStartScroll=0,pDragged=false,pMovedTime=0;
+       const DRAG_PX=8;
+       const markStart=(x,y)=>{pDown=true;pStartX=x;pStartY=y;pStartScroll=castScroll.scrollLeft;pDragged=false;};
+       const markMove=(x,y)=>{
+        if(!pDown)return;
+        if(Math.abs(x-pStartX)>=DRAG_PX||Math.abs(y-pStartY)>=DRAG_PX||Math.abs(castScroll.scrollLeft-pStartScroll)>=2){
+         pDragged=true;pMovedTime=Date.now();
+        }
+       };
+       const markEnd=()=>{pDown=false;if(pDragged)pMovedTime=Date.now();};
+       castScroll.addEventListener('pointerdown',e=>markStart(e.clientX,e.clientY),{passive:true});
+       castScroll.addEventListener('pointermove',e=>markMove(e.clientX,e.clientY),{passive:true});
+       castScroll.addEventListener('pointerup',markEnd,{passive:true});
+       castScroll.addEventListener('pointercancel',markEnd,{passive:true});
+       castScroll.addEventListener('touchstart',e=>{if(e.touches.length===1)markStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+       castScroll.addEventListener('touchmove',e=>{if(e.touches.length===1)markMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+       castScroll.addEventListener('touchend',markEnd,{passive:true});
+       castScroll.addEventListener('scroll',()=>{if(Math.abs(castScroll.scrollLeft-pStartScroll)>=2){pDragged=true;pMovedTime=Date.now();}},{passive:true});
+       castScroll.addEventListener('click',e=>{
+        if(pDragged||(Date.now()-pMovedTime<260&&pMovedTime>0)){
+         e.preventDefault();e.stopPropagation();
+         pDragged=false;
+        }
+       },true);
       }
       body.append(castBar);
       if(slots.length>=2){
@@ -6006,7 +6034,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         }
        };
        body.addEventListener('touchstart',e=>{
-        if(e.touches.length!==1||e.target?.closest?.('.mb332-qtabs,.mb551-subcat-bar,input,textarea'))return;
+        if(e.touches.length!==1||e.target?.closest?.('.mb332-qtabs,.mb551-subcat-bar,.mb530-cast-bar,.mb5207-cast-scroll,.mb5207-cart-sheet,input,textarea'))return;
         sx=e.touches[0].clientX;sy=e.touches[0].clientY;swiping=true;
        },{passive:true});
        body.addEventListener('touchend',e=>{
@@ -6031,7 +6059,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        addP.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
        addP.setAttribute('aria-label','자유 슬롯 추가');addP.title='자유 슬롯 추가';
        addP.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6 1.2 0 2.3.2 3.3.7','M15 21l-1.5.5.5-1.5 5.2-5.2a1.4 1.4 0 0 1 2 2Z'],[['9','8','4']],18));
-       castBar.append(addF,addP);
+       const castAddPin=node('div',null,'mb5207-cast-add-pin');
+       castAddPin.append(addF,addP);
+       castBar.append(castAddPin);
       }
       const kindHost=node('div',null,'mb563-kind-host');
       body.append(kindHost);

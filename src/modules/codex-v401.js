@@ -4522,17 +4522,16 @@
    return false;
   }
   function handleSearchEnter(listEl,rawQ,rowForTag){
+   /* v5.20.7: never auto-add/click tags on Enter or IME confirm; only direct card tap adds */
    if(!listEl||!rawQ)return false;
    const btns=Array.from(listEl.querySelectorAll('button[data-tag]')).filter(b=>!b.disabled&&!b.hidden);
    if(!btns.length)return false;
-   const focused=btns.find(b=>b.classList.contains('mb510-kbd-focus'));
-   if(focused){focused.click();return true;}
    const exact=btns.length===1?btns[0]:btns.find(b=>isExactTagQueryMatch(rawQ,b.dataset.tag,rowForTag?rowForTag(b.dataset.tag):null));
-   if(exact){exact.click();return true;}
+   const target=btns.find(b=>b.classList.contains('mb510-kbd-focus'))||exact||btns[0];
    for(const b of btns){b.classList.remove('mb510-kbd-focus');b.removeAttribute('aria-selected');}
-   btns[0].classList.add('mb510-kbd-focus');
-   btns[0].setAttribute('aria-selected','true');
-   btns[0].scrollIntoView?.({block:'nearest'});
+   target.classList.add('mb510-kbd-focus');
+   target.setAttribute('aria-selected','true');
+   target.scrollIntoView?.({block:'nearest'});
    return false;
   }
   function bindLiveTagSearch(input,paint,enter,immediate=()=>{},delay=120,opts={}){
@@ -6413,14 +6412,85 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     }
    };
    relRefreshers.add({host:relSec,refresh:paintRelated});
+   /* v5.20.7 cart-sheet: keep inline liveSec hidden for 0px shift, expose floating pill + bottom sheet drawer */
+   let cartLastCnt=-1;
+   const mkCartBagSvg=(sz=17)=>{
+    const NS='http://www.w3.org/2000/svg';
+    const s=document.createElementNS(NS,'svg');
+    s.setAttribute('width',String(sz));s.setAttribute('height',String(sz));s.setAttribute('viewBox','0 0 24 24');
+    s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','2');
+    s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+    s.setAttribute('aria-hidden','true');
+    const p1=document.createElementNS(NS,'path');p1.setAttribute('d','M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z');s.append(p1);
+    const p2=document.createElementNS(NS,'line');p2.setAttribute('x1','3');p2.setAttribute('y1','6');p2.setAttribute('x2','21');p2.setAttribute('y2','6');s.append(p2);
+    const p3=document.createElementNS(NS,'path');p3.setAttribute('d','M16 10a4 4 0 0 1-8 0');s.append(p3);
+    return s;
+   };
+   const oldCartFab=document.querySelector('.mb5207-cart-fab');if(oldCartFab)oldCartFab.remove();
+   const oldCartOv=document.querySelector('.mb5207-cart-ov');if(oldCartOv)oldCartOv.remove();
+   const cartFab=button('',()=>{openCartSheet();});
+   cartFab.className='mb5207-cart-fab';
+   cartFab.setAttribute('aria-label','담은 태그 장바구니 열기');
+   const cartFabLbl=node('span',null,'mb5207-cart-fab-lbl','담김');
+   const cartFabBadge=node('span',null,'mb5207-cart-fab-badge','0');
+   cartFab.append(mkCartBagSvg(16),cartFabLbl,cartFabBadge);
+
+   const cartOv=node('div',null,'mb5207-cart-ov');
+   cartOv.hidden=true;
+   const cartSheet=node('div',null,'mb5207-cart-sheet');
+   cartSheet.setAttribute('role','dialog');
+   cartSheet.setAttribute('aria-modal','true');
+   cartSheet.setAttribute('aria-label','담은 태그 목록');
+   const cartGrab=node('div',null,'mb5207-cart-grab');
+   const cartHead=node('div',null,'mb5207-cart-head');
+   const cartTitle=node('div',null,'mb5207-cart-title','담은 태그 (0)');
+   const cartHeadActs=node('div',null,'mb5207-cart-head-acts');
+   const cartClearBtn=button('비우기',()=>{clearTabTags(tabId);paintAll();onChange();});
+   cartClearBtn.className='mb5207-cart-clr';
+   const cartCloseBtn=button('×',()=>{closeCartSheet();});
+   cartCloseBtn.className='mb5207-cart-close';
+   cartCloseBtn.setAttribute('aria-label','닫기');
+   cartHeadActs.append(cartClearBtn,cartCloseBtn);
+   cartHead.append(cartTitle,cartHeadActs);
+   const cartList=node('div',null,'mb5207-cart-list');
+   cartSheet.append(cartGrab,cartHead,cartList);
+   cartOv.append(cartSheet);
+   cartOv.addEventListener('click',e=>{if(e.target===cartOv)closeCartSheet();});
+
+   const openCartSheet=()=>{cartOv.hidden=false;document.body.classList.add('mb5207-cart-open');};
+   const closeCartSheet=()=>{cartOv.hidden=true;document.body.classList.remove('mb5207-cart-open');};
+   if(window._mb5207EscHandler)document.removeEventListener('keydown',window._mb5207EscHandler);
+   window._mb5207EscHandler=e=>{if(e.key==='Escape'&&!cartOv.hidden)closeCartSheet();};
+   document.addEventListener('keydown',window._mb5207EscHandler);
+
+   const sheetHost=document.getElementById('mb332-quick-sheet')||document.body;
+   sheetHost.append(cartFab);
+   document.body.append(cartOv);
+
    const paintLive=()=>{
     syncTargetBarLabels();
     const items=getTabTags(tabId);
-    liveSec.hidden=!items.length;
+    liveSec.hidden=true;
     liveTitle.textContent='담은 태그 ('+items.length+')';
     liveList.replaceChildren();
+    cartFab.classList.toggle('is-empty',!items.length);
+    cartFab.classList.toggle('has-items',items.length>0);
+    cartFabBadge.textContent=String(items.length);
+    cartFab.setAttribute('aria-label','담은 태그 '+items.length+'개 보기');
+    if(cartLastCnt>=0&&cartLastCnt!==items.length){
+     cartFab.classList.remove('is-pulse');
+     void cartFab.offsetWidth;
+     cartFab.classList.add('is-pulse');
+    }
+    cartLastCnt=items.length;
+    cartTitle.textContent='담은 태그 ('+items.length+')';
+    cartClearBtn.disabled=!items.length;
+    cartList.replaceChildren();
+    if(!items.length){
+     cartList.append(node('div',null,'mb5207-cart-empty','담은 태그가 없어요. 위 목록에서 태그를 탭해 담아 보세요.'));
+    }
     for(const it of items){
-     const row=node('div',null,'mb510-live-row');
+     const row=node('div',null,'mb510-live-row mb5207-cart-row');
      const info=node('div',null,'mb510-live-info');
      appendSearchTagLabel(info,it.tag,getKoForTag(it.tag),{displayTag:formatWeightedTag(it)});
      bindTagLongPress(info,it.tag,tabId,()=>{paintAll(true);onChange();});
@@ -6436,7 +6506,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
      if(targetSlot(tabId)&&canShowRoleBtn(tabId,it))ctrl.append(roleStepButton(it,paintLive,onChange,{slotIdx:castSlots.indexOf(targetSlot(tabId)),tabId}));
      ctrl.append(dec,val,inc,del);
      row.append(info,ctrl);
-     liveList.append(row);
+     cartList.append(row);
     }
     paintRelated();
    };
