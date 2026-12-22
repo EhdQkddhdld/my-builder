@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "8471202cbde76908689664847f835a1d950cf2aa3ae2f5608400c363915a87af",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1695,
+  "entryCount": 1711,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -2456,10 +2456,11 @@
       ]
     },
     "hair slicked back": {
-      "curatedKo": "올백머리",
+      "curatedKo": "올백 머리",
       "aliases": [
         "머리모양",
-        "슬릭백"
+        "슬릭백",
+        "올백"
       ]
     },
     "blue boots": {
@@ -3096,10 +3097,11 @@
       ]
     },
     "side braids": {
-      "curatedKo": "옆머리 땋기",
+      "curatedKo": "양쪽 옆머리 땋기",
       "aliases": [
         "땋은머리",
-        "여러 갈래 옆 땋은 머리"
+        "여러 갈래 옆 땋은 머리",
+        "옆머리 땋기"
       ]
     },
     "red collar": {
@@ -3978,7 +3980,7 @@
       ]
     },
     "hair pulled back": {
-      "curatedKo": "올백 머리",
+      "curatedKo": "뒤로 넘긴 머리",
       "aliases": [
         "헤어스타일",
         "넘긴 머리"
@@ -7915,9 +7917,10 @@
       ]
     },
     "string panties": {
-      "curatedKo": "끈 팬티",
+      "curatedKo": "스트링 팬티",
       "aliases": [
-        "사이드 타이 팬티"
+        "사이드 타이 팬티",
+        "끈 팬티"
       ]
     },
     "hairclip": {
@@ -10524,7 +10527,103 @@
       "aliases": [
         "4컷만화"
       ]
+    },
+    "puffy long sleeves": {
+      "curatedKo": "긴 퍼프 소매",
+      "aliases": [
+        "퍼프소매"
+      ]
+    },
+    "hair over one eye": {
+      "curatedKo": "한쪽 눈 덮은 머리",
+      "aliases": [
+        "한쪽 눈 가림"
+      ]
+    },
+    "one eye covered": {
+      "curatedKo": "한쪽 눈 가림",
+      "aliases": [
+        "가려진 눈"
+      ]
+    },
+    "red shoes": {
+      "curatedKo": "빨간 구두",
+      "aliases": [
+        "빨간 신발"
+      ]
+    },
+    "crown braid": {
+      "curatedKo": "왕관 땋은 머리",
+      "aliases": [
+        "땋은 머리"
+      ]
+    },
+    "side braid": {
+      "curatedKo": "한쪽 옆머리 땋기",
+      "aliases": [
+        "옆머리 땋기"
+      ]
+    },
+    "red neckerchief": {
+      "curatedKo": "빨간 네커치프",
+      "aliases": [
+        "빨간 스카프"
+      ]
+    },
+    "yellow bow": {
+      "curatedKo": "노란 리본 매듭",
+      "aliases": [
+        "노란 리본"
+      ]
+    },
+    "frilled shirt collar": {
+      "curatedKo": "프릴 셔츠 칼라",
+      "aliases": [
+        "프릴 칼라"
+      ]
+    },
+    "side-tie panties": {
+      "curatedKo": "옆끈 팬티",
+      "aliases": [
+        "끈 팬티"
+      ]
+    },
+    "hand in own hair": {
+      "curatedKo": "머리카락에 손",
+      "aliases": [
+        "머리에 손"
+      ]
+    },
+    "hand on own head": {
+      "curatedKo": "머리에 손",
+      "aliases": [
+        "머리 얹은 손"
+      ]
+    },
+    "hat feather": {
+      "curatedKo": "모자 깃털 장식",
+      "aliases": [
+        "모자 장식"
+      ]
+    },
+    "hat ornament": {
+      "curatedKo": "모자 장식",
+      "aliases": [
+        "모자 액세서리"
+      ]
+    },
+    "single off shoulder": {
+      "curatedKo": "한쪽 오프숄더",
+      "aliases": [
+        "한쪽 어깨 노출"
+      ]
+    },
+    "single bare shoulder": {
+      "curatedKo": "한쪽 어깨 노출",
+      "aliases": [
+        "어깨 드러냄"
+      ]
     }
   },
-  "count": 1695
+  "count": 1711
 }

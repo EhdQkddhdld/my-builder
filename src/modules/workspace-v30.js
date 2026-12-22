@@ -1960,7 +1960,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.0'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.1'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -5496,8 +5496,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     }
     const MB590_LEGACY_TAB_MAP={mood:'light',undress:'cloth'};
     let mb590PendingSubTab='';
-    const MB515_CLOTH_SUB_KEY='mb515_cloth_sub_v1';
-    let mb513ClothSubMode=(()=>{try{const v=localStorage.getItem(MB515_CLOTH_SUB_KEY);return ['all','cloth','undress'].includes(v)?v:'all';}catch(_){return 'all';}})();
     const mb515TabScroll=new Map();
     const mb332Tools=[
      {id:'style',label:'화풍',detailKey:''},

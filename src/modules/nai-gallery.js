@@ -2753,10 +2753,11 @@
   }
   function openAlbumNameDialog({title,initialValue="",placeholder="예: 베스트, 화풍 참고",confirmText="확인"}){
     return new Promise(resolve=>{
-      const old=$("mb518-album-name-dlg");if(old)old.remove();
+      const old=$("mb518-album-name-dlg");if(old){old._finish?.(null);if(old.isConnected)old.remove();}
       const dlg=document.createElement("dialog");dlg.id="mb518-album-name-dlg";dlg.className="mb518-album-dlg";
       let done=false;
       const finish=val=>{if(done)return;done=true;try{dlg.close();}catch(_){}if(dlg.isConnected)dlg.remove();resolve(val);};
+      dlg._finish=finish;
       const head=document.createElement("div");head.className="mb518-album-head";
       const hTitle=document.createElement("b");hTitle.textContent=title;
       const hClose=document.createElement("button");hClose.type="button";hClose.className="rd-nai-x";hClose.textContent="✕";hClose.setAttribute("aria-label","닫기");hClose.addEventListener("click",()=>finish(null));
@@ -3521,10 +3522,12 @@
       b.addEventListener("pointerdown",ev=>{
         if(ev.button&&ev.button!==0)return;
         if(galSel)return;
+        delete b.dataset.lpFired;
         lpSx=ev.clientX;lpSy=ev.clientY;
         lpT=setTimeout(()=>{
           lpT=0;
           b.dataset.lpFired="1";
+          setTimeout(()=>{delete b.dataset.lpFired;},600);
           selMode(true);
           galSel.add(r.id);
           b.classList.add("sel");b.setAttribute("aria-pressed","true");
