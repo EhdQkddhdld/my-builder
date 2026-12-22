@@ -192,18 +192,45 @@ body.rd-v30 :is(#mb332-canvas-dock,#mb332-quick-sheet) .mb551-sticky-top,
 body.rd-v30 #mb332-canvas-dock .mb540-global-search,
 body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:static!important;top:auto!important;z-index:auto!important}
 
-/* #12 & #8: Main Home header vertical alignment + balanced vertical fit (2-col strictly <840px so unfolded keeps 3-col) */
-body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+/* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
+body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:48px!important}
-body.rd-v30 #rd-v30-home .hf015-brand{display:flex!important;align-items:center!important;gap:10px!important}
-body.rd-v30 #rd-v30-home .hf015-brand h1{margin:0!important;line-height:1.15!important}
-body.rd-v30 #rd-v30-home .r25-home-actions{display:flex!important;align-items:center!important;gap:6px!important}
-body.rd-v30 #rd-v30-home .rd-v30-launch{flex:1 1 auto!important;display:grid!important;grid-auto-rows:minmax(116px,1fr)!important;gap:10px!important;align-content:stretch!important}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.4 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
+body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
+body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
+body.rd-v30 #rd-v30-home .r25-home-actions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;flex-shrink:0!important}
+body.rd-v30 #rd-v30-home .r25-home-actions > button{display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:auto!important;min-width:68px!important;min-height:44px!important;padding:0 11px!important;border-radius:12px!important;white-space:nowrap!important;font-size:13px!important;font-weight:650!important}
+body.rd-v30 #rd-v30-home #mb332-home-hero{position:relative!important;overflow:hidden!important;padding:24px 20px 20px!important;min-height:164px!important;border-radius:20px!important;background:#505dc9!important;border:1px solid rgba(255,255,255,0.20)!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:6px!important}
+body.rd-v30 #rd-v30-home #mb332-home-hero::after{content:"열기 →";position:absolute;right:18px;bottom:18px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:750;color:#fff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.26)}
+body.rd-v30 #rd-v30-home #mb332-home-hero strong{font-size:clamp(22px,6vw,26px)!important;letter-spacing:-0.025em!important;line-height:1.18!important}
+body.rd-v30 #rd-v30-home #mb332-home-hero small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;font-size:13px!important;color:rgba(235,239,255,0.92)!important;margin-bottom:8px!important}
+body.rd-v30 #rd-v30-home .rd-v30-launch{flex:0 0 auto!important;display:grid!important;grid-auto-rows:auto!important;align-content:start!important;gap:10px!important;margin-top:2px!important}
+body.rd-v30 #rd-v30-home .rd-v30-launch::before{content:"도구 및 보관";grid-column:1 / -1;height:auto!important;font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8E98B8;padding:0 4px}
 @media (max-width:839px){
-  body.rd-v30 #rd-v30-home .rd-v30-launch{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch{grid-template-columns:1fr!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]),
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder])#mb401-home-codex{height:76px!important;min-height:76px!important;max-height:76px!important;border-radius:16px!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 28px!important;grid-template-rows:auto auto!important;align-items:center!important;column-gap:14px!important;row-gap:3px!important;padding:0 15px!important;text-align:left!important;background:#161923!important;border:1px solid rgba(255,255,255,0.10)!important;box-shadow:none!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button > span:first-child{grid-column:1!important;grid-row:1 / span 2!important;margin:0!important;width:44px!important;height:44px!important;border-radius:13px!important;background:rgba(99,114,255,0.14)!important;border:1px solid rgba(145,158,255,0.22)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]) strong,body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]) b{grid-column:2!important;grid-row:1!important;margin:0!important;align-self:end!important;font-size:15.5px!important;line-height:1.2!important;font-weight:750!important;letter-spacing:-0.01em!important;white-space:nowrap!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button:not([data-space=builder]) small{grid-column:2!important;grid-row:2!important;margin:0!important;padding-right:0!important;align-self:start!important;font-size:13px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;display:block!important}
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button > span:last-child{grid-column:3!important;grid-row:1 / span 2!important;position:static!important;margin:0!important;justify-self:end!important;opacity:0.78!important}
 }
-body.rd-v30 #rd-v30-home .rd-v30-launch > button{height:100%!important;min-height:116px!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
+@media (min-width:840px){
+  body.rd-v30 #rd-v30-home .rd-v30-launch > button{height:auto!important;min-height:112px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;background:#161923!important;border:1px solid rgba(255,255,255,0.10)!important;box-shadow:none!important}
+}
+@media (max-width:390px){
+  body.rd-v30 #rd-v30-home:not([hidden]){padding-left:10px!important;padding-right:10px!important}
+  body.rd-v30 #rd-v30-home .r25-home-head{gap:6px!important}
+  body.rd-v30 #rd-v30-home .hf015-brand{gap:7px!important}
+  body.rd-v30 #rd-v30-home .hf015-brand img{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:10px!important}
+  body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{font-size:15.5px!important}
+  body.rd-v30 #rd-v30-home .r25-home-actions{gap:5px!important}
+  body.rd-v30 #rd-v30-home .r25-home-actions > button{min-width:0!important;padding:0 9px!important;font-size:12px!important;gap:4px!important}
+  body.rd-v30 #rd-v30-home .r25-home-actions > button svg{width:14px!important;height:14px!important}
+  body.rd-v30 #rd-v30-home #mb332-home-hero{padding:20px 16px 18px!important}
+  body.rd-v30 #rd-v30-home #mb332-home-hero small{font-size:11.5px!important;letter-spacing:-0.015em!important}
+}
 
 /* #14: Hide legacy bottom #rd-nai-go busy bar on studio image tab to eliminate layout shift */
 body.rd-v30[data-studio-tab=image] #rd-nai-go[data-ob-busy],
