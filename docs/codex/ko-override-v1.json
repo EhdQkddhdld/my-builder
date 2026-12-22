@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "8471202cbde76908689664847f835a1d950cf2aa3ae2f5608400c363915a87af",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1711,
+  "entryCount": 1729,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -10623,7 +10623,133 @@
       "aliases": [
         "어깨 드러냄"
       ]
+    },
+    "colored inner animal ears": {
+      "curatedKo": "유색 동물 귀 안쪽",
+      "aliases": [
+        "색이 다른 귀 안쪽",
+        "동물 귀"
+      ]
+    },
+    "star facial mark": {
+      "curatedKo": "별 얼굴 표식",
+      "aliases": [
+        "별 문양",
+        "얼굴 별 문신"
+      ]
+    },
+    "hand grab": {
+      "curatedKo": "손 붙잡기",
+      "aliases": [
+        "손 움켜잡기",
+        "손 잡기"
+      ]
+    },
+    "black garter straps": {
+      "curatedKo": "검은 가터 스트랩",
+      "aliases": [
+        "검은색 가터 끈",
+        "가터 스트랩"
+      ]
+    },
+    "pointy hair": {
+      "curatedKo": "끝이 뾰족한 머리",
+      "aliases": [
+        "뾰족 머리",
+        "뿔 머리"
+      ]
+    },
+    "clothes in mouth": {
+      "curatedKo": "옷 입에 물기",
+      "aliases": [
+        "옷 물기",
+        "입에 물기"
+      ]
+    },
+    "spoken anger vein": {
+      "curatedKo": "말풍선 빠직 마크",
+      "aliases": [
+        "말풍선 핏대",
+        "빠직 마크"
+      ]
+    },
+    "black sweater vest": {
+      "curatedKo": "검은 스웨터 조끼",
+      "aliases": [
+        "검은색 니트 조끼",
+        "검은색 조끼"
+      ]
+    },
+    "swimsuit aside": {
+      "curatedKo": "수영복 옆으로 젖히기",
+      "aliases": [
+        "수영복 젖히기",
+        "옷 젖히기"
+      ]
+    },
+    "frilled ribbon": {
+      "curatedKo": "프릴 리본 끈",
+      "aliases": [
+        "프릴 리본",
+        "리본"
+      ]
+    },
+    "white cloak": {
+      "curatedKo": "흰색 긴 망토",
+      "aliases": [
+        "흰색 클록",
+        "흰색 망토"
+      ]
+    },
+    "holding stuffed toy": {
+      "curatedKo": "봉제 인형 들기",
+      "aliases": [
+        "인형 들기",
+        "인형 안기"
+      ]
+    },
+    "spoken squiggle": {
+      "curatedKo": "말풍선 낙서 효과",
+      "aliases": [
+        "말풍선 낙서",
+        "만화 효과"
+      ]
+    },
+    "presenting own armpit": {
+      "curatedKo": "겨드랑이 내보이기",
+      "aliases": [
+        "겨드랑이 보여주기",
+        "겨드랑이 강조"
+      ]
+    },
+    "o3o": {
+      "curatedKo": "오므린 입 (o3o)",
+      "aliases": [
+        "3 모양 입",
+        "이모티콘 얼굴"
+      ]
+    },
+    ":|": {
+      "curatedKo": "일자 입 (:|)",
+      "aliases": [
+        "무표정 이모티콘",
+        "뚱한 표정"
+      ]
+    },
+    "floating earring": {
+      "curatedKo": "한쪽 부유 귀걸이",
+      "aliases": [
+        "떠 있는 귀걸이",
+        "부유 귀걸이"
+      ]
+    },
+    "blue trim": {
+      "curatedKo": "파란색 트림",
+      "aliases": [
+        "파란색 옷단 장식",
+        "파란색 테두리"
+      ]
     }
   },
-  "count": 1711
+  "count": 1729
 }
