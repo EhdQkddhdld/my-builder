@@ -6232,6 +6232,17 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    wrap.dataset.tabId=tabId;
    let targetBar=null;
    const targetBarItems=[];
+   const mkTargetCharSvg=(sz=15)=>{
+    const NS='http://www.w3.org/2000/svg';
+    const s=document.createElementNS(NS,'svg');
+    s.setAttribute('width',String(sz));s.setAttribute('height',String(sz));s.setAttribute('viewBox','0 0 24 24');
+    s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','2.1');
+    s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+    s.setAttribute('aria-hidden','true');
+    const c=document.createElementNS(NS,'circle');c.setAttribute('cx','12');c.setAttribute('cy','8');c.setAttribute('r','4');s.append(c);
+    const p=document.createElementNS(NS,'path');p.setAttribute('d','M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6');s.append(p);
+    return s;
+   };
    const syncTargetBarLabels=()=>{
     if(targetBar)targetBar.hidden=!personTabs.includes(tabId);
     if(!targetBarItems.length)return;
@@ -6239,12 +6250,21 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     const countTabs=tabId==='cloth_all'?['cloth','undress']:(MERGED_CHILD[rootTabId]?[rootTabId,MERGED_CHILD[rootTabId]]:[tabId]);
     for(const item of targetBarItems){
      const cnt=countTabs.reduce((s,tid)=>s+(item.slot?(item.slot.targets?.[tid]?.length||0):(state.tabTags?.[tid]?.length||0)),0);
-     let baseLabel='전체';
      if(item.slot){
-      const rawLbl=getCastSlotLabel(item.slot,item.idx);
-      baseLabel=/^(캐릭|자유)(\s*\d+)?$/.test(rawLbl)?(item.idx===0&&castSlots.length<2?'캐릭':'캐릭'+(item.idx+1)):rawLbl;
+      const disp=getCastSlotDisplay(item.slot,item.idx);
+      const ariaLbl=disp.full+(cnt?' ('+cnt+')':'');
+      const txt=node('span',null,'mb5206-tgt-lbl',disp.short);
+      item.btn.classList.add('mb5206-tgt-char');
+      item.btn.replaceChildren(mkTargetCharSvg(15),txt);
+      item.btn.setAttribute('aria-label',ariaLbl);
+      item.btn.title=ariaLbl;
+     }else{
+      const allLbl=cnt?'전체 ('+cnt+')':'전체';
+      item.btn.classList.remove('mb5206-tgt-char');
+      item.btn.textContent=allLbl;
+      item.btn.setAttribute('aria-label',allLbl);
+      item.btn.title=allLbl;
      }
-     item.btn.textContent=cnt?baseLabel+' ('+cnt+')':baseLabel;
      item.btn.setAttribute('aria-pressed',String(item.slot?activeSlot?.id===item.slot.id:!activeSlot));
     }
    };
@@ -6315,8 +6335,8 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     const sl=targetSlot(tabId);
     if(sl){
      const sIdx=castSlots.indexOf(sl);
-     const raw=getCastSlotLabel(sl,sIdx);
-     const lbl=/^(캐릭|자유)(\s*\d+)?$/.test(raw)?(sIdx===0&&castSlots.length<2?'캐릭':'캐릭'+(sIdx+1)):raw;
+     const disp=getCastSlotDisplay(sl,sIdx);
+     const lbl=disp.mode==='named'?disp.short:disp.full;
      return {slotLabel:lbl,destLabel:lbl};
     }
     return {slotLabel:'',destLabel:tabId==='uc'?'공용 제외':meta.label};
@@ -6596,8 +6616,8 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
      const out=[];
      castSlots.forEach((sl,idx)=>{
       if((sl.targets?.[tabId]||[]).some(x=>normKey(x.tag)===nk)){
-       const raw=getCastSlotLabel(sl,idx);
-       const lbl=/^(캐릭|자유)\s+\d+$/.test(raw)?('캐릭'+(idx+1)):raw;
+       const disp=getCastSlotDisplay(sl,idx);
+       const lbl=disp.mode==='named'?disp.short:disp.full;
        out.push({idx,lbl});
       }
      });
@@ -7083,17 +7103,40 @@ const customGroups=readTabCustomGroups(tabId);
    if(!slot||slot.role!=='partner'||isFemaleCastSlot(slot))return false;
    return slotHasTag(slot,/\btentacles?\b/)&&!slotHasTag(slot,/\b(boy|male|man|orc|goblin|monster|furry|slime)\b/);
   }
-  function getCastSlotLabel(slot,idx){
-   const defLbl=idx===0?'캐릭':'캐릭'+(idx+1);
-   if(!slot)return defLbl;
-   if(slot.role==='female'){
-    const cat=typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{};
-    const rawName=(slot.charId&&cat[slot.charId]?.name)||defLbl;
-    const baseName=rawName.replace(/\s*\([^)]*\)\s*$/,'').trim()||rawName;
+  function getCastSlotDisplay(slot,idx){
+   const num=idx+1;
+   const defFull='캐릭'+num;
+   if(!slot)return {mode:'empty',short:String(num),full:defFull};
+   const cat=typeof getEffectiveCharacters==='function'?getEffectiveCharacters():{};
+   const rawNamed=(slot.charId&&cat[slot.charId]?.name)||'';
+   if(rawNamed){
+    const baseName=rawNamed.replace(/\s*\([^)]*\)\s*$/,'').trim()||rawNamed;
     const blob=getSlotCombinedTags(slot).join(', ').toLowerCase();
-    return /\bfutanari\b/.test(blob)?(baseName+'(후타)'):baseName;
+    const nm=/\bfutanari\b/.test(blob)?(baseName+'(후타)'):baseName;
+    return {mode:'named',short:nm,full:nm};
    }
-   return defLbl;
+   const hasAnyTags=Boolean(
+    (Array.isArray(slot.tags)&&slot.tags.length)||
+    (Array.isArray(slot.presetIds)&&slot.presetIds.length)||
+    (slot.targets&&Object.values(slot.targets).some(a=>Array.isArray(a)&&a.length))
+   );
+   if(!hasAnyTags){
+    if(slot.role==='partner'&&(slot.partnerKind||'male')==='male'){
+     return {mode:'generic',short:'남자'+num,full:'남자'+num};
+    }
+    return {mode:'empty',short:String(num),full:defFull};
+   }
+   const blob=getSlotCombinedTags(slot).join(', ').toLowerCase();
+   const isMale=/\b(boy|boys|male|man|men|1boy|2boys|faceless\s*male|shota|dilf)\b/.test(blob)||(slot.role==='partner'&&(slot.partnerKind||'male')==='male');
+   const isFemale=/\b(girl|girls|female|woman|women|1girl|2girls|milf|loli)\b/.test(blob);
+   if(isMale&&!isFemale)return {mode:'generic',short:'남자'+num,full:'남자'+num};
+   if(isFemale&&!isMale)return {mode:'generic',short:'여자'+num,full:'여자'+num};
+   if(slot.role==='partner')return {mode:'generic',short:'남자'+num,full:'남자'+num};
+   if(slot.role==='female'&&(Array.isArray(slot.tags)&&slot.tags.length))return {mode:'generic',short:'여자'+num,full:'여자'+num};
+   return {mode:'empty',short:String(num),full:defFull};
+  }
+  function getCastSlotLabel(slot,idx){
+   return getCastSlotDisplay(slot,idx).full;
   }
   function getCastSummary(){
    const fSlots=castSlots.filter(s=>s.role==='female');
@@ -8434,6 +8477,7 @@ const customGroups=readTabCustomGroups(tabId);
   },
   setActiveCastIdx:i=>{const next=Math.max(0,Math.min(castSlots.length-1,Number(i)||0));const changed=next!==activeCastIdx;activeCastIdx=next;return changed;},
   getCastSlotLabel,
+  getCastSlotDisplay,
   getCastSummary,
   addCastSlot,
   removeCastSlot,
