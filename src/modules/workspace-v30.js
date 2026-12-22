@@ -5953,8 +5953,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        return s;
       };
       const paintSlotBtn=(btnEl,sl,idx)=>{
-       const fullLbl=api401?.getCastSlotLabel?.(sl,idx)||(idx===0?'캐릭':'캐릭'+(idx+1));
-       const shortLbl=/^캐릭\d*$/.test(fullLbl)?String(idx+1):fullLbl;
+       const disp=api401?.getCastSlotDisplay?.(sl,idx);
+       const fullLbl=disp?disp.full:(api401?.getCastSlotLabel?.(sl,idx)||('캐릭'+(idx+1)));
+       const shortLbl=disp?disp.short:(/^캐릭\d*$/.test(fullLbl)?String(idx+1):fullLbl);
        const txt=node('span',null,'mb5205-slot-lbl',shortLbl);
        btnEl.replaceChildren(mkCastSvg(['M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6'],[['12','8','4']],16),txt);
        btnEl.setAttribute('aria-label',fullLbl);
