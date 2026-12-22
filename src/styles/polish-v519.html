@@ -195,7 +195,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 /* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
 body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.4 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.5 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
@@ -313,6 +313,13 @@ body.rd-v30 .mb550-role-btn[data-role="mutual#"]{background:rgba(16,185,129,.24)
 .mb518-cgrp-chip,.mb518-cadd-btn{flex:0 0 auto;min-height:44px;height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#d6dcf0;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
 .mb518-cgrp-chip.active{background:rgba(110,123,242,.26);border-color:#7d8bff;color:#fff}
 .mb518-cadd-btn{margin-left:auto;border-style:dashed;border-color:rgba(110,123,242,.58);background:rgba(110,123,242,.14);color:#c7d2fe}
+.mb518-custom-box[hidden]{display:none!important}
+.mb518-cadd-btn.mb518-cadd-icon{margin-left:0;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-style:solid;border-radius:11px;border-color:rgba(110,123,242,.55);background:rgba(80,93,201,.2);color:#e4e8ff;display:inline-flex;align-items:center;justify-content:center}
+.mb518-cadd-btn.mb518-cadd-icon:active{transform:scale(.96)}
+.mb510-search-row .mb5205-direct-icon{flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:11px!important;font-size:20px!important;font-weight:600!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.mb510-search-row .mb510-search-inp{min-width:0}
+@media (max-width:390px){.mb510-search-row{gap:6px!important}.mb510-search-row button:not(.mb518-cadd-icon){padding-left:10px!important;padding-right:10px!important}}
+.mb408-bar-acts{flex-wrap:nowrap!important;gap:6px!important}
 .mb518-custom-grid{display:flex;flex-wrap:wrap;gap:6px}
 .mb518-citem-wrap{display:inline-flex;align-items:center;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);overflow:hidden}
 .mb518-citem-wrap.active{border-color:#7d8bff;background:rgba(110,123,242,.24)}
@@ -381,4 +388,25 @@ body.rd-v30.rd-theme-light #rd-gal .rd-gal-tools .rd-nai-x,
 body.rd-v30.rd-theme-light #rd-gal .mb315-gal-bar .rd-lib-modes button{border-color:rgba(15,23,42,.16)!important}
 body.rd-v30.rd-theme-light .mb518-ref-pick{border-color:rgba(15,23,42,.22)!important;background:#f8fafc!important}
 body.rd-v30.rd-theme-light .mb518-citem-ref{background:#fef3c7!important;border-color:#f59e0b!important;color:#92400e!important}
+
+/* v5.20.5: Chip Simplification & Iconification (Studio cast bar, slot clear, Codex, Gallery) */
+body.rd-v30 .mb530-cast-bar .mb5205-cast-slot-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:0 10px!important;min-width:46px!important}
+body.rd-v30 .mb530-cast-bar .mb5205-cast-slot-icon svg{flex:none;display:block}
+body.rd-v30 .mb530-cast-bar .mb5205-slot-lbl{font-size:13px;font-weight:700;line-height:1}
+body.rd-v30 .mb530-cast-bar .mb5205-cast-add-icon{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:11px!important}
+body.rd-v30 .mb530-cast-bar .mb5205-cast-add-icon svg{flex:none;display:block}
+body.rd-v30 .mb5205-slot-clear{width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;flex:0 0 40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:10px!important}
+body.rd-v30 .mb5205-slot-clear svg{margin:0!important;display:block!important;flex:none!important}
+.mb401-codex-dialog .mb5205-codex-close{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;font-size:17px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:11px!important}
+.mb518-codex-rec-clr.mb5205-codex-rec-icon{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.mb401-card-acts .mb5205-codex-act{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+body.rd-v30 #rd-gal .rd-gal-tools .mb5205-gal-icon{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:10px!important}
+body.rd-v30 #rd-gal #mb343-filter.mb5205-gal-icon{min-width:44px!important;height:44px!important;min-height:44px!important;padding:0 11px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;border-radius:10px!important}
+body.rd-v30 #rd-gal .mb5205-filter-cnt{font-size:12px;font-weight:800;line-height:1}
+body.rd-v30.rd-theme-light #rd-gal .rd-gal-tools .mb5205-gal-icon.danger{color:#b91c1c!important;border-color:#fca5a5!important;background:#fef2f2!important}
+body.rd-v30.rd-theme-light .mb510-search-row .mb5205-direct-icon{color:#3730a3!important;background:#eef2ff!important;border-color:#6366f1!important}
+
+/* v5.20.5 hotfix: prevent global button flex-wrap:wrap from collapsing 12-tab column buttons into 1 horizontal row during tray collapse */
+body.rd-v30 #mb332-canvas-dock .mb332-dock-btn{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important}
+body.rd-v30 #mb332-canvas-dock .mb332-dock-btn > :is(.mb332-dock-ico,.mb332-dock-lbl,.mb332-dock-sub){flex:0 0 auto!important}
 </style>
