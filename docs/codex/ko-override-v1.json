@@ -1,8 +1,8 @@
 {
   "schemaVersion": "ko-override-v1",
-  "baseCodexSha256": "8471202cbde76908689664847f835a1d950cf2aa3ae2f5608400c363915a87af",
+  "baseCodexSha256": "9705a07b65e073e90a2fb3f21090757163d2bc8a80c03d2c480876d31ab86977",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 1729,
+  "entryCount": 1730,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -10749,7 +10749,13 @@
         "파란색 옷단 장식",
         "파란색 테두리"
       ]
+    },
+    "biting finger": {
+      "curatedKo": "손가락 물기",
+      "aliases": [
+        "손가락 깨물기"
+      ]
     }
   },
-  "count": 1729
+  "count": 1730
 }

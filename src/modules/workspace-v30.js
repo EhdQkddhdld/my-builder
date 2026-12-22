@@ -5297,7 +5297,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     const mb332Sheet=node('section','mb332-quick-sheet','mb332-quick-sheet');window.rdWatchChipSheet?.(mb332Sheet);
     {
      let swX=0,swY=0,swT=0,swOk=false,swLock='',swDx=0,swArmed=false,swAnim=false;
-     const SWIPE_SKIP='.mb551-subcat-bar,.mb550-recent-row,.mb332-qrecent,.mb530-cast-bar,.mb565-recent-rail,.mb540-target-bar,.mb572-tab-strip,input,textarea,select,[contenteditable]';
+     const SWIPE_SKIP='.mb551-subcat-bar,.mb550-recent-row,.mb332-qrecent,.mb530-cast-bar,.mb5207-cast-scroll,.mb5207-cast-add-pin,.mb5207-cart-sheet,.mb565-recent-rail,.mb540-target-bar,.mb572-tab-strip,input,textarea,select,[contenteditable]';
      const ensurePeek=()=>{
       let p=document.getElementById('mb571-swipe-peek');
       if(!p){p=ep(node('div','mb571-swipe-peek','mb571-swipe-peek'));p.hidden=true;document.body.append(p);}
@@ -6007,14 +6007,14 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         }
        };
        const markEnd=()=>{pDown=false;if(pDragged)pMovedTime=Date.now();};
-       castScroll.addEventListener('pointerdown',e=>markStart(e.clientX,e.clientY),{passive:true});
-       castScroll.addEventListener('pointermove',e=>markMove(e.clientX,e.clientY),{passive:true});
-       castScroll.addEventListener('pointerup',markEnd,{passive:true});
-       castScroll.addEventListener('pointercancel',markEnd,{passive:true});
-       castScroll.addEventListener('touchstart',e=>{if(e.touches.length===1)markStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
-       castScroll.addEventListener('touchmove',e=>{if(e.touches.length===1)markMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
-       castScroll.addEventListener('touchend',markEnd,{passive:true});
-       castScroll.addEventListener('scroll',()=>{if(Math.abs(castScroll.scrollLeft-pStartScroll)>=2){pDragged=true;pMovedTime=Date.now();}},{passive:true});
+       castScroll.addEventListener('pointerdown',e=>{e.stopPropagation();markStart(e.clientX,e.clientY);},{passive:true});
+       castScroll.addEventListener('pointermove',e=>{e.stopPropagation();markMove(e.clientX,e.clientY);},{passive:true});
+       castScroll.addEventListener('pointerup',e=>{e.stopPropagation();markEnd();},{passive:true});
+       castScroll.addEventListener('pointercancel',e=>{e.stopPropagation();markEnd();},{passive:true});
+       castScroll.addEventListener('touchstart',e=>{e.stopPropagation();if(e.touches.length===1)markStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+       castScroll.addEventListener('touchmove',e=>{e.stopPropagation();if(e.touches.length===1)markMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+       castScroll.addEventListener('touchend',e=>{e.stopPropagation();markEnd();},{passive:true});
+       castScroll.addEventListener('scroll',()=>{window._mb5208CastScrollLeft=castScroll.scrollLeft;if(Math.abs(castScroll.scrollLeft-pStartScroll)>=2){pDragged=true;pMovedTime=Date.now();}},{passive:true});
        castScroll.addEventListener('click',e=>{
         if(pDragged||(Date.now()-pMovedTime<260&&pMovedTime>0)){
          e.preventDefault();e.stopPropagation();
@@ -6023,6 +6023,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        },true);
       }
       body.append(castBar);
+      if(typeof window._mb5208CastScrollLeft==='number'&&window._mb5208CastScrollLeft>0){
+       const restoreSL=window._mb5208CastScrollLeft;
+       requestAnimationFrame(()=>{if(castScroll.isConnected)castScroll.scrollLeft=restoreSL;});
+      }
       if(slots.length>=2){
        let sx=0,sy=0,swiping=false;
        const onSlotSwipe=(dir)=>{

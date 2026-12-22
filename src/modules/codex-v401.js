@@ -6025,11 +6025,11 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    'pose:group':/(?:group_sex|threesome|foursome|gangbang|orgy|spitroast|spit_roast|double_vaginal|reverse_gangbang)/,
    'pose:bondage':/(?:^|_)(?:bound|bondage|shibari|restraint|restrained|tied_up|hogtie|suspension_bondage|rope_bondage)(?:$|_)/,
    'pose:after':/(?:after_sex|after_vaginal|after_anal|after_oral|after_masturbation|afterglow|cum_overflow|used_condom|exhausted|post-coital|resting|sleeping_together)/,
-   'action:head':/(?:head|neck|chin|hair_pull|hair_flip|hair_tuck|headpat|kiss|french_kiss|cheek|forehead|whisper|bite|lick|suck|looking_back|turning_head|nodding|resting_head|face_to_face)/,
-   'action:arm':/(?:arm|hand|finger|wrist|palm|fist|elbow|shoulder|v_sign|peace|pointing|waving|salute|clapping|snapping|holding|grabbing|groping|fondling|pinching|squeezing|caressing|covering|reaching|pushing|pulling|slapping|strangling|choking|scratching|interlocked)/,
-   'action:leg':/(?:leg|knee|foot|feet|toe|thigh|ankle|heel|kick|stomp|squat|kneel|seiza|tiptoe|splits|cross-legged|wariza|lap_pillow|stepping|treading|leg_lock|spread_legs)/,
-   'action:body':/(?:stand|sit|lie|lying|on_back|on_stomach|on_side|all_fours|bent_over|lean|arch|stretch|crouch|hug|embrace|cuddle|carry|lift|pin|pressed_against|kabedon|straddle|mount|tachi-e|bowing|curtsy|sleeping|resting|lounging)/,
-   'action:move':/(?:^|_)(?:walk|walking|run|running|jog|sprint|jump|jumping|leap|fly|flying|float|floating|swim|swimming|wade|climb|climbing|fall|falling|drop|dive|dance|dancing|spin|dodge|dash|ride|riding|driving|fight|fighting|combat|battle|attack|punch|slash|shoot|aim|dual_wield|parry|block|guard|cast|spell|trigger_discipline)(?:$|_)/,
+   'action:head':/(?:^|[-_])(?:head|heads|neck|chin|head_tilt|hair_pull|hair_flip|hair_tuck|headpat|head_pat|kiss|kissing|french_kiss|cheek|cheeks|forehead|whisper|whispering|bite|biting|lick|licking|suck|sucking|looking_back|turning_head|nodding|resting_head|face_to_face|face-to-face|head_rest|licking_lips|shaking_head|bowing_head|head_down|tilted_head)(?:$|[-_])/,
+   'action:arm':/^(?:v|w)$|(?:^|[-_])(?:arm|arms|hand|hands|finger|fingers|thumb|thumbs|wrist|wrists|palm|palms|fist|fists|elbow|elbows|shoulder|shoulders|double_v|v_sign|peace|thumbs_up|paw_pose|claw_pose|shushing|adjusting_hair|nail_biting|biting_glove|pointing|waving|salute|clapping|snapping|holding|grabbing|groping|fondling|pinching|squeezing|caressing|covering|reaching|pushing|pulling|slapping|strangling|choking|scratching|interlocked|beckoning|finger_gun|ok_sign|middle_finger|heart_hands|rock_on|wiping|stroking|patting|poking|flicking|pinch|rubbing|tugging)(?:$|[-_])/,
+   'action:leg':/(?:^|[-_])(?:leg|legs|knee|knees|foot|feet|toe|toes|thigh|thighs|ankle|ankles|heel|heels|kick|kicking|stomp|stomping|squat|squatting|kneel|kneeling|seiza|yokozuwari|tiptoe|tiptoeing|splits|cross-legged|wariza|lap_pillow|stepping|treading|leg_lock|spread_legs|legs_up|crossed_legs|knees_up|foot_up|standing_on_one_leg|kneeling_on_one_knee)(?:$|[-_])/,
+   'action:body':/(?:^|[-_])(?:stand|standing|sit|sitting|lie|lying|on_back|on_stomach|on_side|all_fours|bent_over|lean|leaning|arch|arching|arched_back|stretch|stretching|crouch|crouching|hug|hugging|embrace|embracing|cuddle|cuddling|carry|carrying|lift|lifting|pin|pinned|pinning|pressed_against|kabedon|straddle|straddling|mount|mounting|tachi-e|bowing|curtsy|sleeping|resting|lounging|slouching|bending|twisting|turning|reclining|sprawled|hunched|standing_straight|hands_and_knees)(?:$|[-_])/,
+   'action:move':/(?:^|[-_])(?:walk|walking|run|running|jog|jogging|sprint|sprinting|jump|jumping|leap|leaping|fly|flying|float|floating|swim|swimming|wade|wading|climb|climbing|fall|falling|drop|dropping|dive|diving|dance|dancing|spin|spinning|dodge|dodging|dash|dashing|ride|riding|driving|fight|fighting|combat|battle|attack|attacking|punch|punching|slash|slashing|shoot|shooting|aim|aiming|dual_wield|dual_wielding|parry|block|guard|cast|casting|spell|trigger_discipline|wheelie)(?:$|[-_])/,
    'expr:mood':/(?:smile|grin|laugh|smirk|happy|sad|angry|annoyed|scowl|frown|pout|surprised|shocked|scared|fear|nervous|shy|embarrassed|smug|seductive|aroused|ahegao|ecstasy|orgasm|bored|serious|expressionless|blank|confident|evil|yandere|tsundere)/,
    'expr:eyes':/(?:eye|gaze|looking|stare|wink|blink|closed_eyes|half-closed|narrowed|wide-eyed|rolling_eyes|cross-eyed|upturned|downturned|sideways_glance|glare|empty_eyes|heart-shaped_pupils|glowing_eyes|sanpaku)/,
    'expr:mouth':/(?:mouth|lip|tongue|fang|teeth|bite|biting|open_mouth|closed_mouth|parted_lips|licking|drool|saliva|puckered|whistling|yawning|screaming|shouting|panting|heavy_breathing|gag|puffing)/,
@@ -6070,6 +6070,15 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     if(bKey==='char:demo'&&r[3]==='demographics')return true;
     if(bKey==='cloth:inner'&&r[3]==='underwear')return true;
     if(bKey==='expr:eyes'&&r[3]==='eyes')return true;
+    if(bKey.startsWith('action:')){
+     const bucket=bKey.slice(7);
+     const pureHeadRe=/(?:^|[-_])(?:head_tilt|headpat|head_pat|kiss|kissing|french_kiss|licking_lips|neck_kiss|forehead_kiss|cheek_kiss|nose_kiss|whisper|whispering|nodding|resting_head|head_rest|looking_back|turning_head|face_to_face|face-to-face|biting_lip|lip_biting|biting_neck|shaking_head|head_down|tilted_head)(?:$|[-_])/;
+     const kRaw=String(r[0]||'').toLowerCase().trim().replace(/\s+/g,'_');
+     if(pureHeadRe.test(kRaw))return bucket==='head';
+     const prio=['move','arm','leg','head','body'];
+     for(const pk of prio){if(SUB_BUCKET_RE['action:'+pk]?.test(kRaw))return pk===bucket;}
+     return false;
+    }
     if(re&&re.test(k))return true;
     return false;
    }
@@ -6266,6 +6275,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
      }
      item.btn.setAttribute('aria-pressed',String(item.slot?activeSlot?.id===item.slot.id:!activeSlot));
     }
+    if(targetBar?._syncSegPill)requestAnimationFrame(()=>targetBar._syncSegPill(true));
    };
    const hasPersonSub=personTabs.includes(rootTabId)||(MERGED_CHILD[rootTabId]&&personTabs.includes(MERGED_CHILD[rootTabId]));
    if(hasPersonSub&&castSlots.length>=2){
@@ -6285,8 +6295,33 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
      targetBarItems.push({btn:b,slot,idx:sIdx});
      bar.append(b);
     });
+    const segPill=node('span',null,'mb5208-seg-pill');
+    segPill.setAttribute('aria-hidden','true');
+    bar.prepend(segPill);
+    bar.classList.add('has-seg-pill');
+    let segReady=false;
+    const syncSegPill=(animate=true)=>{
+     const actBtn=targetBarItems.find(it=>it.btn.getAttribute('aria-pressed')==='true')?.btn;
+     if(!actBtn||!bar.isConnected){segPill.style.opacity='0';return;}
+     const w=actBtn.offsetWidth,x=actBtn.offsetLeft;
+     if(w<=0){return;}
+     if(!animate||!segReady){segPill.style.transition='none';}
+     segPill.style.width=w+'px';
+     segPill.style.transform='translateX('+x+'px)';
+     segPill.style.opacity='1';
+     if(!animate||!segReady){void segPill.offsetWidth;segPill.style.transition='';segReady=true;}
+    };
+    bar._syncSegPill=syncSegPill;
+    if(typeof ResizeObserver==='function'){
+     const ro=new ResizeObserver(()=>{if(!bar.isConnected){ro.disconnect();return;}syncSegPill(false);});
+     ro.observe(bar);
+    }else{
+     const onRsz=()=>{if(!bar.isConnected){window.removeEventListener('resize',onRsz);return;}syncSegPill(false);};
+     window.addEventListener('resize',onRsz,{passive:true});
+    }
     targetBar=bar;
     syncTargetBarLabels();
+    requestAnimationFrame(()=>syncSegPill(false));
    }
 
    /* 1) Selected Live Tags + Weight Controls (Per-tab preset UI removed in v5.13.2) */
@@ -6320,14 +6355,25 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    const qInp=node('input',null,'mb401-input mb510-search-inp');
    qInp.type='search';qInp.placeholder=meta.placeholder+' (초성/오타)';qInp.value=tabSearchQueries[tabId]||'';
    qInp.setAttribute('aria-label',meta.label+' 태그 검색');
+   const preserveScrollDelta=(fn)=>{
+    const sc=opts.scrollContainer||host;
+    const anchor=codexSec;
+    const prevTop=anchor&&anchor.isConnected?anchor.getBoundingClientRect().top:null;
+    const prevST=sc?sc.scrollTop:0;
+    fn();
+    if(sc&&prevTop!==null&&anchor.isConnected){
+     const delta=anchor.getBoundingClientRect().top-prevTop;
+     if(Math.abs(delta)>=1)sc.scrollTop=Math.max(0,prevST+delta);
+    }
+   };
    const cart=makeCart(searchBar,qInp,()=>getTabTags(tabId),()=>targetSlot(tabId)?CAST_SLOTS_KEY:TAB_TAGS_KEY,
     (tag,weight)=>toggleTabTag(tabId,tag,weight,false,true),(count,keepQuery)=>{
      if(!keepQuery)tabSearchQueries[tabId]='';
      if(!count){if(!keepQuery)paintAll(true);return;}
      saveTabTags();
      window.generate?.();
-     if(keepQuery){paintLive();paintRecent();onChange(false);}
-     else{paintAll(true);onChange();host.scrollTop=0;}
+     if(keepQuery){preserveScrollDelta(()=>{paintLive();paintRecent();});onChange(false);}
+     else{preserveScrollDelta(()=>paintAll(true));onChange();}
     },tag=>toggleTabTag(tabId,tag,1,false,true),()=>targetSlot(tabId)?.id||'__main__');
    const directAddBtn=cart.add;
    const getDestInfo=()=>{
@@ -6457,8 +6503,48 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    cartOv.append(cartSheet);
    cartOv.addEventListener('click',e=>{if(e.target===cartOv)closeCartSheet();});
 
-   const openCartSheet=()=>{cartOv.hidden=false;document.body.classList.add('mb5207-cart-open');};
-   const closeCartSheet=()=>{cartOv.hidden=true;document.body.classList.remove('mb5207-cart-open');};
+   let cartCloseTimer=null;
+   const setCartOriginFromFab=()=>{
+    const fr=cartFab.getBoundingClientRect();
+    const sr=cartSheet.getBoundingClientRect();
+    if(fr.width>0&&sr.width>0){
+     const ox=fr.left+fr.width/2-sr.left;
+     const oy=fr.top+fr.height/2-sr.top;
+     cartSheet.style.transformOrigin=ox.toFixed(1)+'px '+oy.toFixed(1)+'px';
+    }
+   };
+   const openCartSheet=()=>{
+    if(cartCloseTimer){clearTimeout(cartCloseTimer);cartCloseTimer=null;}
+    cartOv.classList.remove('is-closing');
+    cartOv.hidden=false;
+    document.body.classList.add('mb5207-cart-open');
+    setCartOriginFromFab();
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced){cartOv.classList.add('is-open');return;}
+    cartOv.classList.remove('is-open');
+    void cartSheet.offsetWidth;
+    requestAnimationFrame(()=>cartOv.classList.add('is-open'));
+   };
+   const closeCartSheet=()=>{
+    if(cartOv.hidden)return;
+    if(cartCloseTimer){clearTimeout(cartCloseTimer);cartCloseTimer=null;}
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced){
+     cartOv.classList.remove('is-open','is-closing');
+     cartOv.hidden=true;
+     document.body.classList.remove('mb5207-cart-open');
+     return;
+    }
+    setCartOriginFromFab();
+    cartOv.classList.remove('is-open');
+    cartOv.classList.add('is-closing');
+    cartCloseTimer=setTimeout(()=>{
+     cartCloseTimer=null;
+     cartOv.hidden=true;
+     cartOv.classList.remove('is-closing');
+     document.body.classList.remove('mb5207-cart-open');
+    },190);
+   };
    if(window._mb5207EscHandler)document.removeEventListener('keydown',window._mb5207EscHandler);
    window._mb5207EscHandler=e=>{if(e.key==='Escape'&&!cartOv.hidden)closeCartSheet();};
    document.addEventListener('keydown',window._mb5207EscHandler);
