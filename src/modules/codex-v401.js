@@ -2728,7 +2728,6 @@
   let cat='all',query='',limit=60,chipKind=lastCodexChipKind,chipQuery='';
   let sortMode='relevance',onlyNai=false,onlyReq=false;
 
-  const tBrowse=node('button'),tChips=node('button');
   const stage=node('div',null,'mb401-stage');
   ui.content.append(stage);
 
@@ -2904,7 +2903,7 @@
        const guessCat=r[2]==='scenery'?'env':(r[2]==='pose'?'action':(r[2]==='appearance'?'expr':'fx'));
        lastCodexChipKind='refine';
        lastCodexRefineSub=guessCat;
-       openNewChipModal(anchor,{cat:guessCat,name:(uOv?.ko||r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'chips'));
+       openNewChipModal(anchor,{cat:guessCat,name:(uOv?.ko||r[6]||r[5]||finalTag).split(',')[0].trim().slice(0,16),tags:finalTag},null,()=>openCodex(anchor,'browse'));
       });
       mk.className='mb401-mini-btn mb401-primary';
       acts.append(ed,cp,mk);
@@ -3151,8 +3150,6 @@
   };
 
   const paint=()=>{
-   tBrowse.setAttribute('aria-pressed',String(tab==='browse'));
-   tChips.setAttribute('aria-pressed',String(tab==='chips'));
    if(tab==='browse')paintBrowse();
    else paintChips();
   };
@@ -8239,11 +8236,12 @@ const customGroups=readTabCustomGroups(tabId);
     paintDlg();
     ui.show();
    };
+   const resolveCustomDst=()=>tabId==='cloth'?'cloth_all':(tabId==='style'?'all':(TAB_TAG_IDS.includes(tabId)?tabId:'all'));
    const isItemActive=(it)=>{
     if(it.mode==='ref')return Boolean(window.rdNai?.hasNamedRef?.('custom_'+it.id));
     const tags=String(it.tags||'').split(',').map(s=>s.trim()).filter(Boolean);
     if(!tags.length)return false;
-    const dstTab=tabId==='cloth'?'cloth_all':(TAB_TAG_IDS.includes(tabId)?tabId:'action');
+    const dstTab=resolveCustomDst();
     const cur=getTabTags(dstTab);
     return tags.every(t=>cur.some(x=>normKey(x.tag)===normKey(t)));
    };
@@ -8259,10 +8257,11 @@ const customGroups=readTabCustomGroups(tabId);
       const b64=(await getRefBlob(it.id))||it.refB64||'';
       if(!b64){window.rdToast?.('저장된 레퍼런스 이미지를 찾지 못했어요. 다시 등록해 주세요','warn');return;}
       const ok=window.rdNai?.equipNamedRef?.(sk,{b64,thumbUrl:it.refThumb||'',type:it.refType||'character',label:it.name,strength:1.0});
-      if(ok)window.rdToast?.('‘'+it.name+'’ 정밀 레퍼런스를 장착했어요 (+5 Anlas)','ok');
+      if(!ok)return;
+      window.rdToast?.('‘'+it.name+'’ 정밀 레퍼런스를 장착했어요 (+5 Anlas)','ok');
      }
      if(tags.length){
-      const dstTab=tabId==='cloth'?'cloth_all':(TAB_TAG_IDS.includes(tabId)?tabId:'action');
+      const dstTab=resolveCustomDst();
       for(const t of tags){
        const cur=getTabTags(dstTab);
        const has=cur.some(x=>normKey(x.tag)===normKey(t));
@@ -8274,7 +8273,7 @@ const customGroups=readTabCustomGroups(tabId);
      return;
     }
     if(tags.length){
-     const dstTab=tabId==='cloth'?'cloth_all':(TAB_TAG_IDS.includes(tabId)?tabId:'action');
+     const dstTab=resolveCustomDst();
      const on=isItemActive(it);
      for(const t of tags){
       const cur=getTabTags(dstTab);

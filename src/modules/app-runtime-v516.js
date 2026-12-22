@@ -21,7 +21,7 @@
 
 /* v5.16.0: 새 버전 업데이트 감지 알림 바 (startup + visibilitychange + focus + 5m visible poll + manual trigger) */
 (()=>{
- const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.20.0';
+ const MB_APP_WEB_VER=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||'5.20.1';
  const parseVer=v=>String(v||'').trim().replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
  const isNewer=(remote,cur)=>{
   const a=parseVer(remote),b=parseVer(cur),len=Math.max(a.length,b.length,3);
