@@ -195,7 +195,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 /* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
 body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.7 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.8 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
@@ -560,4 +560,89 @@ body.rd-v30 .mb5207-cart-ov .mb5207-cart-row .mb510-live-ctrl :is(.mb401-wt-btn,
 }
 .mb5207-cart-empty{padding:24px 8px;text-align:center;font-size:13.5px;color:#9ea9c6;}
 body.rd-theme-light .mb5207-cart-empty{color:#4b5563;}
+/* v5.20.8: cart bottom-sheet icon-origin expand motion + target-bar sliding pill + scroll anchor + cast overscroll contain */
+.mb5207-cart-ov{
+  opacity:0;
+  transition:opacity 240ms cubic-bezier(0.22,1,0.36,1);
+}
+.mb5207-cart-ov.is-open{opacity:1;}
+.mb5207-cart-ov.is-closing{opacity:0;transition:opacity 190ms ease;}
+.mb5207-cart-sheet{
+  transform:scale(0.18);
+  opacity:0;
+  transition:transform 280ms cubic-bezier(0.22,1,0.36,1),opacity 220ms cubic-bezier(0.22,1,0.36,1);
+  will-change:transform,opacity;
+}
+.mb5207-cart-ov.is-open .mb5207-cart-sheet{transform:scale(1);opacity:1;}
+.mb5207-cart-ov.is-closing .mb5207-cart-sheet{
+  transform:scale(0.18);
+  opacity:0;
+  transition:transform 190ms cubic-bezier(0.22,1,0.36,1),opacity 160ms ease;
+}
+
+body.rd-v30 .mb540-target-bar.has-seg-pill{
+  position:relative!important;
+  isolation:isolate!important;
+}
+body.rd-v30 .mb540-target-bar.has-seg-pill button{
+  position:relative!important;
+  z-index:1!important;
+  min-height:44px!important;
+  height:44px!important;
+}
+body.rd-v30 .mb540-target-bar.has-seg-pill button[aria-pressed="true"]{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.mb5208-seg-pill{
+  position:absolute;
+  left:0;
+  top:3px;
+  bottom:3px;
+  z-index:0;
+  border-radius:10px;
+  pointer-events:none;
+  opacity:0;
+  background:#4f5bd5;
+  border:1px solid #93a1ff;
+  box-shadow:0 2px 10px rgba(79,91,213,.38);
+  transition:transform 220ms cubic-bezier(0.22,1,0.36,1),width 220ms cubic-bezier(0.22,1,0.36,1),opacity 140ms ease;
+  will-change:transform,width;
+}
+body.rd-v30.rd-theme-light .mb5208-seg-pill{
+  background:#4f5bd5;
+  border-color:#4338ca;
+  box-shadow:0 2px 8px rgba(79,91,213,.28);
+}
+body.rd-v30 .mb540-target-bar.has-seg-pill button[aria-pressed="true"]{
+  color:#ffffff!important;
+}
+
+body.rd-v30 #mb332-quick-sheet .mb332-qbody{overflow-anchor:auto;}
+body.rd-v30 #mb332-quick-sheet :is(.mb550-recent-row,.mb511-rel-sec){overflow-anchor:none;}
+
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell{
+  overscroll-behavior-x:contain!important;
+}
+body.rd-v30 .mb5207-cast-scroll{
+  overscroll-behavior-x:contain!important;
+  touch-action:pan-x!important;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .mb5207-cart-ov,
+  .mb5207-cart-ov.is-closing,
+  .mb5207-cart-sheet,
+  .mb5207-cart-ov.is-closing .mb5207-cart-sheet,
+  .mb5208-seg-pill{
+    transition:none!important;
+    animation:none!important;
+  }
+  .mb5207-cart-sheet,
+  .mb5207-cart-ov.is-closing .mb5207-cart-sheet{
+    transform:none!important;
+    opacity:1!important;
+  }
+}
 </style>
