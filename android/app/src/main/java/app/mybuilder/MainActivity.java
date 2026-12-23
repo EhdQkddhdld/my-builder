@@ -100,6 +100,10 @@ public class MainActivity extends Activity {
     private volatile String pendingSharedJs;
     private int launchCount;
     private boolean lastImeVisible;
+    private boolean isTrueFullscreen;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
+    private FrameLayout customViewContainer;
     private volatile String stagedVersion;
     private volatile byte[] pendingHtml;
     private static final Pattern HTML_VERSION = Pattern.compile("<meta\\s+name=\"rd-version\"\\s+content=\"([0-9]+\\.[0-9]+\\.[0-9]+)\"", Pattern.CASE_INSENSITIVE);
@@ -130,8 +134,12 @@ public class MainActivity extends Activity {
             final int insetMask = WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime();
             root.setOnApplyWindowInsetsListener((v, insets) -> {
-                android.graphics.Insets i = insets.getInsets(insetMask);
-                v.setPadding(i.left, i.top, i.right, i.bottom);
+                if (isTrueFullscreen) {
+                    v.setPadding(0, 0, 0, 0);
+                } else {
+                    android.graphics.Insets i = insets.getInsets(insetMask);
+                    v.setPadding(i.left, i.top, i.right, i.bottom);
+                }
                 boolean imeVis = insets.isVisible(WindowInsets.Type.ime());
                 if (imeVis != lastImeVisible) {
                     lastImeVisible = imeVis;
@@ -313,7 +321,9 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " MyBuilderApp/" + BuildConfig.VERSION_NAME);
         CookieManager.getInstance().setAcceptCookie(true);
 
-        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        Bridge bridge = new Bridge();
+        web.addJavascriptInterface(bridge, "AndroidBridge");
+        web.addJavascriptInterface(bridge, "AndroidApp");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, cd, mime, len) -> openExternal(Uri.parse(url)));
@@ -321,6 +331,17 @@ public class MainActivity extends Activity {
 
     // ---------- 뒤로가기: 웹 → WebView 히스토리 → 2초 이내 두 번 누르면 종료 ----------
     private void handleBack() {
+        if (customView != null) {
+            hideCustomViewInternal();
+            return;
+        }
+        if (isTrueFullscreen) {
+            applyFullscreenMode(false);
+            if (web != null) {
+                try { web.evaluateJavascript("window.rdOnExitNativeFullscreen&&window.rdOnExitNativeFullscreen();", null); } catch (Throwable ignored) {}
+            }
+            return;
+        }
         if (web == null || isFinishing() || isDestroyed() || backPending) return;
         interacted = true;
         backPending = true;
@@ -374,6 +395,9 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
+        if (isTrueFullscreen) {
+            applyFullscreenMode(true);
+        }
         if (web != null) {
             web.onResume();
             checkForWebUpdate();
@@ -400,6 +424,7 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) { }
             backInvokedCallback = null;
         }
+        hideCustomViewInternal();
         if (web != null) {
             if (root != null) root.removeView(web);
             try { web.destroy(); } catch (Throwable ignored) { }
@@ -671,7 +696,92 @@ public class MainActivity extends Activity {
         return safe.isEmpty() ? null : safe.toArray(new Uri[0]);
     }
 
+    @SuppressWarnings("deprecation")
+    private void applyFullscreenMode(final boolean enabled) {
+        isTrueFullscreen = enabled;
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            View decor = getWindow().getDecorView();
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController ic = getWindow().getInsetsController();
+                if (enabled) {
+                    getWindow().setDecorFitsSystemWindows(false);
+                    if (ic != null) {
+                        ic.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                        ic.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    }
+                    if (root != null) root.setPadding(0, 0, 0, 0);
+                } else {
+                    if (ic != null) {
+                        ic.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    }
+                    if (root != null) root.requestApplyInsets();
+                }
+            } else {
+                if (enabled) {
+                    decor.setSystemUiVisibility(
+                            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+                } else {
+                    decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                }
+            }
+        });
+    }
+
+    private void hideCustomViewInternal() {
+        runOnUiThread(() -> {
+            if (customView == null) return;
+            try {
+                if (customViewContainer != null) {
+                    customViewContainer.removeView(customView);
+                    if (root != null) root.removeView(customViewContainer);
+                }
+            } catch (Throwable ignored) { }
+            customView = null;
+            customViewContainer = null;
+            WebChromeClient.CustomViewCallback cb = customViewCallback;
+            customViewCallback = null;
+            if (web != null) web.setVisibility(View.VISIBLE);
+            applyFullscreenMode(false);
+            if (cb != null) {
+                try { cb.onCustomViewHidden(); } catch (Throwable ignored) { }
+            }
+        });
+    }
+
     private class Chrome extends WebChromeClient {
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            if (customView != null) {
+                if (callback != null) {
+                    try { callback.onCustomViewHidden(); } catch (Throwable ignored) { }
+                }
+                return;
+            }
+            customView = view;
+            customViewCallback = callback;
+            customViewContainer = new FrameLayout(MainActivity.this);
+            customViewContainer.setBackgroundColor(Color.BLACK);
+            customViewContainer.addView(view, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (root != null) {
+                root.addView(customViewContainer, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            if (web != null) web.setVisibility(View.GONE);
+            applyFullscreenMode(true);
+        }
+
+        @Override
+        public void onHideCustomView() {
+            hideCustomViewInternal();
+        }
+
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
             cancelPendingFileCb();
@@ -855,6 +965,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void forceWebRefresh() {
             runOnUiThread(MainActivity.this::applyForceRefresh);
+        }
+
+        @JavascriptInterface
+        public void setFullscreen(boolean enabled) {
+            applyFullscreenMode(enabled);
         }
 
         @JavascriptInterface

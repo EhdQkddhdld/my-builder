@@ -1519,7 +1519,7 @@ function openPhoneBackup(){
   scope.add(new Option(text,value));
  }
  const title=node('label',null,null,'보관함');title.htmlFor=scope.id;
- const note=node('p',null,null,'저장과 복원에 같은 선택이 적용돼요. 설정에는 작가 사진과 카드 표지가 포함돼요. API 키는 제외해요.');
+ const note=node('p',null,null,'저장과 복원에 같은 선택이 적용돼요. 설정에는 작가 사진과 카드 썸네일이 포함돼요. API 키는 제외해요.');
  const privacy=node('p',null,null,'ZIP은 암호화되지 않아요. 원본과 프롬프트가 담기므로 개인 폴더에 보관하세요.');
  const info=node('p',null,'mb390-status','큰 백업은 여러 ZIP으로 나뉘어요. 복원할 때 같은 백업의 파일을 한꺼번에 선택하세요.');
  info.setAttribute('role','status');
@@ -2407,20 +2407,22 @@ function installStudioTools(){
     try{
      await cardThumbs.write('style/'+matchedStyle.id,blob);
      if(current!=='lab')cardThumbs.release();
-     window.rdToast?.(matchedStyle.name+' 3:4 표지로 지정했어요','ok');
-    }catch(e){window.rdToast?.('표지 저장 실패: '+(e?.message||''),'warn');}
+     window.rdToast?.(matchedStyle.name+' 3:4 썸네일로 지정했어요','ok');
+    }catch(e){window.rdToast?.('썸네일 저장 실패: '+(e?.message||''),'warn');}
     finally{coverBtn.disabled=!window.rdNai?.getCurBlob?.()||Boolean(window.rdNai?.isBusy?.());}
    });
    coverBtn.id='mb3372-cover-btn';
    coverBtn.className='rd-st-ic rd-st-res-act mb314-glass-btn';
    coverBtn.disabled=!$('rd-nai-img');
-   coverBtn.setAttribute('aria-label','현재 화풍 표지로 지정');coverBtn.title='현재 화풍 3:4 표지로 지정';
+   coverBtn.setAttribute('aria-label','현재 화풍 썸네일로 지정');coverBtn.title='현재 화풍 3:4 썸네일로 지정';
   }
   const closePureFullscreen=()=>{
    const ov=$('mb518-pure-fs');
    if(!ov||ov.hidden)return false;
    ov.hidden=true;
    B.classList.remove('mb518-pure-fs-open');
+   try{window.AndroidApp?.setFullscreen?.(false);}catch(_){}
+   try{window.AndroidBridge?.setFullscreen?.(false);}catch(_){}
    if(document.fullscreenElement===ov){try{document.exitFullscreen?.();}catch(_){}}
    return true;
   };
@@ -2441,6 +2443,8 @@ function installStudioTools(){
    if(im)im.src=src;
    ov.hidden=false;
    B.classList.add('mb518-pure-fs-open');
+   try{window.AndroidApp?.setFullscreen?.(true);}catch(_){}
+   try{window.AndroidBridge?.setFullscreen?.(true);}catch(_){}
    try{ov.requestFullscreen?.().catch?.(()=>{});}catch(_){}
   };
   window.rdOpenPureFullscreen=openPureFullscreen;
@@ -2526,7 +2530,7 @@ function build(){
  const motionLabel=node('label',null,'rd-v30-setting','모션 줄이기'),motionToggle=node('input','rd-ob-reduced-motion');motionToggle.type='checkbox';motionToggle.checked=window.rdObMotionPreference();motionToggle.addEventListener('change',()=>window.rdObSetMotionPreference(motionToggle.checked));motionLabel.append(motionToggle);
  settings.append(node('h3',null,null,'연결 · API'),key,node('h3',null,null,'화면 · 동작'),l,l2,motionLabel,
   node('h3',null,null,'백업 · 데이터'),clear,button('보관 작품 및 기록 관리',()=>go('gallery')),
-  node('p',null,null,'설정 백업에는 작가 사진과 카드 표지가 포함돼요. 보관함 원본은 설정의 휴대폰 ZIP 백업에서 함께 저장해 주세요.'),
+  node('p',null,null,'설정 백업에는 작가 사진과 카드 썸네일이 포함돼요. 보관함 원본은 설정의 휴대폰 ZIP 백업에서 함께 저장해 주세요.'),
   button('설정 백업 저장',()=>window.exportSettings()),button('백업 파일 불러오기',()=>$('import-file').click()),
   button('앱 HTML 저장',()=>window.downloadSelfHTML()),
   node('h3',null,null,'데이터 패치 JSON'),
@@ -5297,7 +5301,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     const mb332Sheet=node('section','mb332-quick-sheet','mb332-quick-sheet');window.rdWatchChipSheet?.(mb332Sheet);
     {
      let swX=0,swY=0,swT=0,swOk=false,swLock='',swDx=0,swArmed=false,swAnim=false;
-     const SWIPE_SKIP='.mb551-subcat-bar,.mb550-recent-row,.mb332-qrecent,.mb530-cast-bar,.mb5207-cast-scroll,.mb5207-cast-add-pin,.mb513-char-active-bar,.mb563-char-body,.mb5207-cart-sheet,.mb565-recent-rail,.mb540-target-bar,.mb572-tab-strip,.mb518-custom-box,.mb5209-dd-list,input,textarea,select,[contenteditable]';
+     const SWIPE_SKIP='.mb551-subcat-bar,.mb550-recent-row,.mb332-qrecent,.mb530-cast-bar,.mb5207-cast-scroll,.mb5207-cast-add-pin,.mb513-char-active-bar,.mb5207-cart-sheet,.mb565-recent-rail,.mb540-target-bar,.mb572-tab-strip,.mb518-custom-box,.mb5209-dd-list,input,textarea,select,[contenteditable]';
      const ensurePeek=()=>{
       let p=document.getElementById('mb571-swipe-peek');
       if(!p){p=ep(node('div','mb571-swipe-peek','mb571-swipe-peek'));p.hidden=true;document.body.append(p);}
@@ -5335,7 +5339,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      mb332Sheet.addEventListener('touchstart',e=>{
       swOk=false;swLock='';swDx=0;swArmed=false;
       if(swAnim||!mb332ActiveTool||e.touches.length!==1)return;
-      if(mb332ActiveTool==='char'&&!e.target?.closest?.('.mb572-tab-strip'))return;
       const t=e.touches[0];
       if(t.clientX<32||t.clientX>(window.innerWidth-32))return;
       if(e.target&&e.target.closest&&e.target.closest(SWIPE_SKIP))return;
@@ -6001,11 +6004,12 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        slotBtnMap.push({idx:i,btn:sb});
        sw.append(sb);
        if(slots.length>1){
-        const db=button('×',()=>{
+        const db=button('',()=>{
          if(batch()||busy())return;
          if(api401?.removeCastSlot?.(i)){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
         });
         db.className='mb530-cast-del';
+        db.append(mkCastSvg(['M18 6 6 18','M6 6l12 12'],[],12));
         db.setAttribute('aria-label',lbl+' 슬롯 삭제');
         sw.append(db);
        }
