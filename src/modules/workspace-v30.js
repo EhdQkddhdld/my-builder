@@ -1604,7 +1604,6 @@ function mb313Menu(trigger, initialTab='basic'){
 
  const basicPane=node('div','mb334-pane-basic','mb334-set-pane');
  const appPane=node('div','mb335-pane-app','mb334-set-pane');
- window.rdMb401Codex?.appendRestore(appPane);
  appPane.hidden=true;
  ui.content.append(basicPane,appPane);
 
@@ -1633,10 +1632,18 @@ function mb313Menu(trigger, initialTab='basic'){
  const modelCard=node('section',null,'mb334-set-card');
  modelCard.append(node('h3',null,'mb334-set-card-title','생성 모델 · 샘플러'));
  basicPane.append(modelCard);
- for(const id of ['rd-nai-model','mb336-effort-row','rd-nai-sampler','rd-nai-noise','rd-nai-strip-outfit','rd-nai-inpaint-v5','mb570-vibe-sec']){
-  const fld=$(id)?.closest('.rd-nai-f');
-  if(fld){const origParent=fld.parentNode,origNext=fld.nextSibling;modelCard.append(fld);ui.onCleanup(()=>{if(origParent)origParent.insertBefore(fld,origNext?.parentNode===origParent?origNext:null);});}
+ const takeField=(id,target)=>{
+  const fld=$(id)?.closest('.rd-nai-f')||$(id);
+  if(!fld||!target)return null;
+  const origParent=fld.parentNode,origNext=fld.nextSibling;
+  target.append(fld);
+  ui.onCleanup(()=>{if(origParent)origParent.insertBefore(fld,origNext?.parentNode===origParent?origNext:null);});
+  return fld;
+ };
+ for(const id of ['rd-nai-model','mb336-effort-row','rd-nai-sampler','rd-nai-noise']){
+  takeField(id,modelCard);
  }
+ takeField('rd-nai-param-inline',modelCard);
 
  const paramCard=node('section',null,'mb334-set-card');
  paramCard.append(node('h3',null,'mb334-set-card-title','세부 파라미터'));
@@ -1671,6 +1678,7 @@ function mb313Menu(trigger, initialTab='basic'){
    if(origParent)origParent.insertBefore(field,origNext?.parentNode===origParent?origNext:null);
   });
  }
+ takeField('rd-nai-rescale',paramCard);
  const seedField=$('rd-nai-seed')?.closest('.rd-nai-f');
  if(seedField){
   const seedOrigParent=seedField.parentNode,seedOrigNext=seedField.nextSibling;
@@ -1701,6 +1709,14 @@ function mb313Menu(trigger, initialTab='basic'){
   studioOptCard.append(makeOptRow('체위 자연어 보강','V5 모델에 체위 상황 문장을 자동 보강',v5Cb));
  }
  const proxyToggles=[];
+ const v45Details=node('details','mb52011-v45-sec','rd-st-sec mb52011-v45-sec');
+ const v45Summary=node('summary',null,'mb52011-v45-sum');
+ v45Summary.append(node('span',null,'mb52011-v45-title','고급 / V4.5 호환'),node('span',null,'rd-st-sum','인페인트 엔진 · Variety+ · Decrisp · Vibe Transfer'));
+ const v45Body=node('div',null,'mb52011-v45-body');
+ v45Details.append(v45Summary,v45Body);
+ const initCurModel=String(window.rdNai?.getOpts?.()?.model||$('rd-nai-model')?.value||'');
+ v45Details.open=!/^nai-diffusion-5/i.test(initCurModel);
+ takeField('rd-nai-inpaint-v5',v45Body);
  for(const [origId,proxyId,title,desc] of [
   ['rd-nai-stream','mb579-opt-stream','실시간 스트리밍 프리뷰','생성 중 완성 과정을 단계별로 미리보기'],
   ['rd-nai-variety','mb579-opt-variety','Variety+','구도·얼굴 다양성 강화 (V5는 자동 적용)'],
@@ -1713,8 +1729,10 @@ function mb313Menu(trigger, initialTab='basic'){
    if(origCb.checked!==cb.checked){origCb.checked=cb.checked;origCb.dispatchEvent(new Event('change',{bubbles:true}));}
   });
   proxyToggles.push([origCb,cb]);
-  studioOptCard.append(makeOptRow(title,desc,cb));
+  const target=(origId==='rd-nai-stream')?studioOptCard:v45Body;
+  target.append(makeOptRow(title,desc,cb));
  }
+ takeField('mb570-vibe-sec',v45Body);
  const nsfwCb=node('input','mb518-opt-nsfw-base');nsfwCb.type='checkbox';
  try{nsfwCb.checked=localStorage.getItem('mb_nsfw_base_v1')!=='0';}catch(_){nsfwCb.checked=true;}
  nsfwCb.addEventListener('change',()=>{
@@ -1740,12 +1758,15 @@ function mb313Menu(trigger, initialTab='basic'){
   const syncProxyToggles=()=>{for(const [o,c] of proxyToggles){c.checked=Boolean(o.checked);c.disabled=Boolean(o.disabled);}};
   const modelSel=$('rd-nai-model');
   if(modelSel){
-   const onM=()=>queueMicrotask(syncProxyToggles);
+   const onM=()=>queueMicrotask(()=>{syncProxyToggles();const mv=String(window.rdNai?.getOpts?.()?.model||modelSel.value||'');if(!/^nai-diffusion-5/i.test(mv))v45Details.open=true;});
    modelSel.addEventListener('change',onM);
    ui.onCleanup(()=>modelSel.removeEventListener('change',onM));
   }
  }
  basicPane.append(studioOptCard);
+ const v45Card=node('section',null,'mb334-set-card mb52011-v45-card');
+ v45Card.append(v45Details);
+ basicPane.append(v45Card);
  const v338Card=node('section',null,'mb334-set-card mb338-set-card');
  v338Card.append(node('h3',null,'mb334-set-card-title','V5 정밀 레퍼런스 · 2D 좌표'));
  for(const id of ['mb338-ref-sec','mb338-coord-sec']){
@@ -1844,13 +1865,15 @@ function mb313Menu(trigger, initialTab='basic'){
   queueMicrotask(syncStudioSize);
   window.rdToast?.('생성 설정을 기본값으로 복원했어요','ok');
  });
- const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts');
+ const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts mb52011-basic-acts');
+ basicActions.append(resetDef);
+ const dangerZone=node('div',null,'mb52011-danger-zone');
  const resetSceneBtn=button('장면 초기화',()=>{
   ui.d.addEventListener('close',()=>newScene(),{once:true});ui.d.close();
  });
- resetSceneBtn.classList.add('mb5153-danger-btn');
- basicActions.append(resetDef,resetSceneBtn);
- basicPane.append(basicActions);
+ resetSceneBtn.classList.add('mb5153-danger-btn','mb52011-danger-link');
+ dangerZone.append(node('span',null,'mb52011-danger-note','현재 빌더·스튜디오 작업만 비워요'),resetSceneBtn);
+ basicPane.append(basicActions,dangerZone);
 
  /* === Tab 3: 앱 · API (#19 통합) === */
  status();
@@ -1921,7 +1944,7 @@ function mb313Menu(trigger, initialTab='basic'){
  motionCb.addEventListener('change',()=>{window.rdObSetMotionPreference?.(motionCb.checked);const orig=$('rd-ob-reduced-motion');if(orig)orig.checked=motionCb.checked;});
  motionRow.append(motionCb);
 
- behaviorCard.append(startRow,hapticRow,restoreRow,motionRow);
+ behaviorCard.append(...(window.AndroidBridge?[startRow,restoreRow,motionRow]:[startRow,hapticRow,restoreRow,motionRow]));
  appPane.append(behaviorCard);
 
  const dataCard=node('section',null,'mb334-set-card');
@@ -1953,6 +1976,17 @@ function mb313Menu(trigger, initialTab='basic'){
 
  const advSet=document.querySelector('#rd-v30-settings details.r25-settings-adv');
  if(advSet){
+  const dupLabels=new Set(['설정 백업 저장','백업 파일 불러오기','앱 HTML 저장','임시 저장 비우기']);
+  for(const grp of advSet.querySelectorAll('.r25-settings-group')){
+   if((grp.querySelector(':scope > h3')?.textContent||'')==='백업 · 데이터'){
+    for(const btnEl of grp.querySelectorAll('button')){
+     if(dupLabels.has((btnEl.textContent||'').trim()))btnEl.hidden=true;
+    }
+    for(const pEl of grp.querySelectorAll('p')){
+     if((pEl.textContent||'').includes('휴대폰 ZIP 백업'))pEl.hidden=true;
+    }
+   }
+  }
   const advCard=node('section',null,'mb334-set-card mb335-adv-card');
   ui.take(advSet);
   advCard.append(advSet);
@@ -1960,7 +1994,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.4'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.11'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -2706,7 +2740,7 @@ function build(){
    }catch(_){if(force)window.rdToast?.('구독 상태를 불러오지 못했어요. 네트워크를 확인해 주세요','warn');return null;}
    finally{clearTimeout(tm);if(subController===ac)subController=null;}
   };
-  const test=button('연결 테스트',async()=>{
+  const test=button('NAI 연결 테스트',async()=>{
    const key=currentKey(),generation=++keyTestGeneration;
    const isCurrent=()=>generation===keyTestGeneration&&currentKey()===key;
    if(!key){
@@ -2748,7 +2782,7 @@ function build(){
     const msg=e?.name==='AbortError'?'응답 시간 초과 (10초)':'네트워크/CORS 연결 오류';
     keyStatus.textContent='상태: '+msg;keyStatus.dataset.state='err';keyStatus.hidden=false;
     window.rdToast?.(msg,'warn');
-   }finally{clearTimeout(tm);test.disabled=false;test.textContent='연결 테스트';}
+   }finally{clearTimeout(tm);test.disabled=false;test.textContent='NAI 연결 테스트';}
   });
   test.id='mb315-key-test';
   autoAdvLabel.hidden=true;
@@ -3429,7 +3463,9 @@ function build(){
  dropZone.id='mb336-drop-zone';dropZone.className='mb336-drop-zone';
  const dropHistBtn=button('📂 앱 히스토리에서 선택',()=>toggleDropperHistory());
  dropHistBtn.id='mb336-drop-hist-btn';dropHistBtn.className='mb336-drop-zone secondary';
- dropBtnRow.append(dropZone,dropHistBtn);
+ const dropPasteBtn=button('📋 클립보드 붙여넣기',()=>pasteDropperClipboard());
+ dropPasteBtn.id='mb52011-drop-paste-btn';dropPasteBtn.className='mb336-drop-zone secondary mb52011-paste-btn';
+ dropBtnRow.append(dropZone,dropPasteBtn,dropHistBtn);
  const dropHistBox=node('div','mb336-drop-hist-box','mb336-drop-hist-box');dropHistBox.hidden=true;
  const dropStatus=node('p','mb336-drop-status','mb336-drop-status','사진첩이나 앱 히스토리에서 이미지를 선택해 주세요.');
 
@@ -4279,7 +4315,7 @@ function build(){
     return;
    }
    if(!info||(!info.prompt&&!(info.chars&&info.chars.length))){
-    dropStatus.textContent='이 이미지에서 NAI 메타데이터(tEXt / Stealth Alpha·RGB / WebP)를 찾지 못했어요. JPEG·재저장 이미지는 메타가 지워지므로 원본 PNG나 [📂 앱 히스토리에서 선택]을 이용해 주세요.';
+    dropStatus.textContent='원본 메타가 없는 이미지예요 (복사 과정에서 압축·제거되었거나 생성 정보가 없는 파일)';
     return;
    }
    paintInspectView(info,file);
@@ -4302,6 +4338,42 @@ function build(){
   if(inspectBox.hidden)revokeDropPreviewUrl();
   if(dropForm.hidden&&inspectBox.hidden)dropStatus.textContent=dropIdle;
  };
+ async function pasteDropperClipboard(){
+  try{
+   if(!navigator.clipboard||typeof navigator.clipboard.read!=='function'){
+    dropStatus.textContent='이 환경에서는 클립보드 직접 읽기를 지원하지 않아요. Ctrl+V(길게 눌러 붙여넣기)나 [사진첩 · 파일에서 선택]을 이용해 주세요.';
+    window.rdToast?.('클립보드 버튼 미지원 환경이에요','warn');
+    return;
+   }
+   const items=await navigator.clipboard.read();
+   for(const item of items){
+    const imgType=(item.types||[]).find(t=>t.startsWith('image/'));
+    if(!imgType)continue;
+    const blob=await item.getType(imgType);
+    const ext=imgType.includes('png')?'png':imgType.includes('webp')?'webp':'jpg';
+    const file=new File([blob],'clipboard.'+ext,{type:imgType});
+    await handleDropperFile(file);
+    return;
+   }
+   dropStatus.textContent='클립보드에 이미지가 없어요. 이미지를 먼저 복사한 뒤 다시 눌러 주세요.';
+   window.rdToast?.('클립보드에 이미지가 없어요','warn');
+  }catch(e){
+   const denied=e?.name==='NotAllowedError'||e?.name==='SecurityError';
+   dropStatus.textContent=denied
+    ?'클립보드 접근 권한이 제한됐어요 (Android WebView·브라우저 설정). 화면을 길게 눌러 붙여넣거나 [사진첩 · 파일에서 선택]을 이용해 주세요.'
+    :'클립보드 이미지를 읽지 못했어요: '+(e?.message||'권한 또는 브라우저 제한');
+   window.rdToast?.(denied?'클립보드 권한이 필요해요':'붙여넣기 실패','warn');
+  }
+ }
+ document.addEventListener('paste',e=>{
+  if(current!=='lab'||dropperSec.hidden)return;
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  const cd=e.clipboardData;if(!cd)return;
+  const imgItem=[...(cd.items||[])].find(it=>it.kind==='file'&&String(it.type||'').startsWith('image/'));
+  const file=imgItem?.getAsFile()||[...(cd.files||[])].find(f=>String(f.type||'').startsWith('image/'));
+  if(file){e.preventDefault();handleDropperFile(file);}
+ });
  window.addEventListener('pagehide',()=>{clearDropHistUrls();revokeDropPreviewUrl();});
  async function toggleDropperHistory(){
   if(!dropHistBox.hidden){closeDropHistory();return;}

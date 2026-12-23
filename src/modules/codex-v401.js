@@ -5660,7 +5660,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    const draft=()=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
    const status=node('p',null,'mb560-ai-status');status.setAttribute('role','status');
    let testController=null;
-   const test=button('연결 테스트',async()=>{
+   const test=button('로컬 AI 연결 테스트',async()=>{
     testController?.abort();
     const req=new AbortController();testController=req;
     status.textContent='연결 테스트 중…';test.disabled=true;
