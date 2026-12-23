@@ -47,20 +47,30 @@
   go.className='mb515-upd-go';
   go.textContent='업데이트';
   go.addEventListener('click',()=>{
+   const fallbackReload=()=>{
+    const v=barEl.dataset.targetVer||MB_APP_WEB_VER;
+    try{
+     const u=new URL(location.href);
+     u.searchParams.set('v',v);
+     u.searchParams.set('t',String(Date.now()));
+     location.replace(u.toString());
+    }catch(_){
+     location.reload();
+    }
+   };
    if(typeof window.AndroidBridge?.forceWebRefresh==='function'){
     go.disabled=true;go.textContent='적용 중…';
+    let unloading=false;
+    const onUnload=()=>{unloading=true;clearTimeout(fbTimer);};
+    window.addEventListener('pagehide',onUnload,{once:true});
+    const fbTimer=setTimeout(()=>{
+     window.removeEventListener('pagehide',onUnload);
+     if(!unloading)fallbackReload();
+    },1800);
     setTimeout(()=>{if(go){go.disabled=false;go.textContent='업데이트';}},6000);
-    try{window.AndroidBridge.forceWebRefresh();return;}catch(_){}
+    try{window.AndroidBridge.forceWebRefresh();return;}catch(_){clearTimeout(fbTimer);window.removeEventListener('pagehide',onUnload);}
    }
-   const v=barEl.dataset.targetVer||MB_APP_WEB_VER;
-   try{
-    const u=new URL(location.href);
-    u.searchParams.set('v',v);
-    u.searchParams.set('t',String(Date.now()));
-    location.replace(u.toString());
-   }catch(_){
-    location.reload();
-   }
+   fallbackReload();
   });
   const cls=document.createElement('button');
   cls.type='button';
