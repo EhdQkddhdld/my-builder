@@ -3728,10 +3728,9 @@
     const dl=studioNode("button","⬇ 저장","rd-fs-act");dl.type="button";dl.id="rd-fs-dl";
     const pin=studioNode("button","📌 핀","rd-fs-act");pin.type="button";pin.id="rd-fs-pin";pin.setAttribute("aria-pressed","false");
     const inp=studioNode("button","🖌 인페인트","rd-fs-act");inp.type="button";inp.id="rd-fs-inpaint";
-    const cov=studioNode("button","🖼 표지","rd-fs-act");cov.type="button";cov.id="rd-fs-cover";
-    const pfs=studioNode("button","⛶ 전체화면","rd-fs-act");pfs.type="button";pfs.id="rd-fs-purefs";
+    const cov=studioNode("button","🖼 썸네일","rd-fs-act");cov.type="button";cov.id="rd-fs-cover";
     const cp=studioNode("button","📋 복사","rd-fs-act");cp.type="button";cp.id="rd-fs-copy";
-    bottom.append(dl,pin,inp,cov,pfs,cp);
+    bottom.append(dl,pin,inp,cov,cp);
 
     root.append(top,stage,bottom);
     document.body.append(root);
@@ -3828,21 +3827,59 @@
       }
       if(pId===ev.pointerId){pX=null;pId=null;dragMode=null;root.style.background="";applyFsTransform(true);}
     },{passive:true});
+    const syncTrueFsState=on=>{
+      root.classList.toggle("is-true-fs",!!on);
+      root.dataset.trueFs=on?"true":"false";
+      root.dataset.hudHidden=on?"true":"false";
+      try{window.AndroidApp?.setFullscreen?.(!!on);}catch(_){}
+      try{window.AndroidBridge?.setFullscreen?.(!!on);}catch(_){}
+    };
+    const enterTrueFs=()=>{
+      syncTrueFsState(true);
+      try{
+        const target=root;
+        if(document.fullscreenElement!==target&&target.requestFullscreen){
+          target.requestFullscreen({navigationUI:"hide"}).catch(()=>{
+            try{target.requestFullscreen().catch(()=>{});}catch(_){}
+          });
+        }else if(document.fullscreenElement!==target&&target.webkitRequestFullscreen){
+          target.webkitRequestFullscreen();
+        }
+      }catch(_){}
+    };
+    const exitTrueFs=(skipApi)=>{
+      syncTrueFsState(false);
+      if(!skipApi){
+        try{
+          if(document.fullscreenElement===root&&document.exitFullscreen){
+            document.exitFullscreen().catch(()=>{});
+          }else if(document.webkitFullscreenElement===root&&document.webkitExitFullscreen){
+            document.webkitExitFullscreen();
+          }
+        }catch(_){}
+      }
+    };
+    root._rdExitTrueFs=exitTrueFs;
+    window.rdOnExitNativeFullscreen=()=>{
+      if(root.classList.contains("is-true-fs"))exitTrueFs(false);
+    };
+    document.addEventListener("fullscreenchange",()=>{
+      const isFs=document.fullscreenElement===root||document.webkitFullscreenElement===root;
+      if(!isFs&&root.classList.contains("is-true-fs"))exitTrueFs(true);
+    });
+    document.addEventListener("keydown",ev=>{
+      if(ev.key==="Escape"&&root.classList.contains("is-true-fs")){
+        exitTrueFs(false);
+      }
+    });
     zoomBtn.addEventListener("click",()=>resetFsZoom(true));
     img.addEventListener("click",ev=>{
       if(fsSwiped){fsSwiped=false;return;}
       const now=Date.now();
       if(now-lastTapAt<300&&Math.hypot(ev.clientX-lastTapX,ev.clientY-lastTapY)<42){
         clearTimeout(fsTapTimer);fsTapTimer=0;lastTapAt=0;
-        if(fsScale>1.05){resetFsZoom(true);}
-        else{
-          const rect=stage.getBoundingClientRect();
-          const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
-          fsScale=2;
-          fsTx=(cx-ev.clientX);
-          fsTy=(cy-ev.clientY);
-          applyFsTransform(true);
-        }
+        if(root.classList.contains("is-true-fs")){exitTrueFs(false);}
+        else{enterTrueFs();}
         return;
       }
       lastTapAt=now;lastTapX=ev.clientX;lastTapY=ev.clientY;
@@ -3900,10 +3937,6 @@
       const rec=fsCurrentRec();if(!rec)return;
       if(!cur||cur.id!==rec.id){try{await showFromGallery(rec.id);}catch(_){return;}}
       $("mb3372-cover-btn")?.click();
-    });
-    pfs.addEventListener("click",()=>{
-      const src=$("rd-fs-img")?.getAttribute("src");
-      if(src&&window.rdOpenPureFullscreen)window.rdOpenPureFullscreen(src);
     });
     cp.addEventListener("click",()=>{
       const rec=fsCurrentRec();if(rec?.meta)copyGalleryPrompt(rec.meta);
@@ -3988,6 +4021,7 @@
     const root=$("rd-fs-viewer");
     if(!root||root.hidden)return false;
     $("rd-fs-stage")?._rdClearFsPointers?.();
+    if(root._rdExitTrueFs)root._rdExitTrueFs(false);
     resetFsZoom(false);
     fsReq++;root.hidden=true;document.body.classList.remove("rd-fs-open");
     clearFsTempUrl();

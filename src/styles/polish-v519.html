@@ -195,7 +195,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 /* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
 body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.9 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.10 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
@@ -901,6 +901,201 @@ body.rd-v30 :is(.mb332-qpill,.mb510-codex-item,.mb572-tab-pill,.mb530-cast-slot,
   .mb5209-dd-caret{transition:none!important}
   body.rd-v30 :is(.mb332-qpill,.mb510-codex-item,.mb572-tab-pill,.mb530-cast-slot,.mb5209-grid-toggle,.mb518-add-submit,.mb518-ref-btn,.mb5209-dd-trigger,.mb5207-cart-fab):active{
     transform:none!important;
+  }
+}
+
+/* === NAI Builder v5.20.10: 8-Item Real-Device Fixes === */
+
+/* 2. 캐릭터 탭 상단 × 버튼/SVG 아이콘 컴팩트 축소 */
+body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb530-cast-bar .mb530-cast-slot-wrap button.mb530-cast-del,
+body.rd-v30 #mb332-quick-sheet .mb530-cast-bar button.mb530-cast-del{
+  width:28px!important;
+  min-width:28px!important;
+  max-width:28px!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  line-height:1!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb530-cast-bar button.mb530-cast-del svg{
+  width:12px!important;
+  height:12px!important;
+  display:block!important;
+  flex:none!important;
+}
+@media (max-width:390px){
+  body.rd-v30 #mb332-quick-sheet .mb563-char-body .mb530-cast-bar .mb530-cast-slot-wrap button.mb530-cast-del,
+  body.rd-v30 #mb332-quick-sheet .mb530-cast-bar button.mb530-cast-del{
+    width:26px!important;
+    min-width:26px!important;
+    max-width:26px!important;
+  }
+}
+
+/* 3. 캐릭터 탭 더 보기 +N / 접기 칩 높이 통일 (Δheight = 0px) */
+body.rd-v30 #mb332-quick-sheet .wave-char-grid button.mb5209-grid-toggle{
+  width:100%!important;
+  height:44px!important;
+  min-height:44px!important;
+  max-height:44px!important;
+  padding:0 6px!important;
+  margin:0!important;
+  border-radius:10px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:42px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+
+/* 4. 모든 3열 그리드 펼친 상태 접기 칩 우측 끝(3열) 고정 */
+body.rd-v30 #mb332-quick-sheet :is(.mb513-vsec-grid,.wave-char-grid) button.mb513-vsec-fold.mb5209-grid-toggle{
+  grid-column:3!important;
+}
+
+/* 5. 세부 태그 · 외형 추가 검색창 정렬 (우측 넘침 0px) */
+body.rd-v30 #mb332-quick-sheet .mb563-slot-detail,
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content{
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-search-row,
+body.rd-v30 #mb332-quick-sheet .mb510-search-row{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:6px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-search-row .mb510-search-inp,
+body.rd-v30 #mb332-quick-sheet .mb510-search-row .mb510-search-inp{
+  flex:1 1 0!important;
+  min-width:0!important;
+  width:0!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-search-row > button,
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-search-row .mb510-mini-btn,
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-search-row .mb5205-direct-icon,
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-search-row .mb518-cadd-icon{
+  flex:0 0 42px!important;
+  width:42px!important;
+  min-width:42px!important;
+  max-width:42px!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+
+/* 6. 빠른 캐릭터 특성 태그 칩 3열 균일 너비 정렬 */
+body.rd-v30 #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid > button,
+body.rd-v30 #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid > .mb510-qchip{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0 6px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  border-radius:10px!important;
+  font-size:12.5px!important;
+  font-weight:650!important;
+}
+
+/* 7. 이미지 뷰어 균형 메뉴 (5버튼 대칭) & 완전 전체화면 페이드 아웃 */
+body.rd-v30 #rd-fs-viewer .rd-fs-bottom{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:6px!important;
+  width:100%!important;
+  max-width:560px!important;
+  margin:0 auto!important;
+  padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;
+  transition:opacity 200ms var(--mb-ease),transform 200ms var(--mb-ease)!important;
+}
+body.rd-v30 #rd-fs-viewer .rd-fs-bottom .rd-fs-act{
+  width:100%!important;
+  min-width:0!important;
+  min-height:44px!important;
+  height:44px!important;
+  padding:0 4px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #rd-fs-viewer .rd-fs-top{
+  transition:opacity 200ms var(--mb-ease),transform 200ms var(--mb-ease)!important;
+}
+body.rd-v30 #rd-fs-viewer.is-true-fs{
+  background:#000!important;
+}
+body.rd-v30 #rd-fs-viewer.is-true-fs .rd-fs-top,
+body.rd-v30 #rd-fs-viewer.is-true-fs .rd-fs-bottom,
+body.rd-v30 #rd-fs-viewer.is-true-fs .rd-fs-nav{
+  opacity:0!important;
+  pointer-events:none!important;
+}
+body.rd-v30 #rd-fs-viewer.is-true-fs .rd-fs-stage{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100dvh!important;
+}
+body.rd-v30 #rd-fs-viewer.is-true-fs .rd-fs-img{
+  width:100vw!important;
+  height:100dvh!important;
+  max-width:100vw!important;
+  max-height:100dvh!important;
+  object-fit:contain!important;
+}
+@media (max-width:360px){
+  body.rd-v30 #rd-fs-viewer .rd-fs-bottom{
+    gap:4px!important;
+    padding-inline:6px!important;
+  }
+  body.rd-v30 #rd-fs-viewer .rd-fs-bottom .rd-fs-act{
+    font-size:11px!important;
+    padding:0 2px!important;
   }
 }
 </style>

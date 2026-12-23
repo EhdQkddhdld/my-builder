@@ -75,7 +75,7 @@ const chipName=c=>(c.querySelector(".ko")?.textContent||c.textContent||"").repla
 function styleCoverControls(id){
   const key="style/"+id,host=document.createElement("section");host.className="mb-style-cover-controls";
   const title=document.createElement("strong");title.textContent="카드 썸네일";
-  const status=document.createElement("p");status.setAttribute("role","status");status.textContent="표지 확인 중";
+  const status=document.createElement("p");status.setAttribute("role","status");status.textContent="썸네일 확인 중";
   const input=document.createElement("input");input.type="file";input.accept="image/*";input.hidden=true;input.setAttribute("aria-label","썸네일 이미지 선택");
   let pending=false,hasCover=false,ready=false;
   const valid=()=>readArtStyles().some(style=>String(style.id)===id);

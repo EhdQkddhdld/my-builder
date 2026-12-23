@@ -6443,7 +6443,7 @@ const cardThumbs=(()=>{
    const req=indexedDB.open("rd-card-thumbs",1);
    req.onupgradeneeded=()=>req.result.createObjectStore("thumbs",{keyPath:"key"});
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
-   req.onblocked=()=>reject(new Error("표지 저장소를 열 수 없습니다."));
+   req.onblocked=()=>reject(new Error("썸네일 저장소를 열 수 없습니다."));
   }).catch(e=>{connection=null;throw e});
   return connection;
  }
@@ -6451,7 +6451,7 @@ const cardThumbs=(()=>{
   const database=await db();
   return new Promise((resolve,reject)=>{
    const tx=database.transaction("thumbs",mode),request=fn(tx.objectStore("thumbs"));
-   tx.oncomplete=()=>resolve(request?.result);tx.onerror=tx.onabort=()=>reject(tx.error||new Error("표지 저장 실패"));
+   tx.oncomplete=()=>resolve(request?.result);tx.onerror=tx.onabort=()=>reject(tx.error||new Error("썸네일 저장 실패"));
   });
  }
  const list=()=>transact("readonly",store=>store.getAll());
@@ -6480,21 +6480,21 @@ const cardThumbs=(()=>{
   }));
  }
  async function decode(rows){
-  if(!Array.isArray(rows)||rows.length>2000)throw new Error("카드 표지 백업 형식 오류");
+  if(!Array.isArray(rows)||rows.length>2000)throw new Error("카드 썸네일 백업 형식 오류");
   const keys=new Set();let total=0;
   return Promise.all(rows.map(async r=>{
-   if(!r||typeof r.key!=="string"||!(/^(style|char)\/.{1,200}$/.test(r.key))||keys.has(r.key)||!["image/jpeg","image/webp"].includes(r.mime)||typeof r.data!=="string"||r.data.length>85000||(total+=r.data.length)>50000000)throw new Error("카드 표지 백업 형식 오류");
+   if(!r||typeof r.key!=="string"||!(/^(style|char)\/.{1,200}$/.test(r.key))||keys.has(r.key)||!["image/jpeg","image/webp"].includes(r.mime)||typeof r.data!=="string"||r.data.length>85000||(total+=r.data.length)>50000000)throw new Error("카드 썸네일 백업 형식 오류");
    keys.add(r.key);
    const bytes=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),blob=new Blob([bytes],{type:r.mime});
    const bmp=await createImageBitmap(blob);const ok=bmp.width<=160&&bmp.height<=160;bmp.close();
-   if(!ok)throw new Error("표지 크기가 너무 큽니다.");return {key:r.key,blob};
+   if(!ok)throw new Error("썸네일 크기가 너무 큽니다.");return {key:r.key,blob};
   }));
  }
  async function write(key,blob){
   if(rd210Importing)throw new Error("백업 복구가 진행 중입니다.");
   writes++;try{
   const small=blob?await rd210ResizePhoto(blob):null;
-  if(small?.size>61440)throw new Error("표지 저장 크기를 초과했습니다.");
+  if(small?.size>61440)throw new Error("썸네일 저장 크기를 초과했습니다.");
   await transact("readwrite",store=>small?store.put({key,blob:small}):store.delete(key));
   await paint();
   }finally{writes--}
@@ -6510,15 +6510,15 @@ window.rdCoverControls=function(host,record,loadBlob){
  if(record.meta?.slots?.length===1){const tag=normArtistKey(record.meta.slots[0].tag);select.add(new Option("작가 · "+tag,"artist/"+tag));}
  async function write(remove){
   const key=select.value;if(!key)return;
-  if(!await rdConfirm({title:remove?"카드 표지 해제":"카드 표지 지정",body:select.selectedOptions[0].textContent,confirmText:remove?"해제":"지정"}))return;
+  if(!await rdConfirm({title:remove?"카드 썸네일 해제":"카드 썸네일 지정",body:select.selectedOptions[0].textContent,confirmText:remove?"해제":"지정"}))return;
   try{
    const blob=remove?null:await loadBlob();if(!remove&&!blob)throw new Error("원본 이미지를 찾지 못했습니다.");
    if(key.startsWith("artist/"))await rd210WritePhoto(key.slice(7),blob?await rd210ResizePhoto(blob):null);
    else await cardThumbs.write(key,blob);
-   window.rdToast?.(remove?"표지를 해제했어요":"표지를 저장했어요","ok");
+   window.rdToast?.(remove?"썸네일을 해제했어요":"썸네일을 저장했어요","ok");
   }catch(e){window.rdToast?.(e.message,"warn")}
  }
- wrap.append(select,rd210Button("표지로 지정",()=>write(false)),rd210Button("표지 해제",()=>write(true)));host.append(wrap);
+ wrap.append(select,rd210Button("썸네일로 지정",()=>write(false)),rd210Button("썸네일 해제",()=>write(true)));host.append(wrap);
 };
 
 const LAB_SETS_KEY="rd_lab_compare_sets_v1";
