@@ -3246,7 +3246,7 @@
     quick:[['censored','검열'],['mosaic censoring','모자이크'],['bar censor','검은 막대'],['watermark','워터마크'],['speech bubble','말풍선'],['lowres','저해상도'],['bad anatomy','인체 오류'],['bad hands','손 오류'],['simple background','단순 배경'],['monochrome','흑백'],['comic','만화'],['blurry','흐림']]
    },
    fx:{
-    label:'체액·효과',
+    label:'효과',
     placeholder:'체액 · 효과 검색',
     quick:[['sweat','땀'],['cum','정액'],['pussy juice','애액'],['saliva','타액 · 침'],['heavy breathing','거친 숨'],['steam','수증기 · 김'],['wet','젖음'],['motion lines','모션 라인'],['depth of field','피사계 심도'],['lens flare','렌즈 플레어']],
     cats:['pose','appearance'],subs:['physiological','kinetic','anatomy']
@@ -6903,27 +6903,28 @@ const customGroups=readTabCustomGroups(tabId);
       frag.append(sec);
      }
      for(const [sLabel,rows] of groups){
-      const lim=vsecLimits.get(sLabel)||VSEC_INIT;
+      const isExpanded=(vsecLimits.get(sLabel)||0)>VSEC_INIT;
+      const needMore=!isExpanded&&rows.length>VSEC_INIT;
+      const visibleRows=isExpanded?rows:(needMore?rows.slice(0,VSEC_INIT-1):rows);
       const sec=node('div',null,'mb513-vsec');
       const hd=node('div',null,'mb513-vsec-hd');
       const title=node('div',null,'mb513-vsec-title');
       title.append(node('span',null,'mb513-vsec-dot'),node('span',null,null,sLabel),node('span',null,'mb513-vsec-cnt',rows.length.toLocaleString()+'개'));
       hd.append(title);
-      const acts=node('div',null,'mb513-vsec-acts');
-      if(lim>VSEC_INIT){
+      const grid=node('div',null,'mb513-vsec-grid'+(isExpanded?' mb5209-vsec-anim':''));
+      for(const r of visibleRows)grid.append(makeCard(r));
+      if(needMore){
+       const rem=rows.length-(VSEC_INIT-1);
+       const expBtn=button('더 보기 +'+rem.toLocaleString(),()=>{vsecLimits.set(sLabel,rows.length);paintCodex(false);});
+       expBtn.className='mb513-vsec-more mb5209-grid-toggle';
+       expBtn.setAttribute('aria-expanded','false');
+       grid.append(expBtn);
+      }else if(isExpanded&&rows.length>VSEC_INIT){
        const foldBtn=button('접기',()=>{vsecLimits.delete(sLabel);paintCodex(false);});
-       foldBtn.className='mb513-vsec-fold';
-       acts.append(foldBtn);
+       foldBtn.className='mb513-vsec-fold mb5209-grid-toggle';
+       foldBtn.setAttribute('aria-expanded','true');
+       grid.append(foldBtn);
       }
-      if(rows.length>lim){
-       const rem=rows.length-lim;
-       const expBtn=button('더 보기 +'+rem.toLocaleString(),()=>{vsecLimits.set(sLabel,lim+VSEC_STEP);paintCodex(false);});
-       expBtn.className='mb513-vsec-more';
-       acts.append(expBtn);
-      }
-      if(acts.childElementCount)hd.append(acts);
-      const grid=node('div',null,'mb513-vsec-grid');
-      for(const r of rows.slice(0,lim))grid.append(makeCard(r));
       sec.append(hd,grid);
       frag.append(sec);
      }
@@ -8283,7 +8284,7 @@ const customGroups=readTabCustomGroups(tabId);
    const ITEMS_KEY='mb_custom_tab_items_v1';
    const REF_DB_NAME='mb_custom_refs_db_v1';
    const REF_STORE='refs';
-   const REF_TAB_MAP={char:'character',style:'style',cloth:'costume'};
+   const REF_TAB_MAP={char:'character'};
    const REF_TYPE_KO={character:'캐릭터 (character)',style:'화풍 (style)',costume:'의상 (costume · V5)'};
    const readGroups=()=>{try{const o=JSON.parse(localStorage.getItem(GROUPS_KEY)||'{}');return o&&typeof o==='object'?o:{};}catch(_){return {};}};
    const saveGroups=(o)=>{try{localStorage.setItem(GROUPS_KEY,JSON.stringify(o));return true;}catch(_){window.rdToast?.('분류 정보를 저장하지 못했어요','warn');return false;}};
@@ -8408,16 +8409,95 @@ const customGroups=readTabCustomGroups(tabId);
      let kind='tag',refB64='',refThumb='';
      const nameInp=node('input',null,'mb401-input');
      nameInp.type='text';nameInp.placeholder='항목 이름 (예: 엘렌 조)';nameInp.maxLength=28;
-     const grpSel=document.createElement('select');grpSel.className='mb518-add-sel';
-     const defOp=document.createElement('option');defOp.value='';defOp.textContent='분류 없음 (기본)';grpSel.append(defOp);
-     for(const g of tabGrps){const op=document.createElement('option');op.value=g;op.textContent=g;if(g===activeGrp)op.selected=true;grpSel.append(op);}
-     const kindRow=node('div',null,'mb518-kind-row');
+     const collectExistingCats=()=>{
+      const seen=new Set();
+      const out=[];
+      const pushCat=(raw)=>{
+       const nm=String(raw||'').trim();
+       if(!nm||seen.has(nm))return;
+       seen.add(nm);out.push(nm);
+      };
+      if(tabId==='char'){
+       document.querySelectorAll('#group-char .char-folder').forEach(f=>{
+        const lbl=f.dataset.label||f.querySelector('summary')?.textContent?.replace(/\d+명?$/,'').trim();
+        pushCat(lbl);
+       });
+      }
+      host.querySelectorAll('.mb513-vsec:not(.mb5156-custom-vsec) .mb513-vsec-title > span:nth-child(2)').forEach(el=>pushCat(el.textContent));
+      return out;
+     };
+     const existingCats=collectExistingCats();
+     const ddOptions=[{value:'',label:'분류 없음 (기본)',kind:'default'}];
+     for(const g of existingCats){ddOptions.push({value:g,label:g,kind:'builtin'});}
+     for(const g of tabGrps){if(!existingCats.includes(g))ddOptions.push({value:g,label:g,kind:'custom'});}
+     let selectedGrp=ddOptions.some(o=>o.value===activeGrp)?activeGrp:'';
+     const ddWrap=node('div',null,'mb5209-dd-wrap');
+     const ddTrig=button('',()=>toggleDd());
+     ddTrig.className='mb5209-dd-trigger';
+     ddTrig.setAttribute('aria-haspopup','listbox');
+     ddTrig.setAttribute('aria-expanded','false');
+     const ddTrigLbl=node('span',null,'mb5209-dd-val','');
+     const ddTrigCaret=node('span',null,'mb5209-dd-caret','▾');
+     ddTrig.append(ddTrigLbl,ddTrigCaret);
+     const ddList=node('div',null,'mb5209-dd-list');
+     ddList.setAttribute('role','listbox');
+     ddList.hidden=true;
+     let ddOpen=false;
+     const syncDdLabel=()=>{
+      const cur=ddOptions.find(o=>o.value===selectedGrp)||ddOptions[0];
+      ddTrigLbl.textContent=cur?cur.label:'분류 없음 (기본)';
+      ddList.querySelectorAll('.mb5209-dd-opt').forEach(optEl=>{
+       const act=optEl.dataset.val===selectedGrp;
+       optEl.classList.toggle('is-selected',act);
+       optEl.setAttribute('aria-selected',String(act));
+      });
+     };
+     const closeDd=()=>{
+      if(!ddOpen)return;
+      ddOpen=false;
+      ddWrap.classList.remove('is-open');
+      ddTrig.setAttribute('aria-expanded','false');
+      ddList.hidden=true;
+     };
+     const toggleDd=()=>{
+      ddOpen=!ddOpen;
+      ddWrap.classList.toggle('is-open',ddOpen);
+      ddTrig.setAttribute('aria-expanded',String(ddOpen));
+      ddList.hidden=!ddOpen;
+      if(ddOpen){
+       const selEl=ddList.querySelector('.is-selected');
+       if(selEl)requestAnimationFrame(()=>selEl.scrollIntoView?.({block:'nearest'}));
+      }
+     };
+     for(const opt of ddOptions){
+      const ob=button('',()=>{
+       selectedGrp=opt.value;
+       syncDdLabel();
+       closeDd();
+      });
+      ob.className='mb5209-dd-opt';
+      ob.dataset.val=opt.value;
+      ob.setAttribute('role','option');
+      const oLbl=node('span',null,'mb5209-dd-opt-lbl',opt.label);
+      ob.append(oLbl);
+      if(opt.kind==='custom')ob.append(node('span',null,'mb5209-dd-opt-badge','내 분류'));
+      else if(opt.kind==='builtin')ob.append(node('span',null,'mb5209-dd-opt-badge','기존'));
+      ddList.append(ob);
+     }
+     syncDdLabel();
+     const onDocClickDd=(ev)=>{if(!ddWrap.isConnected){document.removeEventListener('click',onDocClickDd,true);return;}if(!ddWrap.contains(ev.target))closeDd();};
+     document.addEventListener('click',onDocClickDd,true);
+     ddWrap.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ddOpen){ev.stopPropagation();closeDd();ddTrig.focus();}});
+     ddWrap.append(ddTrig,ddList);
+     const kindRow=node('div',null,'mb518-kind-row'+(allowRef?'':' is-single'));
      const kTag=button('태그 방식',()=>{kind='tag';syncKind();});
-     const kRef=button('정밀 레퍼런스 (+5 Anlas)',()=>{kind='ref';syncKind();});
+     const kRef=button('',()=>{kind='ref';syncKind();});
+     kRef.className='mb5209-kind-ref-btn';
+     kRef.append(node('span',null,'mb5209-kind-main','정밀 레퍼런스'),node('span',null,'mb5209-kind-sub','+5 Anlas'));
      kindRow.append(kTag);if(allowRef)kindRow.append(kRef);
      const tagInp=node('textarea',null,'mb518-add-ta');
      tagInp.rows=3;tagInp.placeholder='영문 태그 입력 (쉼표 구분, 예: ellen joe, shark tail, maid)';
-     const refWrap=node('div',null,'mb518-ref-pick');refWrap.hidden=true;
+     const refWrap=node('div',null,'mb518-ref-pick');refWrap.hidden=true;refWrap.style.display='none';
      const refFile=node('input');refFile.type='file';refFile.accept='image/*';refFile.hidden=true;
      const refPrev=node('img',null,'mb518-ref-prev');refPrev.hidden=true;
      const refBtn=button('레퍼런스 이미지 선택',()=>refFile.click());refBtn.className='mb518-ref-btn';
@@ -8436,10 +8516,12 @@ const customGroups=readTabCustomGroups(tabId);
      });
      refWrap.append(refFile,refBtn,refPrev,refInfo);
      const syncKind=()=>{
-      kTag.setAttribute('aria-pressed',String(kind==='tag'));
-      kRef.setAttribute('aria-pressed',String(kind==='ref'));
-      refWrap.hidden=kind!=='ref';
-      tagInp.placeholder=kind==='ref'?'보조 태그 (선택 사항 · 머리색/눈색 등 2~3개 추천)':'영문 태그 입력 (쉼표 구분)';
+      const showRef=allowRef&&kind==='ref';
+      kTag.setAttribute('aria-pressed',String(!showRef));
+      kRef.setAttribute('aria-pressed',String(showRef));
+      refWrap.hidden=!showRef;
+      refWrap.style.display=showRef?'':'none';
+      tagInp.placeholder=showRef?'보조 태그 (선택 사항 · 머리색/눈색 등 2~3개 추천)':'영문 태그 입력 (쉼표 구분)';
      };
      syncKind();
      const saveB=button('저장하기',async()=>{
@@ -8458,7 +8540,7 @@ const customGroups=readTabCustomGroups(tabId);
        const items=readItems();
        items.push({
         id:newId,
-        tabId,group:grpSel.value||'',name:nm,tags:tg,
+        tabId,group:selectedGrp||'',name:nm,tags:tg,
         mode:kind,refType:kind==='ref'?REF_TAB_MAP[tabId]:'',
         refThumb:kind==='ref'?refThumb:'',
         hasRefBlob:kind==='ref'
@@ -8471,7 +8553,7 @@ const customGroups=readTabCustomGroups(tabId);
       }finally{saveB.disabled=false;}
      });
      saveB.className='mb518-add-submit';
-     bodyEl.append(nameInp,grpSel,kindRow,refWrap,tagInp,saveB);
+     bodyEl.append(nameInp,ddWrap,kindRow,refWrap,tagInp,saveB);
     };
     paintDlg();
     ui.show();
