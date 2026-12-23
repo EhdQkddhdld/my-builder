@@ -1839,41 +1839,25 @@ function mb313Menu(trigger, initialTab='basic'){
  const setUnifiedQU=patch=>{
   window.rdNai?.setQualityUcOpts?.({...patch,qualityToggle:false,ucPreset:'none'});
  };
- const customUcCard=node('section',null,'mb334-set-card');
- customUcCard.append(
-  node('h3',null,'mb334-set-card-title','공통 추가 네거티브 (선택)'),
-  node('span',null,'mb334-sub-lbl','화풍별 전용 UC 뒤에 항상 덧붙일 개인 태그가 있을 때만 입력하세요')
- );
- const customUcInp=node('input');
- customUcInp.type='text';customUcInp.id='mb334-custom-uc';customUcInp.className='mb334-inp-prompt';
- customUcInp.placeholder='예: watermark, text, signature';
- const saveCustomUc=()=>setUnifiedQU({customUc:customUcInp.value});
- customUcInp.addEventListener('input',saveCustomUc);
- customUcInp.addEventListener('change',saveCustomUc);
- customUcCard.append(customUcInp);
- basicPane.append(customUcCard);
- const loadScopeToUI=()=>{
-  customUcInp.value=String(window.rdNai?.getOpts?.()?.customUc??'');
- };
- loadScopeToUI();
- syncStudioSize();
-
- const resetDef=button('기본값 복원',()=>{
-  window.rdNai?.resetToDefaults?.();
-  window.rdNai?.setQualityUcOpts?.({qualityToggle:false,qualityPreset:'default',customQuality:'',ucPreset:'none',customUc:''});
-  loadScopeToUI();
-  queueMicrotask(syncStudioSize);
-  window.rdToast?.('생성 설정을 기본값으로 복원했어요','ok');
- });
- const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts mb52011-basic-acts');
- basicActions.append(resetDef);
- const dangerZone=node('div',null,'mb52011-danger-zone');
+ /* v5.20.18: 공통 추가 네거티브 UI 제거 (기존 localStorage 값은 오류 없이 하위 호환 유지) */
+ const dangerZone=node('div',null,'mb52011-danger-zone mb52018-danger-top');
  const resetSceneBtn=button('장면 초기화',()=>{
   ui.d.addEventListener('close',()=>newScene(),{once:true});ui.d.close();
  });
  resetSceneBtn.classList.add('mb5153-danger-btn','mb52011-danger-link');
  dangerZone.append(node('span',null,'mb52011-danger-note','현재 빌더·스튜디오 작업만 비워요'),resetSceneBtn);
- basicPane.append(basicActions,dangerZone);
+ basicPane.prepend(dangerZone);
+ syncStudioSize();
+
+ const resetDef=button('기본값 복원',()=>{
+  window.rdNai?.resetToDefaults?.();
+  window.rdNai?.setQualityUcOpts?.({qualityToggle:false,qualityPreset:'default',customQuality:'',ucPreset:'none'});
+  queueMicrotask(syncStudioSize);
+  window.rdToast?.('생성 설정을 기본값으로 복원했어요','ok');
+ });
+ const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts mb52011-basic-acts');
+ basicActions.append(resetDef);
+ basicPane.append(basicActions);
 
  /* === Tab 3: 앱 · API (#19 통합) === */
  status();
@@ -1994,7 +1978,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.17'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.18'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -2797,12 +2781,24 @@ function build(){
   const backupGroup=[...settings.querySelectorAll(':scope > .r25-settings-group, :scope > .r25-settings-adv > .r25-settings-group')].find(s=>(s.querySelector(':scope > h3')?.textContent||'')==='백업 · 데이터');
   const cacheBtn=button('캐시 새로고침',()=>{
    cacheBtn.disabled=true;cacheBtn.textContent='새로고침 중…';
+   const doCacheReload=()=>{
+    try{
+     const u=new URL(location.href);u.searchParams.set('v',APP_VER);u.searchParams.set('t',String(Date.now()));u.searchParams.set('_r',String(Date.now()));
+     location.replace(u.toString());
+    }catch(_){location.reload();}
+   };
    if(typeof window.AndroidBridge?.forceWebRefresh==='function'){
+    let unloading=false;
+    const onUnload=()=>{unloading=true;clearTimeout(fbTimer);};
+    window.addEventListener('pagehide',onUnload,{once:true});
+    const fbTimer=setTimeout(()=>{
+     window.removeEventListener('pagehide',onUnload);
+     if(!unloading)doCacheReload();
+    },1800);
     setTimeout(()=>{if(cacheBtn){cacheBtn.disabled=false;cacheBtn.textContent='캐시 새로고침';}},6000);
-    try{window.AndroidBridge.forceWebRefresh();return;}catch(_){}
+    try{window.AndroidBridge.forceWebRefresh();return;}catch(_){clearTimeout(fbTimer);window.removeEventListener('pagehide',onUnload);}
    }
-   const u=new URL(location.href);u.searchParams.set('v',APP_VER);u.searchParams.set('_r',String(Date.now()));
-   location.replace(u.toString());
+   doCacheReload();
   });
   cacheBtn.id='mb315-cache-reload';
   const verLine=node('p','mb315-app-version','mb315-app-version','웹 @@MB_VERSION@@ · 코어 3.67.0 · 업데이트 '+APP_DATE);

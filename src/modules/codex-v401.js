@@ -7700,10 +7700,13 @@ const customGroups=readTabCustomGroups(tabId);
      const uc=merge(base?.uc,'muscular male, beard, stubble, facial hair, bara',!hasMaleParts&&'penis',slotUc);
      chars.push({...base,text,cell,uc:hasMaleParts?filterNaiAst(uc,n=>n.prefix||n.norm!=='penis'):uc});
     }else{
-     const isMale=inferPartnerKind(slot)==='male'||slotHasTag(slot,HUMAN_MALE_TAG);
+     const pKind=inferPartnerKind(slot);
+     const isMale=pKind==='male'||slotHasTag(slot,HUMAN_MALE_TAG);
      const origMale=isMale?(origMales[origMaleIdx++]||null):null;
      const extra=buildPartnerSlotText(slot);
-     const joined=origMale?.text?merge(origMale.text,extra):extra;
+     const rawJoined=origMale?.text?merge(origMale.text,extra):extra;
+     const fallbackSeed=actorSlots.length>=2?(isMale?'boy':(pKind==='female'?'girl':'character')):'';
+     const joined=rawJoined||fallbackSeed;
      const text=actorSlots.length<2?stripSlotRoles(joined):joined;
      if(!text)continue;
      const cell=useCoords?(pt?{x:pt.x,y:pt.y}:origMale?.cell||null):null;
