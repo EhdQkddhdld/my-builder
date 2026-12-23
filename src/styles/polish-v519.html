@@ -195,7 +195,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 /* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
 body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.10 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.13 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
@@ -1500,4 +1500,147 @@ body.rd-v30 #rd-gal-viewer .rd-gv-meta{
 .mb52011-danger-note{font-size:12px;opacity:.78;min-width:0}
 .mb52011-danger-link{min-height:36px!important;padding:6px 12px!important;font-size:12.5px!important;white-space:nowrap;flex-shrink:0}
 #rd-nai-rescale{width:100%}
+
+/* === v5.20.13: 5건 반영 (대상 바 슬림 sticky, 검색창 터치 보호, 화풍 숨김/복원, 탭 스와이프 최적화) === */
+
+/* 2. 검색창 반칸 노출 시 오버레이/헤더 터치 간섭 방지 */
+body.rd-v30 #mb332-quick-sheet .mb332-qhead::after,
+body.rd-v30 #mb332-quick-sheet .mb572-tab-strip::after,
+body.rd-v30 #mb332-quick-sheet .mb551-sticky-top::after{
+  pointer-events:none!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb510-search-row,
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap{
+  position:relative;
+  z-index:2;
+}
+
+/* 3. 대상 캐릭터 선택 바 슬림 축소 (~34px) + 스크롤·검색 중 상단 sticky 고정 */
+body.rd-v30 .mb550-tab-searching > .mb510-tab-search > .mb540-target-bar:not([hidden]){
+  display:flex!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar{
+  position:sticky!important;
+  top:0!important;
+  z-index:12!important;
+  min-height:34px!important;
+  height:34px!important;
+  padding:2px 0!important;
+  margin:0 0 6px!important;
+  background:#0f121d!important;
+  border-bottom:1px solid rgba(164,180,232,.14)!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb540-target-bar{
+  background:#f8faff!important;
+  border-bottom-color:rgba(15,23,42,.10)!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar button,
+body.rd-v30 .mb540-target-bar.has-seg-pill button{
+  min-height:30px!important;
+  height:30px!important;
+  padding:0 7px!important;
+  font-size:12.5px!important;
+  line-height:1!important;
+  border-radius:8px!important;
+}
+body.rd-v30 .mb540-target-bar.has-seg-pill .mb5208-seg-pill{
+  top:2px!important;
+  bottom:2px!important;
+  border-radius:8px!important;
+}
+
+/* 4. 화풍 탭 기본 칩 숨김(×) 버튼 & 되돌리기 토스트 & 복원 버튼 */
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb52013-style-item{
+  position:relative!important;
+  min-width:0!important;
+  display:flex!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb52013-style-item > .mb5209-style-card{
+  width:100%!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb52013-style-hide-btn{
+  position:absolute!important;
+  top:4px!important;
+  right:4px!important;
+  z-index:3!important;
+  width:22px!important;
+  height:22px!important;
+  min-width:22px!important;
+  min-height:22px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  background:rgba(15,18,29,.78)!important;
+  color:#e2e8f0!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb52013-style-hide-btn{
+  border-color:rgba(15,23,42,.20)!important;
+  background:rgba(255,255,255,.90)!important;
+  color:#1e293b!important;
+}
+.mb52013-undo-toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  z-index:99999;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  max-width:calc(100vw - 28px);
+  padding:10px 14px;
+  border-radius:12px;
+  background:#1e2438;
+  color:#f8fafc;
+  border:1px solid rgba(147,161,255,.35);
+  box-shadow:0 8px 24px rgba(0,0,0,.38);
+  font-size:13px;
+}
+body.rd-theme-light .mb52013-undo-toast{
+  background:#1e293b;
+  color:#f8fafc;
+}
+.mb52013-undo-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mb52013-undo-btn{
+  flex:0 0 auto;
+  min-height:30px;
+  padding:4px 10px;
+  border-radius:8px;
+  border:1px solid rgba(147,161,255,.5);
+  background:#4f5bd5;
+  color:#fff;
+  font-size:12.5px;
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.mb52013-restore-styles-btn{
+  border-color:rgba(99,102,241,.45)!important;
+  color:#c7d2fe!important;
+}
+body.rd-theme-light .mb52013-restore-styles-btn{
+  color:#3730a3!important;
+}
+
+/* 5. 탭 스와이프 버벅임 최적화: 무거운 그리드/카드 레이아웃·페인트 격리 */
+body.rd-v30 #mb332-quick-sheet .mb332-qgrid,
+body.rd-v30 #mb332-quick-sheet .mb510-codex-grid,
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid{
+  contain:layout style paint;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-card{
+  contain:layout style paint;
+}
+body.rd-v30 #mb332-quick-sheet .mb570-slide-l,
+body.rd-v30 #mb332-quick-sheet .mb570-slide-r{
+  box-shadow:none!important;
+}
 </style>

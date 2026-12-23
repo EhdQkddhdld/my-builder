@@ -7199,7 +7199,7 @@ const customGroups=readTabCustomGroups(tabId);
    try{
     const raw=JSON.parse(localStorage.getItem(CAST_SLOTS_KEY)||'null');
     if(Array.isArray(raw)&&raw.length){
-     return raw.slice(0,6).map((s,i)=>{
+     const loaded=raw.slice(0,6).map((s,i)=>{
       const slot={
       id:typeof s?.id==='string'&&s.id?s.id:'cs_'+(i+1),
       role:s?.role==='partner'?'partner':'female',
@@ -7215,6 +7215,10 @@ const customGroups=readTabCustomGroups(tabId);
       }
       return slot;
      });
+     if(cleanupOrphanSlotRoles(loaded,true)){
+      try{localStorage.setItem(CAST_SLOTS_KEY,JSON.stringify(loaded));}catch(_){}
+     }
+     return loaded;
     }
    }catch(_){}
    return defaultCastSlots();
@@ -7326,6 +7330,75 @@ const customGroups=readTabCustomGroups(tabId);
    window.generate?.();
    return true;
   }
+  function cleanupOrphanSlotRoles(slots,persistTabTags){
+   if(!Array.isArray(slots)||!slots.length)return false;
+   let dirtySlots=false,dirtyTabs=false;
+   if(slots.length<2){
+    const sole=slots[0];
+    if(sole?.targets&&typeof sole.targets==='object'){
+     for(const tKey of Object.keys(sole.targets)){
+      const arr=sole.targets[tKey];
+      if(!Array.isArray(arr)||!arr.length)continue;
+      dirtySlots=true;
+      for(const it of arr){
+       if(!it||it.autoPaired===true)continue;
+       const baseTag=String(it.tag||'').replace(SLOT_ROLE_RE,'').trim();
+       if(!baseTag)continue;
+       if(state.tabTags&&Array.isArray(state.tabTags[tKey])){
+        const nk=normKey(baseTag);
+        if(!state.tabTags[tKey].some(x=>normKey(String(x.tag||'').replace(SLOT_ROLE_RE,''))===nk)){
+         const migrated={tag:baseTag,weight:Number.isFinite(Number(it.weight))?Number(it.weight):1};
+         if(it.disabled===true)migrated.disabled=true;
+         state.tabTags[tKey].push(migrated);
+         dirtyTabs=true;
+        }
+       }
+      }
+      sole.targets[tKey]=[];
+     }
+    }
+    if(Array.isArray(sole?.tags)){
+     for(const it of sole.tags){
+      if(!it)continue;
+      if(it.rolePrefix){delete it.rolePrefix;dirtySlots=true;}
+      if(it.autoPaired){delete it.autoPaired;dirtySlots=true;}
+      const clean=String(it.tag||'').replace(SLOT_ROLE_RE,'').trim();
+      if(clean&&clean!==it.tag){it.tag=clean;dirtySlots=true;}
+     }
+    }
+   }else{
+    for(let si=0;si<slots.length;si++){
+     const sl=slots[si];
+     if(!sl?.targets||typeof sl.targets!=='object')continue;
+     for(const tKey of Object.keys(sl.targets)){
+      const arr=sl.targets[tKey];
+      if(!Array.isArray(arr)||!arr.length)continue;
+      const kept=[];
+      for(const it of arr){
+       if(it&&it.autoPaired===true){
+        const nk=normKey(String(it.tag||'').replace(SLOT_ROLE_RE,''));
+        const hasPartnerRole=slots.some((other,oj)=>{
+         if(oj===si||!other?.targets||!Array.isArray(other.targets[tKey]))return false;
+         return other.targets[tKey].some(ot=>{
+          if(!ot||ot.autoPaired===true)return false;
+          const onk=normKey(String(ot.tag||'').replace(SLOT_ROLE_RE,''));
+          if(onk!==nk)return false;
+          return Boolean(ot.rolePrefix||SLOT_ROLE_RE.test(String(ot.tag||'')));
+         });
+        });
+        if(!hasPartnerRole){dirtySlots=true;continue;}
+       }
+       kept.push(it);
+      }
+      if(kept.length!==arr.length)sl.targets[tKey]=kept;
+     }
+    }
+   }
+   if(dirtyTabs&&persistTabTags!==false){
+    try{localStorage.setItem(TAB_TAGS_KEY,JSON.stringify(state.tabTags));}catch(_){}
+   }
+   return dirtySlots||dirtyTabs;
+  }
   function removeCastSlot(idx){
    if(castSlots.length<=1)return false;
    if(!castSlots[idx])return false;
@@ -7334,6 +7407,7 @@ const customGroups=readTabCustomGroups(tabId);
    const [removed]=castSlots.splice(idx,1);
    if(sharedTargetId===removed.id||castSlots.length<2)sharedTargetId='';
    for(const [k,v] of targetIds)if(v===removed.id||castSlots.length<2)targetIds.delete(k);
+   cleanupOrphanSlotRoles(castSlots,true);
    window.withUndoSuppressed?.(()=>{
     if(removed===first)syncFirstFemale();
    });
