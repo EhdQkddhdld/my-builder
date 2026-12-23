@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
     private boolean checkingUpdate;
     private boolean pendingForceRefresh;
     private static final int MAX_SHARED_IMAGE_BYTES = 25 * 1024 * 1024;
+    private static final int MAX_CLIPBOARD_IMAGE_BYTES = 30 * 1024 * 1024;
     private volatile String pendingSharedJs;
     private int launchCount;
     private boolean lastImeVisible;
@@ -970,6 +971,118 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setFullscreen(boolean enabled) {
             applyFullscreenMode(enabled);
+        }
+
+        private String clipJsonError(String reason) {
+            try {
+                return new org.json.JSONObject()
+                        .put("ok", false)
+                        .put("reason", reason == null ? "error" : reason)
+                        .toString();
+            } catch (Throwable ignored) {
+                return "{\"ok\":false,\"reason\":\"error\"}";
+            }
+        }
+
+        private String detectImageMime(byte[] head, String fallback) {
+            if (head != null && head.length >= 12) {
+                if ((head[0] & 0xff) == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47) {
+                    return "image/png";
+                }
+                if ((head[0] & 0xff) == 0xFF && (head[1] & 0xff) == 0xD8 && (head[2] & 0xff) == 0xFF) {
+                    return "image/jpeg";
+                }
+                if (head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
+                        && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P') {
+                    return "image/webp";
+                }
+                if (head[0] == 'G' && head[1] == 'I' && head[2] == 'F' && head[3] == '8') {
+                    return "image/gif";
+                }
+            }
+            if (fallback != null && fallback.startsWith("image/")) return fallback;
+            return null;
+        }
+
+        /** 클립보드 이미지의 원본 바이트를 재인코딩 없이 base64 JSON으로 반환 (PNG/Stealth 메타데이터 보존). */
+        @JavascriptInterface
+        public String readClipboardImage() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null) return clipJsonError("error");
+                if (!cm.hasPrimaryClip()) return clipJsonError("empty");
+                ClipData clip = cm.getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) return clipJsonError("empty");
+
+                ContentResolver cr = getContentResolver();
+                String descMime = null;
+                android.content.ClipDescription desc = clip.getDescription();
+                if (desc != null) {
+                    for (int m = 0; m < desc.getMimeTypeCount(); m++) {
+                        String mt = desc.getMimeType(m);
+                        if (mt != null && mt.startsWith("image/")) {
+                            descMime = mt;
+                            break;
+                        }
+                    }
+                }
+
+                boolean sawAnyContent = false;
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    ClipData.Item item = clip.getItemAt(i);
+                    if (item == null) continue;
+                    Uri uri = item.getUri();
+                    if (uri != null && "content".equalsIgnoreCase(uri.getScheme())) {
+                        sawAnyContent = true;
+                        String crMime = null;
+                        try { crMime = cr.getType(uri); } catch (Throwable ignored) {}
+                        String candidateMime = (crMime != null && crMime.startsWith("image/")) ? crMime : descMime;
+                        byte[] raw;
+                        try (InputStream in = cr.openInputStream(uri)) {
+                            if (in == null) continue;
+                            ByteArrayOutputStream bo = new ByteArrayOutputStream(65536);
+                            byte[] buf = new byte[32768];
+                            int n;
+                            while ((n = in.read(buf)) != -1) {
+                                if (bo.size() + n > MAX_CLIPBOARD_IMAGE_BYTES) {
+                                    return clipJsonError("too_large");
+                                }
+                                bo.write(buf, 0, n);
+                            }
+                            if (bo.size() == 0) continue;
+                            raw = bo.toByteArray();
+                        } catch (SecurityException se) {
+                            return clipJsonError("permission_denied");
+                        } catch (OutOfMemoryError oom) {
+                            return clipJsonError("too_large");
+                        }
+                        String mime = detectImageMime(raw, candidateMime);
+                        if (mime == null) continue;
+                        String ext = mime.contains("webp") ? "webp"
+                                : (mime.contains("jpeg") || mime.contains("jpg")) ? "jpg"
+                                : mime.contains("gif") ? "gif" : "png";
+                        String b64 = Base64.encodeToString(raw, Base64.NO_WRAP);
+                        return new org.json.JSONObject()
+                                .put("ok", true)
+                                .put("mime", mime)
+                                .put("name", "clipboard." + ext)
+                                .put("base64", b64)
+                                .toString();
+                    } else {
+                        try {
+                            CharSequence txt = item.coerceToText(MainActivity.this);
+                            if (txt != null && txt.length() > 0) sawAnyContent = true;
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                return clipJsonError(sawAnyContent ? "no_image" : "empty");
+            } catch (SecurityException se) {
+                return clipJsonError("permission_denied");
+            } catch (OutOfMemoryError oom) {
+                return clipJsonError("too_large");
+            } catch (Throwable e) {
+                return clipJsonError("error");
+            }
         }
 
         @JavascriptInterface
