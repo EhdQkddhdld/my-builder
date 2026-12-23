@@ -1994,7 +1994,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.12'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.13'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -5372,6 +5372,36 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
     mb332Dock.setAttribute('aria-label','캔버스 빠른 조절 도구');
     const mb332Sheet=node('section','mb332-quick-sheet','mb332-quick-sheet');window.rdWatchChipSheet?.(mb332Sheet);
     {
+     const ensureSearchVisible=(inp)=>{
+      if(!inp||!inp.isConnected)return;
+      const hostBody=inp.closest('.mb332-qbody')||mb332Sheet;
+      const headEl=mb332Sheet.querySelector('.mb332-qhead');
+      const topLimit=(headEl?headEl.getBoundingClientRect().bottom:hostBody.getBoundingClientRect().top)+4;
+      const r=inp.getBoundingClientRect();
+      if(r.top<topLimit||r.bottom>hostBody.getBoundingClientRect().bottom){
+       if(typeof inp.scrollIntoView==='function'){
+        try{inp.scrollIntoView({block:'nearest',behavior:'auto'});}catch(_){}
+       }
+      }
+     };
+     mb332Sheet.addEventListener('pointerdown',e=>{
+      const t=e.target;
+      const inp=t?.closest?.('input[type=search],.mb510-search-inp,#mb336-qsearch,.mb336-qsearch');
+      if(!inp)return;
+      ensureSearchVisible(inp);
+      requestAnimationFrame(()=>{
+       if(inp.isConnected&&document.activeElement!==inp){
+        try{inp.focus({preventScroll:true});}catch(_){try{inp.focus();}catch(__){}}
+       }
+      });
+     },{passive:true});
+     mb332Sheet.addEventListener('focusin',e=>{
+      const inp=e.target?.closest?.('input[type=search],.mb510-search-inp,#mb336-qsearch,.mb336-qsearch');
+      if(!inp)return;
+      requestAnimationFrame(()=>ensureSearchVisible(inp));
+     },{passive:true});
+    }
+    {
      let swX=0,swY=0,swT=0,swOk=false,swLock='',swDx=0,swArmed=false,swAnim=false;
      const SWIPE_SKIP='.mb551-subcat-bar,.mb550-recent-row,.mb332-qrecent,.mb530-cast-bar,.mb5207-cast-scroll,.mb5207-cast-add-pin,.mb513-char-active-bar,.mb5207-cart-sheet,.mb565-recent-rail,.mb540-target-bar,.mb572-tab-strip,.mb518-custom-box,.mb5209-dd-list,input,textarea,select,[contenteditable]';
      const ensurePeek=()=>{
@@ -5800,8 +5830,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      mb332Sheet.append(head);
      tabStrip.scrollLeft=prevStripScroll;
      const actPillSync=tabStrip.querySelector('.mb572-tab-pill.active');
+     const hasSlide=Boolean(opts.slideDir&&!reduced());
      if(actPillSync){
-      requestAnimationFrame(()=>{
+      const syncTabPill=()=>{
        if(!actPillSync.isConnected)return;
        if(typeof actPillSync.scrollIntoView==='function'){
         actPillSync.scrollIntoView({inline:'center',block:'nearest',behavior:reduced()?'auto':'smooth'});
@@ -5809,13 +5840,34 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         const centered=Math.max(0,Math.round(actPillSync.offsetLeft-(tabStrip.clientWidth-actPillSync.offsetWidth)/2));
         tabStrip.scrollLeft=centered;
        }
-      });
+      };
+      if(hasSlide)setTimeout(syncTabPill,230);
+      else requestAnimationFrame(syncTabPill);
      }
 
 
      const body=node('div',null,'mb332-qbody');
-     if(opts.slideDir&&!reduced()){
-      body.classList.add(opts.slideDir==='left'?'mb570-slide-l':'mb570-slide-r');
+     if(hasSlide){
+      const slideCls=opts.slideDir==='left'?'mb570-slide-l':'mb570-slide-r';
+      body.style.willChange='transform, opacity';
+      body.style.opacity='0.72';
+      body.style.transform=opts.slideDir==='left'?'translate3d(24px,0,0)':'translate3d(-24px,0,0)';
+      let cleaned=false;
+      const cleanSlide=()=>{
+       if(cleaned)return;cleaned=true;
+       body.classList.remove(slideCls);
+       body.style.willChange='';
+       body.style.opacity='';
+       body.style.transform='';
+      };
+      body.addEventListener('animationend',cleanSlide,{once:true});
+      requestAnimationFrame(()=>{
+       if(!body.isConnected){cleanSlide();return;}
+       body.style.opacity='';
+       body.style.transform='';
+       body.classList.add(slideCls);
+       setTimeout(cleanSlide,260);
+      });
      }
      body.dataset.tool=mb332ActiveTool;
      if(mb332ActiveTool==='char')body.classList.add('mb563-char-body');
@@ -5929,11 +5981,44 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        return;
       }
       const isStyleGrid=gid==='group-style';
+      const HIDDEN_STYLES_KEY='mb_hidden_styles_v1';
+      const loadHiddenStyles=()=>{
+       try{
+        const raw=JSON.parse(localStorage.getItem(HIDDEN_STYLES_KEY)||'[]');
+        return new Set(Array.isArray(raw)?raw.filter(x=>typeof x==='string'&&x):[]);
+       }catch(_){return new Set();}
+      };
+      const saveHiddenStyles=(set)=>{
+       try{localStorage.setItem(HIDDEN_STYLES_KEY,JSON.stringify([...set]));}catch(_){}
+      };
+      const showStyleUndoToast=(styleId,styleLbl)=>{
+       document.querySelectorAll('.mb52013-undo-toast').forEach(el=>el.remove());
+       const toast=node('div',null,'mb52013-undo-toast');
+       toast.setAttribute('role','status');
+       const msg=node('span',null,'mb52013-undo-msg',`'${styleLbl}' 화풍을 숨겼어요`);
+       const undoBtn=button('되돌리기',()=>{
+        const hs=loadHiddenStyles();
+        hs.delete(styleId);
+        saveHiddenStyles(hs);
+        toast.remove();
+        if(mb332ActiveTool==='style')mb332RenderQuickSheet({keepScroll:true});
+       });
+       undoBtn.className='mb52013-undo-btn';
+       toast.append(msg,undoBtn);
+       document.body.append(toast);
+       setTimeout(()=>{if(toast.isConnected)toast.remove();},4500);
+      };
+      const hiddenStyles=isStyleGrid?loadHiddenStyles():new Set();
+      const visibleChips=isStyleGrid?chips.filter(src=>{
+       const sid=src.dataset.artId||src.dataset.val||'';
+       return !sid||!hiddenStyles.has(sid);
+      }):chips;
       const g=node('div',null,'mb332-qgrid'+(isStyleGrid?' mb5209-style-grid':''));
-      for(const src of chips){
+      for(const src of visibleChips){
        const ko=src.querySelector('.ko')?.textContent?.trim();
        const lbl=(ko||src.textContent||'').trim().split('\n')[0].trim();
        if(!lbl)continue;
+       const artId=isStyleGrid?(src.dataset.artId||src.dataset.val||''):'';
        const pill=button('',()=>{
         if(batch()||busy())return;
         if(noToggleOff&&src.classList.contains('active'))return;
@@ -5949,7 +6034,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const srcSvg=gid==='group-pose-preset'?src.querySelector('svg'):null;
        if(srcSvg){const ic=srcSvg.cloneNode(true);ic.classList.add('mb333-qpill-svg');pill.append(ic);}
        if(isStyleGrid){
-        const artId=src.dataset.artId||src.dataset.val||'';
         if(artId)pill.dataset.artId=artId;
         pill.dataset.thumbMark=lbl.slice(0,2);
        }
@@ -5957,13 +6041,46 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const isOn=src.classList.contains('active');
        pill.className='mb332-qpill'+(isStyleGrid?' mb5209-style-card':'')+(isOn?' active':'');
        pill.setAttribute('aria-pressed',String(isOn));
-       if((gid==='group-style'&&window.rdMb401Codex?.isStyleModified?.(src.dataset.artId||src.dataset.val||''))||(gid==='group-pose-preset'&&window.rdMb401Codex?.isPoseModified?.(src.dataset.val||'')))pill.classList.add('mb401-edited');
+       if((gid==='group-style'&&window.rdMb401Codex?.isStyleModified?.(artId))||(gid==='group-pose-preset'&&window.rdMb401Codex?.isPoseModified?.(src.dataset.val||'')))pill.classList.add('mb401-edited');
        bindChipLongPress(pill,()=>getChipPromptInfo(gid,src,lbl));
-       g.append(pill);
+       if(isStyleGrid&&artId){
+        const wrapItem=node('div',null,'mb52013-style-item');
+        const hideBtn=button('×',(ev)=>{
+         ev?.stopPropagation?.();
+         ev?.preventDefault?.();
+         if(batch()||busy())return;
+         const hs=loadHiddenStyles();
+         hs.add(artId);
+         saveHiddenStyles(hs);
+         if(src.classList.contains('active')){
+          src.classList.remove('active');
+          src.setAttribute('aria-pressed','false');
+          try{window.generate?.();}catch(_){}
+         }
+         mb332RenderQuickSheet({keepScroll:true});
+         showStyleUndoToast(artId,lbl);
+        });
+        hideBtn.className='mb52013-style-hide-btn';
+        hideBtn.type='button';
+        hideBtn.setAttribute('aria-label',lbl+' 숨기기');
+        hideBtn.title='숨기기';
+        wrapItem.append(pill,hideBtn);
+        g.append(wrapItem);
+       }else{
+        g.append(pill);
+       }
       }
       body.append(g);
+      if(isStyleGrid&&!visibleChips.length){
+       body.append(node('p',null,'mb332-qempty','표시할 화풍이 없어요. 아래 버튼으로 숨긴 기본 화풍을 복원할 수 있어요.'));
+      }
       if(isStyleGrid&&typeof cardThumbs?.paint==='function'){
-       requestAnimationFrame(()=>{if(g.isConnected)cardThumbs.paint(g).catch(()=>{});});
+       requestAnimationFrame(()=>{
+        if(!g.isConnected)return;
+        cardThumbs.paint(g).then(()=>{
+         g.querySelectorAll('img.r25-cover').forEach(img=>{img.decoding='async';img.loading='lazy';});
+        }).catch(()=>{});
+       });
       }
      };
 
@@ -5997,6 +6114,19 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        });
        inspBtn.className='mb401-add-pill';
        acts.append(newStyleBtn,inspBtn);
+       try{
+        const hsRaw=JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]');
+        const hsCnt=Array.isArray(hsRaw)?hsRaw.filter(x=>typeof x==='string'&&x).length:0;
+        if(hsCnt>0){
+         const restoreBtn=button('숨긴 화풍 복원 ('+hsCnt+')',()=>{
+          try{localStorage.removeItem('mb_hidden_styles_v1');}catch(_){}
+          window.rdToast?.('숨긴 기본 화풍을 모두 복원했어요');
+          mb332RenderQuickSheet({keepScroll:true});
+         });
+         restoreBtn.className='mb401-add-pill mb52013-restore-styles-btn';
+         acts.append(restoreBtn);
+        }
+       }catch(_){}
       }
       head.append(acts);
       wrap.append(head);
