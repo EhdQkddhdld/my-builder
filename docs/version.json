@@ -5,14 +5,14 @@
   "apk": "1.5.7",
   "apk_version_code": 14,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.19 / APK 1.5.7 — 한국어 태그 번역 오번역·상위 충돌 183건 수정 및 의상·주요 미번역 태그 71건 보강 (ko-override-v1.json 1,984건)",
+  "note": "v5.20.19 / APK 1.5.7 — 한국어 태그 번역 오번역·상위 충돌 185건 수정 및 의상·주요 미번역 태그 71건 보강 (ko-override-v1.json 1,986건)",
   "web_notes": [
-    "heart(하트), rash_guard(래시가드), body_armor(방탄조끼), snow_halation(스노우 할레이션), eye_gouge(눈 파내기), mother_and_child(모녀), tank_(container)(탱크 (용기)) 등 오번역·과범위 충돌 183건을 교정했어요.",
-    "의상 카테고리와 상위 인기 미번역 비노이즈 태그 71건을 추가해 ko-override-v1.json을 1,730건 → 1,984건으로 확장했어요.",
+    "heart(하트), rash_guard(래시가드), body_armor(방탄조끼), snow_halation(스노우 할레이션), eye_gouge(눈 파내기), mother_and_child(모녀), tank_(container)(탱크 (용기)), arm_out_of_frame(팔 잘림), penis_out_of_frame(성기 프레임 밖) 등 오번역·과범위 충돌 185건을 교정했어요.",
+    "의상 카테고리와 상위 인기 미번역 비노이즈 태그 71건을 추가해 ko-override-v1.json을 1,730건 → 1,986건으로 확장했어요.",
     "core_general_meta.json, facing_another(마주보기 (눈 감고)), holding_* 분리 정책, android/* 및 APK 1.5.7은 변경 없이 유지했어요."
   ],
   "web_version": "5.20.19",
   "version": "5.20.19",
-  "notes": "v5.20.19 / APK 1.5.7 — 한국어 태그 번역 오번역·상위 충돌 183건 수정 및 의상·주요 미번역 태그 71건 보강 (ko-override-v1.json 1,984건)",
+  "notes": "v5.20.19 / APK 1.5.7 — 한국어 태그 번역 오번역·상위 충돌 185건 수정 및 의상·주요 미번역 태그 71건 보강 (ko-override-v1.json 1,986건)",
   "apk_version": "1.5.7"
 }
