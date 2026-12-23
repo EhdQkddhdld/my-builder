@@ -1994,7 +1994,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.16'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.17'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -4340,6 +4340,45 @@ function build(){
  };
  async function pasteDropperClipboard(){
   try{
+   const nativeHost=(window.AndroidBridge&&typeof window.AndroidBridge.readClipboardImage==='function')
+    ?window.AndroidBridge
+    :(window.AndroidApp&&typeof window.AndroidApp.readClipboardImage==='function'?window.AndroidApp:null);
+   if(nativeHost){
+    let rawRes=null;
+    try{rawRes=nativeHost.readClipboardImage();}catch(_){rawRes=null;}
+    if(typeof rawRes==='string'&&rawRes){
+     let res=null;
+     try{res=JSON.parse(rawRes);}catch(_){res={ok:false,reason:'error'};}
+     if(res&&res.ok&&res.base64){
+      const bin=atob(String(res.base64).replace(/\s+/g,''));
+      const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      const mime=String(res.mime||'image/png');
+      const ext=mime.includes('webp')?'webp':((mime.includes('jpeg')||mime.includes('jpg'))?'jpg':(mime.includes('gif')?'gif':'png'));
+      const file=new File([bytes],String(res.name||('clipboard.'+ext)),{type:mime});
+      await handleDropperFile(file);
+      return;
+     }
+     const reason=res?.reason||'error';
+     if(reason==='empty'){
+      dropStatus.textContent='클립보드가 비어 있어요. 이미지를 먼저 복사한 뒤 다시 눌러 주세요.';
+      window.rdToast?.('클립보드가 비어 있어요','warn');
+     }else if(reason==='no_image'){
+      dropStatus.textContent='클립보드에 이미지가 없어요. 이미지를 먼저 복사한 뒤 다시 눌러 주세요.';
+      window.rdToast?.('클립보드에 이미지가 없어요','warn');
+     }else if(reason==='too_large'){
+      dropStatus.textContent='이미지 크기가 너무 커요 (30MB 이하). [사진첩 · 파일에서 선택]을 이용해 주세요.';
+      window.rdToast?.('이미지 크기가 너무 커요','warn');
+     }else if(reason==='permission_denied'){
+      dropStatus.textContent='클립보드 접근이 제한됐어요. 다시 시도하거나 [사진첩 · 파일에서 선택]을 이용해 주세요.';
+      window.rdToast?.('클립보드 접근 제한','warn');
+     }else{
+      dropStatus.textContent='클립보드 이미지를 읽지 못했어요. 다시 시도하거나 [사진첩 · 파일에서 선택]을 이용해 주세요.';
+      window.rdToast?.('붙여넣기 실패','warn');
+     }
+     return;
+    }
+   }
    if(!navigator.clipboard||typeof navigator.clipboard.read!=='function'){
     dropStatus.textContent='이 환경에서는 클립보드 직접 읽기를 지원하지 않아요. Ctrl+V(길게 눌러 붙여넣기)나 [사진첩 · 파일에서 선택]을 이용해 주세요.';
     window.rdToast?.('클립보드 버튼 미지원 환경이에요','warn');
