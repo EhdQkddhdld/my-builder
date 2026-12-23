@@ -1994,7 +1994,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.14'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.15'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -6008,10 +6008,18 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        document.body.append(toast);
        setTimeout(()=>{if(toast.isConnected)toast.remove();},4500);
       };
+      const DELETED_STYLES_KEY='mb_deleted_styles_v1';
+      const loadDeletedStyles=()=>{
+       try{
+        const raw=JSON.parse(localStorage.getItem(DELETED_STYLES_KEY)||'[]');
+        return new Set(Array.isArray(raw)?raw.filter(x=>typeof x==='string'&&x):[]);
+       }catch(_){return new Set();}
+      };
       const hiddenStyles=isStyleGrid?loadHiddenStyles():new Set();
+      const deletedStyles=isStyleGrid?loadDeletedStyles():new Set();
       const visibleChips=isStyleGrid?chips.filter(src=>{
        const sid=src.dataset.artId||src.dataset.val||'';
-       return !sid||!hiddenStyles.has(sid);
+       return !sid||(!hiddenStyles.has(sid)&&!deletedStyles.has(sid));
       }):chips;
       const g=node('div',null,'mb332-qgrid'+(isStyleGrid?' mb5209-style-grid':''));
       for(const src of visibleChips){
@@ -6108,7 +6116,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         else window.rdUx.newArt();
        });
        newStyleBtn.className='mb401-add-pill';
-       const inspBtn=button('NAI 인스펙터',()=>{
+       const inspBtn=button('인스펙터',()=>{
         mb332ActiveTool='';mb332RenderQuickSheet();
         window.rdOpenNaiInspector?.();
        });
@@ -6116,13 +6124,102 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        acts.append(newStyleBtn,inspBtn);
        try{
         const hsRaw=JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]');
-        const hsCnt=Array.isArray(hsRaw)?hsRaw.filter(x=>typeof x==='string'&&x).length:0;
-        if(hsCnt>0){
-         const restoreBtn=button('숨긴 화풍 복원 ('+hsCnt+')',()=>{
-          try{localStorage.removeItem('mb_hidden_styles_v1');}catch(_){}
-          window.rdToast?.('숨긴 기본 화풍을 모두 복원했어요');
+        const dsRaw=JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]');
+        const hsSet=new Set(Array.isArray(hsRaw)?hsRaw.filter(x=>typeof x==='string'&&x):[]);
+        const dsSet=new Set(Array.isArray(dsRaw)?dsRaw.filter(x=>typeof x==='string'&&x):[]);
+        const restorableIds=[...hsSet].filter(id=>!dsSet.has(id));
+        const saveSet=(k,s)=>{try{localStorage.setItem(k,JSON.stringify([...s]));}catch(_){}};
+        const openHiddenStylesModal=(anchor)=>{
+         const ui=mb313Dialog('숨긴 화풍 관리',anchor);
+         if(!ui)return;
+         ui.d.classList.add('mb52015-hidden-dlg');
+         const listWrap=node('div',null,'mb52015-hidden-list');
+         const topActs=node('div',null,'mb52015-hidden-top');
+         const restoreAllBtn=button('전체 복원',()=>{
+          const curH=new Set(JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]'));
+          const curD=new Set(JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]'));
+          for(const id of [...curH])if(!curD.has(id))curH.delete(id);
+          saveSet('mb_hidden_styles_v1',curH);
+          window.rdToast?.('숨긴 화풍을 모두 복원했어요');
+          ui.d.close();
           mb332RenderQuickSheet({keepScroll:true});
          });
+         restoreAllBtn.className='mb401-add-pill mb52015-restore-all-btn';
+         topActs.append(restoreAllBtn);
+         ui.content.append(topActs,listWrap);
+         const paintList=()=>{
+          listWrap.replaceChildren();
+          const curH=new Set(JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]'));
+          const curD=new Set(JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]'));
+          const items=[...curH].filter(id=>!curD.has(id));
+          restoreAllBtn.hidden=items.length===0;
+          if(!items.length){
+           listWrap.append(node('p',null,'mb332-qempty','복원할 수 있는 숨긴 화풍이 없어요.'));
+           return;
+          }
+          const styleList=typeof readArtStyles==='function'?readArtStyles():[];
+          for(const sid of items){
+           const chipEl=[...document.querySelectorAll('#group-style .chip')].find(c=>(c.dataset.artId||c.dataset.val||'')===sid);
+           const stObj=styleList.find(s=>s.id===sid);
+           const defObj=(typeof DEFAULT_ART_STYLES!=='undefined')?DEFAULT_ART_STYLES.find(d=>d.id===sid):null;
+           const sName=stObj?.name||chipEl?.querySelector('.ko')?.textContent?.trim()||chipEl?.textContent?.trim()||sid;
+           const row=node('div',null,'mb52015-hidden-row');
+           const meta=node('div',null,'mb52015-hidden-meta');
+           meta.append(
+            node('span',null,'mb52015-hidden-name',sName),
+            node('span',null,'mb52015-hidden-badge',defObj?'기본':'사용자')
+           );
+           const btns=node('div',null,'mb52015-hidden-acts');
+           const rBtn=button('복원',()=>{
+            curH.delete(sid);
+            saveSet('mb_hidden_styles_v1',curH);
+            window.rdToast?.(`'${sName}' 화풍을 복원했어요`);
+            paintList();
+            mb332RenderQuickSheet({keepScroll:true});
+           });
+           rBtn.className='mb52015-hbtn mb52015-hbtn-restore';
+           const dBtn=button('영구삭제',()=>{
+            if(dBtn.dataset.armed!=='1'){
+             dBtn.dataset.armed='1';
+             dBtn.textContent='삭제 확인';
+             dBtn.classList.add('is-armed');
+             return;
+            }
+            curH.delete(sid);
+            saveSet('mb_hidden_styles_v1',curH);
+            if(defObj){
+             curD.add(sid);
+             saveSet('mb_deleted_styles_v1',curD);
+            }else if(typeof readArtStyles==='function'){
+             const nextArr=readArtStyles().filter(s=>s.id!==sid);
+             if(typeof writeStorageWithUndo==='function'&&typeof ART_STYLES_KEY==='string'){
+              writeStorageWithUndo(ART_STYLES_KEY,nextArr);
+             }else{
+              try{localStorage.setItem('nai_art_styles_v2',JSON.stringify(nextArr));}catch(_){}
+             }
+             if(typeof selectedArtId!=='undefined'&&selectedArtId===sid)selectedArtId='';
+             if(typeof syncStyleUiAfterEdit==='function')syncStyleUiAfterEdit();
+            }
+            if(chipEl&&chipEl.classList.contains('active')){
+             chipEl.classList.remove('active');
+             chipEl.setAttribute('aria-pressed','false');
+             try{window.generate?.();}catch(_){}
+            }
+            window.rdToast?.(`'${sName}' 화풍을 영구 삭제했어요`);
+            paintList();
+            mb332RenderQuickSheet({keepScroll:true});
+           });
+           dBtn.className='mb52015-hbtn mb52015-hbtn-del';
+           btns.append(rBtn,dBtn);
+           row.append(meta,btns);
+           listWrap.append(row);
+          }
+         };
+         paintList();
+         ui.show();
+        };
+        if(restorableIds.length>0){
+         const restoreBtn=button('숨김 복원 ('+restorableIds.length+')',()=>openHiddenStylesModal(restoreBtn));
          restoreBtn.className='mb401-add-pill mb52013-restore-styles-btn';
          acts.append(restoreBtn);
         }

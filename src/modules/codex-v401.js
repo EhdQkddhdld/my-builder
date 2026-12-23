@@ -7670,7 +7670,7 @@ const customGroups=readTabCustomGroups(tabId);
 
    const searchBar=node('div',null,'mb510-search-row');
    const qInp=node('input',null,'mb401-input mb510-search-inp');
-   qInp.type='search';qInp.placeholder=isPartner?'종족 · 상대 태그 검색 (오크, 고블린, 수인…)':'이 캐릭터 전용 태그 검색 (후타나리, 귀, 체형…)';
+   qInp.type='search';qInp.placeholder=isPartner?'종족 · 상대 태그 검색':'캐릭터 태그 검색';
    const cart=makeCart(searchBar,qInp,()=>slot.tags,CAST_SLOTS_KEY,
     (tag,weight)=>toggleCastSlotTag(slotIdx,tag,weight,true),(count,keepQuery)=>{
      if(!count){if(!keepQuery)paintAll(true);return;}
@@ -7761,7 +7761,8 @@ const customGroups=readTabCustomGroups(tabId);
     if(!rawQ){
      pro.paint('',null);
      statusLine.classList.remove('mb561-query-status');
-     statusLine.textContent='검색어를 입력하면 4.1만 도감에서 종족·특성 태그를 찾아드려요';
+     statusLine.textContent='';
+     statusLine.hidden=true;
      resGrid.replaceChildren();moreBtn.hidden=true;
      return;
     }
@@ -7769,6 +7770,7 @@ const customGroups=readTabCustomGroups(tabId);
      const res=proModel=searchCodexSmart(rawQ,{tabId:'char'});
      filtered=res.rows;fallback=res.fallbackRows;lastFuzzy=res.fuzzy;
     }
+    statusLine.hidden=false;
     statusLine.classList.add('mb561-query-status');
     statusLine.textContent=resultCount(filtered,fallback,lastFuzzy);
     if(isCodexIndexing())appendCodexStatusHint(statusLine);

@@ -195,7 +195,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 /* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
 body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.14 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.15 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
@@ -1644,5 +1644,208 @@ body.rd-v30 #mb332-quick-sheet .mb5209-style-card{
 body.rd-v30 #mb332-quick-sheet .mb570-slide-l,
 body.rd-v30 #mb332-quick-sheet .mb570-slide-r{
   box-shadow:none!important;
+}
+
+/* === v5.20.15: 6 UX fixes (2-col styles, permanent delete modal, 1-line bar, clean hold gauge, char search/chips, 42px sticky target bar) === */
+
+/* 1. 화풍 탭 2열 썸네일 그리드 + × 버튼 여백 + 깔끔한 제목 줄바꿈 */
+body.rd-v30 #mb332-quick-sheet .mb332-qgrid.mb5209-style-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card{
+  padding:8px!important;
+  gap:8px!important;
+  border-radius:14px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card .mb333-qpill-txt{
+  font-size:13.5px!important;
+  line-height:1.28!important;
+  white-space:normal!important;
+  word-break:keep-all!important;
+  display:-webkit-box!important;
+  -webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;
+  overflow:hidden!important;
+  min-height:1.28em!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb52013-style-hide-btn{
+  top:8px!important;
+  right:8px!important;
+  width:26px!important;
+  height:26px!important;
+  min-width:26px!important;
+  min-height:26px!important;
+  font-size:15px!important;
+}
+
+/* 2. 숨긴 화풍 관리 모달 (복원 / 영구삭제) */
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-top{display:flex!important;justify-content:flex-end!important;margin-bottom:8px!important}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-restore-all-btn{width:auto!important;flex:0 0 auto!important;min-height:34px!important;height:34px!important;padding:0 12px!important;font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-list{display:flex!important;flex-direction:column!important;gap:8px!important}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-row{
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
+  padding:10px 12px!important;border-radius:12px!important;
+  border:1px solid rgba(164,180,232,.18)!important;background:rgba(255,255,255,.04)!important;
+}
+body.rd-v30.rd-theme-light .mb52015-hidden-dlg .mb52015-hidden-row{
+  border-color:rgba(15,23,42,.12)!important;background:#f8fafc!important;
+}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-meta{
+  display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;min-width:0!important;flex:1 1 140px!important;
+}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-name{
+  font-size:13.5px!important;font-weight:700!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-width:0!important;
+}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-badge{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:auto!important;flex:0 0 auto!important;font-size:11px!important;font-weight:700!important;
+  padding:2px 7px!important;border-radius:999px!important;line-height:1.3!important;
+  background:rgba(99,102,241,.22)!important;color:#c7d2fe!important;white-space:nowrap!important;
+}
+body.rd-v30.rd-theme-light .mb52015-hidden-dlg .mb52015-hidden-badge{background:#e0e7ff!important;color:#3730a3!important}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hidden-acts{
+  display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important;width:auto!important;
+}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hbtn{
+  width:auto!important;flex:0 0 auto!important;min-height:34px!important;height:34px!important;padding:0 12px!important;
+  border-radius:8px!important;font-size:12.5px!important;font-weight:700!important;
+  white-space:nowrap!important;cursor:pointer!important;border:1px solid transparent!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hbtn-restore{background:#4f5bd5!important;color:#fff!important;border-color:#6874e8!important}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hbtn-del{background:rgba(244,63,94,.16)!important;border-color:rgba(244,63,94,.45)!important;color:#fda4af!important}
+body.rd-v30.rd-theme-light .mb52015-hidden-dlg .mb52015-hbtn-del{color:#be123c!important;background:rgba(244,63,94,.10)!important}
+body.rd-v30 .mb52015-hidden-dlg .mb52015-hbtn-del.is-armed{background:#e11d48!important;border-color:#e11d48!important;color:#fff!important}
+
+/* 3. 화풍 하단 액션 바 1줄 정렬 (라벨 상단 이동 + 3버튼 nowrap) */
+body.rd-v30 #mb332-quick-sheet .mb401-studio-bar-head{
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:8px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb401-studio-bar-head .mb408-bar-acts{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:6px!important;
+  width:100%!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb401-studio-bar-head .mb408-bar-acts > button{
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:38px!important;
+  height:38px!important;
+  padding:0 8px!important;
+  font-size:12.5px!important;
+  font-weight:700!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+
+/* 4. 화풍 카드 꾹탭(long-press) 게이지 심플화 (모노그램 ::before 간섭 제거) */
+body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming{
+  transform:scale(0.975)!important;
+  border-color:rgba(129,140,248,.65)!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming::before{
+  animation:none!important;
+  background:radial-gradient(circle at 30% 25%,rgba(110,123,242,.26),rgba(17,20,32,.92) 72%)!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming::after{
+  content:''!important;
+  position:absolute!important;
+  left:8px!important;
+  right:8px!important;
+  bottom:6px!important;
+  height:3px!important;
+  border-radius:999px!important;
+  background:#818cf8!important;
+  transform-origin:left center!important;
+  animation:mb579HoldFill var(--mb-hold-ms, 420ms) cubic-bezier(0.22, 1, 0.36, 1) forwards!important;
+  pointer-events:none!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-ready{
+  transform:scale(1.01)!important;
+  background-image:none!important;
+  box-shadow:0 0 0 2px #818cf8!important;
+  animation:none!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-ready::after{
+  content:'놓으면 편집'!important;
+  top:8px!important;
+  left:8px!important;
+  right:auto!important;
+  bottom:auto!important;
+  height:auto!important;
+  padding:2px 8px!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  background:#4f5bd5!important;
+  color:#fff!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  animation:none!important;
+}
+
+/* 5. 캐릭터 탭 세부 태그 · 외형 추가 여백 정리 + 빠른 캐릭터 특성 태그 균일 3열 */
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content{
+  gap:8px!important;
+  padding-bottom:6px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-codex-status:empty,
+body.rd-v30 #mb332-quick-sheet .mb563-slot-content .mb510-codex-status[hidden]{
+  display:none!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid > button,
+body.rd-v30 #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid > .mb510-qchip{
+  width:100%!important;
+  height:40px!important;
+  min-height:40px!important;
+  border-radius:10px!important;
+  padding:0 6px!important;
+  font-size:12.5px!important;
+  font-weight:650!important;
+  border:1px solid rgba(164,180,232,.22)!important;
+  background:rgba(255,255,255,.06)!important;
+  color:#e8ecff!important;
+  justify-content:center!important;
+  text-align:center!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid > button,
+body.rd-v30.rd-theme-light #mb332-quick-sheet :is(.mb563-char-body,.mb563-slot-content) .mb510-quick-grid > .mb510-qchip{
+  border-color:rgba(15,23,42,.14)!important;
+  background:#f1f5f9!important;
+  color:#1e293b!important;
+}
+
+/* 6. 대상 캐릭터 바 높이 42px 확대 + v5.20.14 상단 마스크 유지 */
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar{
+  min-height:42px!important;
+  height:42px!important;
+  padding:3px 0!important;
+  background:#0e1018!important;
+  box-shadow:0 -12px 0 0 #0e1018!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb540-target-bar{
+  background:#ffffff!important;
+  box-shadow:0 -12px 0 0 #ffffff!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar button,
+body.rd-v30 .mb540-target-bar.has-seg-pill button{
+  min-height:36px!important;
+  height:36px!important;
+  font-size:13px!important;
+  border-radius:9px!important;
+}
+body.rd-v30 .mb540-target-bar.has-seg-pill .mb5208-seg-pill{
+  top:3px!important;
+  bottom:3px!important;
+  border-radius:9px!important;
 }
 </style>
