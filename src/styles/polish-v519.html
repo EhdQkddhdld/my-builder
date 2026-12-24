@@ -196,7 +196,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 body.rd-v30[data-rd-workspace="home"] #rd-v30-pane{padding:0!important;overflow-y:hidden!important}
 body.rd-v30 #rd-v30-home:not([hidden]){height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;overflow-y:hidden!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.24 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:8px;flex:0 0 auto}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.25 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:8px;flex:0 0 auto}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important;margin:0!important;flex:0 0 auto!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand img{width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:11px!important}
@@ -2093,10 +2093,47 @@ body.rd-v30.rd-theme-light.mb52016-uc-mode #mb332-quick-sheet :is(.mb510-codex-i
   color:#881337!important;
 }
 
-/* 5. 장면 초기화 danger box pinned at top of Studio Settings */
+/* 5. 장면 초기화 compact 1-line action row pinned at top of Studio Settings (v5.20.25) */
 body.rd-v30 .mb52011-danger-zone.mb52018-danger-top{
-  margin:0 0 12px!important;
-  border-radius:12px!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin:0 0 10px!important;
+  padding:7px 10px 7px 12px!important;
+  min-height:44px!important;
+  border-radius:10px!important;
+  border:1px solid rgba(244,63,94,.26)!important;
+  background:rgba(244,63,94,.05)!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30.rd-theme-light .mb52011-danger-zone.mb52018-danger-top{
+  border-color:rgba(225,29,72,.22)!important;
+  background:rgba(225,29,72,.04)!important;
+}
+body.rd-v30 .mb52011-danger-zone.mb52018-danger-top .mb52011-danger-note{
+  flex:1 1 0!important;
+  min-width:0!important;
+  margin:0!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+body.rd-v30 .mb52011-danger-zone.mb52018-danger-top .mb52011-danger-link{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-height:32px!important;
+  height:32px!important;
+  padding:0 12px!important;
+  margin:0!important;
+  font-size:12.5px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  border-radius:8px!important;
 }
 
 /* 6. Unify Character tab slot bar with 42px sticky .mb540-target-bar design */
@@ -2427,4 +2464,76 @@ body.rd-v30 .d3-picker .mb52024-gp-hint{margin:0!important;font-size:11.5px!impo
 body.rd-v30.rd-theme-light .mb52024-drop-param-row{background:#eef2ff!important;border-color:#c7d2fe!important;color:#1e293b!important}
 body.rd-v30.rd-theme-light .d3-picker .mb52024-gp-toggle{color:#0f172a!important}
 body.rd-v30.rd-theme-light .d3-picker .mb52024-gp-hint{color:#475569!important}
+
+/* === v5.20.25: Cast-bar 2D 좌표 button & coord-pad modal === */
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb52025-cast-pin{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  flex:0 0 auto!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb52025-coord-btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+  padding:0 9px!important;
+  border-radius:9px!important;
+  border:1px solid rgba(164,180,232,.26)!important;
+  background:rgba(124,139,250,.14)!important;
+  color:#e2e8ff!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  flex:0 0 auto!important;
+  cursor:pointer!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb52025-coord-btn.has-custom{
+  background:rgba(79,91,213,.38)!important;
+  border-color:rgba(129,140,248,.65)!important;
+  color:#ffffff!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb52025-coord-btn{
+  background:rgba(79,91,213,.10)!important;
+  border-color:rgba(79,91,213,.28)!important;
+  color:#312e81!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb52025-coord-btn.has-custom{
+  background:#4f5bd5!important;
+  border-color:#4f5bd5!important;
+  color:#ffffff!important;
+}
+body.rd-v30 dialog.mb52025-coord-dlg #mb338-coord-sec.mb52025-coord-mounted{
+  border:0!important;
+  background:transparent!important;
+  padding:0!important;
+  margin:0!important;
+}
+body.rd-v30 dialog.mb52025-coord-dlg #mb338-coord-sec.mb52025-coord-mounted > summary{
+  display:none!important;
+}
+body.rd-v30 dialog.mb52025-coord-dlg .mb338-coord-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+  margin:0 0 8px!important;
+}
+body.rd-v30 dialog.mb52025-coord-dlg .mb338-coord-pad{
+  width:100%!important;
+  margin:6px 0 4px!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+@media (max-width:360px){
+  body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb52025-coord-btn{
+    padding:0 7px!important;
+    font-size:11.5px!important;
+  }
+}
 </style>

@@ -1,18 +1,14 @@
 {
-  "web": "5.20.24",
+  "web": "5.20.25",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-24",
   "apk": "1.5.7",
   "apk_version_code": 14,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.24 / APK 1.5.7 — 인스펙터 화풍 자동 선별 보강(무접두사 가중치 작가·확장 품질/화풍 태그, 비화풍·분할컷 제외), {{year 2026, year 2025}} 중괄호 쉼표 보존, 화풍별 선택적 Steps/CFG/Rescale 저장 및 opt-in 배지 적용(Opus 28스텝 보호)",
-  "web_notes": [
-    "인스펙터 화풍 자동 선별에서 artist: 접두사가 없는 가중치 작가/화풍 토큰(1.3::D__elete::, 0.5::dera_self:: 등)과 확장 품질·디테일·해상도·화풍 태그(intricate, professional quality, high resolution, 8K, crisp quality, manga style 등)를 자동 포함하고, nsfw·glossy skin·split screen/panel·no text·가중치 비화풍(1.2::dark room::, 1.3::cowgirl position::, 1.1::from side::)은 제외해요.",
-    "중괄호/대괄호 묶음 내부 쉼표 분리 버그를 수정해 {{year 2026, year 2025}}가 단일 칩으로 보존되고, 빈 토큰 및 stray 콜론(:,)을 정리했어요.",
-    "인스펙터 저장 시 및 화풍 칩 편집 모달에서 화풍별 선택적 Steps/CFG/Rescale 저장(기본 OFF)을 지원하고, 화풍 카드 배지를 탭해 직접 적용하는 opt-in 방식(Opus 무료 28스텝 자동 덮어쓰기 방지)을 추가했어요."
-  ],
-  "web_version": "5.20.24",
-  "version": "5.20.24",
-  "notes": "v5.20.24 / APK 1.5.7 — 인스펙터 화풍 자동 선별 보강(무접두사 가중치 작가·확장 품질/화풍 태그, 비화풍·분할컷 제외), {{year 2026, year 2025}} 중괄호 쉼표 보존, 화풍별 선택적 Steps/CFG/Rescale 저장 및 opt-in 배지 적용(Opus 28스텝 보호)",
+  "note": "v5.20.25 / APK 1.5.7 — 설정 장면 초기화 1줄 슬림 행 정리, 설정 내 V5 정밀·의상 레퍼런스 카드 제거, 스튜디오 캐릭터 탭 상단 2D 좌표 패드 원탭 버튼 추가",
+  "web_notes": "v5.20.25 / APK 1.5.7 — 설정 장면 초기화 1줄 슬림 행 정리, 설정 내 V5 정밀·의상 레퍼런스 카드 제거, 스튜디오 캐릭터 탭 상단 2D 좌표 패드 원탭 버튼 추가",
+  "web_version": "5.20.25",
+  "version": "5.20.25",
+  "notes": "v5.20.25 / APK 1.5.7 — 설정 장면 초기화 1줄 슬림 행 정리, 설정 내 V5 정밀·의상 레퍼런스 카드 제거, 스튜디오 캐릭터 탭 상단 2D 좌표 패드 원탭 버튼 추가",
   "apk_version": "1.5.7"
 }
