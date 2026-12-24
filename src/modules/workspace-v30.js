@@ -6519,10 +6519,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         addP.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6 1.2 0 2.3.2 3.3.7','M15 21l-1.5.5.5-1.5 5.2-5.2a1.4 1.4 0 0 1 2 2Z'],[['9','8','4']],18));
         castAddPin.append(addF,addP);
        }
-       const coordBtn=button('',()=>{
+       window.rdOpenCoordPadModal=(anchorEl)=>{
         const el=$('mb338-coord-sec');
         if(!el){window.rdToast?.('좌표 패드를 불러오지 못했어요','error');return;}
-        const dlg=mb313Dialog('캐릭터 2D 좌표 패드',coordBtn);
+        const dlg=mb313Dialog('캐릭터 2D 좌표 패드',anchorEl||document.body);
         if(!dlg)return;
         dlg.d.classList.add('mb52025-coord-dlg');
         const prevOpen=el.open;
@@ -6536,7 +6536,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         dlg.show();
         try{window.rdNai?.paintCoordPad?.();}catch(_){}
         queueMicrotask(()=>{try{window.rdNai?.paintCoordPad?.();}catch(_){}});
-       });
+       };
+       const coordBtn=button('',()=>window.rdOpenCoordPadModal?.(coordBtn));
        const customCoordCnt=Object.keys(window.rdNai?.getCustomCoords?.()||{}).length;
        coordBtn.className='mb52025-coord-btn'+(customCoordCnt?' has-custom':'');
        coordBtn.setAttribute('aria-label',customCoordCnt?('캐릭터 2D 좌표 패드 열기 (커스텀 '+customCoordCnt+'명)'):'캐릭터 2D 좌표 패드 열기');
@@ -6615,7 +6616,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        searchWrap.append(searchInput,sort);
        const recentWrap=node('div',null,'mb332-qrecent');
        const gridWrap=node('div',null,'mb514-char-vsec-host');
-       const _cb1=body.querySelector('.mb530-cast-bar');if(_cb1)_cb1.after(searchWrap);else body.prepend(searchWrap);body.append(recentWrap,gridWrap);
+       body.prepend(searchWrap);body.append(recentWrap,gridWrap);
 
        const makeCharPill=(src)=>{
         const ko=src.querySelector('.ko')?.textContent?.trim();
@@ -6902,6 +6903,31 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        if(chip.nextSibling!==hold)acts.insertBefore(chip,hold);
       }else if(chip.parentNode!==acts){
        acts.prepend(chip);
+      }
+      let cChip=$('mb52028-main-coord-chip');
+      if(!cChip){
+       cChip=button('',()=>{
+        if(typeof window.rdOpenCoordPadModal==='function'){window.rdOpenCoordPadModal(cChip);return;}
+        const el=$('mb338-coord-sec');
+        if(!el){window.rdToast?.('좌표 패드를 불러오지 못했어요','error');return;}
+        const dlg=mb313Dialog('캐릭터 2D 좌표 패드',cChip);
+        if(!dlg)return;
+        dlg.d.classList.add('mb52025-coord-dlg');
+        const prevOpen=el.open;el.open=true;el.classList.add('mb52025-coord-mounted');dlg.take(el);
+        dlg.onCleanup(()=>{el.classList.remove('mb52025-coord-mounted');el.open=prevOpen;});
+        dlg.show();try{window.rdNai?.paintCoordPad?.();}catch(_){}
+       });
+       cChip.id='mb52028-main-coord-chip';
+       cChip.className='mb52028-main-coord-chip';
+       const cc=Object.keys(window.rdNai?.getCustomCoords?.()||{}).length;
+       cChip.textContent=cc?'좌표*':'좌표';
+       cChip.classList.toggle('has-custom',cc>0);
+       cChip.title='캐릭터 2D 좌표 패드';
+       cChip.setAttribute('aria-label','캐릭터 2D 좌표 패드 열기');
+      }
+      if(cChip.parentNode!==acts){
+       if(chip.parentNode===acts)acts.insertBefore(cChip,chip);
+       else acts.prepend(cChip);
       }
      };
      window.rdMountSeedInHistBar=mountSeedInHistBar;

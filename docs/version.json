@@ -1,14 +1,14 @@
 {
-  "web": "5.20.27",
+  "web": "5.20.28",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-24",
   "apk": "1.5.7",
   "apk_version_code": 14,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.27 / APK 1.5.7 — 인스펙터 Steps/CFG/Rescale 함께 저장 및 화풍 편집 모달·설정 토글 스위치 thumb 수직 정중앙 정렬 핫픽스(OFF/ON 공통)",
-  "web_notes": "v5.20.27 / APK 1.5.7 — 인스펙터 Steps/CFG/Rescale 함께 저장 및 화풍 편집 모달·설정 토글 스위치 thumb 수직 정중앙 정렬 핫픽스(OFF/ON 공통)",
-  "web_version": "5.20.27",
-  "version": "5.20.27",
-  "notes": "v5.20.27 / APK 1.5.7 — 인스펙터 Steps/CFG/Rescale 함께 저장 및 화풍 편집 모달·설정 토글 스위치 thumb 수직 정중앙 정렬 핫픽스(OFF/ON 공통)",
+  "note": "v5.20.28 / APK 1.5.7 — UI 5건(화풍 톤·캐릭터 검색 상단+캐스트 바 sticky·타탭 좌표 버튼·메인 스튜디오 시드/좌표 44px 통일), 전체 탭 정규식 경계 정비, 후배위 비삽입 행위 분리",
+  "web_notes": "v5.20.28 / APK 1.5.7 — UI 5건(화풍 톤·캐릭터 검색 상단+캐스트 바 sticky·타탭 좌표 버튼·메인 스튜디오 시드/좌표 44px 통일), 전체 탭 정규식 경계 정비, 후배위 비삽입 행위 분리",
+  "web_version": "5.20.28",
+  "version": "5.20.28",
+  "notes": "v5.20.28 / APK 1.5.7 — UI 5건(화풍 톤·캐릭터 검색 상단+캐스트 바 sticky·타탭 좌표 버튼·메인 스튜디오 시드/좌표 44px 통일), 전체 탭 정규식 경계 정비, 후배위 비삽입 행위 분리",
   "apk_version": "1.5.7"
 }
