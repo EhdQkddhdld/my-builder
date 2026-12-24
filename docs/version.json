@@ -1,14 +1,14 @@
 {
-  "web": "5.20.31",
+  "web": "5.20.32",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-24",
   "apk": "1.5.7",
   "apk_version_code": 14,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.31 / APK 1.5.7 — 라운드 3~5 번역 86건(action 46·shot 23·light 17, 총 2,321건), 시선 2건(expr)·분할컷/구도 15건(shot) 탭 이동",
-  "web_notes": "v5.20.31 / APK 1.5.7 — 라운드 3~5 번역 86건(action 46·shot 23·light 17, 총 2,321건), 시선 2건(expr)·분할컷/구도 15건(shot) 탭 이동",
-  "web_version": "5.20.31",
-  "version": "5.20.31",
-  "notes": "v5.20.31 / APK 1.5.7 — 라운드 3~5 번역 86건(action 46·shot 23·light 17, 총 2,321건), 시선 2건(expr)·분할컷/구도 15건(shot) 탭 이동",
+  "note": "v5.20.32 / APK 1.5.7 — 최종 라운드 env·fx·char 번역 75건 반영 (총 2,396건)",
+  "web_notes": "v5.20.32 / APK 1.5.7 — 최종 라운드 env·fx·char 번역 75건 반영 (총 2,396건)",
+  "web_version": "5.20.32",
+  "version": "5.20.32",
+  "notes": "v5.20.32 / APK 1.5.7 — 최종 라운드 env·fx·char 번역 75건 반영 (총 2,396건)",
   "apk_version": "1.5.7"
 }
