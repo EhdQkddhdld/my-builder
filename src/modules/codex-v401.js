@@ -1697,13 +1697,20 @@
     modified:isStyleModified(id),
     title:(item?.name||lbl||'화풍')+' · 화풍 칩 편집',
     sub:'화풍 이름 · 태그 추가·삭제 및 NAI V5 가중치 조절 (기본 1.00)',
+    genParams:item?.genParams||null,
     sections:[
      {key:'pos',label:'화풍 · 퀄리티 태그',text:item?.pos||''},
      {key:'neg',label:'화풍 전용 네거티브 (UC)',text:item?.neg||''}
     ],
-    onSave(nextMap,nextName){
+    onSave(nextMap,nextName,nextGenParams){
      const nn=(typeof nextName==='string'?nextName.trim():'')||(item?.name||lbl||id);
-     const arr=readArtStyles().map(s=>s.id===id?{...s,name:nn,pos:nextMap.pos||'',neg:nextMap.neg||''}:s);
+     const arr=readArtStyles().map(s=>{
+      if(s.id!==id)return s;
+      const upd={...s,name:nn,pos:nextMap.pos||'',neg:nextMap.neg||''};
+      if(nextGenParams&&Object.keys(nextGenParams).length)upd.genParams=nextGenParams;
+      else delete upd.genParams;
+      return upd;
+     });
      if(!writeStorageWithUndo(ART_STYLES_KEY,arr))return false;
      syncStyleUiAfterEdit();
      window.rdToast?.('화풍 칩 변경사항을 저장했어요','ok');
@@ -1884,6 +1891,59 @@
    label:s.label,
    original:s.text||'',items:parseWeightedTags(s.text||'')
   }));
+
+  let genParamGetter=null,genParamInitialKey='';
+  if(spec.kind==='style'){
+   const gpInit=spec.genParams&&typeof spec.genParams==='object'?spec.genParams:null;
+   const gpCard=node('section',null,'mb401-ed-card mb52024-ed-params');
+   const gpHead=node('div',null,'mb401-ed-head');
+   const gpToggleLbl=node('label',null,'mb52024-gp-toggle');
+   const gpChk=node('input',null,'mb52024-gp-chk');gpChk.type='checkbox';gpChk.checked=Boolean(gpInit);
+   gpToggleLbl.append(gpChk,node('span',null,null,'생성 설정 저장 (Steps · CFG · Rescale)'));
+   const gpApplyNow=button('지금 적용',()=>{
+    const cur=genParamGetter?.();
+    if(!cur||!Object.keys(cur).length){window.rdToast?.('적용할 Steps/CFG/Rescale 값을 입력해 주세요','warn');return;}
+    const patch={};
+    if(cur.steps!==undefined)patch.steps=cur.steps;
+    if(cur.cfg!==undefined)patch.scale=cur.cfg;
+    if(cur.rescale!==undefined)patch.rescale=cur.rescale;
+    const res=window.rdNai?.applyInspectParams?.(patch);
+    if(patch.steps>28)window.rdToast?.('Opus 무료 한도(28스텝) 초과 설정(S'+patch.steps+')을 직접 적용했어요','warn');
+    else if(res?.applied?.length)window.rdToast?.('생성 설정 적용: '+res.applied.join(' · '),'ok');
+   });
+   gpApplyNow.className='mb401-mini-btn';
+   gpHead.append(gpToggleLbl,gpApplyNow);
+   const gpGrid=node('div',null,'mb52024-gp-grid');
+   const mkNum=(lbl,ph,min,max,step,val)=>{
+    const w=node('label',null,'mb52024-gp-field');
+    w.append(node('span',null,null,lbl));
+    const inp=node('input',null,'mb401-input mb52024-gp-inp');
+    inp.type='number';inp.min=String(min);inp.max=String(max);inp.step=String(step);inp.placeholder=ph;
+    if(val!==undefined&&val!==null&&val!=='')inp.value=String(val);
+    w.append(inp);
+    return {w,inp};
+   };
+   const fSteps=mkNum('Steps','1~50',1,50,1,gpInit?.steps);
+   const fCfg=mkNum('CFG','0~10',0,10,0.1,gpInit?.cfg);
+   const fRescale=mkNum('Rescale','0~1',0,1,0.02,gpInit?.rescale);
+   gpGrid.append(fSteps.w,fCfg.w,fRescale.w);
+   const gpHint=node('p',null,'mb52024-gp-hint','자동 덮어쓰기 안 함 · 화풍 카드 배지를 눌러 직접 적용 (Opus 무료 28스텝 보호)');
+   const syncGpVis=()=>{gpGrid.hidden=!gpChk.checked;gpApplyNow.hidden=!gpChk.checked;gpHint.hidden=!gpChk.checked;};
+   gpChk.addEventListener('change',syncGpVis);
+   syncGpVis();
+   genParamGetter=()=>{
+    if(!gpChk.checked)return null;
+    const out={};
+    const st=parseFloat(fSteps.inp.value),cf=parseFloat(fCfg.inp.value),rs=parseFloat(fRescale.inp.value);
+    if(Number.isFinite(st)&&st>=1&&st<=50)out.steps=Math.round(st);
+    if(Number.isFinite(cf)&&cf>=0&&cf<=10)out.cfg=Math.round(cf*10)/10;
+    if(Number.isFinite(rs)&&rs>=0&&rs<=1)out.rescale=Math.round(rs*100)/100;
+    return Object.keys(out).length?out:null;
+   };
+   genParamInitialKey=JSON.stringify(genParamGetter());
+   gpCard.append(gpHead,gpGrid,gpHint);
+   ui.content.append(gpCard);
+  }
 
   const bodyHost=node('div',null,'mb401-ed-sections');
   ui.content.append(bodyHost);
@@ -2139,7 +2199,9 @@
     if(value===s.original.trim())nextMap[s.key]=s.original;
     else{nextMap[s.key]=value;changed=true;}
    }
-   if(changed&&spec.onSave?.(nextMap,nameInput?nameInput.value:'')===false)return;
+   const nextGp=genParamGetter?genParamGetter():undefined;
+   if(genParamGetter&&JSON.stringify(nextGp)!==genParamInitialKey)changed=true;
+   if(changed&&spec.onSave?.(nextMap,nameInput?nameInput.value:'',nextGp)===false)return;
    ui.d.close();
    onDone?.();
    finishBack();
