@@ -1,18 +1,18 @@
 {
-  "web": "5.20.19",
+  "web": "5.20.20",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-24",
   "apk": "1.5.7",
   "apk_version_code": 14,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.19 / APK 1.5.7 — 한국어 태그 번역 오번역·상위 충돌 185건 수정 및 의상·주요 미번역 태그 71건 보강 (ko-override-v1.json 1,986건)",
+  "note": "v5.20.20 / APK 1.5.7 — 캐릭터 슬롯 바 여백·× 정렬 수정, 전체 프롬프트 내 0태그 활성 슬롯 표시, straddling 기승위 분류 분리",
   "web_notes": [
-    "heart(하트), rash_guard(래시가드), body_armor(방탄조끼), snow_halation(스노우 할레이션), eye_gouge(눈 파내기), mother_and_child(모녀), tank_(container)(탱크 (용기)), arm_out_of_frame(팔 잘림), penis_out_of_frame(성기 프레임 밖) 등 오번역·과범위 충돌 185건을 교정했어요.",
-    "의상 카테고리와 상위 인기 미번역 비노이즈 태그 71건을 추가해 ko-override-v1.json을 1,730건 → 1,986건으로 확장했어요.",
-    "core_general_meta.json, facing_another(마주보기 (눈 감고)), holding_* 분리 정책, android/* 및 APK 1.5.7은 변경 없이 유지했어요."
+    "캐릭터 탭 상단 슬롯 바 높이와 내부 여백(46px, 5px 8px, gap 6px)을 넓히고, 비활성 슬롯 칩에서도 × 버튼이 배경 칩 안에 깔끔하게 정렬되도록 수정했어요.",
+    "전체 프롬프트 목록에서 의상·추가 태그가 0개인 활성 캐릭터 슬롯도 헤더와 함께 '추가 태그 없음 · 기본 역할 적용' 안내로 항상 표시해요(태그 수·토큰 미포함).",
+    "일반 자세 태그 straddling(걸터앉기)을 기승위(pose:cowgirl)에서 분리해 동작·자세(action:body)로 이동했어요. cowgirl_position 계열은 기승위에 그대로 유지돼요."
   ],
-  "web_version": "5.20.19",
-  "version": "5.20.19",
-  "notes": "v5.20.19 / APK 1.5.7 — 한국어 태그 번역 오번역·상위 충돌 185건 수정 및 의상·주요 미번역 태그 71건 보강 (ko-override-v1.json 1,986건)",
+  "web_version": "5.20.20",
+  "version": "5.20.20",
+  "notes": "v5.20.20 / APK 1.5.7 — 캐릭터 슬롯 바 여백·× 정렬 수정, 전체 프롬프트 내 0태그 활성 슬롯 표시, straddling 기승위 분류 분리",
   "apk_version": "1.5.7"
 }

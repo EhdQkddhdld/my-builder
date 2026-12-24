@@ -195,7 +195,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 /* #12 & #8 (v5.20.4 B1 Flat Solid): 1-row header + solid hero + uniform 3-card list (<840px) & 3-col (>=840px) */
 body.rd-v30 #rd-v30-home:not([hidden]){min-height:calc(100dvh - 16px)!important;display:flex!important;flex-direction:column!important;gap:16px!important;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.19 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.20 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:16px}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand h1,body.rd-v30 #rd-v30-home .hf015-brand strong{margin:0!important;line-height:1.15!important;font-size:clamp(18px,4.8vw,21px)!important;font-weight:800!important;letter-spacing:-0.02em!important;white-space:nowrap!important}
@@ -2172,5 +2172,109 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-sh
   min-height:34px!important;
   max-height:34px!important;
   border-radius:9px!important;
+}
+
+/* === v5.20.20: Character slot bar breathing room & pill containment + 0-tag tray placeholder === */
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell{
+  min-height:46px!important;
+  height:46px!important;
+  padding:5px 8px!important;
+  gap:6px!important;
+  align-items:center!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb5207-cast-scroll{
+  height:36px!important;
+  gap:6px!important;
+  align-items:center!important;
+  padding:0!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap{
+  display:inline-flex!important;
+  align-items:center!important;
+  height:34px!important;
+  min-height:34px!important;
+  border-radius:9px!important;
+  border:1px solid rgba(164,180,232,.22)!important;
+  background:rgba(255,255,255,.07)!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap{
+  border-color:rgba(15,23,42,.14)!important;
+  background:#eef2f7!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button.active),
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button[aria-pressed="true"]){
+  background:#4f5bd5!important;
+  border-color:transparent!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap button.mb530-cast-slot,
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap button.mb530-cast-slot.active,
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap button.mb530-cast-slot[aria-pressed="true"]{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  height:32px!important;
+  min-height:32px!important;
+  max-height:32px!important;
+  padding:0 8px 0 10px!important;
+  box-shadow:none!important;
+  color:#e2e8f0!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap button.mb530-cast-slot{
+  color:#1e293b!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button.active) button.mb530-cast-slot,
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button[aria-pressed="true"]) button.mb530-cast-slot,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button.active) button.mb530-cast-slot{
+  color:#ffffff!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap button.mb530-cast-del{
+  background:transparent!important;
+  border:0!important;
+  border-left:1px solid rgba(164,180,232,.18)!important;
+  border-radius:0!important;
+  height:32px!important;
+  min-height:32px!important;
+  max-height:32px!important;
+  width:24px!important;
+  min-width:24px!important;
+  padding:0!important;
+  color:rgba(226,232,240,.72)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap button.mb530-cast-del{
+  border-left-color:rgba(15,23,42,.12)!important;
+  color:#475569!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button.active) button.mb530-cast-del,
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb530-cast-slot-wrap:has(> button[aria-pressed="true"]) button.mb530-cast-del{
+  border-left-color:rgba(255,255,255,.24)!important;
+  color:rgba(255,255,255,.90)!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb5207-cast-add-pin{
+  height:36px!important;
+  gap:6px!important;
+  padding-left:6px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb530-cast-bar.mb5207-cast-shell .mb5205-cast-add-icon{
+  width:34px!important;
+  min-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+}
+body.rd-v30 .mb52020-tray-empty{
+  font-size:12px;
+  line-height:1.35;
+  padding:6px 10px;
+  color:rgba(203,213,225,.68);
+  font-style:normal;
+}
+body.rd-v30.rd-theme-light .mb52020-tray-empty{
+  color:#64748b;
 }
 </style>

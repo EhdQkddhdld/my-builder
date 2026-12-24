@@ -3633,7 +3633,7 @@
    ['env',/^portrait_\(object\)$/],
    ['action',/^top-down_bottom-up$/],
    ['shot',/^(?:full_body|upper_body|lower_body|cowboy_shot|close-up|portrait|wide_shot|absurdly_wide_shot|very_wide_shot|medium_shot|dutch_angle|isometric|from_(?:front|side|behind|above|below|directly_above)|pov(?:_.*)?|.*_out_of_frame|cropped_(?:torso|legs|shoulders|head|arms|arm|body|face|hands|feet|wings|tail|hair)|.*_focus|tachi-e|profile|straight-on|depth_of_field|blurry_background|fisheye)$/],
-   ['pose',/(?:^|_)(?:sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|fingering|fisting|spitroast|cowgirl|missionary|doggystyle|facesitting|penetration|threesome|foursome|gangbang|group_sex|irrumatio|frottage|grinding|masturbation|bondage|shibari|bound(?:_.*)?|restraint|tentacle_sex|after_sex|69|mating_press|piledriver|spooning|prone_bone|straddling|standing_carry|pressed_against_glass|bent_over_desk|legs_wrapped_around_waist|folded_legs)(?:$|_)/],
+   ['pose',/(?:^|_)(?:sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|fingering|fisting|spitroast|cowgirl|missionary|doggystyle|facesitting|penetration|threesome|foursome|gangbang|group_sex|irrumatio|frottage|grinding|masturbation|bondage|shibari|bound(?:_.*)?|restraint|tentacle_sex|after_sex|69|mating_press|piledriver|spooning|prone_bone|standing_carry|pressed_against_glass|bent_over_desk|legs_wrapped_around_waist|folded_legs)(?:$|_)/],
    ['action',/(?:^|_)(?:grab|grabbing|groping|touching|choking|strangling|spanking|slapping|hitting|kissing|kiss|hug|hugging|embrace|holding_hands|hand_on|hair_pull|pulling_another's)(?:_|$)/],
    ['undress',/(?:^|_)(?:nude|naked|topless|bottomless|undress(?:ed|ing)?|clothes_lift|skirt_lift|dress_lift|shirt_lift|panty_pull|pants_pull|shorts_pull|bra_pull|bra_lift|panties_aside|panties_down|open_clothes|open_shirt|open_jacket|unbuttoned|disheveled|torn_clothes|ripped_.*|no_bra|no_panties|underwear_only|areola_slip|nipple_slip|wardrobe_malfunction|crotchless|exposed_.*|bare_shoulders|off_shoulder|see-through|half_undressed|lifted_hem|slipped_strap|clinging_fabric|sheer_fabric|translucent_clothes|damp_clothes|rumpled_clothes|body_contour)(?:$|_)/],
    ['expr',/^(?:looking_.*|eye_contact|averting_eyes|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
@@ -5165,6 +5165,16 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
      if(!grp){grp={...gm,entries:[]};trayGroupMap.set(gm.key,grp);trayGroups.push(grp);}
      grp.entries.push(entry);
     }
+    if(!list.hidden){
+     castSlots.forEach((sl,si)=>{
+      const gm=getGroupMeta(si+1,'cloth');
+      if(!trayGroupMap.has(gm.key)){
+       const emptyGrp={...gm,entries:[]};
+       trayGroupMap.set(gm.key,emptyGrp);
+       trayGroups.push(emptyGrp);
+      }
+     });
+    }
     trayGroups.sort((a,b)=>a.order-b.order);
     for(const grp of trayGroups){
      const sec=node('div',null,'mb512-tray-grp');
@@ -5177,6 +5187,11 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
       node('span',null,'mb512-tray-grp-cnt',grp.entries.length+'개')
      );
      sec.append(head);
+     if(!grp.entries.length){
+      const emptyRow=node('div',null,'mb52020-tray-empty','추가 태그 없음 · 기본 역할 적용');
+      emptyRow.dataset.scope=grp.scope;
+      sec.append(emptyRow);
+     }
      for(const {item,id,arr,slotNo,chip} of grp.entries){
       const badge=[chip?'프리셋':''].filter(Boolean).join('·');
       const prefix=badge?'['+badge+'] ':'';
@@ -6058,7 +6073,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    'pose:basic':/^(?:sex|vaginal|penetration|clothed_sex|imminent_penetration|imminent_vaginal|deep_penetration|rough_sex|implied_sex|stealth_sex|emotionless_sex|hetero|sexual_intercourse|vaginal_penetration|insertion|public_sex|outdoor_sex|underwater_sex|mirror_sex|car_sex|consensual_sex|legs_wrapped_around_waist|folded_legs)$/,
    'pose:missionary':/(?:missionary|mating_press|piledriver|anvil|on_back.*sex|spread_legs.*sex|legs_up.*sex)/,
    'pose:doggy':/(?:doggystyle|from_behind|all_fours|bent_over|spit_roast|standing_sex_from_behind|prone)/,
-   'pose:cowgirl':/(?:cowgirl|reverse_cowgirl|girl_on_top|woman_on_top|straddling|riding|amazon_position)/,
+   'pose:cowgirl':/(?:cowgirl|reverse_cowgirl|girl_on_top|woman_on_top|riding|amazon_position)/,
    'pose:oral':/(?:fellatio|blowjob|deepthroat|irrumatio|cunnilingus|69|sixty-nine|facesitting|oral|licking_penis|licking_pussy|testicle_sucking|double_fellatio|gangbang_oral|auto_fellatio)/,
    'pose:hand_foot':/(?:paizuri|titfuck|handjob|footjob|thigh_sex|intercrural|buttjob|grinding|fingering|fisting|frottage|tribadism|breast_press|double_handjob|double_paizuri)/,
    'pose:stand_sit':/(?:standing_sex|sitting_sex|lotus|suspended_congress|spooning|sideways|wall_sex|against_wall|desk_sex|chair_sex|lap_sex|pressed_against_glass|bent_over_desk|carry|lifted)/,
