@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "9705a07b65e073e90a2fb3f21090757163d2bc8a80c03d2c480876d31ab86977",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 2281,
+  "entryCount": 2321,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -14187,8 +14187,265 @@
       "aliases": [
         "필로우 허그"
       ]
+    },
+    "female focus": {
+      "curatedKo": "여성 중심",
+      "aliases": [
+        "여자 포커스",
+        "성별초점"
+      ]
+    },
+    "side-by-side": {
+      "curatedKo": "나란히 배치",
+      "aliases": [
+        "나란히",
+        "옆으로"
+      ]
+    },
+    "bokeh": {
+      "curatedKo": "보케 (빛망울)",
+      "aliases": [
+        "보케",
+        "빛망울"
+      ]
+    },
+    "perspective": {
+      "curatedKo": "원근법",
+      "aliases": [
+        "투시",
+        "원근감"
+      ]
+    },
+    "cropped shoulders": {
+      "curatedKo": "어깨 아래 생략",
+      "aliases": [
+        "어깨 크롭"
+      ]
+    },
+    "underwater shot": {
+      "curatedKo": "수중 올려다보기",
+      "aliases": [
+        "수중 구도"
+      ]
+    },
+    "multiple expressions": {
+      "curatedKo": "표정 변화 (다중)",
+      "aliases": [
+        "표정 세트"
+      ]
+    },
+    "pov doorway": {
+      "curatedKo": "문간 1인칭 시점",
+      "aliases": [
+        "문앞시점",
+        "문간 POV"
+      ]
+    },
+    "over-the-shoulder": {
+      "curatedKo": "어깨 너머 시점",
+      "aliases": [
+        "오버 더 숄더",
+        "숄더 샷"
+      ]
+    },
+    "macro shot": {
+      "curatedKo": "매크로 샷",
+      "aliases": [
+        "접사 클로즈업"
+      ]
+    },
+    "telephoto lens": {
+      "curatedKo": "망원 렌즈",
+      "aliases": [
+        "압축감"
+      ]
+    },
+    "wide-angle lens": {
+      "curatedKo": "광각 렌즈",
+      "aliases": [
+        "와이드 앵글"
+      ]
+    },
+    "tight framing": {
+      "curatedKo": "타이트 프레이밍",
+      "aliases": [
+        "꽉 찬 구도"
+      ]
+    },
+    "from directly above": {
+      "curatedKo": "수직 탑다운",
+      "aliases": [
+        "바로 위에서",
+        "탑다운뷰"
+      ]
+    },
+    "triptych (art)": {
+      "curatedKo": "삼면화 (트립틱)",
+      "aliases": [
+        "세 부분 구성",
+        "삼폭화"
+      ]
+    },
+    "split depth": {
+      "curatedKo": "스플릿 뎁스",
+      "aliases": [
+        "입체 착시"
+      ]
+    },
+    "multiple views": {
+      "curatedKo": "다각도 (다중 시점)",
+      "aliases": [
+        "다중 시점"
+      ]
+    },
+    "symmetry": {
+      "curatedKo": "대칭 구도",
+      "aliases": [
+        "좌우대칭",
+        "상하대칭"
+      ]
+    },
+    "negative space": {
+      "curatedKo": "여백 구도",
+      "aliases": [
+        "네거티브 스페이스",
+        "여백의 미"
+      ]
+    },
+    "inset border": {
+      "curatedKo": "안쪽 테두리",
+      "aliases": [
+        "내부 테두리",
+        "인셋 테두리"
+      ]
+    },
+    "split screen": {
+      "curatedKo": "화면 분할",
+      "aliases": [
+        "스플릿 스크린"
+      ]
+    },
+    "borderless panels": {
+      "curatedKo": "테두리 없는 패널",
+      "aliases": [
+        "경계선 없는 패널"
+      ]
+    },
+    "fading border": {
+      "curatedKo": "흐릿한 테두리",
+      "aliases": [
+        "페이드 아웃 테두리"
+      ]
+    },
+    "thunderstorm": {
+      "curatedKo": "뇌우 (천둥번개)",
+      "aliases": [
+        "폭풍우",
+        "천둥"
+      ]
+    },
+    "dappled sunlight": {
+      "curatedKo": "나뭇잎 사이 햇살",
+      "aliases": [
+        "숲 속 햇살"
+      ]
+    },
+    "lamppost": {
+      "curatedKo": "가로등",
+      "aliases": [
+        "가로등 조명"
+      ]
+    },
+    "rainbow": {
+      "curatedKo": "무지개",
+      "aliases": [
+        "무지개 빛"
+      ]
+    },
+    "evening": {
+      "curatedKo": "저녁",
+      "aliases": [
+        "초저녁"
+      ]
+    },
+    "sidelighting": {
+      "curatedKo": "측면광",
+      "aliases": [
+        "사이드라이트"
+      ]
+    },
+    "lightning": {
+      "curatedKo": "번개",
+      "aliases": [
+        "낙뢰"
+      ]
+    },
+    "twilight": {
+      "curatedKo": "황혼",
+      "aliases": [
+        "땅거미",
+        "여명"
+      ]
+    },
+    "golden hour": {
+      "curatedKo": "골든아워 조명",
+      "aliases": [
+        "노을빛",
+        "따뜻한 햇빛"
+      ]
+    },
+    "green light": {
+      "curatedKo": "녹색 조명",
+      "aliases": [
+        "초록빛",
+        "녹색 발광"
+      ]
+    },
+    "purple light": {
+      "curatedKo": "보라색 빛",
+      "aliases": [
+        "보라색 조명"
+      ]
+    },
+    "long shadow": {
+      "curatedKo": "긴 그림자",
+      "aliases": [
+        "그림자"
+      ]
+    },
+    "dispersion (optics)": {
+      "curatedKo": "광학적 분산",
+      "aliases": [
+        "분광"
+      ]
+    },
+    "subsurface scattering": {
+      "curatedKo": "표면 아래 산란 (SSS)",
+      "aliases": [
+        "빛 산란",
+        "SSS"
+      ]
+    },
+    "stage lights": {
+      "curatedKo": "무대 조명",
+      "aliases": [
+        "스포트라이트"
+      ]
+    },
+    "reflection": {
+      "curatedKo": "반사 (비침)",
+      "aliases": [
+        "거울상",
+        "수면 반사"
+      ]
+    },
+    "city lights": {
+      "curatedKo": "도시 불빛",
+      "aliases": [
+        "야경"
+      ]
     }
   },
-  "count": 2281,
+  "count": 2321,
   "updatedAt": "2026-12-24"
 }
