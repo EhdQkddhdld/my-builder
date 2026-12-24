@@ -1767,22 +1767,10 @@ function mb313Menu(trigger, initialTab='basic'){
  const v45Card=node('section',null,'mb334-set-card mb52011-v45-card');
  v45Card.append(v45Details);
  basicPane.append(v45Card);
- const v338Card=node('section',null,'mb334-set-card mb338-set-card');
- v338Card.append(node('h3',null,'mb334-set-card-title','V5 정밀 레퍼런스 · 2D 좌표'));
- for(const id of ['mb338-ref-sec','mb338-coord-sec']){
-  const el=$(id);
-  if(el){
-   const op=el.parentNode,on=el.nextSibling;
-   v338Card.append(el);
-   ui.onCleanup(()=>{if(op)op.insertBefore(el,on?.parentNode===op?on:null);});
-  }
- }
+ /* v5.20.25: V5 정밀 레퍼런스(설정 제거)·2D 좌표 패드(스튜디오 캐릭터 탭 상단으로 이동) */
  const onRefChange=()=>queueMicrotask(syncStudioSize);
  window.addEventListener('rd-nai-ref-change',onRefChange);
  ui.onCleanup(()=>window.removeEventListener('rd-nai-ref-change',onRefChange));
- v338Card.addEventListener('click',onRefChange);
- v338Card.addEventListener('change',onRefChange);
- basicPane.append(v338Card);
 
  const sizeBlock=node('div',null,'mb314-studio-size-block');
  const sizeHead=node('div',null,'mb314-studio-size-head');
@@ -1978,7 +1966,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.24'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.25'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -6512,23 +6500,49 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        requestAnimationFrame(()=>{if(castScroll.isConnected)castScroll.scrollLeft=restoreSL;});
       }
       // v5.20.9: removed body touch slot-swipe to stop unintended swipe inside character tab
-      if(slots.length<6){
-       const addF=button('',()=>{
-        if(batch()||busy())return;
-        if(api401?.addCastSlot?.('female')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
+      {
+       const castAddPin=node('div',null,'mb5207-cast-add-pin mb52025-cast-pin');
+       if(slots.length<6){
+        const addF=button('',()=>{
+         if(batch()||busy())return;
+         if(api401?.addCastSlot?.('female')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
+        });
+        addF.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
+        addF.setAttribute('aria-label','캐릭 슬롯 추가');addF.title='캐릭 추가';
+        addF.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6','M19 8v6','M16 11h6'],[['9','8','4']],18));
+        const addP=button('',()=>{
+         if(batch()||busy())return;
+         if(api401?.addCastSlot?.('partner')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
+        });
+        addP.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
+        addP.setAttribute('aria-label','자유 슬롯 추가');addP.title='자유 슬롯 추가';
+        addP.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6 1.2 0 2.3.2 3.3.7','M15 21l-1.5.5.5-1.5 5.2-5.2a1.4 1.4 0 0 1 2 2Z'],[['9','8','4']],18));
+        castAddPin.append(addF,addP);
+       }
+       const coordBtn=button('',()=>{
+        const el=$('mb338-coord-sec');
+        if(!el){window.rdToast?.('좌표 패드를 불러오지 못했어요','error');return;}
+        const dlg=mb313Dialog('캐릭터 2D 좌표 패드',coordBtn);
+        if(!dlg)return;
+        dlg.d.classList.add('mb52025-coord-dlg');
+        const prevOpen=el.open;
+        el.open=true;
+        el.classList.add('mb52025-coord-mounted');
+        dlg.take(el);
+        dlg.onCleanup(()=>{
+         el.classList.remove('mb52025-coord-mounted');
+         el.open=prevOpen;
+        });
+        dlg.show();
+        try{window.rdNai?.paintCoordPad?.();}catch(_){}
+        queueMicrotask(()=>{try{window.rdNai?.paintCoordPad?.();}catch(_){}});
        });
-       addF.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
-       addF.setAttribute('aria-label','캐릭 슬롯 추가');addF.title='캐릭 추가';
-       addF.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6','M19 8v6','M16 11h6'],[['9','8','4']],18));
-       const addP=button('',()=>{
-        if(batch()||busy())return;
-        if(api401?.addCastSlot?.('partner')){mb332AfterSelect();mb332RenderQuickSheet({keepScroll:false});}
-       });
-       addP.className='mb530-cast-add mb513-cast-add-inline mb5205-cast-add-icon';
-       addP.setAttribute('aria-label','자유 슬롯 추가');addP.title='자유 슬롯 추가';
-       addP.append(mkCastSvg(['M2 20c0-3.3 3.1-6 7-6 1.2 0 2.3.2 3.3.7','M15 21l-1.5.5.5-1.5 5.2-5.2a1.4 1.4 0 0 1 2 2Z'],[['9','8','4']],18));
-       const castAddPin=node('div',null,'mb5207-cast-add-pin');
-       castAddPin.append(addF,addP);
+       const customCoordCnt=Object.keys(window.rdNai?.getCustomCoords?.()||{}).length;
+       coordBtn.className='mb52025-coord-btn'+(customCoordCnt?' has-custom':'');
+       coordBtn.setAttribute('aria-label',customCoordCnt?('캐릭터 2D 좌표 패드 열기 (커스텀 '+customCoordCnt+'명)'):'캐릭터 2D 좌표 패드 열기');
+       coordBtn.title='캐릭터 2D 좌표 패드';
+       coordBtn.append(mkCastSvg(['M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z'],[['12','11','2.2']],14),node('span',null,'mb52025-coord-lbl',customCoordCnt?'좌표*':'좌표'));
+       castAddPin.append(coordBtn);
        castBar.append(castAddPin);
       }
       const kindHost=node('div',null,'mb563-kind-host');
