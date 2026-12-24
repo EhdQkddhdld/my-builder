@@ -1084,7 +1084,11 @@
  }
 
  function formatTagRowDisplay(item,meta){
-  const rawTag=String(item?.tag||'').replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,'').replace(/,?\s*::$/,'').trim();
+  const rawTag=String(item?.tag||'')
+   .replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::+\s*/,'')
+   .replace(/^:+\s*/,'')
+   .replace(/,?\s*::+$/,'')
+   .trim();
   const mArt=rawTag.match(/^artist\s*:\s*(.+)$/i);
   if(mArt)return {primary:mArt[1].trim(),sub:rawTag};
   const mStyle=rawTag.match(/^style\s*:\s*(.+)$/i);
@@ -1911,20 +1915,63 @@
      sec.items.forEach((item,idx)=>{
       const row=node('div',null,'mb401-tag-row');
       const info=node('div',null,'mb401-tag-info');
-      const meta=lookupMeta(item.tag);
-      const disp=formatTagRowDisplay(item,meta);
-      info.append(node('strong',null,'mb401-tag-en',disp.primary));
-      if(disp.sub)info.append(node('small',null,'mb401-tag-ko',disp.sub));
-      else if(!state.loaded){
-       const hint=node('small',null,'mb401-tag-ko','도감 뜻 불러오는 중…');
-       info.append(hint);
-       loadCodex().then(()=>{
-        if(!hint.isConnected)return;
-        const sub=formatTagRowDisplay(item,lookupMeta(item.tag)).sub;
-        if(sub)hint.textContent=sub;
-        else hint.remove();
+      info.setAttribute('role','button');
+      info.tabIndex=0;
+      info.title='탭하여 태그 이름 수정';
+      const renderInfo=()=>{
+       info.replaceChildren();
+       const meta=lookupMeta(item.tag);
+       const disp=formatTagRowDisplay(item,meta);
+       info.append(node('strong',null,'mb401-tag-en',disp.primary));
+       if(disp.sub)info.append(node('small',null,'mb401-tag-ko',disp.sub));
+       else if(!state.loaded){
+        const hint=node('small',null,'mb401-tag-ko','도감 뜻 불러오는 중…');
+        info.append(hint);
+        loadCodex().then(()=>{
+         if(!hint.isConnected)return;
+         const sub=formatTagRowDisplay(item,lookupMeta(item.tag)).sub;
+         if(sub)hint.textContent=sub;
+         else hint.remove();
+        });
+       }
+      };
+      const startInlineEdit=()=>{
+       if(info.querySelector('.mb401-tag-edit-inp'))return;
+       const curClean=String(item.tag||'').replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::+\s*/,'').replace(/^:+\s*/,'').replace(/,?\s*::+$/,'').trim();
+       const ed=node('input',null,'mb401-tag-edit-inp');
+       ed.type='text';
+       ed.value=curClean;
+       ed.setAttribute('aria-label','태그 이름 수정');
+       let done=false;
+       const finish=(save)=>{
+        if(done)return;done=true;
+        if(save){
+         const cleaned=ed.value.trim().replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::+\s*/,'').replace(/^:+\s*/,'').replace(/,?\s*::+$/,'').trim();
+         if(cleaned){
+          item.tag=cleaned;
+          dec.setAttribute('aria-label',cleaned+' 가중치 줄이기');
+          val.setAttribute('aria-label',cleaned+' 가중치 초기화');
+          inc.setAttribute('aria-label',cleaned+' 가중치 올리기');
+          del.setAttribute('aria-label',cleaned+' 삭제');
+         }
+        }
+        renderInfo();
+       };
+       ed.addEventListener('keydown',ev=>{
+        if(ev.key==='Enter'){ev.preventDefault();finish(true);}
+        else if(ev.key==='Escape'){ev.preventDefault();finish(false);}
        });
-      }
+       ed.addEventListener('blur',()=>finish(true));
+       info.replaceChildren(ed);
+       ed.focus();
+       ed.select();
+      };
+      info.addEventListener('click',startInlineEdit);
+      info.addEventListener('keydown',ev=>{
+       if(ev.target!==info)return;
+       if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();startInlineEdit();}
+      });
+      renderInfo();
 
       const ctrl=node('div',null,'mb401-wt-ctrl');
       const dec=button('−',()=>{
