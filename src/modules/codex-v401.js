@@ -3757,16 +3757,16 @@
    ['env',/^(?:mirror_sex|car_sex|public_sex|underwater_sex)$/],
    ['cloth',/^(?:clothed_sex)$/],
    ['expr',/^(?:emotionless_sex|rough_sex|stealth_sex)$/],
-   ['action',/^(?:legs_wrapped_around_waist|folded_legs)$/],
+   ['action',/^(?:legs_wrapped_around_waist|folded_legs|exhibitionism|bestiality)$/],
    ['pose',/(?:^|_)(?:sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|fingering|fisting|spitroast|cowgirl|missionary|doggystyle|facesitting|penetration|threesome|foursome|gangbang|group_sex|irrumatio|frottage|grinding|masturbation|bondage|shibari|bound(?:_.*)?|restraint|tentacle_sex|after_sex|69|mating_press|piledriver|spooning|prone_bone|standing_carry|pressed_against_glass|bent_over_desk)(?:$|_)/],
    ['action',/(?:^|_)(?:grab|grabbing|groping|touching|choking|strangling|spanking|slapping|hitting|kissing|kiss|hug|hugging|embrace|holding_hands|hand_on|hair_pull|pulling_another's)(?:_|$)/],
    ['undress',/(?:^|_)(?:nude|naked|topless|bottomless|undress(?:ed|ing)?|clothes_lift|skirt_lift|dress_lift|shirt_lift|panty_pull|pants_pull|shorts_pull|bra_pull|bra_lift|panties_aside|panties_down|panties_around_one_leg|clothes_pull|clothes_tug|unzipped|open_clothes|open_shirt|open_jacket|open_coat|open_kimono|open_robe|unbuttoned|disheveled|torn_clothes|ripped_.*|no_bra|no_panties|underwear_only|areola_slip|nipple_slip|strap_slip|wardrobe_malfunction|crotchless|exposed_.*|bare_shoulders|off_shoulder|see-through|half_undressed|lifted_hem|slipped_strap|clinging_fabric|sheer_fabric|translucent_clothes|damp_clothes|rumpled_clothes|body_contour)(?:$|_)/],
-   ['expr',/^(?:looking_.*|eye_contact|averting_eyes|sideways_glance|staring|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
+   ['expr',/^(?:looking_.*|eye_contact|averting_eyes|sideways_glance|staring|streaming_tears|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
    ['action',/^(?:hands_up|hands_behind_back|arm_up|arms_up|arms_behind_back|head_rest|leg_lock|grabbing_own_.*|grabbing_sheets|holding_(?!hands$).*|reaching_.*|hugging_object)$/],
    ['action',/(?:^|_)(?:sucking|licking|biting|fondling|caressing|tweaking|pinching|nipple_tweak|nipple_pull|nipple_pinch|nipple_rub|nipple_stimulation|breast_squeeze|breast_grab|breast_press)(?:_|$)/],
-   ['fx',/^(?:blurry|blurry_foreground|motion_blur|motion_lines|speed_lines|chromatic_aberration|lens_flare|bokeh|wet|wet_clothes|wet_skin|steam|sweat|cum(?:_.*)?|pussy_juice(?:_.*)?|saliva(?:_.*)?|drooling|stomach_bulge|body_blush|hickey|bite_mark)$/],
-   ['cloth',/^(?:kimono|apron|armor|maid|fur_trim|buttons|detached_collar|dougi|school_uniform|lingerie|swimsuit|bikini)$/],
-   ['char',/^(?:halo|futanari|horse_girl|cat_girl|fox_girl|demon_girl|yuri|makeup|piercing|tattoo|.*_ears|.*_tail|.*_horns|.*_wings|erune|viera|zora|squirrel_girl)$/],
+   ['fx',/^(?:blurry|blurry_foreground|motion_blur|motion_lines|speed_lines|chromatic_aberration|bokeh|wet|wet_clothes|wet_skin|steam|sweat|cum(?:_.*)?|pussy_juice(?:_.*)?|saliva(?:_.*)?|drooling|stomach_bulge|body_blush|hickey|bite_mark)$/],
+   ['cloth',/^(?:kimono|apron|armor|maid|fur_trim|buttons|detached_collar|dougi|school_uniform|lingerie|swimsuit|bikini|aqua_bow)$/],
+   ['char',/^(?:halo|futanari|horse_girl|cat_girl|fox_girl|wolf_girl|demon_girl|yuri|makeup|piercing|tattoo|.*_ears|.*_tail|.*_horns|.*_wings|erune|viera|zora|squirrel_girl)$/],
    ['env',/^(?:transparent_background|on_bed|on_couch|on_floor|on_table|on_chair|on_grass|on_bench|in_bed|in_water|in_pool|in_bathtub)$/],['light',/^(?:highres|absurdres|official_art)$/]
   ];
   const SUB_TAB={atmosphere:'light',style:'light',complexity:'light',era:'light',shading:'light',
@@ -6275,7 +6275,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    'fx:fluid':/(?:^|[-_])(?:cum|cumdrip|precum|cumshot|semen|ejaculation|creampie|bukkake|facial|pussy_juice|squirt|squirting|saliva|drool|drooling|milk|lactation|urine|pee|peeing|lubricant|slime|drip|dripping|splatter|puddle|trail)(?:$|[-_])/,
    'fx:sweat':/(?:^|[-_])(?:sweat|sweating|sweatdrop|perspiration|wet|soaked|drenched|steam|steaming|vapor|breath|breathing|condensation|water_drop|splash|ripple|bubble|bubbles|foam)(?:$|[-_])/,
    'fx:body':/(?:^|[-_])(?:blush|blushing|flush|flushed|hickey|bite_mark|bruise|scratch|scratches|scar|scars|vein|veins|veiny|goosebump|trembling|shiver|twitch|twitching|heartbeat|stomach_bulge|x-ray|cross-section|internal|ahegao|panting|exhausted|glowing_body|tattoo_glow)(?:$|[-_])/,
-   'fx:screen':/(?:^|[-_])(?:blur|blurry|motion_lines|speed_lines|emphasis_lines|sparkle|sparkles|glitter|particle|particles|petal|petals|feather|feathers|smoke|fire|flame|flames|ember|embers|lightning|aura|magic|halo|lens_flare|chromatic|glitch|vignette|bokeh|hearts|music_note|sound_effects)(?:$|[-_])/,
+   'fx:screen':/(?:^|[-_])(?:blur|blurry|motion_lines|speed_lines|emphasis_lines|sparkle|sparkles|glitter|particle|particles|petal|petals|feather|feathers|smoke|fire|flame|flames|ember|embers|lightning|aura|magic|halo|chromatic|glitch|vignette|bokeh|hearts|music_note|sound_effects)(?:$|[-_])/,
    'uc:censor':/(?:^|_)(?:censored|bar_censor|mosaic_censoring|convenient_censoring|out-of-frame_censoring|blank_censor|blur_censor|light_censor|heart_censor|novelty_censor|pointless_censoring|censor)(?:$|_)/,
    'uc:quality':/(?:^|_)(?:worst_quality|low_quality|bad_quality|normal_quality|displeasing|amateur|ugly|deficient|inadequate|incomplete|subpar|unsatisfactory|cheesy|poorly_drawn|sketchy|unfinished|messy|fewer_details|low_detail|lowres)(?:$|_)/,
    'uc:anatomy':/(?:^|_)(?:anatomy|bad_(?:anatomy|hands|feet|proportions|posture|face|eyes|neck|legs|arms)|extra_(?:digits|fingers|limbs|arms|legs|ears|eyes|heads|faces)|missing_(?:fingers|limbs|arms|legs|toes)|fewer_digits|fused_fingers|too_many_fingers|mutated|deformed|malformed|disfigured|distorted|polydactyly|asymmetric|cloned|stiff_pose|long_neck|long_body|poorly_drawn_(?:hands|face|feet))(?:$|_)/,
@@ -6297,6 +6297,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     if(bKey==='char:race'&&r[2]==='creature')return true;
     if(bKey==='char:demo'&&r[3]==='demographics')return true;
     if(bKey==='cloth:inner'&&r[3]==='underwear')return true;
+    if(bKey==='expr:blush'&&r[0]==='streaming_tears')return true;
     if(bKey==='expr:eyes'&&r[3]==='eyes')return true;
     if(bKey.startsWith('action:')){
      const bucket=bKey.slice(7);
@@ -6311,6 +6312,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     return false;
    }
    if(Array.isArray(subs)){
+    if(r[0]==='aqua_bow'&&subs.includes('accents'))return true;
     return subs.includes(tabId==='light'&&r[2]==='nai_v5'?r[2]:r[3]);
    }
    return true;
