@@ -196,7 +196,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 body.rd-v30[data-rd-workspace="home"] #rd-v30-pane{padding:0!important;overflow-y:hidden!important}
 body.rd-v30 #rd-v30-home:not([hidden]){height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;overflow-y:hidden!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.23 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:8px;flex:0 0 auto}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.24 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:8px;flex:0 0 auto}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important;margin:0!important;flex:0 0 auto!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand img{width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:11px!important}
@@ -2391,4 +2391,40 @@ body.rd-v30 .d3-picker .mb401-wt-val{
   padding:0 5px!important;border-radius:7px!important;font-size:12px!important;
   font-variant-numeric:tabular-nums!important;line-height:1!important;
 }
+
+/* === v5.20.24: Optional per-style Steps/CFG/Rescale badge & editor box === */
+body.rd-v30 .mb52024-style-param-badge{
+  position:absolute!important;left:8px!important;bottom:34px!important;z-index:3!important;
+  padding:2px 7px!important;border-radius:999px!important;font-size:10.5px!important;font-weight:750!important;
+  line-height:1.3!important;background:rgba(15,19,32,.86)!important;color:#c7d2fe!important;
+  border:1px solid rgba(129,140,248,.48)!important;cursor:pointer!important;white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;backdrop-filter:blur(4px);
+}
+body.rd-v30 .mb52024-style-param-badge.is-over28{
+  color:#fde68a!important;border-color:rgba(251,191,36,.58)!important;
+}
+body.rd-v30 .mb52024-drop-param-row{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  padding:8px 10px!important;border-radius:10px!important;
+  background:rgba(99,114,255,.08)!important;border:1px solid rgba(129,140,248,.28)!important;
+  font-size:12.5px!important;color:#e2e8f0!important;cursor:pointer!important;margin:6px 0!important;
+}
+body.rd-v30 .mb52024-drop-param-row[hidden]{display:none!important}
+body.rd-v30 .mb52024-drop-param-row input[type=checkbox]{width:18px;height:18px;accent-color:#6e7bf2;flex:0 0 auto}
+body.rd-v30 .d3-picker .mb52024-ed-params{gap:8px!important}
+body.rd-v30 .d3-picker .mb52024-gp-toggle{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+  font-size:13px!important;font-weight:700!important;color:#e2e8f0!important;cursor:pointer!important;min-width:0!important;
+}
+body.rd-v30 .d3-picker .mb52024-gp-chk{width:17px!important;height:17px!important;accent-color:#6e7bf2!important;flex:0 0 auto!important}
+body.rd-v30 .d3-picker .mb52024-gp-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;min-width:0!important;
+}
+body.rd-v30 .d3-picker .mb52024-gp-grid[hidden]{display:none!important}
+body.rd-v30 .d3-picker .mb52024-gp-field{display:grid!important;gap:3px!important;font-size:11.5px!important;color:#b8c0da!important;min-width:0!important}
+body.rd-v30 .d3-picker .mb52024-gp-inp{min-height:38px!important;height:38px!important;padding:0 8px!important;font-size:13px!important;font-variant-numeric:tabular-nums!important}
+body.rd-v30 .d3-picker .mb52024-gp-hint{margin:0!important;font-size:11.5px!important;line-height:1.35!important;color:#9aa6c8!important}
+body.rd-v30.rd-theme-light .mb52024-drop-param-row{background:#eef2ff!important;border-color:#c7d2fe!important;color:#1e293b!important}
+body.rd-v30.rd-theme-light .d3-picker .mb52024-gp-toggle{color:#0f172a!important}
+body.rd-v30.rd-theme-light .d3-picker .mb52024-gp-hint{color:#475569!important}
 </style>
