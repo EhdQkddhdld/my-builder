@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "9705a07b65e073e90a2fb3f21090757163d2bc8a80c03d2c480876d31ab86977",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 2187,
+  "entryCount": 2235,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -13616,8 +13616,301 @@
         "피쉬넷",
         "그물망"
       ]
+    },
+    "color drain": {
+      "curatedKo": "색 빠짐 (창백)",
+      "aliases": [
+        "흑백 전환",
+        "색채효과"
+      ]
+    },
+    "panicking": {
+      "curatedKo": "패닉·공황",
+      "aliases": [
+        "공황",
+        "당황"
+      ]
+    },
+    "averting eyes": {
+      "curatedKo": "시선 피하기",
+      "aliases": [
+        "눈 돌리기"
+      ]
+    },
+    "seductive smile": {
+      "curatedKo": "유혹적인 미소",
+      "aliases": [
+        "요염한 표정"
+      ]
+    },
+    "shy": {
+      "curatedKo": "수줍음",
+      "aliases": [
+        "부끄러움"
+      ]
+    },
+    "glaring": {
+      "curatedKo": "쏘아보기",
+      "aliases": [
+        "노려보기"
+      ]
+    },
+    "nervous smile": {
+      "curatedKo": "불안한 미소",
+      "aliases": [
+        "긴장한 미소",
+        "어색한 웃음"
+      ]
+    },
+    "raised eyebrow": {
+      "curatedKo": "한쪽 눈썹 올리기",
+      "aliases": [
+        "치켜올린 눈썹"
+      ]
+    },
+    "streaming tears": {
+      "curatedKo": "폭포수 눈물",
+      "aliases": [
+        "쏟아지는 눈물"
+      ]
+    },
+    "blinking": {
+      "curatedKo": "눈 깜박임",
+      "aliases": [
+        "양눈 깜박이기"
+      ]
+    },
+    "yawning": {
+      "curatedKo": "하품",
+      "aliases": [
+        "하품하기"
+      ]
+    },
+    "torogao": {
+      "curatedKo": "토로가오 (황홀한 표정)",
+      "aliases": [
+        "토로가오",
+        "녹는 표정"
+      ]
+    },
+    "fucked silly": {
+      "curatedKo": "가버린 얼굴",
+      "aliases": [
+        "완전 녹초",
+        "절정 후"
+      ]
+    },
+    "radiation symbol-shaped pupils": {
+      "curatedKo": "방사능 동공",
+      "aliases": [
+        "동공"
+      ]
+    },
+    "eyed shadow": {
+      "curatedKo": "그늘진 눈",
+      "aliases": [
+        "눈 그림자"
+      ]
+    },
+    "jagged sclera": {
+      "curatedKo": "톱니 공막",
+      "aliases": [
+        "공막"
+      ]
+    },
+    "overdrawn eyeliner": {
+      "curatedKo": "진한 아이라이너",
+      "aliases": [
+        "아이라이너"
+      ]
+    },
+    "head blush": {
+      "curatedKo": "머리 홍조",
+      "aliases": [
+        "홍조"
+      ]
+    },
+    "symbol-shaped eyes": {
+      "curatedKo": "기호 모양 눈",
+      "aliases": [
+        "상징 눈"
+      ]
+    },
+    "obscured eyes": {
+      "curatedKo": "가려진 눈",
+      "aliases": [
+        "어두운 눈"
+      ]
+    },
+    "looking at foot": {
+      "curatedKo": "발 내려다보기",
+      "aliases": [
+        "발 보기"
+      ]
+    },
+    "crooked smile": {
+      "curatedKo": "삐뚤어진 미소",
+      "aliases": [
+        "비웃는 미소"
+      ]
+    },
+    "sprout-shaped pupils": {
+      "curatedKo": "새싹 동공",
+      "aliases": [
+        "동공"
+      ]
+    },
+    "stretching cheeks": {
+      "curatedKo": "볼 잡아당기기",
+      "aliases": [
+        "볼 당기기"
+      ]
+    },
+    "tear stain": {
+      "curatedKo": "눈물 자국",
+      "aliases": [
+        "눈물"
+      ]
+    },
+    "patterned eyes": {
+      "curatedKo": "무늬 눈",
+      "aliases": [
+        "패턴 눈"
+      ]
+    },
+    "looking at monster": {
+      "curatedKo": "괴물 바라보기",
+      "aliases": [
+        "몬스터 보기"
+      ]
+    },
+    "sharp tongue": {
+      "curatedKo": "뾰족한 혀",
+      "aliases": [
+        "혀"
+      ]
+    },
+    "tongue hold": {
+      "curatedKo": "혀 내밀고 멈추기",
+      "aliases": [
+        "혀"
+      ]
+    },
+    "central heterochromia": {
+      "curatedKo": "중심 홍채 이색증",
+      "aliases": [
+        "이색 홍채"
+      ]
+    },
+    "mismatched eyeshadow": {
+      "curatedKo": "짝짝이 아이섀도우",
+      "aliases": [
+        "아이섀도우"
+      ]
+    },
+    "swoon": {
+      "curatedKo": "황홀·실신 표정",
+      "aliases": [
+        "황홀"
+      ]
+    },
+    "colored contact lens": {
+      "curatedKo": "컬러 렌즈",
+      "aliases": [
+        "써클렌즈"
+      ]
+    },
+    "eye color switch": {
+      "curatedKo": "눈색 뒤바뀜",
+      "aliases": [
+        "오드아이 변경"
+      ]
+    },
+    "lip pull": {
+      "curatedKo": "입술 당기기",
+      "aliases": [
+        "입술"
+      ]
+    },
+    "stunned silence": {
+      "curatedKo": "말문이 막힌 표정",
+      "aliases": [
+        "멍함"
+      ]
+    },
+    "expectant": {
+      "curatedKo": "기대하는 표정",
+      "aliases": [
+        "기대"
+      ]
+    },
+    "looking at stomach": {
+      "curatedKo": "배 내려다보기",
+      "aliases": [
+        "배 보기"
+      ]
+    },
+    "uninterested": {
+      "curatedKo": "무관심한 표정",
+      "aliases": [
+        "심드렁"
+      ]
+    },
+    "eyelashes through hair": {
+      "curatedKo": "머리카락 너머 속눈썹",
+      "aliases": [
+        "속눈썹"
+      ]
+    },
+    "spade-shaped pupils": {
+      "curatedKo": "스페이드 동공",
+      "aliases": [
+        "동공"
+      ]
+    },
+    "blowing raspberry": {
+      "curatedKo": "메롱하며 혀 불기",
+      "aliases": [
+        "메롱"
+      ]
+    },
+    "double take": {
+      "curatedKo": "두 번 돌아보기 (놀람)",
+      "aliases": [
+        "놀람"
+      ]
+    },
+    "flashing eyes": {
+      "curatedKo": "번쩍이는 눈",
+      "aliases": [
+        "안광"
+      ]
+    },
+    "two-tone eyeshadow": {
+      "curatedKo": "투톤 아이섀도우",
+      "aliases": [
+        "아이섀도우"
+      ]
+    },
+    "white eyeliner": {
+      "curatedKo": "흰색 아이라이너",
+      "aliases": [
+        "아이라이너"
+      ]
+    },
+    "complaining": {
+      "curatedKo": "불평하는 표정",
+      "aliases": [
+        "투정"
+      ]
+    },
+    "one eye narrowed": {
+      "curatedKo": "한쪽 눈 찌푸리기",
+      "aliases": [
+        "눈 가늘게"
+      ]
     }
   },
-  "count": 2187,
+  "count": 2235,
   "updatedAt": "2026-12-24"
 }
