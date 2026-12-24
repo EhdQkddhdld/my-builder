@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "9705a07b65e073e90a2fb3f21090757163d2bc8a80c03d2c480876d31ab86977",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 2235,
+  "entryCount": 2281,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -13909,8 +13909,286 @@
       "aliases": [
         "눈 가늘게"
       ]
+    },
+    "aiming": {
+      "curatedKo": "조준",
+      "aliases": [
+        "겨누기",
+        "조준 자세"
+      ]
+    },
+    "feeding": {
+      "curatedKo": "먹여주기",
+      "aliases": [
+        "먹이주기"
+      ]
+    },
+    "grabbing another's hair": {
+      "curatedKo": "머리채 잡기",
+      "aliases": [
+        "머리끄덩이 잡기"
+      ]
+    },
+    "hand on another's chin": {
+      "curatedKo": "상대 턱 잡기",
+      "aliases": [
+        "턱 만지기"
+      ]
+    },
+    "shushing": {
+      "curatedKo": "조용히 (쉿)",
+      "aliases": [
+        "쉿"
+      ]
+    },
+    "lap pillow": {
+      "curatedKo": "무릎베개",
+      "aliases": [
+        "무릎 베개"
+      ]
+    },
+    "arms around neck": {
+      "curatedKo": "목 감싸기",
+      "aliases": [
+        "목에 팔 두르기"
+      ]
+    },
+    "punching": {
+      "curatedKo": "펀치 (주먹질)",
+      "aliases": [
+        "주먹질",
+        "구타"
+      ]
+    },
+    "leaning on person": {
+      "curatedKo": "사람에게 기대기",
+      "aliases": [
+        "기대기"
+      ]
+    },
+    "arm around shoulder": {
+      "curatedKo": "어깨동무",
+      "aliases": [
+        "어깨에 팔 두르기"
+      ]
+    },
+    "v": {
+      "curatedKo": "브이 포즈",
+      "aliases": [
+        "피스 사인"
+      ]
+    },
+    "crossed arms": {
+      "curatedKo": "팔짱",
+      "aliases": [
+        "팔짱 끼기"
+      ]
+    },
+    "hand on another's head": {
+      "curatedKo": "상대 머리에 손",
+      "aliases": [
+        "머리 쓰다듬기"
+      ]
+    },
+    "finger to mouth": {
+      "curatedKo": "입에 손가락",
+      "aliases": [
+        "손가락 입가에"
+      ]
+    },
+    "double v": {
+      "curatedKo": "더블 V",
+      "aliases": [
+        "양손 브이"
+      ]
+    },
+    "heart hands": {
+      "curatedKo": "양손 하트",
+      "aliases": [
+        "손하트"
+      ]
+    },
+    "waving": {
+      "curatedKo": "손 흔들기",
+      "aliases": [
+        "인사"
+      ]
+    },
+    "paw pose": {
+      "curatedKo": "고양이 손 포즈",
+      "aliases": [
+        "냥냥펀치"
+      ]
+    },
+    "outstretched hand": {
+      "curatedKo": "펼쳐 내민 손",
+      "aliases": [
+        "손 내밀기"
+      ]
+    },
+    "tiptoes": {
+      "curatedKo": "까치발",
+      "aliases": [
+        "발 포즈"
+      ]
+    },
+    "m legs": {
+      "curatedKo": "M자 다리",
+      "aliases": [
+        "다리 자세"
+      ]
+    },
+    "between fingers": {
+      "curatedKo": "손가락 사이",
+      "aliases": [
+        "손짓"
+      ]
+    },
+    "broom riding": {
+      "curatedKo": "빗자루 타기",
+      "aliases": [
+        "탈것포즈"
+      ]
+    },
+    "holding": {
+      "curatedKo": "들고 있기",
+      "aliases": [
+        "잡기"
+      ]
+    },
+    "standing": {
+      "curatedKo": "서 있는 자세",
+      "aliases": [
+        "서기"
+      ]
+    },
+    "sitting": {
+      "curatedKo": "앉은 자세",
+      "aliases": [
+        "앉기"
+      ]
+    },
+    "lying": {
+      "curatedKo": "누운 자세",
+      "aliases": [
+        "눕기"
+      ]
+    },
+    "hand up": {
+      "curatedKo": "손 들기",
+      "aliases": [
+        "한 손 들기"
+      ]
+    },
+    "arm up": {
+      "curatedKo": "팔 들기",
+      "aliases": [
+        "한 팔 들기"
+      ]
+    },
+    "arms up": {
+      "curatedKo": "양팔 들기",
+      "aliases": [
+        "만세"
+      ]
+    },
+    "own hands together": {
+      "curatedKo": "손 모으기",
+      "aliases": [
+        "두 손 맞대기"
+      ]
+    },
+    "leg up": {
+      "curatedKo": "한쪽 다리 들기",
+      "aliases": [
+        "다리 들기"
+      ]
+    },
+    "on stomach": {
+      "curatedKo": "엎드리기",
+      "aliases": [
+        "엎드린 자세"
+      ]
+    },
+    "arm at side": {
+      "curatedKo": "팔 내리기",
+      "aliases": [
+        "한 팔 내리기"
+      ]
+    },
+    "hand in pocket": {
+      "curatedKo": "주머니에 손",
+      "aliases": [
+        "한 손 주머니에"
+      ]
+    },
+    "knees together feet apart": {
+      "curatedKo": "무릎 붙이고 발 벌리기",
+      "aliases": [
+        "X자 다리"
+      ]
+    },
+    "arms at sides": {
+      "curatedKo": "차렷 자세",
+      "aliases": [
+        "양팔 내리기"
+      ]
+    },
+    "legs together": {
+      "curatedKo": "다리 모으기",
+      "aliases": [
+        "두 다리 붙이기"
+      ]
+    },
+    "hands in pockets": {
+      "curatedKo": "양손 주머니에",
+      "aliases": [
+        "주머니에 양손"
+      ]
+    },
+    "v arms": {
+      "curatedKo": "V자 팔",
+      "aliases": [
+        "팔 V자"
+      ]
+    },
+    "hand on own arm": {
+      "curatedKo": "자기 팔에 손",
+      "aliases": [
+        "팔 잡기"
+      ]
+    },
+    "heads together": {
+      "curatedKo": "머리 맞대기",
+      "aliases": [
+        "이마 맞대기"
+      ]
+    },
+    "bound legs": {
+      "curatedKo": "다리 묶기",
+      "aliases": [
+        "양다리 속박"
+      ]
+    },
+    "sandwiched": {
+      "curatedKo": "샌드위치 배치",
+      "aliases": [
+        "사이에 끼임"
+      ]
+    },
+    "elbow rest": {
+      "curatedKo": "팔꿈치 괴기",
+      "aliases": [
+        "팔꿈치 기대기"
+      ]
+    },
+    "pillow hug": {
+      "curatedKo": "베개 껴안기",
+      "aliases": [
+        "필로우 허그"
+      ]
     }
   },
-  "count": 2235,
+  "count": 2281,
   "updatedAt": "2026-12-24"
 }
