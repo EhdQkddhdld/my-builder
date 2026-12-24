@@ -5583,7 +5583,7 @@ document.getElementById("group-style").addEventListener("click",event=>{
     document.getElementById("art-fold").open=true;
     document.getElementById("art-name").value="";
     document.getElementById("art-paste").value="";
-    document.getElementById("art-neg").value=NEGATIVE_BA_PROMPT;
+    document.getElementById("art-neg").value="";
     document.getElementById("art-dot-mode").checked=false;
     paintArtStyles();paintArtResult();
     document.getElementById("art-name").focus();
@@ -5601,7 +5601,7 @@ document.getElementById("art-dot-mode").addEventListener("change",()=>{
   const curNeg=negBox.value.trim();
   if(dotCk.checked){
     if(!curNeg||curNeg===NEGATIVE_BA_PROMPT.trim()||curNeg===NEGATIVE_BASE_PROMPT.trim())negBox.value=DOT_NEG;
-  }else if(curNeg===DOT_NEG.trim())negBox.value=NEGATIVE_BA_PROMPT;
+  }else if(curNeg===DOT_NEG.trim())negBox.value="";
 });
 document.getElementById("step2-seg").addEventListener("click",function(e){
   const btn=e.target.closest(".seg-btn");
@@ -6049,7 +6049,7 @@ function resolveSavedTag(val){
   return val;
 }
 
-const QUALITY_TAGS = {"masterpiece":1,"best quality":1,"high quality":1,"amazing quality":1,"good quality":1,"absurdres":1,"highres":1,"very aesthetic":1,"aesthetic":1,"ultra-detailed":1,"incredibly absurdres":1,"newest":1,"pixel art":1,"photorealistic":1,"blender (medium)":1};
+const QUALITY_TAGS = {"masterpiece":1,"best quality":1,"high quality":1,"amazing quality":1,"good quality":1,"absurdres":1,"highres":1,"very aesthetic":1,"aesthetic":1,"ultra-detailed":1,"incredibly absurdres":1,"newest":1,"pixel art":1,"photorealistic":1,"blender (medium)":1,"high complexity":1,"low complexity":1,"medium complexity":1,"ultra complexity":1};
 function unwrapArtToken(raw){
   let t=String(raw||"").trim().replace(/^[\[\{]+|[\]\}]+$/g,"");
   let weight=null,weightText=null;
@@ -6111,48 +6111,101 @@ function isStyleKeep(key){
 function extractStylePaste(raw,dotForm){
   const artists=[],quality=[],kept=[],negKeys={},seen={};
   const s=String(raw||"");
-  const re=/(-?\d+(?:\.\d+)?)::([\s\S]*?)::/g;
-  let last=0,m;
+  const isKeepArtist=key=>/^artist:/i.test(key)&&!/collaboration|artist name|^artist unknown/i.test(key);
+  const normWeightText=wt=>{
+    const str=String(wt||"");
+    if(str.startsWith("."))return "0"+str;
+    if(str.startsWith("-."))return "-0"+str.slice(1);
+    if(str.startsWith("+."))return "+0"+str.slice(1);
+    return str;
+  };
   function pushPlain(text){
     text.split(/[\n,]+/).forEach(function(c){
       const t=normTag(c);
       if(!t)return;
       const key=t.toLowerCase();
-      if(seen[key]||RATING_KEEP[key]||STYLE_DROP[key]||!isStyleKeep(key))return;
+      if(seen[key]||RATING_KEEP[key]||STYLE_DROP[key])return;
+      if(isKeepArtist(key)){
+        seen[key]=1;
+        const out=dotForm?t.replace(/\s+/g,"_"):t;
+        artists.push(out);
+        kept.push(out);
+        return;
+      }
+      if(!/^style:/i.test(key)&&!isStyleKeep(key))return;
       seen[key]=1;
-      quality.push(key);
-      kept.push(key);
+      const out=dotForm?key.replace(/\s+/g,"_"):key;
+      quality.push(out);
+      kept.push(out);
     });
   }
-  while((m=re.exec(s))){
-    pushPlain(s.slice(last,m.index));
-    const weightText=m[1];
-    const weight=Number(weightText);
+  function emitGroup(weightText,parts){
+    const wNorm=normWeightText(weightText);
+    const weight=Number(wNorm);
+    if(!Number.isFinite(weight))return;
     const usable=[];
-    m[2].split(",").forEach(function(part){
+    parts.forEach(function(part){
       const t=normTag(part);
       if(!t)return;
       const key=t.toLowerCase();
       if(RATING_KEEP[key])return;
-      if(weight>=0&&!(/^artist:/i.test(key)&&!/collaboration|artist name|^artist unknown/i.test(key))&&!isStyleKeep(key))return;
+      if(weight>=0&&!isKeepArtist(key)&&!/^style:/i.test(key)&&!isStyleKeep(key))return;
       usable.push(t);
     });
-    if(usable.length){
-      if(weight<0)usable.forEach(function(t){negKeys[t.toLowerCase()]=1;});
-      const body=usable.map(function(t){return dotForm?t.replace(/\s+/g,"_"):t;}).join(", ");
-      const piece=weightText+"::"+body+"::";
-      const sig=piece.toLowerCase();
-      if(!seen[sig]){
-        seen[sig]=1;
-        const onlyArtist=usable.length===1&&/^artist:/i.test(usable[0])&&!/collaboration|artist name/i.test(usable[0]);
-        if(onlyArtist)artists.push(piece);
-        else quality.push(piece);
-        kept.push(piece);
-      }
+    if(!usable.length)return;
+    if(weight<0)usable.forEach(function(t){negKeys[t.toLowerCase()]=1;});
+    const body=usable.map(function(t){return dotForm?t.replace(/\s+/g,"_"):t;}).join(", ");
+    const piece=wNorm+"::"+body+"::";
+    const sig=piece.toLowerCase();
+    if(!seen[sig]){
+      seen[sig]=1;
+      const onlyArtist=usable.length===1&&isKeepArtist(usable[0].toLowerCase());
+      if(onlyArtist)artists.push(piece);
+      else quality.push(piece);
+      kept.push(piece);
     }
-    last=m.index+m[0].length;
   }
-  pushPlain(s.slice(last));
+  function scanStyleMalformed(rawText){
+    const marks=/([+-]?(?:\d+(?:\.\d+)?|\.\d+))?::/g;
+    const stack=[];
+    let cursor=0,mark;
+    while((mark=marks.exec(rawText))){
+      const before=rawText.slice(cursor,mark.index);
+      const prefix=rawText.slice(0,mark.index).trimEnd();
+      const after=rawText.slice(marks.lastIndex);
+      const startsAtBoundary=!prefix||prefix.endsWith(",")||prefix.endsWith("::");
+      const followedByTagEnd=/^\s*(?:,|$)/.test(after);
+      const isOpener=mark[1]!==undefined&&startsAtBoundary&&(!stack.length||!followedByTagEnd);
+      const chunk=isOpener||mark[1]===undefined?before:before+mark[1];
+      if(stack.length){
+        chunk.split(/[\n,]+/).forEach(function(c){if(c.trim())stack[stack.length-1].parts.push(c);});
+      }else{
+        pushPlain(chunk);
+      }
+      if(isOpener){
+        if(stack.length<32)stack.push({weightText:mark[1],parts:[]});
+      }else if(stack.length){
+        const g=stack.pop();
+        emitGroup(g.weightText,g.parts);
+      }
+      cursor=marks.lastIndex;
+    }
+    const tail=rawText.slice(cursor);
+    if(stack.length){
+      tail.split(/[\n,]+/).forEach(function(c){if(c.trim())stack[stack.length-1].parts.push(c);});
+      while(stack.length){
+        const g=stack.pop();
+        emitGroup(g.weightText,g.parts);
+      }
+    }else{
+      pushPlain(tail);
+    }
+  }
+  for(const tok of scanFlatGroups(s)){
+    if(tok.type==="plain")pushPlain(tok.raw);
+    else if(tok.type==="group")emitGroup(tok.weight,tok.body.split(","));
+    else if(tok.type==="malformed"&&tok.raw)scanStyleMalformed(tok.raw);
+  }
   return {artists:artists,quality:quality,kept:kept,negKeys:negKeys};
 }
 function extractSkin(raw){

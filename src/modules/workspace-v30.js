@@ -1978,7 +1978,7 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.21'));
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.22'));
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -3540,11 +3540,40 @@ function build(){
  const DROPPER_CLOTH_DETAIL_RE=/^(?:(?:black|white|red|blue|green|yellow|pink|purple|brown|orange|grey|gray|short|long|sleeveless|floral|striped|tight|open|torn|frilled|pleated) )+(?:dress|shirt|skirt|pants|shorts|coat|jacket|uniform|bikini|swimsuit|stockings|gloves|shoes)$/i;
  function parseDropperChips(rawPrompt){
   const items=[];
+  const DROPPER_STYLE_KEEP_SET=new Set([
+   'masterpiece','best quality','high quality','amazing quality','good quality',
+   'very aesthetic','aesthetic','absurdres','highres','incredibly absurdres',
+   'ultra-detailed','ultra detailed','high detail','highly detailed','detailed',
+   'newest','recent','mid','early','old','pixel art','photorealistic','realistic',
+   'semi-realistic','cel shading','cel rendering','anime coloring','anime style',
+   'digital art','sketch','lineart','monochrome','greyscale','no text',
+   'high complexity','low complexity','medium complexity','ultra complexity','normal complexity','very high complexity',
+   'depthness','official art','official style','best illustration','novel illustration','game asset',
+   'clean lineart','thin outline','thick outlines','no lineart',
+   'pastel colors','soft colors','muted tones','muted colors','high contrast','flat colors','flat color',
+   'limited palette','spot coloring','partially colored','dithering','aliasing',
+   'cinematic lighting','volumetric lighting','dramatic lighting','soft lighting','rim lighting','backlighting','ambient lighting','dim lighting',
+   'warm colors','cool colors','vibrant colors','pale colors','complementary colors',
+   'impasto','traditional media','digital media','3d','3d rendering','render','cgi','unreal engine','octane render',
+   'commission','illustration','retro artstyle'
+  ]);
+  const isDropperStyleKeep=norm=>{
+   if(!norm)return false;
+   if(/^artist:\s*\S/i.test(norm)&&!/collaboration|artist name|^artist unknown/i.test(norm))return true;
+   if(/^style:\s*\S/i.test(norm))return true;
+   if(typeof QUALITY_TAGS!=='undefined'&&QUALITY_TAGS[norm])return true;
+   if(typeof STYLE_TAGS!=='undefined'&&STYLE_TAGS[norm])return true;
+   if(DROPPER_STYLE_KEEP_SET.has(norm))return true;
+   if(/^year \d{4}$/i.test(norm))return true;
+   if(/^\d{4}s?\s*\(style\)$/i.test(norm))return true;
+   if(/\((?:style|medium)\)$/i.test(norm))return true;
+   return false;
+  };
   const pushTag=(text,group)=>{
    const cleaned=String(text||'').replace(/\s+/g,' ').trim();
    if(!cleaned)return;
-   const norm=dropperNorm(cleaned.replace(/^-?\d+(?:\.\d+)?::|::$/g,''));
-   const keep=/^(?:artist|style):\s*\S/i.test(norm)||(!DROPPER_SCENE_DROP_RE.test(norm)&&!DROPPER_CLOTH_DETAIL_RE.test(norm));
+   const norm=dropperNorm(cleaned.replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::|::$/g,''));
+   const keep=isDropperStyleKeep(norm);
    items.push({text:cleaned,group,keepDefault:keep,checked:keep});
   };
   const src=String(rawPrompt||'').replace(/\r?\n+/g,', ');
@@ -3606,7 +3635,9 @@ function build(){
     if(!g){out.push(selected[i++].text);continue;}
     let end=i+1;
     while(end<to&&parents[end][depth]===g)end++;
-    out.push(end-i===g.total?g.raw:g.weight+'::'+render(i,end,depth+1)+(g.comma?', ':'')+'::');
+    const inner=render(i,end,depth+1).replace(/,\s*$/,'').trim();
+    if(!inner){i=end;continue;}
+    out.push(end-i===g.total?g.raw.replace(/,\s*::$/,'::'):g.weight+'::'+inner+'::');
     i=end;
    }
    return out.join(', ');
@@ -3628,7 +3659,7 @@ function build(){
    const b=document.createElement('button');b.type='button';
    b.className='mb337-chip'+(it.checked?' on':'');
    b.setAttribute('aria-pressed',String(it.checked));
-   b.textContent=it.group?it.group.weight+'::'+it.text+'::':it.text;
+   b.textContent=serializeDropperChips([it]);
    b.addEventListener('click',()=>{
     it.checked=!it.checked;
     b.classList.toggle('on',it.checked);

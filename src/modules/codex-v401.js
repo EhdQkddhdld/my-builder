@@ -1083,10 +1083,22 @@
   return out;
  }
 
+ function formatTagRowDisplay(item,meta){
+  const rawTag=String(item?.tag||'').replace(/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)::/,'').replace(/,?\s*::$/,'').trim();
+  const mArt=rawTag.match(/^artist\s*:\s*(.+)$/i);
+  if(mArt)return {primary:mArt[1].trim(),sub:rawTag};
+  const mStyle=rawTag.match(/^style\s*:\s*(.+)$/i);
+  if(mStyle)return {primary:mStyle[1].trim(),sub:rawTag};
+  const desc=String(meta?.desc||'').replace(/^작가 화풍 태그\s*\([^)]*\)\s*/,'').trim();
+  return {primary:rawTag||String(item?.tag||''),sub:desc};
+ }
+
  function updateWeight(item,value,info,control){
   if(item.weight===value)return;
   item.weight=value;
-  info.querySelector('.mb401-tag-en').textContent=formatWeightedTag(item);
+  const disp=formatTagRowDisplay(item,lookupMeta(item.tag));
+  const enEl=info?.querySelector?.('.mb401-tag-en');
+  if(enEl)enEl.textContent=disp.primary;
   control.textContent=value.toFixed(2);
   control.classList.toggle('is-weighted',Math.abs(value-1)>=0.005);
  }
@@ -1900,16 +1912,16 @@
       const row=node('div',null,'mb401-tag-row');
       const info=node('div',null,'mb401-tag-info');
       const meta=lookupMeta(item.tag);
-      const formatted=formatWeightedTag(item);
-      info.append(node('strong',null,'mb401-tag-en',formatted));
-      if(meta?.desc)info.append(node('small',null,'mb401-tag-ko',meta.desc));
+      const disp=formatTagRowDisplay(item,meta);
+      info.append(node('strong',null,'mb401-tag-en',disp.primary));
+      if(disp.sub)info.append(node('small',null,'mb401-tag-ko',disp.sub));
       else if(!state.loaded){
        const hint=node('small',null,'mb401-tag-ko','도감 뜻 불러오는 중…');
        info.append(hint);
        loadCodex().then(()=>{
         if(!hint.isConnected)return;
-        const desc=lookupMeta(item.tag)?.desc;
-        if(desc)hint.textContent=desc;
+        const sub=formatTagRowDisplay(item,lookupMeta(item.tag)).sub;
+        if(sub)hint.textContent=sub;
         else hint.remove();
        });
       }
@@ -2303,9 +2315,9 @@
      const k=it.tag.toLowerCase();
      const row=node('div',null,'mb401-tag-row');
      const info=node('div',null,'mb401-tag-info');
-     info.append(node('strong',null,'mb401-tag-en',formatWeightedTag(it)));
-     const m=lookupMeta(it.tag);
-     if(m?.desc)info.append(node('small',null,'mb401-tag-ko',m.desc));
+     const disp=formatTagRowDisplay(it,lookupMeta(it.tag));
+     info.append(node('strong',null,'mb401-tag-en',disp.primary));
+     if(disp.sub)info.append(node('small',null,'mb401-tag-ko',disp.sub));
      const ctrl=node('div',null,'mb401-wt-ctrl');
      const dec=button('−',()=>{const nw=stepWeight(it,-0.05);weightMap.set(k,nw);updateWeight(it,nw,info,val);});
      dec.className='mb401-wt-btn';
@@ -2510,9 +2522,9 @@
     items.forEach((it,idx)=>{
      const row=node('div',null,'mb401-tag-row');
      const info=node('div',null,'mb401-tag-info');
-     info.append(node('strong',null,'mb401-tag-en',formatWeightedTag(it)));
-     const m=lookupMeta(it.tag);
-     if(m?.desc)info.append(node('small',null,'mb401-tag-ko',m.desc));
+     const disp=formatTagRowDisplay(it,lookupMeta(it.tag));
+     info.append(node('strong',null,'mb401-tag-en',disp.primary));
+     if(disp.sub)info.append(node('small',null,'mb401-tag-ko',disp.sub));
      const ctrl=node('div',null,'mb401-wt-ctrl');
      const dec=button('−',()=>{updateWeight(it,stepWeight(it,-0.05),info,val);});
      dec.className='mb401-wt-btn';
