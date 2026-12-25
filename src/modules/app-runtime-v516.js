@@ -66,7 +66,7 @@
     const fbTimer=setTimeout(()=>{
      window.removeEventListener('pagehide',onUnload);
      if(!unloading)fallbackReload();
-    },1800);
+    },4500);
     setTimeout(()=>{if(go){go.disabled=false;go.textContent='업데이트';}},6000);
     try{window.AndroidBridge.forceWebRefresh();return;}catch(_){clearTimeout(fbTimer);window.removeEventListener('pagehide',onUnload);}
    }

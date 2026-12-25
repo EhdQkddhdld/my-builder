@@ -3929,8 +3929,7 @@
       root.classList.toggle("is-true-fs",!!on);
       root.dataset.trueFs=on?"true":"false";
       root.dataset.hudHidden=on?"true":"false";
-      try{window.AndroidApp?.setFullscreen?.(!!on);}catch(_){}
-      try{window.AndroidBridge?.setFullscreen?.(!!on);}catch(_){}
+      try{if(window.AndroidBridge?.setFullscreen)window.AndroidBridge.setFullscreen(!!on);else window.AndroidApp?.setFullscreen?.(!!on);}catch(_){}
     };
     const enterTrueFs=()=>{
       syncTrueFsState(true);
