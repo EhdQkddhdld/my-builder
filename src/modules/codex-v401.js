@@ -3750,7 +3750,7 @@
   };
   const HARD_JUNK=/(?:^|_)(?:commentary|translation_request|translated|check_translation|partially_translated|bad_(?:id|pixiv_id|twitter_id|link|source)|source_request|non-web_source|commission|variant_set|image_sample|md5_mismatch|revision|rescan|upscaled|check_commentary|missing_commentary|untranslatable_commentary|photoshop_\(medium\)|clip_studio_paint|ibispaint|procreate|paid_reward|patreon_reward|fanbox_reward|gumroad_reward|skeb_commission|username|twitter_logo|weibo_logo|patreon_logo|web_address|credits|credits_page|creator_connection|artist_self-reference|check_character|tagme|third-party_edit|artist_request|copyright_request|absurd_filesize)(?:$|_)/;
   const VIRTUAL_RULES=[
-   ['uc',/^(?:censored|bar_censor|mosaic_censoring|convenient_censoring|watermark|signature|artist_name|artist_logo|character_signature|dated|multiple_views|lowres|worst_quality|bad_quality|bad_anatomy|bad_hands|extra_digits|fewer_digits|extra_limbs|jpeg_artifacts|scan_artifacts)$/],
+   ['uc',/^(?:censored|bar_censor|mosaic_censoring|convenient_censoring|watermark|signature|artist_name|artist_logo|character_signature|dated|lowres|worst_quality|bad_quality|bad_anatomy|bad_hands|extra_digits|fewer_digits|extra_limbs|jpeg_artifacts|scan_artifacts)$/],
    ['env',/^portrait_\(object\)$/],
    ['action',/^top-down_bottom-up$/],
    ['shot',/^(?:full_body|upper_body|lower_body|cowboy_shot|close-up|portrait|wide_shot|absurdly_wide_shot|very_wide_shot|medium_shot|dutch_angle|isometric|from_(?:front|side|behind|above|below|directly_above)|pov(?:_.*)?|.*_out_of_frame|cropped_(?:torso|legs|shoulders|head|arms|arm|body|face|hands|feet|wings|tail|hair)|.*_focus|tachi-e|profile|straight-on|depth_of_field|blurry_background|fisheye|4koma|2koma|3koma|split_screen|borderless_panels|letterboxed|pillarboxed|inset_border|fading_border|reference_sheet|multiple_views|side-by-side|symmetry|negative_space|split_crop)$/],
@@ -6890,7 +6890,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    const paintRecent=()=>{
     const isQuick=r=>meta.quick.some(e=>normKey(Array.isArray(e)?e[0]:e)===normKey(r.tag));
     const records=[...new Set(recent.map(tag=>smartByTag.get(tag)).filter(r=>r&&!r.isJunk&&
-     (tabId==='all'||r.vtab===tabId||isQuick(r))&&!(tabId==='uc'&&r.tag==='uncensored')))].slice(0,8);
+     (tabId==='all'||(tabId==='cloth_all'?(r.vtab==='cloth'||r.vtab==='undress'):r.vtab===tabId)||isQuick(r))&&!(tabId==='uc'&&r.tag==='uncensored')))].slice(0,8);
     recentRow.replaceChildren();recentRow.hidden=!records.length;
     if(!records.length)return;
     const recentRail=node('div',null,'mb565-recent-rail');
@@ -7206,7 +7206,7 @@ const customGroups=readTabCustomGroups(tabId);
       for(const r of visibleRows)grid.append(makeCard(r));
       if(needMore){
        const rem=rows.length-(VSEC_INIT-1);
-       const expBtn=button('더 보기 +'+rem.toLocaleString(),()=>{vsecLimits.set(sLabel,rows.length);paintCodex(false);});
+       const expBtn=button('더 보기 +'+Math.min(60,rem).toLocaleString()+' (남은 '+rem.toLocaleString()+')',()=>{const cur=vsecLimits.get(sLabel)||VSEC_INIT;vsecLimits.set(sLabel,Math.min(rows.length,cur+60));paintCodex(false);});
        expBtn.className='mb513-vsec-more mb5209-grid-toggle';
        expBtn.setAttribute('aria-expanded','false');
        grid.append(expBtn);
@@ -9041,7 +9041,7 @@ const customGroups=readTabCustomGroups(tabId);
     container.append(ib);
     return ib;
    };
-   const searchRowEl=host.querySelector('.mb510-search-row');
+   const searchRowEl=host.querySelector('.mb510-search-row')||(tabId==='char'?(document.querySelector('#mb332-quick-sheet .mb513-char-active-bar')||document.querySelector('#mb332-quick-sheet .mb336-qsearch-wrap')):null);
    const styleActsEl=!searchRowEl&&tabId==='style'?host.querySelector('.mb408-bar-acts'):null;
    const hasInlineTarget=Boolean(searchRowEl||styleActsEl);
    if(searchRowEl)mountInlineIconBtn(searchRowEl);

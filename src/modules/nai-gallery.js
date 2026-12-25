@@ -4259,7 +4259,7 @@
           const a=document.createElement("a");a.href=url;
           const d=new Date();const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
           a.download="mybuilder_gallery_"+stamp+".zip";document.body.appendChild(a);a.click();a.remove();
-          setTimeout(()=>URL.revokeObjectURL(url),4000);
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
           toast(entries.length+"장 ZIP 다운로드 요청","ok");
         }
         selMode(false);

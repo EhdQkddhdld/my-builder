@@ -3498,10 +3498,11 @@ function build(){
  const dropSaveParamChk=node('input','mb52024-drop-save-params');dropSaveParamChk.type='checkbox';dropSaveParamChk.checked=false;
  const dropSaveParamTxt=node('span','mb52024-drop-param-txt','mb52024-drop-param-txt','생성 설정 함께 저장 (수동 적용)');
  dropSaveParamRow.append(dropSaveParamChk,dropSaveParamTxt);
+ const parseOptNum=(v)=>(v===null||v===undefined||String(v).trim()==='')?NaN:Number(v);
  const syncDropSaveParamUi=(params)=>{
   const p=params||{};
   const parts=[];
-  const st=Number(p.steps),cf=Number(p.scale),rs=Number(p.rescale);
+  const st=parseOptNum(p.steps),cf=parseOptNum(p.scale),rs=parseOptNum(p.rescale);
   if(Number.isFinite(st)&&st>=1&&st<=50)parts.push('S'+Math.round(st));
   if(Number.isFinite(cf)&&cf>=0&&cf<=10)parts.push('C'+(Math.round(cf*10)/10));
   if(Number.isFinite(rs)&&rs>=0&&rs<=1)parts.push('R'+(Math.round(rs*100)/100));
@@ -3515,14 +3516,14 @@ function build(){
   const posVal=dropPos.value.trim();
   if(!posVal){window.rdToast?.('저장할 화풍 태그가 비어 있어요','warn');return;}
   const nameVal=(dropName.value.trim()||'PNG 추출 화풍').slice(0,32);
-  const negVal=dropNeg.value.trim()||(typeof NEGATIVE_BASE_PROMPT!=='undefined'?NEGATIVE_BASE_PROMPT:'');
+  const negVal=dropNeg.value.trim();
   const styles=readArtStyles();
   let nid='png_'+Date.now().toString(36);
   while(styles.some(s=>s.id===nid))nid+='_';
   const entry={id:nid,name:nameVal,cat:'custom',desc:'NAI 인스펙트 스포이드로 추출한 커스텀 화풍',dotMode:false,skin:'',pos:posVal,neg:negVal};
   if(dropSaveParamChk.checked&&lastInspectData?.params){
    const gp={};
-   const st=Number(lastInspectData.params.steps),cf=Number(lastInspectData.params.scale),rs=Number(lastInspectData.params.rescale);
+   const st=parseOptNum(lastInspectData.params.steps),cf=parseOptNum(lastInspectData.params.scale),rs=parseOptNum(lastInspectData.params.rescale);
    if(Number.isFinite(st)&&st>=1&&st<=50)gp.steps=Math.round(st);
    if(Number.isFinite(cf)&&cf>=0&&cf<=10)gp.cfg=Math.round(cf*10)/10;
    if(Number.isFinite(rs)&&rs>=0&&rs<=1)gp.rescale=Math.round(rs*100)/100;
@@ -4549,6 +4550,7 @@ function build(){
        dropStatus.textContent='앱 히스토리 인스펙트 완료 · 칩을 눌러 화풍 태그를 다듬어 저장해 주세요.';
       }
       dropNeg.value=metaUc;
+      syncDropSaveParamUi(info.params);
       dropForm.hidden=false;
       return;
      }
@@ -6204,19 +6206,20 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         const gp=stObj?.genParams;
         if(gp&&typeof gp==='object'){
          const parts=[];
-         if(Number.isFinite(Number(gp.steps))&&Number(gp.steps)>=1)parts.push('S'+Math.round(Number(gp.steps)));
-         if(Number.isFinite(Number(gp.cfg))&&Number(gp.cfg)>=0)parts.push('C'+(Math.round(Number(gp.cfg)*10)/10));
-         if(!parts.length&&Number.isFinite(Number(gp.rescale))&&Number(gp.rescale)>=0)parts.push('R'+(Math.round(Number(gp.rescale)*100)/100));
+         const _opt=v=>(v===null||v===undefined||String(v).trim()==='')?NaN:Number(v);
+         if(Number.isFinite(_opt(gp.steps))&&_opt(gp.steps)>=1)parts.push('S'+Math.round(_opt(gp.steps)));
+         if(Number.isFinite(_opt(gp.cfg))&&_opt(gp.cfg)>=0)parts.push('C'+(Math.round(_opt(gp.cfg)*10)/10));
+         if(!parts.length&&Number.isFinite(_opt(gp.rescale))&&_opt(gp.rescale)>=0)parts.push('R'+(Math.round(_opt(gp.rescale)*100)/100));
          if(parts.length){
           const pb=button(parts.join(' · '),(ev)=>{
            ev?.stopPropagation?.();
            ev?.preventDefault?.();
            const patch={};
-           if(Number.isFinite(Number(gp.steps))&&Number(gp.steps)>=1&&Number(gp.steps)<=50)patch.steps=Math.round(Number(gp.steps));
-           if(Number.isFinite(Number(gp.cfg))&&Number(gp.cfg)>=0&&Number(gp.cfg)<=10)patch.scale=Math.round(Number(gp.cfg)*10)/10;
-           if(Number.isFinite(Number(gp.rescale))&&Number(gp.rescale)>=0&&Number(gp.rescale)<=1)patch.rescale=Math.round(Number(gp.rescale)*100)/100;
+           if(Number.isFinite(_opt(gp.steps))&&_opt(gp.steps)>=1&&_opt(gp.steps)<=50)patch.steps=Math.round(_opt(gp.steps));
+           if(Number.isFinite(_opt(gp.cfg))&&_opt(gp.cfg)>=0&&_opt(gp.cfg)<=10)patch.scale=Math.round(_opt(gp.cfg)*10)/10;
+           if(Number.isFinite(_opt(gp.rescale))&&_opt(gp.rescale)>=0&&_opt(gp.rescale)<=1)patch.rescale=Math.round(_opt(gp.rescale)*100)/100;
            const res=window.rdNai?.applyInspectParams?.(patch);
-           if(patch.steps>28){
+           if(patch.steps>28&&!res?.stepsLocked){
             window.rdToast?.('Opus 무료 한도(28스텝) 초과 설정(S'+patch.steps+')을 직접 적용했어요','warn');
            }else if(res?.applied?.length){
             window.rdToast?.(lbl+' 생성 설정 적용: '+res.applied.join(' · '),'ok');
@@ -6281,8 +6284,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        inspBtn.className='mb401-add-pill';
        acts.append(newStyleBtn,inspBtn);
        try{
-        const hsRaw=JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]');
-        const dsRaw=JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]');
+        const hsRaw=(()=>{try{const a=JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}})();
+        const dsRaw=(()=>{try{const a=JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}})();
         const hsSet=new Set(Array.isArray(hsRaw)?hsRaw.filter(x=>typeof x==='string'&&x):[]);
         const dsSet=new Set(Array.isArray(dsRaw)?dsRaw.filter(x=>typeof x==='string'&&x):[]);
         const restorableIds=[...hsSet].filter(id=>!dsSet.has(id));
@@ -6294,8 +6297,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
          const listWrap=node('div',null,'mb52015-hidden-list');
          const topActs=node('div',null,'mb52015-hidden-top');
          const restoreAllBtn=button('전체 복원',()=>{
-          const curH=new Set(JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]'));
-          const curD=new Set(JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]'));
+          const curH=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}})());
+          const curD=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}})());
           for(const id of [...curH])if(!curD.has(id))curH.delete(id);
           saveSet('mb_hidden_styles_v1',curH);
           window.rdToast?.('숨긴 화풍을 모두 복원했어요');
@@ -6307,8 +6310,8 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
          ui.content.append(topActs,listWrap);
          const paintList=()=>{
           listWrap.replaceChildren();
-          const curH=new Set(JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]'));
-          const curD=new Set(JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]'));
+          const curH=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('mb_hidden_styles_v1')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}})());
+          const curD=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('mb_deleted_styles_v1')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];}})());
           const items=[...curH].filter(id=>!curD.has(id));
           restoreAllBtn.hidden=items.length===0;
           if(!items.length){
@@ -6497,7 +6500,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        castScroll.addEventListener('touchstart',e=>{e.stopPropagation();if(e.touches.length===1)markStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
        castScroll.addEventListener('touchmove',e=>{e.stopPropagation();if(e.touches.length===1)markMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
        castScroll.addEventListener('touchend',e=>{e.stopPropagation();markEnd();},{passive:true});
-       castScroll.addEventListener('scroll',()=>{window._mb5208CastScrollLeft=castScroll.scrollLeft;if(Math.abs(castScroll.scrollLeft-pStartScroll)>=2){pDragged=true;pMovedTime=Date.now();}},{passive:true});
+       castScroll.addEventListener('scroll',()=>{window._mb5208CastScrollLeft=castScroll.scrollLeft;if(pDown&&Math.abs(castScroll.scrollLeft-pStartScroll)>=2){pDragged=true;pMovedTime=Date.now();}},{passive:true});
        castScroll.addEventListener('click',e=>{
         if(pDragged||(Date.now()-pMovedTime<260&&pMovedTime>0)){
          e.preventDefault();e.stopPropagation();
