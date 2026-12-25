@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
     private volatile String pendingSharedJs;
     private int launchCount;
     private boolean lastImeVisible;
-    private boolean isTrueFullscreen;
+    private volatile boolean isTrueFullscreen;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private FrameLayout customViewContainer;
@@ -416,6 +416,9 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         resumed = false;
         pendingHtml = null;
+        pendingSharedJs = null;
+        checkingUpdate = false;
+        isTrueFullscreen = false;
         mainHandler.removeCallbacksAndMessages(null);
         cancelPendingFileCb();
         if (Build.VERSION.SDK_INT >= 33 && backInvokedCallback != null) {
@@ -599,6 +602,8 @@ public class MainActivity extends Activity {
             if (view != web) return false;
             pageReady = false;
             backPending = false;
+            checkingUpdate = false;
+            isTrueFullscreen = false;
             ++backGeneration;
             lastExitBackAt = 0;
             cancelPendingFileCb();
@@ -1020,7 +1025,7 @@ public class MainActivity extends Activity {
                 if (desc != null) {
                     for (int m = 0; m < desc.getMimeTypeCount(); m++) {
                         String mt = desc.getMimeType(m);
-                        if (mt != null && mt.startsWith("image/")) {
+                        if (mt != null && mt.startsWith("image/") && !"image/*".equalsIgnoreCase(mt)) {
                             descMime = mt;
                             break;
                         }
@@ -1036,11 +1041,19 @@ public class MainActivity extends Activity {
                         sawAnyContent = true;
                         String crMime = null;
                         try { crMime = cr.getType(uri); } catch (Throwable ignored) {}
-                        String candidateMime = (crMime != null && crMime.startsWith("image/")) ? crMime : descMime;
+                        String candidateMime = (crMime != null && crMime.startsWith("image/") && !"image/*".equalsIgnoreCase(crMime)) ? crMime : descMime;
                         byte[] raw;
                         try (InputStream in = cr.openInputStream(uri)) {
                             if (in == null) continue;
+                            // Inspect first 12 bytes magic header before buffering full image
+                            byte[] head = new byte[12];
+                            int hLen = 0, hr;
+                            while (hLen < 12 && (hr = in.read(head, hLen, 12 - hLen)) != -1) hLen += hr;
+                            if (hLen == 0) continue;
+                            byte[] hSlice = (hLen == 12) ? head : java.util.Arrays.copyOf(head, hLen);
+                            if (detectImageMime(hSlice, null) == null) continue;
                             ByteArrayOutputStream bo = new ByteArrayOutputStream(65536);
+                            bo.write(head, 0, hLen);
                             byte[] buf = new byte[32768];
                             int n;
                             while ((n = in.read(buf)) != -1) {
@@ -1049,8 +1062,8 @@ public class MainActivity extends Activity {
                                 }
                                 bo.write(buf, 0, n);
                             }
-                            if (bo.size() == 0) continue;
                             raw = bo.toByteArray();
+                            bo = null;
                         } catch (SecurityException se) {
                             return clipJsonError("permission_denied");
                         } catch (OutOfMemoryError oom) {
@@ -1062,6 +1075,7 @@ public class MainActivity extends Activity {
                                 : (mime.contains("jpeg") || mime.contains("jpg")) ? "jpg"
                                 : mime.contains("gif") ? "gif" : "png";
                         String b64 = Base64.encodeToString(raw, Base64.NO_WRAP);
+                        raw = null;
                         return new org.json.JSONObject()
                                 .put("ok", true)
                                 .put("mime", mime)
