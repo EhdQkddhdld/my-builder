@@ -196,7 +196,7 @@ body.rd-v30 #mb332-quick-sheet .mb563-char-body > .mb336-qsearch-wrap{position:s
 body.rd-v30[data-rd-workspace="home"] #rd-v30-pane{padding:0!important;overflow-y:hidden!important}
 body.rd-v30 #rd-v30-home:not([hidden]){height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;overflow-y:hidden!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body.rd-v30 #rd-v30-home[hidden],body.rd-v30 #rd-v30-lab[hidden]{display:none!important}
-body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.34 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:8px;flex:0 0 auto}
+body.rd-v30 #rd-v30-home::after{content:"NAI Builder v5.20.35 · NAI V5 Core";margin-top:auto;text-align:center;font-size:12px;letter-spacing:0.01em;color:rgba(165,175,205,0.48);padding-top:8px;flex:0 0 auto}
 body.rd-v30 #rd-v30-home .r25-home-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:48px!important;margin:0!important;flex:0 0 auto!important}
 body.rd-v30 #rd-v30-home .hf015-brand{min-width:0!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:10px!important}
 body.rd-v30 #rd-v30-home .hf015-brand img{width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:11px!important}
@@ -2924,5 +2924,21 @@ body.rd-v30.rd-theme-light #mb315-hist-bar #mb5156-main-seed-chip.is-locked{
   background:#e0e7ff!important;
   border-color:#4f46e5!important;
   color:#1e1b4b!important;
+}
+
+/* === v5.20.35 Batch 2: reduced-motion & touch target floors === */
+@media (prefers-reduced-motion: reduce){
+  .mb5209-vsec-anim,.mb5207-cart-ov,.mb5207-cart-sheet{animation:none!important;transition:none!important}
+}
+html[data-ob-reduced="1"] .mb5209-vsec-anim,
+html[data-ob-reduced="1"] .mb5207-cart-ov,
+html[data-ob-reduced="1"] .mb5207-cart-sheet{
+  animation:none!important;transition:none!important;
+}
+.mb530-cast-del,.mb52013-style-hide-btn,.mb401-wt-btn{
+  position:relative;
+}
+.mb530-cast-del::after,.mb52013-style-hide-btn::after,.mb401-wt-btn::after{
+  content:"";position:absolute;inset:-6px;
 }
 </style>

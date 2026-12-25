@@ -1548,10 +1548,10 @@
       ]
     },
     "animal ear hairband": {
-      "curatedKo": "동물 귀 머리띠",
+      "curatedKo": "동물귀 헤어밴드",
       "aliases": [
-        "머리띠",
-        "가짜 동물 귀"
+        "동물 귀 머리띠",
+        "동물귀 머리띠"
       ]
     },
     "red scarf": {
@@ -11011,9 +11011,10 @@
       ]
     },
     "back turned": {
-      "curatedKo": "등 돌리기",
+      "curatedKo": "등을 보임 (뒤돌아봄)",
       "aliases": [
-        "뒷모습 돌림"
+        "등 돌리기",
+        "뒷모습"
       ]
     },
     "folding stock": {
@@ -12336,9 +12337,9 @@
       ]
     },
     "doughnut stamp": {
-      "curatedKo": "도넛 도장",
+      "curatedKo": "도넛 스탬프",
       "aliases": [
-        "도넛 스탬프"
+        "도넛 도장"
       ]
     },
     "ox tail": {
@@ -14897,5 +14898,5 @@
     }
   },
   "count": 2396,
-  "updatedAt": "2026-12-24"
+  "updatedAt": "2026-12-25"
 }
