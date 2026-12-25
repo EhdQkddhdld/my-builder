@@ -613,6 +613,28 @@
   function paintPreciseRefs(){
     const list=$("mb338-ref-list"),sum=$("mb338-ref-sum"),curBtn=$("mb338-ref-cur-btn"),fileBtn=$("mb338-ref-file-btn"),note=$("mb338-ref-note");
     if(sum)sum.textContent=preciseRefs.length+"/3"+(preciseRefs.length?" (+"+(preciseRefs.length*5)+" Anlas)":"");
+    try{
+      let refWarn=$("mb52034-ref-warn");
+      const genBtn=$("mb334-gen-btn")||document.querySelector("#rd-v30-studio .mb334-studio-actions");
+      if(preciseRefs.length>0&&genBtn&&genBtn.parentElement){
+        if(!refWarn){
+          refWarn=document.createElement("div");
+          refWarn.id="mb52034-ref-warn";
+          refWarn.setAttribute("data-rd-ephemeral","");
+          refWarn.className="mb52034-ref-warn";
+          const txt=document.createElement("span");txt.className="mb52034-ref-warn-txt";
+          const clr=document.createElement("button");clr.type="button";clr.className="mb52034-ref-warn-btn";clr.textContent="레퍼런스 해제";
+          clr.addEventListener("click",()=>{clearPreciseRefs();toast("정밀 레퍼런스를 모두 해제했어요","ok");});
+          refWarn.append(txt,clr);
+          genBtn.parentElement.insertBefore(refWarn,genBtn);
+        }
+        const tEl=refWarn.querySelector(".mb52034-ref-warn-txt");
+        if(tEl)tEl.textContent="정밀 레퍼런스 "+preciseRefs.length+"장 활성 · +"+(preciseRefs.length*5)+" Anlas 과금";
+        refWarn.hidden=false;
+      }else if(refWarn){
+        refWarn.hidden=true;
+      }
+    }catch(_){}
     if(curBtn)curBtn.disabled=!curBlob||preciseRefs.length>=3;
     if(fileBtn)fileBtn.disabled=preciseRefs.length>=3;
     const o=$("rd-nai-steps")?readForm():getOpts();
@@ -1001,7 +1023,7 @@
     gdbp=new Promise(res=>{try{const r=indexedDB.open(GDB,2);r.onupgradeneeded=ev=>{const d=r.result;if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"id"});if(!d.objectStoreNames.contains("full"))d.createObjectStore("full",{keyPath:"id"});
         /* v2: pinned 필드. 기존(v2.4) 항목은 기록으로만 취급(pinned=false) */
         try{const os=ev.target.transaction.objectStore("meta");const q=os.openCursor();q.onsuccess=e=>{const c=e.target.result;if(!c)return;if(c.value.pinned===undefined){c.value.pinned=false;c.update(c.value);}c.continue();};}catch(e){}
-      };r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null);}catch(e){res(null);}});
+      };r.onsuccess=()=>{const d=r.result;try{d.onclose=()=>{gdbp=null;};d.onversionchange=()=>{try{d.close();}catch(_){}gdbp=null;};}catch(_){}res(d);};r.onerror=()=>{gdbp=null;res(null);};r.onblocked=()=>{gdbp=null;res(null);};}catch(e){gdbp=null;res(null);}});
     return gdbp;
   }
   const txp=t=>new Promise(res=>{t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false);});
@@ -1109,6 +1131,14 @@
     if(prevRec&&ids.includes(prevRec.id)){prevRec.saved=false;prevRec.pinned=false;syncPreviewActions();}
     if(cur&&ids.includes(cur.id)){cur.saved=false;cur.pinned=false;if($("rd-nai-togal"))$("rd-nai-togal").disabled=true;syncPinBtn();}
     try{window.dispatchEvent(new CustomEvent("rd:gallery-updated"));}catch(_){}
+    try{
+      const dead=new Set(ids.map(String));
+      if(dead.size&&typeof readGalAlbums==="function"&&typeof saveGalAlbums==="function"){
+        const albs=readGalAlbums();let changed=false;
+        const nextAlbs=albs.map(a=>{const kept=(Array.isArray(a.ids)?a.ids:[]).filter(x=>!dead.has(String(x)));if(kept.length!==(Array.isArray(a.ids)?a.ids.length:0)){changed=true;return {...a,ids:kept};}return a;});
+        if(changed)saveGalAlbums(nextAlbs);
+      }
+    }catch(_){}
     return prune?ids:true;
   }
   async function galClear(){const all=await galList();await galDelete(all.map(r=>r.id));}
@@ -3345,7 +3375,7 @@
               el("div",{class:"mb52011-ms-list"},
                 mkSheetItem("rd-gv-inpaint",["M12 19l7-7 3 3-7 7-3-3z","M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z","M2 2l7.586 7.586"],"인페인트"),
                 mkSheetItem("rd-gv-to-vibe",["M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"],"화풍 전이"),
-                mkSheetItem("rd-gv-to-ref",["M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z","M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z","M21 15l-5-5L5 21"],"레퍼런스"),
+                mkSheetItem("rd-gv-to-ref",["M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z","M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z","M21 15l-5-5L5 21"],"레퍼런스","+5 Anlas"),
                 mkSheetItem("rd-gv-director",["M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"],"보정","Director"),
                 mkSheetItem("rd-gv-enhance",["M13 2L3 14h9l-1 8 10-12h-9l1-8z"],"향상","Img2Img"))),
             el("div",{class:"mb52011-ms-group"},
@@ -3481,7 +3511,7 @@
     return f.order==="old"?out.reverse():out;
   }
   function limitedGallery(){
-    return !!galQuery.trim()||Object.keys(galleryFilters).some(k=>k!=="order");
+    return !!activeGalAlbum||!!galQuery.trim()||Object.keys(galleryFilters).some(k=>k!=="order");
   }
   function changeGalleryFilters(f,clearQuery=false,repaint=true){
     clearTimeout(galSearchTimer);
@@ -3618,7 +3648,6 @@
         lpT=setTimeout(()=>{
           lpT=0;
           b.dataset.lpFired="1";
-          setTimeout(()=>{delete b.dataset.lpFired;},600);
           selMode(true);
           galSel.add(r.id);
           b.classList.add("sel");b.setAttribute("aria-pressed","true");
@@ -3627,8 +3656,8 @@
         },380);
       });
       b.addEventListener("pointermove",ev=>{if(lpT&&(Math.abs(ev.clientX-lpSx)>10||Math.abs(ev.clientY-lpSy)>10))cancelLp();});
-      b.addEventListener("pointerup",cancelLp);
-      b.addEventListener("pointercancel",cancelLp);
+      b.addEventListener("pointerup",()=>{cancelLp();if(b.dataset.lpFired)setTimeout(()=>{delete b.dataset.lpFired;},250);});
+      b.addEventListener("pointercancel",()=>{cancelLp();if(b.dataset.lpFired)setTimeout(()=>{delete b.dataset.lpFired;},250);});
       b.addEventListener("contextmenu",ev=>{ev.preventDefault();});
       window.rdV28WatchImage?.(img);if(galObs)galObs.observe(b);else img.src=thumbUrl(r);
       nodes.push(b);
@@ -4197,7 +4226,7 @@
     if(t.closest("#rd-gal-selzip")){
       const picked=selectedGalleryItems();
       if(!picked.length)return;
-      const zBtn=$("rd-gal-selzip");if(zBtn){zBtn.disabled=true;zBtn.textContent="ZIP 준비 중…";}
+      const zBtn=$("rd-gal-selzip");if(zBtn){zBtn.disabled=true;const zLbl=zBtn.querySelector(".mb52011-dock-lbl");if(zLbl)zLbl.textContent="ZIP 준비 중…";else zBtn.textContent="ZIP 준비 중…";}
       try{
         const used=new Map();
         const isAndroidSave=Boolean(window.AndroidBridge&&typeof window.AndroidBridge.saveBase64==="function"&&typeof window.rdSaveBlobFile==="function");
@@ -4304,19 +4333,26 @@
     if(t.closest("#rd-gv-diff")){openPromptDiffModal(r);return;}
     if(t.closest("#rd-gv-reuse")){const rp=$("rd-gv-reuse-pop");if(rp)rp.hidden=true;reuseSettings(r.meta,false,r.id);return;}
     if(t.closest("#rd-gv-reuse-seed")){const rp=$("rd-gv-reuse-pop");if(rp)rp.hidden=true;reuseSettings(r.meta,true,r.id);return;}
-    if(t.closest("#rd-gv-cover")){const ms=$("rd-gv-more-sheet");if(ms)ms.hidden=true;toast("카드 썸네일 지정 시트를 열어요 (미리보기)");return;}
+    if(t.closest("#rd-gv-cover")){const ms=$("rd-gv-more-sheet");if(ms)ms.hidden=true;if(!cur||cur.id!==r.id){try{await showFromGallery(r.id);}catch(_){return;}}viewClose();window.rdV30Route?.("studio");setTimeout(()=>{$("mb3372-cover-btn")?.click();},40);return;}
     if(t.closest("#rd-gv-pin")){const rec=await galSetPinned(r.id,!r.pinned);if(!rec){toast("기록 또는 저장 상태를 확인해 주세요.","warn");return;}r.pinned=rec.pinned;if(cur&&cur.id===r.id){cur.pinned=r.pinned;syncPinBtn();}await galPaint();if(libMode==="gal"&&!r.pinned){if(!galItems.length){viewClose();return;}viewOpen(Math.min(galIdx,galItems.length-1));}else viewOpen(galItems.findIndex(x=>x.id===r.id));toast(r.pinned?"갤러리에 핀 했어요":"갤러리에서 뺐어요","ok");return;}
     if(t.closest("#rd-gv-del")){if(!await rdConfirm({title:"삭제 확인",body:"이 그림을 삭제할까요? 되돌릴 수 없어요.",confirmText:"삭제",danger:true}))return;const i=galIdx;try{await galDelete([r.id]);}catch(error){toast(error.message,"warn");return;}await galPaint();toast("삭제했어요","ok");if(!galItems.length){viewClose();return;}viewOpen(Math.min(i,galItems.length-1));return;}
   });
   document.addEventListener("keydown",ev=>{
     if(document.body.classList.contains("rd-gv-open")){
       const inField=ev.target&&ev.target.matches&&ev.target.matches("input,textarea,[contenteditable]");
-      if(ev.key==="Escape")viewClose();
+      if(ev.key==="Escape"){
+        const ms=$("rd-gv-more-sheet");if(ms&&!ms.hidden){ms.hidden=true;return;}
+        const rp=$("rd-gv-reuse-pop");if(rp&&!rp.hidden){rp.hidden=true;return;}
+        viewClose();
+      }
       else if(!inField&&ev.key==="ArrowLeft")viewOpen(galIdx-1);
       else if(!inField&&ev.key==="ArrowRight")viewOpen(galIdx+1);
       return;
     }
-    if(document.body.classList.contains("rd-gal-open")&&ev.key==="Escape")galClose();
+    if(document.body.classList.contains("rd-gal-open")&&ev.key==="Escape"){
+      if(galSel){selMode(false);return;}
+      galClose();
+    }
   });
   let swX=null,swY=null,swId=null;
   document.addEventListener("pointerdown",ev=>{if(ev.target.closest&&ev.target.closest("#rd-gv-stage")&&!ev.target.closest(".rd-gv-nav")){swX=ev.clientX;swY=ev.clientY;swId=ev.pointerId;}},{passive:true});
