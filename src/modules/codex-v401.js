@@ -1,6 +1,7 @@
 /* v4.0.1: 태그 도감 (4.1만 일반·메타·NAI V5) + 스튜디오 칩 내부 편집·가중치·칩 추가 */
 (function installMb401Codex(){
  const {$,button,ep,mb313Dialog,node}=window._mbWsUi||{};
+ const {TAB_SEARCH_META,KO_SYNONYM_MAP,EXTRA_W2_KO_SYN,HARD_JUNK,VIRTUAL_RULES,SUB_TAB,classifyTag,GENERIC_RECENT_KO,GENERIC_DISPLAY_KO,META_KW_NOISE,META_KW_SOFT,SUB_FILTERS,SUB_BUCKET_RE,matchPureSubBucket}=window.MB_CODEX_TAXONOMY;
  const CODEX_URL='./codex/core_general_meta.json';
  const KO_OVERRIDE_URL='./codex/ko-override-v1.json';
  const KO_OVERRIDE_CACHE_KEY='mb_ko_override_v1';
@@ -3329,74 +3330,7 @@
   }
 
   let tabChipSeq=0;
-  const TAB_SEARCH_META={
-   pose:{
-    label:'체위',
-    placeholder:'체위 검색',
-    quick:[['sex','성행위'],['vaginal','질내 결합'],['anal','애널'],['double penetration','이중 삽입'],['missionary','정상위'],['doggystyle','후배위'],['cowgirl position','기승위'],['standing sex','입위'],['fellatio','펠라치오'],['sitting on face','안면기승'],['mating press','교배 프레스'],['spitroast','스핏로스트']],
-    cats:['pose'],subs:['interaction','combat']
-   },
-   shot:{
-    label:'샷·구도',
-    placeholder:'카메라 · 구도 검색',
-    quick:[['cowboy shot','반신 샷'],['upper body','상반신'],['full body','전신'],['close-up','클로즈업'],['wide shot','와이드 샷'],['straight-on','정면'],['from side','측면'],['from behind','후방'],['from above','부감 (위에서)'],['from below','로우앵글'],['pov','1인칭 POV'],['dutch angle','기울임 구도']],
-    cats:['pose','other'],subs:['camera','layout']
-   },
-   cloth:{
-    label:'의상',
-    placeholder:'의상 · 속옷 검색',
-    quick:[['school uniform','교복'],['lingerie','란제리'],['thighhighs','니삭스'],['kimono','기모노'],['apron','앞치마'],['swimsuit','수영복']],
-    cats:['clothing'],subs:[]
-   },
-   expr:{
-    label:'표정·시선',
-    placeholder:'표정 · 시선 검색',
-    quick:[['blush','홍조'],['ahegao','아헤가오'],['half-closed eyes','반쯤 감은 눈'],['tears','눈물'],['open mouth','벌린 입'],['looking at viewer','정면 시선'],['looking back','뒤돌아봄'],['flustered','당황'],['smile','미소'],['biting own lip','입술 깨물기']],
-    cats:['pose','appearance'],subs:['expression','eyes']
-   },
-   undress:{
-    label:'탈의·노출',placeholder:'탈의·노출 검색',cats:['clothing'],subs:[],
-    quick:[['nude','알몸'],['completely nude','완전 나체'],['topless','상의 탈의'],['bottomless','하의 탈의'],['skirt lift','치마 들침'],['clothes lift','옷 올림'],['panty pull','팬티 내림'],['panties aside','팬티 젖힘'],['partially undressed','반탈의'],['open clothes','열린 옷'],['torn clothes','찢어진 옷'],['no panties','노팬티']]
-   },
-   action:{
-    label:'동작',placeholder:'동작 · 자세 검색',cats:['pose'],subs:[],
-    quick:[['arms up','양팔 들기'],['hands up','두 손 들기'],['arms behind back','뒷짐·결박'],['sheet grab','시트 움켜쥠'],['covering breasts','가슴 가리기'],['spread legs','다리 벌림'],['legs up','다리 들기'],['leg lock','다리 감싸기'],['all fours','네발 자세'],['kneeling','무릎 꿇기'],['squatting','쪼그려 앉기'],['arched back','허리 아치']]
-   },
-   uc:{
-    label:'제외 (UC)',placeholder:'제외할 태그 검색',cats:['other'],subs:[],
-    quick:[['censored','검열'],['mosaic censoring','모자이크'],['bar censor','검은 막대'],['watermark','워터마크'],['speech bubble','말풍선'],['lowres','저해상도'],['bad anatomy','인체 오류'],['bad hands','손 오류'],['simple background','단순 배경'],['monochrome','흑백'],['comic','만화'],['blurry','흐림']]
-   },
-   fx:{
-    label:'효과',
-    placeholder:'체액 · 효과 검색',
-    quick:[['sweat','땀'],['cum','정액'],['pussy juice','애액'],['saliva','타액 · 침'],['heavy breathing','거친 숨'],['steam','수증기 · 김'],['wet','젖음'],['motion lines','모션 라인'],['depth of field','피사계 심도'],['lens flare','렌즈 플레어']],
-    cats:['pose','appearance'],subs:['physiological','kinetic','anatomy']
-   },
-   env:{
-    label:'배경',
-    placeholder:'장소 · 배경 검색',
-    quick:[['bedroom','침실'],['on bed','침대 위'],['hotel room','호텔 룸'],['bathroom','욕실'],['classroom','교실'],['onsen','온천'],['couch','소파'],['desk','책상'],['window','창문'],['mirror','거울']],
-    cats:['scenery','equipment','creature'],subs:['setting','props','handheld','weapon','animal']
-   },
-   light:{
-    label:'조명·분위기',
-    placeholder:'조명 · 분위기 검색',
-    quick:[['backlighting','역광'],['shadow','그림자'],['sunlight','햇빛'],['sunset','노을 · 석양'],['night','밤'],['dim lighting','어두운 조명'],['moonlight','달빛'],['rain','비'],['glowing','빛남'],['scenery','풍경·배경']],
-    cats:['scenery','nai_v5'],subs:['atmosphere','shading','style','complexity']
-   },
-   cloth_all:{
-    label:'의상·노출',
-    placeholder:'의상·탈의 검색',
-    quick:[['school uniform','교복'],['lingerie','란제리'],['thighhighs','니삭스'],['swimsuit','수영복'],['nude','알몸'],['topless','상의 탈의'],['skirt lift','치마 들침'],['open clothes','열린 옷']],
-    cats:['clothing'],subs:[]
-   },
-   all:{
-    label:'전체 검색',
-    placeholder:'4.1만 전체 도감 검색',
-    quick:[['highres','고해상도'],['absurdres','초고해상도'],['scenery','풍경·배경'],['solo','단독'],['1girl','여캐 1명'],['hetero','남녀 결합'],['yuri','백합'],['tentacles','촉수']],
-    cats:[],subs:[]
-   }
-  };
+  /* TAB_SEARCH_META moved to src/modules/codex-taxonomy.js */
   const personTabs=['cloth','undress','cloth_all','pose','expr','action','fx','shot'];
   const charOnlyTabs=['cloth','undress','cloth_all','expr'];
   const allDefaultTabs=['pose','shot'];
@@ -3647,141 +3581,7 @@
    return out;
   }
   const IS_CHO_ONLY_RE=/^[ㄱ-ㅎ\s]+$/;
-  const KO_SYNONYM_MAP = {
-   '도기':['doggystyle','standing doggystyle'],'도기스타일':['doggystyle','standing doggystyle'],
-   '카우걸':['cowgirl position'],'미셔너리':['missionary'],'핸드잡':['handjob'],
-   '페니스':['penis'],'자지':['penis'],'보지':['pussy'],'클리':['clitoris'],'클리토리스':['clitoris'],
-   '유두':['nipples'],'젖꼭지':['nipples'],'사정':['ejaculation','cum'],'트윈테일':['twintails'],'포니테일':['ponytail'],
-  // 1) 체위 · 성행위
-  '섹스':['sex','vaginal'], '성행위':['sex','vaginal'], '삽입':['vaginal'],
-  '질내':['vaginal'], '질내삽입':['vaginal'], '질내결합':['vaginal'],
-  '애널':['anal'], '항문':['anal'], '이중삽입':['double penetration'], '양면삽입':['spitroast'],
-  '정상위':['missionary'], '후배위':['doggystyle','sex from behind'], '뒤치기':['doggystyle','sex from behind'],
-  '뒷치기':['doggystyle','sex from behind'], '기승위':['cowgirl position'], '역기승위':['reverse cowgirl position'],
-  '입위':['standing sex'], '서서':['standing sex','standing'], '벽치기':['against wall','standing sex'],
-  '프레스':['mating press'], '교배프레스':['mating press'], '측위':['spooning'], '엎드려':['prone bone','on stomach'],
-  '대면좌위':['girl on top','sitting on lap'], '연꽃':['lotus position'],
-  '펠라':['fellatio'], '펠라치오':['fellatio'], '구강':['fellatio','oral'], '립서비스':['fellatio'], '딥스로트':['deepthroat','irrumatio'],
-  '안면기승':['sitting on face'], '얼굴앉기':['sitting on face'], '커닐':['cunnilingus'], '쿤닐':['cunnilingus'],
-  '파이즈리':['paizuri'], '가슴치기':['paizuri'], '수음':['handjob'], '손장난':['handjob'], '풋잡':['footjob'],
-  '핑거링':['fingering'], '자위':['masturbation'], '난교':['group sex','gangbang'], '쓰리섬':['threesome','mmf threesome'],
-  '촉수':['tentacles','tentacle sex'], '촉수플':['tentacle sex','tentacles'], '결박':['bound','shibari','bondage'],
-  '본디지':['bondage','shibari'], '구속':['bound','bondage'], '스팽킹':['spanking'],
-  '키스':['kiss','french kiss'], '딥키스':['french kiss','kiss'], '백허그':['hug from behind'], '뒤에서안기':['hug from behind'], '포옹':['hug'],
-  '애무':['groping'], '가슴만지기':["grabbing another's breast"], '사후':['after sex','afterglow'],
-  '질싸':['cum in pussy'], '콘돔':['condom'], '딜도':['dildo'], '바이브':['vibrator'], '분수':['female ejaculation'],
-
-  // 2) 샷 · 카메라 · 구도
-  '반신':['cowboy shot','upper body'], '카우보이':['cowboy shot'], '상반신':['upper body','cowboy shot'],
-  '하반신':['lower body'], '전신':['full body'], '풀샷':['full body'], '얼굴':['portrait','close-up'],
-  '클로즈업':['close-up'], '초근접':['close-up'], '와이드':['wide shot'], '원경':['wide shot'],
-  '1인칭':['pov','pov hands'], '시점':['pov'], '정면':['straight-on'],
-  '측면':['from side','profile'], '옆에서':['from side'], '옆모습':['from side','profile'], '옆얼굴':['profile'],
-  '후방':['from behind'], '뒤에서':['from behind'], '뒷모습':['from behind'],
-  '부감':['from above'], '위에서':['from above'], '하이앵글':['from above'],
-  '로우앵글':['from below'], '아래서':['from below'], '아래에서':['from below'],
-  '기울임':['dutch angle'], '더치앵글':['dutch angle'], '아웃포커싱':['depth of field','blurry background'],
-  '보케':['bokeh','depth of field','shallow depth of field'], '어안':['fisheye'],
-  '탑다운':['from directly above','top-down','overhead shot','from above'], '탑다운뷰':['from directly above','top-down','overhead shot','from above'],
-  '오버헤드':['overhead shot','from directly above','from above'], '버즈아이':["bird's-eye view",'from above'],
-  '웜즈아이':["worm's-eye view",'from below'], '아이레벨':['eye-level'], '쿼터뷰':['isometric'],
-  '시네마틱':['cinematic composition','widescreen'], '광각':['wide-angle lens'], '망원':['telephoto lens'],
-
-  // 3) 의상 · 속옷 · 소품
-  '교복':['school uniform','serafuku'], '세라복':['serafuku'], '메이드':['maid','maid headdress'],
-  '바니걸':['playboy bunny'], '수영복':['swimsuit','bikini'], '비키니':['bikini'],
-  '스쿠미즈':['school swimsuit'], '레오타드':['leotard'], '기모노':['kimono','japanese clothes'],
-  '유카타':['yukata'], '치파오':['china dress'], '드레스':['dress'], '원피스':['dress'],
-  '치마':['skirt','pleated skirt','miniskirt'], '셔츠':['shirt','white shirt'], '반바지':['shorts'],
-  '정장':['suit','business suit'], '오피스':['office lady','pencil skirt'], '간호사':['nurse'],
-  '수녀':['nun'], '무녀':['miko'], '앞치마':['apron'], '갑옷':['armor'],
-  '속옷':['underwear','lingerie','panties','bra'], '란제리':['lingerie'], '팬티':['panties'], '브라':['bra'],
-  '스타킹':['pantyhose','thighhighs'], '검스':['black pantyhose','black thighhighs'], '흰스':['white pantyhose','white thighhighs'],
-  '니삭스':['thighhighs','kneehighs'], '망사':['fishnets','fishnet pantyhose'], '가터':['garter straps','garter belt'],
-  '초커':['choker'], '안경':['glasses'], '선글라스':['sunglasses'], '안대':['eyepatch','blindfold'], '마스크':['mouth mask','mask'],
-
-  // 4) 탈의 · 노출
-  '알몸':['nude','completely nude'], '전라':['completely nude','nude'], '누드':['nude'],
-  '상탈':['topless'], '상의탈의':['topless'], '하탈':['bottomless'], '하의탈의':['bottomless'],
-  '반탈의':['partially undressed','clothes pull'], '탈의':['undressing','partially undressed'],
-  '치마들침':['skirt lift'], '옷올림':['clothes lift','shirt lift'], '팬티젖힘':['panties aside'],
-  '팬티내림':['panty pull'], '노브라':['no bra'], '노팬티':['no panties'],
-  '찢어진옷':['torn clothes'], '시스루':['see-through clothes'], '젖은옷':['wet clothes'],
-  '흐트러짐':['disheveled','messy hair'], '유두노출':['nipples','nipple slip'], '가슴골':['cleavage'],
-  '옆가슴':['sideboob'], '밑가슴':['underboob'], '유륜':['areolae'], '음모':['pubic hair'], '살눌림':['skindentation'],
-
-  // 5) 표정 · 시선 · 입
-  '홍조':['blush'], '부끄':['blush','embarrassed'], '당황':['flustered','embarrassed'],
-  '아헤가오':['ahegao'], '떡실신':['ahegao','mind break','rolling eyes'], '절정':['orgasm','ahegao'],
-  '눈물':['tears','crying'], '울음':['crying','tears'], '미소':['smile'], '웃음':['smile','grin'],
-  '무표정':['expressionless'], '경멸':['disgust'], '혐오':['disgust'],
-  '반감은눈':['half-closed eyes'], '감은눈':['closed eyes'], '윙크':['one eye closed'],
-  '하트눈':['heart-shaped pupils'], '풀린눈':['empty eyes','rolling eyes'],
-  '혀내밀기':['tongue out'], '벌린입':['open mouth'], '입술깨물기':['biting own lip'],
-  '시선':['looking at viewer','looking back'], '뒤돌아보기':['looking back'], '정면시선':['looking at viewer'],
-
-  // 6) 동작 · 자세 · 팔다리
-  '다리벌림':['spread legs'], 'm자':['m legs','spread legs'], '네발':['all fours'],
-  '무릎꿇기':['kneeling'], '쪼그려':['squatting'], '눕기':['lying','on back'], '앉기':['sitting'],
-  '허리아치':['arched back'], '숙이기':['leaning forward','bent over'],
-  '양팔들기':['arms up','hands up'], '뒷짐':['arms behind back'], '팔짱':['crossed arms'],
-  '시트잡기':['sheet grab'], '가슴가리기':['covering breasts'], '브이':['peace sign','v'], '깍지':['interlocked fingers'],
-
-  // 7) 캐릭터 특성 · 종족 · 상대
-  '후타':['futanari'], '후타나리':['futanari'], '백합':['yuri'], '거유':['large breasts','huge breasts'],
-  '폭유':['huge breasts','gigantic breasts'], '빈유':['small breasts','flat chest'],
-  '가슴':['breasts','large breasts'], '엉덩이':['ass'], '허벅지':['thighs'], '발':['feet','barefoot'],
-  '임신':['pregnant'], '고양이귀':['cat ears','cat girl'], '여우귀':['fox ears','fox girl'],
-  '엘프':['elf','pointy ears'], '악마':['demon girl','demon horns'], '헤일로':['halo'],
-  '오크':['orc'], '고블린':['goblin'], '근육남':['muscular male'], '아저씨':['old man','ugly bastard'],
-  '거구':['giant','size difference'], '몬스터':['monster'], '슬라임':['slime (substance)'], '수인':['furry','furry male'],
-  '얼굴가림':['faceless male'], '금발':['blonde hair'], '은발':['grey hair','white hair'], '흑발':['black hair'],
-
-  // 8) 체액 · 효과 · 배경 · 조명 · UC
-  '땀':['sweat'], '정액':['cum'], '질내사정':['cum in pussy'], '얼굴사정':['facial'],
-  '애액':['pussy juice'], '침':['saliva','drooling'], '타액':['saliva','saliva trail'], '김':['steam'],
-  '침대':['on bed','bed','bedroom'], '침실':['bedroom'], '호텔':['hotel room','love hotel'],
-  '욕실':['bathroom'], '화장실':['bathroom','toilet'], '교실':['classroom'], '온천':['onsen'],
-  '소파':['couch'], '책상':['desk'], '거울':['mirror'], '창문':['window'],
-  '역광':['backlighting'], '노을':['sunset'], '석양':['sunset'], '밤':['night'], '달빛':['moonlight'],
-  '비':['rain','wet'], '어두운조명':['dim lighting','dark'], '그림자':['shadow'],
-  '투명배경':['transparent background'], '단색배경':['simple background','white background'],
-  '모자이크':['mosaic censoring','censored'], '검열':['censored','bar censor'], '워터마크':['watermark']
-  };
-  const HARD_JUNK=/(?:^|_)(?:commentary|translation_request|translated|check_translation|partially_translated|bad_(?:id|pixiv_id|twitter_id|link|source)|source_request|non-web_source|commission|variant_set|image_sample|md5_mismatch|revision|rescan|upscaled|check_commentary|missing_commentary|untranslatable_commentary|photoshop_\(medium\)|clip_studio_paint|ibispaint|procreate|paid_reward|patreon_reward|fanbox_reward|gumroad_reward|skeb_commission|username|twitter_logo|weibo_logo|patreon_logo|web_address|credits|credits_page|creator_connection|artist_self-reference|check_character|tagme|third-party_edit|artist_request|copyright_request|absurd_filesize)(?:$|_)/;
-  const VIRTUAL_RULES=[
-   ['uc',/^(?:censored|bar_censor|mosaic_censoring|convenient_censoring|watermark|signature|artist_name|artist_logo|character_signature|dated|lowres|worst_quality|bad_quality|bad_anatomy|bad_hands|extra_digits|fewer_digits|extra_limbs|jpeg_artifacts|scan_artifacts)$/],
-   ['env',/^portrait_\(object\)$/],
-   ['action',/^top-down_bottom-up$/],
-   ['shot',/^(?:full_body|upper_body|lower_body|cowboy_shot|close-up|portrait|wide_shot|absurdly_wide_shot|very_wide_shot|medium_shot|dutch_angle|isometric|from_(?:front|side|behind|above|below|directly_above)|pov(?:_.*)?|.*_out_of_frame|cropped_(?:torso|legs|shoulders|head|arms|arm|body|face|hands|feet|wings|tail|hair)|.*_focus|tachi-e|profile|straight-on|depth_of_field|blurry_background|fisheye|4koma|2koma|3koma|split_screen|borderless_panels|letterboxed|pillarboxed|inset_border|fading_border|reference_sheet|multiple_views|side-by-side|symmetry|negative_space|split_crop)$/],
-   ['env',/^(?:mirror_sex|car_sex|public_sex|underwater_sex)$/],
-   ['cloth',/^(?:clothed_sex)$/],
-   ['expr',/^(?:emotionless_sex|rough_sex|stealth_sex)$/],
-   ['action',/^(?:legs_wrapped_around_waist|folded_legs|exhibitionism|bestiality)$/],
-   ['pose',/(?:^|_)(?:sex|vaginal|anal|oral|fellatio|cunnilingus|paizuri|handjob|footjob|fingering|fisting|spitroast|cowgirl|missionary|doggystyle|facesitting|penetration|threesome|foursome|gangbang|group_sex|irrumatio|frottage|grinding|masturbation|bondage|shibari|bound(?:_.*)?|restraint|tentacle_sex|after_sex|69|mating_press|piledriver|spooning|prone_bone|standing_carry|pressed_against_glass|bent_over_desk)(?:$|_)/],
-   ['action',/(?:^|_)(?:grab|grabbing|groping|touching|choking|strangling|spanking|slapping|hitting|kissing|kiss|hug|hugging|embrace|holding_hands|hand_on|hair_pull|pulling_another's)(?:_|$)/],
-   ['undress',/(?:^|_)(?:nude|naked|topless|bottomless|undress(?:ed|ing)?|clothes_lift|skirt_lift|dress_lift|shirt_lift|panty_pull|pants_pull|shorts_pull|bra_pull|bra_lift|panties_aside|panties_down|panties_around_one_leg|clothes_pull|clothes_tug|unzipped|open_clothes|open_shirt|open_jacket|open_coat|open_kimono|open_robe|unbuttoned|disheveled|torn_clothes|ripped_.*|no_bra|no_panties|underwear_only|areola_slip|nipple_slip|strap_slip|wardrobe_malfunction|crotchless|exposed_.*|bare_shoulders|off_shoulder|see-through|half_undressed|lifted_hem|slipped_strap|clinging_fabric|sheer_fabric|translucent_clothes|damp_clothes|rumpled_clothes|body_contour)(?:$|_)/],
-   ['expr',/^(?:looking_.*|eye_contact|averting_eyes|sideways_glance|staring|streaming_tears|ahegao|upper_teeth_only|lower_teeth_only|biting_own_lip|heavy_breathing)$/],
-   ['action',/^(?:hands_up|hands_behind_back|arm_up|arms_up|arms_behind_back|head_rest|leg_lock|grabbing_own_.*|grabbing_sheets|holding_(?!hands$).*|reaching_.*|hugging_object)$/],
-   ['action',/(?:^|_)(?:sucking|licking|biting|fondling|caressing|tweaking|pinching|nipple_tweak|nipple_pull|nipple_pinch|nipple_rub|nipple_stimulation|breast_squeeze|breast_grab|breast_press)(?:_|$)/],
-   ['fx',/^(?:blurry|blurry_foreground|motion_blur|motion_lines|speed_lines|chromatic_aberration|bokeh|wet|wet_clothes|wet_skin|steam|sweat|cum(?:_.*)?|pussy_juice(?:_.*)?|saliva(?:_.*)?|drooling|stomach_bulge|body_blush|hickey|bite_mark)$/],
-   ['cloth',/^(?:kimono|apron|armor|maid|fur_trim|buttons|detached_collar|dougi|school_uniform|lingerie|swimsuit|bikini|aqua_bow)$/],
-   ['char',/^(?:halo|futanari|horse_girl|cat_girl|fox_girl|wolf_girl|demon_girl|yuri|makeup|piercing|tattoo|.*_ears|.*_tail|.*_horns|.*_wings|erune|viera|zora|squirrel_girl)$/],
-   ['env',/^(?:transparent_background|on_bed|on_couch|on_floor|on_table|on_chair|on_grass|on_bench|in_bed|in_water|in_pool|in_bathtub)$/],['light',/^(?:highres|absurdres|official_art)$/]
-  ];
-  const SUB_TAB={atmosphere:'light',style:'light',complexity:'light',era:'light',shading:'light',
-   interaction:'action',camera:'shot',expression:'expr',eyes:'expr',gesture:'action',posture:'action',
-   kinetic:'action',combat:'action',physiological:'fx',layout:'uc',unclassified:'other',
-   anatomy:'char',hair:'char',demographics:'char',animal:'char',appearance:'char'};
-  function classifyTag(k,cat,sub){
-   if(k==='uncensored')return {vtab:'other',isJunk:false};
-   const hit=VIRTUAL_RULES.find(([,re])=>re.test(k))?.[0];
-   const hard=HARD_JUNK.test(k)||cat==='other'&&(sub==='copyright'||sub==='character'&&/^(?:character_name|borrowed_character|name_connection|historical_name_connection|object_namesake|character_request)$/.test(k));
-   const base=cat==='clothing'?'cloth':k==='fur_dataset'?'char':SUB_TAB[sub]||'env';
-   const vtab=hit||(cat==='other'&&!SUB_TAB[sub]?'other':base);
-   const isJunk=hard?!['uc','env','light','char','cloth'].includes(hit):!hit&&cat==='other'&&['meta','character','artist','copyright'].includes(sub);
-   return {vtab,isJunk};
-  }
+  /* KO_SYNONYM_MAP, HARD_JUNK, VIRTUAL_RULES, SUB_TAB, classifyTag moved to src/modules/codex-taxonomy.js */
   let smartByTag=new Map();
   const ensureSmartIndex=()=>state.loaded?state.idx:[];
   const recentKey='mb_search_recent_v1';
@@ -3793,38 +3593,7 @@
    recent=[key,...recent.filter(t=>t!==key)].slice(0,50);
    try{localStorage.setItem(recentKey,JSON.stringify(recent));}catch(_){}
   }
-  const EXTRA_W2_KO_SYN={
-   '수영복':['swimsuit','bikini','school swimsuit','one-piece swimsuit'],
-   '비키니':['bikini','string bikini','side-tie bikini bottom'],
-   '교복':['school uniform','serafuku','sailor collar','blazer'],
-   '메이드':['maid','maid headdress','maid apron'],
-   '안경':['glasses','round eyewear','semi-rimless eyewear'],
-   '트윈테일':['twintails','low twintails'],
-   '포니테일':['ponytail','high ponytail','side ponytail'],
-   '침대':['bed','on bed','pillow','bed sheet'],
-   '해변':['beach','ocean','sand','wave'],
-   '바다':['ocean','beach','water','horizon'],
-   '카페':['cafe','coffee','cup'],
-   '잠옷':['pajamas','nightgown','negligee'],
-   '스타킹':['thighhighs','pantyhose','stockings'],
-   '가터벨트':['garter belt','garter straps'],
-   '고양이귀':['cat ears','animal ears','cat girl'],
-   '여우귀':['fox ears','animal ears','fox girl'],
-   '천사':['angel','angel wings','halo'],
-   '악마':['demon','demon horns','demon wings','demon tail'],
-   '클로즈업':['close-up','portrait','face focus'],
-   '전신':['full body','standing'],
-   '반신':['upper body','cowboy shot'],
-   '로우앵글':['from below','low angle'],
-   '하이앵글':['from above','high angle'],
-   '뒤태':['from behind','looking back','back'],
-   '옆모습':['from side','profile'],
-   '땀':['sweat','sweatdrop','wet skin'],
-   '네온':['neon lights','cyberpunk','glowing'],
-   '옥상':['rooftop','fence','sky'],
-   '도서관':['library','bookshelf','book'],
-   '신사':['shrine','torii']
-  };
+  /* EXTRA_W2_KO_SYN moved to src/modules/codex-taxonomy.js */
   const VERIFIED_SEARCH_ALIASES=(typeof mb5101SearchAliases!=='undefined'&&mb5101SearchAliases)?mb5101SearchAliases:{};
   const UNIFIED_KO_SYN={__proto__:null};
   const mergeSynMap=(src,front=false)=>{
@@ -4226,10 +3995,7 @@
    mb560Top.set('cloth_all',[...(mb560Top.get('cloth')||[]),...(mb560Top.get('undress')||[])].sort(byPop));
   }
 
-  const GENERIC_RECENT_KO=new Set(['성행위','소매','손자세','팔자세','다리자세','앉기','서기','눕기','체위','망토','테두리']);
-  const GENERIC_DISPLAY_KO=new Set(['소매','장갑','원피스','포니테일','성행위','손자세','팔자세','다리자세','앉기','서기','눕기','체위','망토','테두리','신발','모자','치마','바지','셔츠','드레스','머리','눈','표정']);
-  const META_KW_NOISE=new Set(['개념그룹','사물그룹','신체특징','일반태그','기타태그','카테고리','메타태그','의상그룹','패션그룹','신체그룹','상황그룹','행위그룹','신체부위','의상상태','신체강조']);
-  const META_KW_SOFT=new Set(['의상','포즈','행위','교복','모자','액세서리','리본','배경','소품','표정','동작','신체','의복','액션','텍스트','격투기술','강조','노출','상태','자세','장소','장식','학교 교복','별자리 기호','눈 특징','머리 장식','머리장식','헤어스타일','피부색','옷깃','디자인','도구','직업','위치','용기','설정','테마','색상테마','눈표현','입표현','행위 이후','들기','무늬','색상','레그웨어','효과','종족','성격','나이','신체표현','배경요소']);
+  /* GENERIC_RECENT_KO, GENERIC_DISPLAY_KO, META_KW_NOISE, META_KW_SOFT moved to src/modules/codex-taxonomy.js */
   function cleanKoTokens(raw,tag){
    const foldTag=mb560Query.fold(tag||'');
    const seen=new Set(),out=[],soft=[];
@@ -6214,106 +5980,13 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
    host.classList.toggle('mb550-tab-searching',searching);
    if(resetScroll&&searching&&host.scrollTop!==0)host.scrollTop=0;
   }
-  const SUB_FILTERS={
-   char:[['연령·성별','@char:demo'],['체형·신체','@char:body'],['종족·귀·꼬리','@char:race'],['머리·헤어','@char:hair'],['눈·얼굴','@char:face']],
-   cloth:[['속옷·수영복','@cloth:inner'],['원피스·세트',['outfit']],['상의',['top']],['하의',['bottom']],['스타킹·양말',['legwear']],['신발',['footwear']],['머리장식',['headwear']],['안경·장식',['eyewear','accents']]],
-   undress:[['전신 노출·누드','@undress:nude'],['상의 탈의·젖힘','@undress:top'],['하의·속옷 탈의','@undress:bottom'],['옷 찢어짐·흐트러짐','@undress:torn'],['비침·밀착','@undress:sheer']],
-   pose:[['기본·삽입','@pose:basic'],['정상위','@pose:missionary'],['후배위','@pose:doggy'],['기승위','@pose:cowgirl'],['오럴','@pose:oral'],['가슴·손·발','@pose:hand_foot'],['입위·좌위','@pose:stand_sit'],['애널','@pose:anal'],['단독·자위','@pose:solo'],['다인·그룹','@pose:group'],['결박·속박','@pose:bondage'],['사후','@pose:after']],
-   action:[['상체·전신','@action:body'],['팔·손','@action:arm'],['다리·발','@action:leg'],['머리·얼굴','@action:head'],['이동·전투','@action:move']],
-   expr:[['감정·표정','@expr:mood'],['눈·시선','@expr:eyes'],['입·혀','@expr:mouth'],['홍조·눈물','@expr:blush']],
-   shot:[['거리·프레이밍','@shot:dist'],['앵글·시점(POV)','@shot:angle'],['부위 포커스','@shot:focus'],['렌즈·심도','@shot:lens']],
-   env:[['실내·방','@env:indoor'],['야외·자연','@env:outdoor'],['도시·시설','@env:urban'],['가구·소품',['props']],['소지품·무기',['handheld','weapon']]],
-   light:[['조명·빛','@light:lighting'],['색감·채색','@light:color'],['연출·질감',['style']],['날씨·시간대','@light:weather'],['V5 전용',['nai_v5']]],
-   fx:[['체액·사정','@fx:fluid'],['땀·김·젖음','@fx:sweat'],['신체 반응·자국','@fx:body'],['화면 효과','@fx:screen']],
-   uc:[['검열·모자이크','@uc:censor'],['품질·작화 붕괴','@uc:quality'],['인체·손가락 오류','@uc:anatomy'],['텍스트·레이아웃','@uc:layout'],['색감·노이즈','@uc:color']]
-  };
-  const SUB_BUCKET_RE={
-   'char:hair':/(?:^|[-_])(?:hair|bangs|ponytail|twintails|braid|braids|ahoge|bun|buns|bob_cut|hime_cut|drill|drills|sidelocks|bald)(?:$|[-_])/,
-   'char:face':/(?:^|[-_])(?:eye|eyes|pupil|pupils|sclera|eyelash|eyelashes|eyebrow|eyebrows|freckle|freckles|mole|fang|fangs|makeup|lipstick|scar|scars|face|cheek|cheeks|earring|earrings)(?:$|[-_])/,
-   'char:body':/(?:^|[-_])(?:breast|breasts|chest|cleavage|nipple|nipples|thigh|thighs|hip|hips|ass|butt|waist|navel|abs|muscle|muscular|skin|tan|tanned|tanlines|tall|petite|plump|curvy|slender|futanari|penis|pussy|armpit|armpits|collarbone|back|shoulder|shoulders|foot|feet|toe|toes|finger|fingers|nail|nails|body)(?:$|[-_])/,
-   'char:race':/(?:^|[-_])(?:ears|tail|tails|horn|horns|wing|wings|halo|elf|demon|angel|kemonomimi|furry|cat_girl|fox_girl|wolf|bunny|dragon|vampire|orc|goblin|monster|mermaid|oni|kitsune|alien|android|cyborg|robot|animal)(?:$|[-_])/,
-   'char:demo':/^(?!.*(?:old_woman|wonder_woman|trans_woman)).*?(?:^(?:[1-9]\d*\+?)?(?:girls?|boys?)$|(?:^|_)(?:woman|man|male|female|solo|multiple_girls|multiple_boys|couple|loli|shota|milf|mature|older|young|age|child|adult|dark-skinned|pale_skin)(?:$|_))/,
-   'cloth:inner':/^(?!.*cosplay).*?(?:^|[-_])(?:underwear|panties|bra|lingerie|swimsuit|bikini|leotard|bodysuit|babydoll|negligee|corset|garter|thong|fundoshi|bloomers|boxers|briefs)(?:$|[-_])/,
-   'undress:nude':/^(?!.*(?:no_brand|filipino_clothes|cospenis|cospussy)).*?(?:^|[-_])(?:nude|completely_nude|naked|no_clothes|no_panties|no_bra|bottomless|topless|nipples|areolae|pussy|penis|pubic_hair|uncensored)(?:$|[-_])/,
-   'undress:top':/(?:shirt_lift|clothes_lift|dress_lift|bra_lift|bra_pull|clothes_pull|clothes_tug|open_shirt|open_jacket|open_coat|open_kimono|open_robe|open_clothes|off_shoulder|cleavage|sideboob|underboob|breasts_out|one_breast_out|strap_slip|unbuttoned)/,
-   'undress:bottom':/(?:panties_aside|panties_down|panties_around|pants_down|skirt_lift|skirt_hold|pantyshot|crotchless|zipper|unzipped|pulling_down|pulled_down)/,
-   'undress:torn':/(?:^|_)(?:torn|ripped|damaged|disheveled|wardrobe_malfunction|strap_slip|nipple_slip|areola_slip|falling_off|untied|loose_clothes|loose_shirt|messy_clothes|undressing|removing)(?:$|_)/,
-   'undress:sheer':/^(?!.*(?:tights_day|tightrope)).*?(?:^|[-_])(?:see-through|sheer|transparent|wet_clothes|translucent|tight|skin-tight|latex|clingy|body_contour|nipple_poke)(?:$|[-_])/,
-   'pose:basic':/^(?:sex|vaginal|penetration|imminent_penetration|imminent_vaginal|deep_penetration|implied_sex|hetero|sexual_intercourse|vaginal_penetration|insertion|consensual_sex)$/,
-   'pose:missionary':/(?:^|_)(?:missionary|mating_press|piledriver_\(sex\)|anvil_position)(?:$|_)/,
-   'pose:doggy':/^(?!.*(?:fingering|footjob|masturbation)).*?(?:^|_)(?:doggystyle|from_behind|all_fours|bent_over|spit_roast|standing_sex_from_behind|prone_bone)(?:$|_)/,
-   'pose:cowgirl':/(?:^|_)(?:cowgirl_position|reverse_cowgirl_position|squatting_cowgirl_position|reverse_squatting_cowgirl_position|girl_on_top|woman_on_top|amazon_position|reverse_amazon_position|dildo_riding|belly_riding|riding_person)(?:$|_)/,
-   'pose:oral':/(?:^|_)(?:fellatio|blowjob|deepthroat|irrumatio|cunnilingus|69|sixty-nine|facesitting|oral|licking_penis|licking_pussy|testicle_sucking|double_fellatio|gangbang_oral|autofellatio|auto_fellatio|autocunnilingus)(?:$|_)/,
-   'pose:hand_foot':/(?:^|_)(?:paizuri|titfuck|handjob|footjob|thigh_sex|intercrural|buttjob|grinding|fingering|fisting|frottage|tribadism|breast_press|double_handjob|double_paizuri|autopaizuri|autofootjob)(?:$|_)/,
-   'pose:stand_sit':/(?:^|_)(?:standing_sex|standing_sex_from_behind|standing_carry|sitting_sex|lap_sex|lotus_position|half_lotus_position|suspended_congress|reverse_suspended_congress|spooning|spooning_sex|wall_sex|desk_sex|chair_sex|pressed_against_glass|bent_over_desk|pinned_against_wall)(?:$|_)/,
-   'pose:anal':/^(?!anal_autograph$|anal_wink$).*(?:^|_)(?:anal|double_penetration|triple_penetration|pegging|butt_plug|prostate|enema|a2m)(?:$|_)/,
-   'pose:solo':/(?:^|_)(?:masturbation|dildo|vibrator|sex_toy|sex_machine|milking_machine|breeding_machine|self_fondle|clitoral_stimulation|object_insertion|tentacle_sex|tentaclejob)(?:$|_)/,
-   'pose:group':/(?:^|_)(?:group_sex|threesome|foursome|gangbang|orgy|spitroast|spit_roast|double_vaginal|reverse_gangbang)(?:$|_)/,
-   'pose:bondage':/(?:^|_)(?:bound|bondage|shibari|restraint|restrained|tied_up|hogtie|suspension_bondage|rope_bondage)(?:$|_)/,
-   'pose:after':/(?:^|_)(?:after_sex|after_vaginal|after_anal|after_oral|after_masturbation|cum_overflow|used_condom|exhausted|post-coital|resting|sleeping_together)(?:$|_)/,
-   'action:head':/(?:^|[-_])(?:head|heads|neck|chin|head_tilt|hair_pull|hair_flip|hair_tuck|headpat|head_pat|kiss|kissing|french_kiss|cheek|cheeks|forehead|whisper|whispering|bite|biting|lick|licking|suck|sucking|looking_back|turning_head|nodding|resting_head|face_to_face|face-to-face|head_rest|licking_lips|shaking_head|bowing_head|head_down|tilted_head)(?:$|[-_])/,
-   'action:arm':/^(?:v|w)$|(?:^|[-_])(?:arm|arms|hand|hands|finger|fingers|thumb|thumbs|wrist|wrists|palm|palms|fist|fists|elbow|elbows|shoulder|shoulders|double_v|v_sign|peace|thumbs_up|paw_pose|claw_pose|shushing|adjusting_hair|nail_biting|biting_glove|pointing|waving|salute|clapping|snapping|holding|grabbing|groping|fondling|pinching|squeezing|caressing|covering|reaching|pushing|pulling|slapping|strangling|choking|scratching|interlocked|beckoning|finger_gun|ok_sign|middle_finger|heart_hands|rock_on|wiping|stroking|patting|poking|flicking|pinch|rubbing|tugging)(?:$|[-_])/,
-   'action:leg':/^(?:legs_wrapped_around_waist|folded_legs)$|(?:^|[-_])(?:leg|legs|knee|knees|foot|feet|toe|toes|thigh|thighs|ankle|ankles|heel|heels|kick|kicking|stomp|stomping|squat|squatting|kneel|kneeling|seiza|yokozuwari|tiptoe|tiptoeing|splits|cross-legged|wariza|lap_pillow|stepping|treading|leg_lock|spread_legs|legs_up|crossed_legs|knees_up|foot_up|standing_on_one_leg|kneeling_on_one_knee)(?:$|[-_])/,
-   'action:body':/(?:^|[-_])(?:stand|standing|sit|sitting|lie|lying|on_back|on_stomach|on_side|all_fours|bent_over|lean|leaning|arch|arching|arched_back|stretch|stretching|crouch|crouching|hug|hugging|embrace|embracing|cuddle|cuddling|carry|carrying|lift|lifting|pin|pinned|pinning|pressed_against|kabedon|straddle|straddling|mount|mounting|tachi-e|bowing|curtsy|sleeping|resting|lounging|slouching|bending|twisting|turning|reclining|sprawled|hunched|standing_straight|hands_and_knees)(?:$|[-_])/,
-   'action:move':/(?:^|[-_])(?:walk|walking|run|running|jog|jogging|sprint|sprinting|jump|jumping|leap|leaping|fly|flying|float|floating|swim|swimming|wade|wading|climb|climbing|fall|falling|drop|dropping|dive|diving|dance|dancing|spin|spinning|dodge|dodging|dash|dashing|ride|riding|driving|fight|fighting|combat|battle|attack|attacking|punch|punching|slash|slashing|shoot|shooting|aim|aiming|dual_wield|dual_wielding|parry|block|guard|cast|casting|spell|trigger_discipline|wheelie)(?:$|[-_])/,
-   'expr:mood':/(?:^|[-_])(?:emotionless_sex|rough_sex|stealth_sex|smile|smiling|grin|grinning|laugh|laughing|smirk|happy|sad|angry|annoyed|scowl|frown|pout|surprised|shocked|scared|fear|nervous|shy|embarrassed|smug|seductive|aroused|ahegao|ecstasy|orgasm|bored|serious|expressionless|blank_expression|confident|evil|yandere|tsundere)(?:$|[-_])/,
-   'expr:eyes':/(?:^|[-_])(?:eye|eyes|gaze|looking|stare|staring|wink|winking|blink|blinking|closed_eyes|half-closed|narrowed|wide-eyed|rolling_eyes|cross-eyed|upturned|downturned|sideways_glance|glare|empty_eyes|heart-shaped_pupils|glowing_eyes|sanpaku)(?:$|[-_])/,
-   'expr:mouth':/(?:^|[-_])(?:mouth|lip|lips|tongue|fang|fangs|teeth|bite|biting|open_mouth|closed_mouth|parted_lips|licking|drool|drooling|saliva|puckered|whistling|yawning|screaming|shouting|panting|heavy_breathing|gag|gagged|puffing)(?:$|[-_])/,
-   'expr:blush':/(?:^|[-_])(?:blush|blushing|flushed|red_face|red_ears|tear|tears|tearing_up|cry|crying|sob|sobbing|sweatdrop|nosebleed|shy|embarrassed|steam_from)(?:$|[-_])/,
-   'shot:dist':/(?:close-up|portrait|upper_body|lower_body|cowboy_shot|full_body|wide_shot|long_shot|medium_shot|extreme_close-up|medium_close-up|thighs_up|head_only|tachi-e|out_of_frame|cropped|far_away|tight_framing|establishing|macro_shot)/,
-   'shot:angle':/(?:^|[-_])(?:from_above|from_directly_above|from_below|from_behind|from_side|from_front|from_outside|high_angle|low_angle|dutch_angle|eye-level|top-down(?!_bottom-up)|overhead|bird's-eye|worm's-eye|isometric|rear_view|diagonal_angle|pov|first-person|over-the-shoulder|over_shoulder|straight-on|facing_viewer|facing_away|facing_another|facing_to_the_side|facing_ahead|facing_down|facing_up|profile|three-quarter|three_quarter|upside-down|upskirt|selfie|perspective|sideways|voyeurism|dynamic_angle|foreshortening|vanishing_point)(?:$|[-_])/,
-   'shot:focus':/(?:_focus$|face_focus|breast_focus|ass_focus|butt_focus|hip_focus|foot_focus|feet_focus|hand_focus|eye_focus|back_focus|pussy_focus|crotch_focus|armpit_focus|thigh_focus|navel_focus|solo_focus|male_focus|female_focus)/,
-   'shot:lens':/(?:^|[-_])(?:bokeh|depth_of_field|blurry|fisheye|telephoto|wide-angle|lens_flare|vignette|motion_blur|chromatic_aberration|tilt-shift|panoramic|widescreen|cinematic_composition|split_screen|mirror|reflection|framing|zoom_layer|cross-section|viewfinder|underwater_shot|fourth_wall|grand_scale|symmetry|4koma|2koma|3koma|borderless_panels|letterboxed|pillarboxed|inset_border|fading_border|reference_sheet|multiple_views|side-by-side|negative_space|split_crop)(?:$|[-_])/,
-   'env:indoor':/(?:^|[-_])(?:mirror_sex|car_sex|indoors|room|bedroom|bathroom|kitchen|living_room|classroom|library|office|hallway|corridor|stairs|elevator|locker|onsen|bathhouse|sauna|hotel|motel|love_hotel|bar|cafe|restaurant|shop|store|gym|hospital|clinic|prison|dungeon|church|shrine_interior|train_interior|car_interior|backseat|curtain|curtains|window)(?:$|[-_])/,
-   'env:outdoor':/(?:^|[-_])(?:underwater_sex|outdoors|sky|cloud|clouds|forest|woods|tree|trees|park|garden|flower|flowers|field|meadow|grass|mountain|mountains|hill|beach|ocean|sea|water|river|lake|pool|waterfall|island|desert|snow|ice|cave|cliff|ruins|nature|landscape|horizon|moon|star|stars|sun)(?:$|[-_])/,
-   'env:urban':/(?:^|[-_])(?:public_sex|city|cityscape|street|alley|road|sidewalk|crosswalk|bridge|building|skyscraper|rooftop|balcony|station|train|subway|bus|airport|school|campus|shrine|temple|castle|town|village|market|festival|stadium|stage|amusement_park|parking|neon|cyberpunk)(?:$|[-_])/,
-   'light:lighting':/(?:^|[-_])(?:light|lights|lighting|backlight|backlighting|rim_light|sunlight|moonlight|candlelight|neon|glow|glowing|shadow|shadows|chiaroscuro|volumetric|god_rays|sunbeam|lens_flare|spotlight|dimly_lit|dark|darkness|bright|contrast|silhouette|reflection|caustics)(?:$|[-_])/,
-   'light:weather':/(?:^|[-_])(?:day|night|sunset|sunrise|twilight|dusk|dawn|evening|morning|noon|midnight|rain|raining|snow|snowing|fog|mist|storm|thunder|lightning|wind|windy|breeze|overcast|cloudy|clear_sky|starry_sky|autumn|spring|summer|winter)(?:$|[-_])/,
-   'light:color':/(?:^|[-_])(?:color|colour|colors|monochrome|greyscale|sepia|pastel|vibrant|muted|warm_color|cool_color|neon_color|gradient|palette|tone|saturated|desaturated|complementary|high_contrast|flat_color|cel_shading|painterly|watercolor|oil_painting|sketch|lineart|no_lineart)(?:$|[-_])/,
-   'fx:fluid':/(?:^|[-_])(?:cum|cumdrip|precum|cumshot|semen|ejaculation|creampie|bukkake|facial|pussy_juice|squirt|squirting|saliva|drool|drooling|milk|lactation|urine|pee|peeing|lubricant|slime|drip|dripping|splatter|puddle|trail)(?:$|[-_])/,
-   'fx:sweat':/(?:^|[-_])(?:sweat|sweating|sweatdrop|perspiration|wet|soaked|drenched|steam|steaming|vapor|breath|breathing|condensation|water_drop|splash|ripple|bubble|bubbles|foam)(?:$|[-_])/,
-   'fx:body':/(?:^|[-_])(?:blush|blushing|flush|flushed|hickey|bite_mark|bruise|scratch|scratches|scar|scars|vein|veins|veiny|goosebump|trembling|shiver|twitch|twitching|heartbeat|stomach_bulge|x-ray|cross-section|internal|ahegao|panting|exhausted|glowing_body|tattoo_glow)(?:$|[-_])/,
-   'fx:screen':/(?:^|[-_])(?:blur|blurry|motion_lines|speed_lines|emphasis_lines|sparkle|sparkles|glitter|particle|particles|petal|petals|feather|feathers|smoke|fire|flame|flames|ember|embers|lightning|aura|magic|halo|chromatic|glitch|vignette|bokeh|hearts|music_note|sound_effects)(?:$|[-_])/,
-   'uc:censor':/(?:^|_)(?:censored|bar_censor|mosaic_censoring|convenient_censoring|out-of-frame_censoring|blank_censor|blur_censor|light_censor|heart_censor|novelty_censor|pointless_censoring|censor)(?:$|_)/,
-   'uc:quality':/(?:^|_)(?:worst_quality|low_quality|bad_quality|normal_quality|displeasing|amateur|ugly|deficient|inadequate|incomplete|subpar|unsatisfactory|cheesy|poorly_drawn|sketchy|unfinished|messy|fewer_details|low_detail|lowres)(?:$|_)/,
-   'uc:anatomy':/(?:^|_)(?:anatomy|bad_(?:anatomy|hands|feet|proportions|posture|face|eyes|neck|legs|arms)|extra_(?:digits|fingers|limbs|arms|legs|ears|eyes|heads|faces)|missing_(?:fingers|limbs|arms|legs|toes)|fewer_digits|fused_fingers|too_many_fingers|mutated|deformed|malformed|disfigured|distorted|polydactyly|asymmetric|cloned|stiff_pose|long_neck|long_body|poorly_drawn_(?:hands|face|feet))(?:$|_)/,
-   'uc:layout':/(?:^|_)(?:text|watermark|signature|logo|username|artist_name|caption|subtitle|speech_bubble|comic|4koma|border|frame|letterboxed|pillarboxed|cropped|cut_off|out_of_frame|split_screen|collage|reference|sheet|sequence|grid|extra_people|crowd|cluttered)(?:$|_)/,
-   'uc:color':/(?:^|_)(?:overexposed|underexposed|washed_out|dull_color|uneven_color|disorganized_color|unrealistic_color|yellow_tint|yellow_tone|white_haze|white_blank|blotch|artifact|jpeg|noise|grain|banding|vertical_lines|harsh_shadow|flat_lighting|muddy_colors|chromatic)(?:$|_)/
-  };
   function matchSubFilter(tabId,r,subs,subLabel){
    if(!subs)return true;
    const uOv=getUserTagOverride(r[10]||r[0]);
    if(uOv&&uOv.sub&&(uOv.subTab===tabId||(tabId==='cloth_all'&&(uOv.subTab==='cloth'||uOv.subTab==='undress')))){
     if(subLabel)return uOv.sub===subLabel;
    }
-   if(typeof subs==='string'&&subs.startsWith('@')){
-    const bKey=subs.slice(1);
-    const re=SUB_BUCKET_RE[bKey];
-    const k=normKey(r[0]);
-    if(bKey==='char:hair'&&r[3]==='hair')return true;
-    if(bKey==='char:face'&&r[3]==='eyes')return true;
-    if(bKey==='char:race'&&r[2]==='creature')return true;
-    if(bKey==='char:demo'&&r[3]==='demographics')return true;
-    if(bKey==='cloth:inner'&&r[3]==='underwear')return true;
-    if(bKey==='expr:blush'&&r[0]==='streaming_tears')return true;
-    if(bKey==='expr:eyes'&&r[3]==='eyes')return true;
-    if(bKey.startsWith('action:')){
-     const bucket=bKey.slice(7);
-     const pureHeadRe=/(?:^|[-_])(?:head_tilt|headpat|head_pat|kiss|kissing|french_kiss|licking_lips|neck_kiss|forehead_kiss|cheek_kiss|nose_kiss|whisper|whispering|nodding|resting_head|head_rest|looking_back|turning_head|face_to_face|face-to-face|biting_lip|lip_biting|biting_neck|shaking_head|head_down|tilted_head)(?:$|[-_])/;
-     const kRaw=String(r[0]||'').toLowerCase().trim().replace(/\s+/g,'_');
-     if(pureHeadRe.test(kRaw))return bucket==='head';
-     const prio=['move','arm','leg','head','body'];
-     for(const pk of prio){if(SUB_BUCKET_RE['action:'+pk]?.test(kRaw))return pk===bucket;}
-     return false;
-    }
-    if(re&&re.test(k))return true;
-    return false;
-   }
-   if(Array.isArray(subs)){
-    if(r[0]==='aqua_bow'&&subs.includes('accents'))return true;
-    return subs.includes(tabId==='light'&&r[2]==='nai_v5'?r[2]:r[3]);
-   }
-   return true;
+   return matchPureSubBucket(tabId,r,subs);
   }
   const josa=(word,withBatchim,without)=>{
    const s=String(word||'').trim();
