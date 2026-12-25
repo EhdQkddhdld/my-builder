@@ -4474,7 +4474,6 @@
     if(rp==='mutual#')return {text:'상호',kind:'mutual'};
    }
    const baseKey=mb560Query.fold(raw.replace(SLOT_ROLE_RE,''));
-   const rec=smartByTag.get(baseKey);
    if(isCard){
     for(const sl of castSlots){
      for(const tArr of Object.values(sl?.targets||{})){
@@ -4488,7 +4487,6 @@
       }
      }
     }
-    if(rec&&rec.sub==='interaction')return {text:'상호',kind:'mutual'};
    }
    return null;
   }

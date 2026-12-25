@@ -1,14 +1,14 @@
 {
-  "web": "5.20.36",
+  "web": "5.20.37",
   "web_file": "docs/index.html",
-  "web_updated": "2026-12-25",
+  "web_updated": "2026-12-26",
   "apk": "1.5.8",
   "apk_version_code": 15,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.36 / APK 1.5.8 — Batch 2 잔여 정리(coord modal 승격·syncCoordBadges, hasPromptContent 3곳 통합, 인스펙터 중첩 가중치·A1111 무-Negative·붙여넣기 연타 가드, 백합(장르/꽃) 구분)",
-  "web_notes": "v5.20.36 / APK 1.5.8 — Batch 2 잔여 정리(coord modal 승격·syncCoordBadges, hasPromptContent 3곳 통합, 인스펙터 중첩 가중치·A1111 무-Negative·붙여넣기 연타 가드, 백합(장르/꽃) 구분)",
-  "web_version": "5.20.36",
-  "version": "5.20.36",
-  "notes": "v5.20.36 / APK 1.5.8 — Batch 2 잔여 정리(coord modal 승격·syncCoordBadges, hasPromptContent 3곳 통합, 인스펙터 중첩 가중치·A1111 무-Negative·붙여넣기 연타 가드, 백합(장르/꽃) 구분)",
+  "note": "v5.20.37 / APK 1.5.8 — 도감·검색 카드 역할 배지 정리(실제 주체·대상·상호 역할이 지정된 태그에만 배지 표시, sub=interaction 자동 상호 배지 제거)",
+  "web_notes": "v5.20.37 / APK 1.5.8 — 도감·검색 카드 역할 배지 정리(실제 주체·대상·상호 역할이 지정된 태그에만 배지 표시, sub=interaction 자동 상호 배지 제거)",
+  "web_version": "5.20.37",
+  "version": "5.20.37",
+  "notes": "v5.20.37 / APK 1.5.8 — 도감·검색 카드 역할 배지 정리(실제 주체·대상·상호 역할이 지정된 태그에만 배지 표시, sub=interaction 자동 상호 배지 제거)",
   "apk_version": "1.5.8"
 }
