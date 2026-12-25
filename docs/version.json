@@ -1,14 +1,14 @@
 {
-  "web": "5.20.33",
+  "web": "5.20.34",
   "web_file": "docs/index.html",
-  "web_updated": "2026-12-24",
+  "web_updated": "2026-12-25",
   "apk": "1.5.7",
   "apk_version_code": 14,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.33 / APK 1.5.7 — 오분류·경계 태그 정리(aqua_bow→cloth/accents, wolf_girl→char, streaming_tears→expr, lens_flare→light 일원화, exhibitionism/bestiality→action)",
-  "web_notes": "v5.20.33 / APK 1.5.7 — 오분류·경계 태그 정리(aqua_bow→cloth/accents, wolf_girl→char, streaming_tears→expr, lens_flare→light 일원화, exhibitionism/bestiality→action)",
-  "web_version": "5.20.33",
-  "version": "5.20.33",
-  "notes": "v5.20.33 / APK 1.5.7 — 오분류·경계 태그 정리(aqua_bow→cloth/accents, wolf_girl→char, streaming_tears→expr, lens_flare→light 일원화, exhibitionism/bestiality→action)",
+  "note": "v5.20.34 / APK 1.5.7 — 심층 검수 Batch 1 핫픽스(P0 8건·P1 핵심 6건: UC 교차오염·화풍 삭제 부활/잔류·back/Escape 우선순위·ZIP 버튼·썸네일 지정·[hidden]·라이트 테마 가독성·정밀 레퍼런스 과금 배너·IDB/롱프레스·ephemeral)",
+  "web_notes": "v5.20.34 / APK 1.5.7 — 심층 검수 Batch 1 핫픽스(P0 8건·P1 핵심 6건: UC 교차오염·화풍 삭제 부활/잔류·back/Escape 우선순위·ZIP 버튼·썸네일 지정·[hidden]·라이트 테마 가독성·정밀 레퍼런스 과금 배너·IDB/롱프레스·ephemeral)",
+  "web_version": "5.20.34",
+  "version": "5.20.34",
+  "notes": "v5.20.34 / APK 1.5.7 — 심층 검수 Batch 1 핫픽스(P0 8건·P1 핵심 6건: UC 교차오염·화풍 삭제 부활/잔류·back/Escape 우선순위·ZIP 버튼·썸네일 지정·[hidden]·라이트 테마 가독성·정밀 레퍼런스 과금 배너·IDB/롱프레스·ephemeral)",
   "apk_version": "1.5.7"
 }
