@@ -1,14 +1,14 @@
 {
-  "web": "5.21.0",
+  "web": "5.21.1",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-26",
   "apk": "1.5.8",
   "apk_version_code": 15,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.21.0 / APK 1.5.8 — 멀티 에이전트 가드레일 기반 구축(codex-taxonomy.js 분리, 홈·설정 버전/날짜 단일 진실 공급원 자동화, lint_codex_ko Top 5k·오역·섀도잉 게이트 고도화, check_ui_contracts 정적 계약 검사기 신설, Top 5k/1k 추상·오역 라벨 8건 교정)",
-  "web_notes": "v5.21.0 / APK 1.5.8 — 멀티 에이전트 가드레일 기반 구축(codex-taxonomy.js 분리, 홈·설정 버전/날짜 단일 진실 공급원 자동화, lint_codex_ko Top 5k·오역·섀도잉 게이트 고도화, check_ui_contracts 정적 계약 검사기 신설, Top 5k/1k 추상·오역 라벨 8건 교정)",
-  "web_version": "5.21.0",
-  "version": "5.21.0",
-  "notes": "v5.21.0 / APK 1.5.8 — 멀티 에이전트 가드레일 기반 구축(codex-taxonomy.js 분리, 홈·설정 버전/날짜 단일 진실 공급원 자동화, lint_codex_ko Top 5k·오역·섀도잉 게이트 고도화, check_ui_contracts 정적 계약 검사기 신설, Top 5k/1k 추상·오역 라벨 8건 교정)",
+  "note": "v5.21.1 / APK 1.5.8 — 화풍 썸네일 고해상도(384px WebP q0.84/120KB), 화풍칩 게이지 없는 꾹탭 스프링 모션(380ms)·숨김 버튼 44px 터치 영역, 반디 plugsuit 공식 스킨 정리(34개)",
+  "web_notes": "v5.21.1 / APK 1.5.8 — 화풍 썸네일 고해상도(384px WebP q0.84/120KB), 화풍칩 게이지 없는 꾹탭 스프링 모션(380ms)·숨김 버튼 44px 터치 영역, 반디 plugsuit 공식 스킨 정리(34개)",
+  "web_version": "5.21.1",
+  "version": "5.21.1",
+  "notes": "v5.21.1 / APK 1.5.8 — 화풍 썸네일 고해상도(384px WebP q0.84/120KB), 화풍칩 게이지 없는 꾹탭 스프링 모션(380ms)·숨김 버튼 44px 터치 영역, 반디 plugsuit 공식 스킨 정리(34개)",
   "apk_version": "1.5.8"
 }
