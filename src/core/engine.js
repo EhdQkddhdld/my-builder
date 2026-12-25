@@ -254,7 +254,6 @@ const CHARACTERS = {
   }},
   hsr_firefly:{faction:"hsr:hunters",name:"반디 (Firefly)",defaultBody:"medium",baseTags:"firefly (honkai: star rail), honkai: star rail",skins:{
     default:{name:"기본 (스텔라론 헌터)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")},
-    plugsuit:{name:"SAM 플러그슈트 (Plugsuit)",tags:"plugsuit",nudeTags:"",clothOptions:clothOf("nude","taut","mess","torn")},
     spring_missive:{name:"공식 「봄날의 선물」 (Spring Missive)",baseTagsOverride:"firefly (spring missive) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
   }},
   hsr_silverwolf:{faction:"hsr:hunters",name:"은랑 (Silver Wolf)",defaultBody:"small",baseTags:"silver wolf (honkai: star rail), honkai: star rail",skins:{
@@ -615,8 +614,9 @@ function resolveOutfitObjForState(charObj,commonId,selectedSkin) {
     return outfit;
   }
   if (!charObj) return null;
-  const skinKey = selectedSkin || Object.keys(charObj.skins)[0];
-  return charObj.skins[skinKey] ? {...charObj.skins[skinKey],isCommon:false,id:skinKey} : null;
+  const fallbackKey = Object.hasOwn(charObj.skins, "default") ? "default" : Object.keys(charObj.skins)[0];
+  const skinKey = (selectedSkin && Object.hasOwn(charObj.skins, selectedSkin)) ? selectedSkin : fallbackKey;
+  return skinKey && charObj.skins[skinKey] ? {...charObj.skins[skinKey],isCommon:false,id:skinKey} : null;
 }
 
 function applyMaleBuildToCloth(clothStr, buildKey, isBodyCrop) {
@@ -6417,7 +6417,7 @@ function rd210PaintThumb(el,tag){
  const bundled=number&&ARCA_ARTISTS_V29.some(([id,name])=>id===Number(number)&&normArtistKey(name)===key);
  const v=stored||(bundled&&el.dataset.failedSample!==number?{url:"artists/"+number.padStart(3,"0")+".webp"}:null);el.dataset.rd210ThumbKey=key;const chip=el.closest(".vault-chip");if(chip)chip.classList.toggle("rd-has-thumb",!!v);if(el.tagName==="IMG"){el.classList.toggle("hidden",!v);if(v){if(el.getAttribute("src")!==v.url)el.src=v.url;}else el.removeAttribute("src");return;}el.classList.toggle("rd-av-img",!!v);const old=el.querySelector("img");if(v){if(old?.getAttribute("src")===v.url)return;const img=document.createElement("img");img.alt="";img.loading="lazy";img.decoding="async";if(!stored)img.addEventListener("error",()=>{el.dataset.failedSample=number;rd210PaintThumb(el,tag)},{once:true});
  img.src=v.url;el.replaceChildren(img);}else if(old||el.textContent!==rd210Initials(key))el.textContent=rd210Initials(key);}
-async function rd210ResizePhoto(blob){if(!/^image\/(?:jpeg|png|webp|gif|bmp|avif|heic|heif)$/i.test(blob.type))throw new Error("지원되는 이미지 파일을 선택해 주세요.");if(blob.size>40*1024*1024)throw new Error("40MB 이하 사진을 선택해 주세요.");const url=URL.createObjectURL(blob);try{const im=new Image();im.src=url;await im.decode();if(!im.naturalWidth||!im.naturalHeight)throw new Error("이미지를 읽을 수 없습니다.");const ratio=Math.min(1,160/Math.max(im.naturalWidth,im.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(im.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(im.naturalHeight*ratio));const ctx=canvas.getContext("2d");ctx.fillStyle="#18181f";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);return await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(new Error("사진 변환 실패")),"image/jpeg",.86));}finally{URL.revokeObjectURL(url);}}
+async function rd210ResizePhoto(blob,maxSide=160,fmt="image/jpeg",quality=.86){if(!/^image\/(?:jpeg|png|webp|gif|bmp|avif|heic|heif)$/i.test(blob.type))throw new Error("지원되는 이미지 파일을 선택해 주세요.");if(blob.size>40*1024*1024)throw new Error("40MB 이하 사진을 선택해 주세요.");const url=URL.createObjectURL(blob);try{const im=new Image();im.src=url;await im.decode();if(!im.naturalWidth||!im.naturalHeight)throw new Error("이미지를 읽을 수 없습니다.");const cap=Math.max(1,Number(maxSide)||160);const ratio=Math.min(1,cap/Math.max(im.naturalWidth,im.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(im.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(im.naturalHeight*ratio));const ctx=canvas.getContext("2d");ctx.fillStyle="#18181f";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);const toB=(t,q)=>new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(new Error("사진 변환 실패")),t,q));if(fmt==="image/webp"){const wb=await toB("image/webp",quality).catch(()=>null);if(wb&&wb.type==="image/webp")return wb;return await toB("image/jpeg",.86);}return await toB(fmt,quality);}finally{URL.revokeObjectURL(url);}}
 async function rd210WritePhoto(key,blob,undo=true){if(rd210ThumbWriting||rd210Importing)throw new Error("사진 저장 또는 복구 중입니다.");rd210ThumbWriting=true;try{await rd210LoadThumbs();const prev=rd210Thumbs.get(key)?.blob||null;await rd210ThumbTx("readwrite",s=>blob?s.put({key,blob}):s.delete(key));const old=rd210Thumbs.get(key);if(old)URL.revokeObjectURL(old.url);if(blob)rd210Thumbs.set(key,{blob,url:URL.createObjectURL(blob)});else rd210Thumbs.delete(key);const snap=undo?captureUndoSnapshot(null,true):null;if(snap){snap.artistThumb={key,blob:prev};pushUndoSnapshot(snap);}rd210ThumbRefresh();}finally{rd210ThumbWriting=false;}}
 function rd210PhotoControls(tag){
   const key=normArtistKey(tag),host=document.createElement("div");host.className="rd210-photo-controls";host.dataset.rd210PhotoControls=key;
@@ -6536,18 +6536,19 @@ const cardThumbs=(()=>{
   if(!Array.isArray(rows)||rows.length>2000)throw new Error("카드 썸네일 백업 형식 오류");
   const keys=new Set();let total=0;
   return Promise.all(rows.map(async r=>{
-   if(!r||typeof r.key!=="string"||!(/^(style|char)\/.{1,200}$/.test(r.key))||keys.has(r.key)||!["image/jpeg","image/webp"].includes(r.mime)||typeof r.data!=="string"||r.data.length>85000||(total+=r.data.length)>50000000)throw new Error("카드 썸네일 백업 형식 오류");
+   if(!r||typeof r.key!=="string"||!(/^(style|char)\/.{1,200}$/.test(r.key))||keys.has(r.key)||!["image/jpeg","image/webp"].includes(r.mime)||typeof r.data!=="string"||r.data.length>170000||(total+=r.data.length)>50000000)throw new Error("카드 썸네일 백업 형식 오류");
    keys.add(r.key);
    const bytes=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),blob=new Blob([bytes],{type:r.mime});
-   const bmp=await createImageBitmap(blob);const ok=bmp.width<=160&&bmp.height<=160;bmp.close();
+   const bmp=await createImageBitmap(blob);const ok=bmp.width<=384&&bmp.height<=384;bmp.close();
    if(!ok)throw new Error("썸네일 크기가 너무 큽니다.");return {key:r.key,blob};
   }));
  }
  async function write(key,blob){
   if(rd210Importing)throw new Error("백업 복구가 진행 중입니다.");
   writes++;try{
-  const small=blob?await rd210ResizePhoto(blob):null;
-  if(small?.size>61440)throw new Error("썸네일 저장 크기를 초과했습니다.");
+  const isStyle=String(key||"").startsWith("style/");
+  const small=blob?(isStyle?await rd210ResizePhoto(blob,384,"image/webp",.84):await rd210ResizePhoto(blob,160,"image/jpeg",.86)):null;
+  if(small?.size>(isStyle?122880:61440))throw new Error("썸네일 저장 크기를 초과했습니다.");
   await transact("readwrite",store=>small?store.put({key,blob:small}):store.delete(key));
   await paint();
   }finally{writes--}

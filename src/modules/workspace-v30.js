@@ -3417,7 +3417,7 @@ function build(){
     coverSlot.title='탭하여 대표 썸네일 지정';coverSlot.style.cursor='pointer';
     coverSlot.addEventListener('click',()=>{
      const fi=document.createElement('input');fi.type='file';fi.accept='image/*';
-     fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const fr=new FileReader();fr.onerror=()=>window.rdToast?.('이미지를 읽지 못했어요','warn');fr.onload=()=>{const im=new Image();im.onerror=()=>window.rdToast?.('지원하지 않는 이미지 형식이에요','warn');im.onload=()=>{const c=document.createElement('canvas');const s=192;c.width=s;c.height=s;const ctx=c.getContext('2d');const r=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-r)/2,(im.height-r)/2,r,r,0,0,s,s);c.toBlob(async blob=>{if(!blob){window.rdToast?.('썸네일 생성에 실패했어요','warn');return;}try{if(typeof cardThumbs?.write==='function'){await cardThumbs.write('style/'+st.id,blob);paintStylePack();window.rdToast?.('화풍 대표 썸네일을 저장했어요','ok');}else{window.rdToast?.('썸네일 저장소를 사용할 수 없어요','warn');}}catch(_){window.rdToast?.('저장 공간이 부족해 썸네일을 저장하지 못했어요','warn');}},'image/webp',0.82);};im.src=String(fr.result||'');};fr.readAsDataURL(f);};
+     fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const fr=new FileReader();fr.onerror=()=>window.rdToast?.('이미지를 읽지 못했어요','warn');fr.onload=()=>{const im=new Image();im.onerror=()=>window.rdToast?.('지원하지 않는 이미지 형식이에요','warn');im.onload=()=>{const c=document.createElement('canvas');const s=384;c.width=s;c.height=s;const ctx=c.getContext('2d');const r=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-r)/2,(im.height-r)/2,r,r,0,0,s,s);c.toBlob(async blob=>{if(!blob){window.rdToast?.('썸네일 생성에 실패했어요','warn');return;}try{if(typeof cardThumbs?.write==='function'){await cardThumbs.write('style/'+st.id,blob);paintStylePack();window.rdToast?.('화풍 대표 썸네일을 저장했어요','ok');}else{window.rdToast?.('썸네일 저장소를 사용할 수 없어요','warn');}}catch(_){window.rdToast?.('저장 공간이 부족해 썸네일을 저장하지 못했어요','warn');}},'image/webp',0.84);};im.src=String(fr.result||'');};fr.readAsDataURL(f);};
      fi.click();
     });
    const infoCol=node('div',null,'mb3372-look-info');
@@ -6080,7 +6080,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       }
       ui.show();
      };
-     const bindChipLongPress=(el,getInfo,{delay=420,pencil=false,enabled=()=>true,scrollHost=null}={})=>{
+     const bindChipLongPress=(el,getInfo,{delay=380,pencil=false,enabled=()=>true,scrollHost=null}={})=>{
       el._editChip=()=>openChipPromptModal(getInfo(),el);
       let timer=0,resetTimer=0,sx=0,sy=0,startScroll=0,gridScroll=0,holdReady=false;
       const clearHold=()=>{
@@ -6105,7 +6105,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         holdReady=true;
         el.classList.remove('mb-hold-arming');
         el.classList.add('mb-hold-ready');
-        try{if(navigator.userActivation?.hasBeenActive!==false)navigator.vibrate?.(18);}catch(_){}
+        try{if(navigator.userActivation?.hasBeenActive!==false)navigator.vibrate?.(12);}catch(_){}
        },delay);
       });
       el.addEventListener('pointermove',e=>{

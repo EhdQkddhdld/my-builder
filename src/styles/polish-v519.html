@@ -1754,51 +1754,33 @@ body.rd-v30 #mb332-quick-sheet .mb401-studio-bar-head .mb408-bar-acts > button{
   justify-content:center!important;
 }
 
-/* 4. 화풍 카드 꾹탭(long-press) 게이지 심플화 (모노그램 ::before 간섭 제거) */
+/* 4. 화풍 카드 꾹탭(long-press) 게이지 없는 스프링 모션 (v5.21.1) */
 body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming{
-  transform:scale(0.975)!important;
-  border-color:rgba(129,140,248,.65)!important;
-}
-body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming::before{
-  animation:none!important;
-  background:radial-gradient(circle at 30% 25%,rgba(110,123,242,.26),rgba(17,20,32,.92) 72%)!important;
-}
-body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming::after{
-  content:''!important;
-  position:absolute!important;
-  left:8px!important;
-  right:8px!important;
-  bottom:6px!important;
-  height:3px!important;
-  border-radius:999px!important;
-  background:#818cf8!important;
-  transform-origin:left center!important;
-  animation:mb579HoldFill var(--mb-hold-ms, 420ms) cubic-bezier(0.22, 1, 0.36, 1) forwards!important;
-  pointer-events:none!important;
+  transform:scale(0.95)!important;
+  border-color:rgba(129,140,248,.68)!important;
+  box-shadow:0 0 0 1.5px rgba(129,140,248,.48)!important;
+  transition:transform 90ms cubic-bezier(0.22, 1, 0.36, 1),border-color 120ms ease,box-shadow 120ms ease!important;
 }
 body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-ready{
-  transform:scale(1.01)!important;
-  background-image:none!important;
-  box-shadow:0 0 0 2px #818cf8!important;
-  animation:none!important;
+  transform:scale(1.0)!important;
+  border-color:#8a98ff!important;
+  box-shadow:0 0 0 2px #8a98ff!important;
+  animation:mb591ReadyPop 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards!important;
 }
-body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-ready::after{
-  content:'놓으면 편집'!important;
-  top:8px!important;
-  left:8px!important;
-  right:auto!important;
-  bottom:auto!important;
-  height:auto!important;
-  padding:2px 8px!important;
-  font-size:11px!important;
-  font-weight:700!important;
-  background:#4f5bd5!important;
-  color:#fff!important;
-  border-radius:999px!important;
-  box-shadow:none!important;
-  animation:none!important;
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5209-style-card.mb-hold-arming{
+  border-color:rgba(79,70,229,.62)!important;
+  box-shadow:0 0 0 1.5px rgba(79,70,229,.35)!important;
 }
-
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5209-style-card.mb-hold-ready{
+  border-color:#4f46e5!important;
+  box-shadow:0 0 0 2px #4f46e5!important;
+}
+@media (prefers-reduced-motion: reduce){
+  body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming,
+  body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-ready{
+    transform:none!important;transition:none!important;animation:none!important;
+  }
+}
 /* 5. 캐릭터 탭 세부 태그 · 외형 추가 여백 정리 + 빠른 캐릭터 특성 태그 균일 3열 */
 body.rd-v30 #mb332-quick-sheet .mb563-slot-content{
   gap:8px!important;
@@ -2725,10 +2707,6 @@ body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5209-style-grid .mb5209-style-c
   border:1px solid rgba(15,23,42,.12)!important;
   transition:border-color .16s ease,box-shadow .16s ease,transform .12s ease!important;
 }
-body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-arming::after{
-  background:linear-gradient(90deg,#6e7bf2,#8a98ff)!important;
-  height:3px!important;
-}
 body.rd-v30 #mb332-quick-sheet .mb5209-style-card.mb-hold-ready{
   box-shadow:inset 0 0 0 1px #8a98ff!important;
 }
@@ -2939,6 +2917,6 @@ html[data-ob-reduced="1"] .mb5207-cart-sheet{
   position:relative;
 }
 .mb530-cast-del::after,.mb52013-style-hide-btn::after,.mb401-wt-btn::after{
-  content:"";position:absolute;inset:-6px;
+  content:"";position:absolute;inset:-9px;
 }
 </style>
