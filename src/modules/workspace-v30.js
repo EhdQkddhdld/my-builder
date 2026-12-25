@@ -1967,7 +1967,8 @@ function mb313Menu(trigger, initialTab='basic'){
  }
 
  const verRow=node('div',null,'mb516-ver-row');
- const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+(document.querySelector('meta[name=rd-version]')?.content||'5.20.25'));
+ const _setWebVer=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||(document.title.match(/v(\d+\.\d+\.\d+)/)?.[1]||'0.0.0');
+ const verFooter=node('p',null,'mb335-set-ver','NAI Builder v'+_setWebVer);
  const updCheckBtn=button('업데이트 확인',async()=>{
   updCheckBtn.disabled=true;updCheckBtn.textContent='확인 중…';
   try{
@@ -2549,6 +2550,7 @@ function installStudioTools(){
 function build(){
  B.classList.add('rd-v30');B.classList.remove('mb-booting');const nav=ep(node('nav','rd-v30-nav'));nav.setAttribute('aria-label','작업 공간');for(const s of spaces.filter(s=>s!=='studio')){const b=button('',()=>go(s));b.dataset.space=s;b.append(node('span',null,'rd-v30-icon',glyph[s]),node('span',null,null,labels[s]));nav.append(b)}B.append(nav);
  const pane=ep(node('main','rd-v30-pane'));$('rd-shell').append(pane);const home=node('div','rd-v30-home'),lab=node('div','rd-v30-lab');pane.append(home,lab);
+ const _homeWebVer=(document.querySelector('meta[name=rd-version]')?.content||'').trim()||(document.title.match(/v(\d+\.\d+\.\d+)/)?.[1]||'');if(_homeWebVer)home.dataset.mbHomeVer='NAI Builder v'+_homeWebVer+' · NAI V5 Core';
  const launch=node('div',null,'rd-v30-launch');const homeHead=node('div',null,'r25-home-head');const brand=node('div',null,'hf015-brand');
  const logo=node('img');logo.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggMTA4Ij48cmVjdCB3aWR0aD0iMTA4IiBoZWlnaHQ9IjEwOCIgcng9IjI2IiBmaWxsPSIjMTAxMTEzIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTQgNTQpIiBmaWxsPSIjRjNFREUyIj48cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgwKSIgZD0iTS00IC0zMCBBMzAgMzAgMCAwIDEgMjQgLTE4IEw3IDEyIEwtNCAtN1oiLz48cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSg2MCkiIGQ9Ik0tNCAtMzAgQTMwIDMwIDAgMCAxIDI0IC0xOCBMNyAxMiBMLTQgLTdaIi8+PHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTIwKSIgZD0iTS00IC0zMCBBMzAgMzAgMCAwIDEgMjQgLTE4IEw3IDEyIEwtNCAtN1oiLz48cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxODApIiBkPSJNLTQgLTMwIEEzMCAzMCAwIDAgMSAyNCAtMTggTDcgMTIgTC00IC03WiIvPjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDI0MCkiIGQ9Ik0tNCAtMzAgQTMwIDMwIDAgMCAxIDI0IC0xOCBMNyAxMiBMLTQgLTdaIi8+PHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzAwKSIgZD0iTS00IC0zMCBBMzAgMzAgMCAwIDEgMjQgLTE4IEw3IDEyIEwtNCAtN1oiLz48Y2lyY2xlIHI9IjkuNyIgZmlsbD0iIzEwMTExMyIvPjwvZz48L3N2Zz4=';logo.alt='';logo.width=320;logo.height=320;
  const brandText=node('div');brandText.append(node('h1',null,null,'NAI Builder'));brand.append(logo,brandText);
@@ -2653,7 +2655,8 @@ function build(){
  }
  if(rail.childElementCount)settings.prepend(rail);
  (function mb314Defaults(){
-  const APP_VER='v'+(document.querySelector('meta[name=rd-version]')?.content||'4.0.9'),APP_DATE='2026-12-22';
+  const APP_VER='v'+((document.querySelector('meta[name=rd-version]')?.content||'').trim()||(document.title.match(/v(\d+\.\d+\.\d+)/)?.[1]||'0.0.0'));
+  const APP_DATE=(document.querySelector('.patch-box > strong')?.textContent||'').match(/\((\d{4}-\d{2}-\d{2})\)/)?.[1]||'';
   const group=node('section',null,'r25-settings-group');
   group.id='mb314-gen-defaults';
   group.append(node('h3',null,null,'빠른 설정'));

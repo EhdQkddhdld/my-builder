@@ -1,14 +1,14 @@
 {
-  "web": "5.20.37",
+  "web": "5.21.0",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-26",
   "apk": "1.5.8",
   "apk_version_code": 15,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.20.37 / APK 1.5.8 — 도감·검색 카드 역할 배지 정리(실제 주체·대상·상호 역할이 지정된 태그에만 배지 표시, sub=interaction 자동 상호 배지 제거)",
-  "web_notes": "v5.20.37 / APK 1.5.8 — 도감·검색 카드 역할 배지 정리(실제 주체·대상·상호 역할이 지정된 태그에만 배지 표시, sub=interaction 자동 상호 배지 제거)",
-  "web_version": "5.20.37",
-  "version": "5.20.37",
-  "notes": "v5.20.37 / APK 1.5.8 — 도감·검색 카드 역할 배지 정리(실제 주체·대상·상호 역할이 지정된 태그에만 배지 표시, sub=interaction 자동 상호 배지 제거)",
+  "note": "v5.21.0 / APK 1.5.8 — 멀티 에이전트 가드레일 기반 구축(codex-taxonomy.js 분리, 홈·설정 버전/날짜 단일 진실 공급원 자동화, lint_codex_ko Top 5k·오역·섀도잉 게이트 고도화, check_ui_contracts 정적 계약 검사기 신설, Top 5k/1k 추상·오역 라벨 8건 교정)",
+  "web_notes": "v5.21.0 / APK 1.5.8 — 멀티 에이전트 가드레일 기반 구축(codex-taxonomy.js 분리, 홈·설정 버전/날짜 단일 진실 공급원 자동화, lint_codex_ko Top 5k·오역·섀도잉 게이트 고도화, check_ui_contracts 정적 계약 검사기 신설, Top 5k/1k 추상·오역 라벨 8건 교정)",
+  "web_version": "5.21.0",
+  "version": "5.21.0",
+  "notes": "v5.21.0 / APK 1.5.8 — 멀티 에이전트 가드레일 기반 구축(codex-taxonomy.js 분리, 홈·설정 버전/날짜 단일 진실 공급원 자동화, lint_codex_ko Top 5k·오역·섀도잉 게이트 고도화, check_ui_contracts 정적 계약 검사기 신설, Top 5k/1k 추상·오역 라벨 8건 교정)",
   "apk_version": "1.5.8"
 }
