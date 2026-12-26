@@ -3831,7 +3831,32 @@ body.rd-v30 #mb338-coord-pad .mb52113-coord-hint{
   margin:0!important;
   line-height:1.35!important;
 }
+body.rd-v30 #mb338-coord-pad .mb52113-char-legend{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:wrap!important;
+  gap:5px!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+body.rd-v30 #mb338-coord-pad .mb52113-legend-item{
+  display:inline-flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:5px!important;
+  min-height:26px!important;
+  padding:0 8px!important;
+  border-radius:999px!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  color:#e2e8f0!important;
+  background:rgba(255,255,255,.05)!important;
+  border:1px solid rgba(148,163,184,.22)!important;
+  white-space:nowrap!important;
+  pointer-events:none!important;
+}
 body.rd-v30 #mb338-coord-pad .mb52113-grid{
+  position:relative!important;
   display:grid!important;
   grid-template-columns:repeat(5,1fr)!important;
   gap:5px!important;
@@ -3840,7 +3865,50 @@ body.rd-v30 #mb338-coord-pad .mb52113-grid{
   background:#101420!important;
   border:1px solid rgba(148,163,184,.24)!important;
   box-sizing:border-box!important;
+  touch-action:none!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
 }
+body.rd-v30 #mb338-coord-pad .mb52113-cell.is-occ{
+  cursor:grab!important;
+  touch-action:none!important;
+}
+body.rd-v30 #mb338-coord-pad .mb52113-cell.is-dragging{
+  opacity:.32!important;
+  border-style:dashed!important;
+}
+body.rd-v30 #mb338-coord-pad .mb52113-cell.is-drop-target{
+  background:rgba(99,102,241,.22)!important;
+  border:1.5px solid #818cf8!important;
+  box-shadow:0 0 0 2px rgba(129,140,248,.28)!important;
+}
+body.rd-v30 #mb338-coord-pad .mb52113-cell.is-swap-target{
+  background:rgba(244,114,182,.26)!important;
+  border:1.5px solid #f472b6!important;
+  box-shadow:0 0 0 2px rgba(244,114,182,.32)!important;
+}
+body.rd-v30 #mb338-coord-pad .mb52113-drag-ghost{
+  position:absolute!important;
+  transform:translate(-50%,-50%) scale(1.06)!important;
+  z-index:20!important;
+  pointer-events:none!important;
+  min-width:58px!important;
+  padding:6px 10px!important;
+  border-radius:10px!important;
+  background:rgba(99,102,241,.92)!important;
+  border:1.5px solid #c7d2fe!important;
+  color:#ffffff!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.48)!important;
+}
+body.rd-v30 #mb338-coord-pad .mb52113-drag-ghost.mb52113-c2{background:rgba(236,72,153,.92)!important;border-color:#fbcfe8!important}
+body.rd-v30 #mb338-coord-pad .mb52113-drag-ghost.mb52113-c3{background:rgba(16,185,129,.92)!important;border-color:#a7f3d0!important}
+body.rd-v30 #mb338-coord-pad .mb52113-drag-ghost.mb52113-c4{background:rgba(245,158,11,.92)!important;border-color:#fde68a!important}
+body.rd-v30 #mb338-coord-pad .mb52113-drag-ghost.mb52113-c5{background:rgba(14,165,233,.92)!important;border-color:#bae6fd!important}
+body.rd-v30 #mb338-coord-pad .mb52113-drag-ghost.mb52113-c6{background:rgba(168,85,247,.92)!important;border-color:#e9d5ff!important}
 body.rd-v30 #mb338-coord-pad .mb52113-cell{
   width:100%!important;
   min-height:44px!important;
@@ -4051,5 +4119,155 @@ body.rd-v30 dialog.mb401-ed-dialog .mb52113-th-btn.danger{
 body.rd-v30 dialog.mb401-ed-dialog .mb52113-th-btn:disabled{
   opacity:.4!important;
   cursor:default!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb52114-tag-sw{
+  position:relative!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  width:34px!important;
+  height:32px!important;
+  margin:0 2px 0 0!important;
+  cursor:pointer!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb401-tag-info{
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb401-wt-ctrl{
+  flex:0 0 auto!important;
+  align-items:center!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb52114-tag-sw-inp{
+  position:absolute!important;
+  opacity:0!important;
+  width:1px!important;
+  height:1px!important;
+  margin:0!important;
+  pointer-events:none!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb52114-tag-sw-track{
+  position:relative!important;
+  display:block!important;
+  width:32px!important;
+  height:18px!important;
+  border-radius:999px!important;
+  background:rgba(148,163,184,.28)!important;
+  border:1px solid rgba(148,163,184,.34)!important;
+  transition:background .16s ease,border-color .16s ease!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb52114-tag-sw-track::after{
+  content:''!important;
+  position:absolute!important;
+  top:2px!important;
+  left:2px!important;
+  width:12px!important;
+  height:12px!important;
+  border-radius:999px!important;
+  background:#cbd5e1!important;
+  transition:transform .16s ease,background .16s ease!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb52114-tag-sw-inp:checked + .mb52114-tag-sw-track{
+  background:rgba(99,102,241,.85)!important;
+  border-color:#818cf8!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb52114-tag-sw-inp:checked + .mb52114-tag-sw-track::after{
+  transform:translateX(14px)!important;
+  background:#ffffff!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb401-tag-row.is-off{
+  opacity:.52!important;
+  background:rgba(15,23,42,.35)!important;
+}
+body.rd-v30 dialog.mb401-ed-dialog .mb401-tag-row.is-off .mb401-tag-en{
+  text-decoration:line-through!important;
+  color:#94a3b8!important;
+}
+/* 전체 프롬프트 ON/OFF 버튼 → 화풍 칩 편집과 동일한 슬라이딩 토글 스위치로 통일 */
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn{
+  position:relative!important;
+  flex:0 0 auto!important;
+  width:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  height:18px!important;
+  min-height:18px!important;
+  padding:0!important;
+  margin:0 2px 0 0!important;
+  border-radius:999px!important;
+  font-size:0!important;
+  line-height:0!important;
+  color:transparent!important;
+  background:rgba(99,102,241,.85)!important;
+  border:1px solid #818cf8!important;
+  box-shadow:none!important;
+  transition:background .16s ease,border-color .16s ease!important;
+  cursor:pointer!important;
+  box-sizing:border-box!important;
+  vertical-align:middle!important;
+}
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn::after{
+  content:''!important;
+  position:absolute!important;
+  top:2px!important;
+  left:2px!important;
+  width:12px!important;
+  height:12px!important;
+  border-radius:999px!important;
+  background:#ffffff!important;
+  transform:translateX(16px)!important;
+  transition:transform .16s ease,background .16s ease!important;
+}
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn.is-off{
+  background:rgba(148,163,184,.28)!important;
+  border-color:rgba(148,163,184,.34)!important;
+  color:transparent!important;
+}
+body.rd-v30 .mb551-tray-row button.mb513-toggle-btn.is-off::after{
+  background:#cbd5e1!important;
+  transform:translateX(0)!important;
+}
+body.rd-v30.rd-theme-light .mb551-tray-row button.mb513-toggle-btn{
+  background:rgba(79,70,229,.9)!important;
+  border-color:#6366f1!important;
+  color:transparent!important;
+}
+body.rd-v30.rd-theme-light .mb551-tray-row button.mb513-toggle-btn.is-off{
+  background:rgba(148,163,184,.36)!important;
+  border-color:rgba(100,116,139,.4)!important;
+  color:transparent!important;
+}
+/* 전체 프롬프트 분류별 소제목 바 */
+body.rd-v30 .mb512-tray-grp .mb52114-tray-cat-head{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+  margin:8px 0 3px!important;
+  padding:2px 4px!important;
+  border-bottom:1px solid rgba(148,163,184,.14)!important;
+}
+body.rd-v30 .mb512-tray-grp .mb52114-tray-cat-head:first-of-type{
+  margin-top:2px!important;
+}
+body.rd-v30 .mb512-tray-grp .mb52114-tray-cat-lbl{
+  font-size:11px!important;
+  font-weight:800!important;
+  color:#a5b4fc!important;
+  letter-spacing:.01em!important;
+}
+body.rd-v30 .mb512-tray-grp .mb52114-tray-cat-cnt{
+  font-size:10.5px!important;
+  font-weight:700!important;
+  color:#94a3b8!important;
+}
+body.rd-v30.rd-theme-light .mb512-tray-grp .mb52114-tray-cat-lbl{
+  color:#4f46e5!important;
+}
+body.rd-v30.rd-theme-light .mb512-tray-grp .mb52114-tray-cat-cnt{
+  color:#64748b!important;
 }
 </style>
