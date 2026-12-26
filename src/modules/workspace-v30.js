@@ -7009,7 +7009,9 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        chip.id='mb5156-main-seed-chip';
        chip.className='mb5156-main-seed-chip';
        const initLocked=Boolean(window.rdNai?.getRefineSeedLock?.()||$('rd-nai-seedlock')?.getAttribute('aria-pressed')==='true');
-       chip.textContent=initLocked?'🔒 시드':'🔓 시드';
+       chip.textContent=initLocked?'🔒':'🔓';
+       chip.title='시드 고정 토글';
+       chip.setAttribute('aria-label',initLocked?'시드 고정 해제':'현재 시드 고정');
        chip.classList.toggle('is-locked',initLocked);
        chip.setAttribute('aria-pressed',initLocked?'true':'false');
       }
@@ -7090,7 +7092,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
      if(mainSeedChip){
       mainSeedChip.setAttribute('aria-pressed',String(lockedNow));
       mainSeedChip.classList.toggle('is-locked',lockedNow);
-      mainSeedChip.textContent=lockedNow?'🔒 시드':'🔓 시드';
+      mainSeedChip.textContent=lockedNow?'🔒':'🔓';
       mainSeedChip.title=lockedNow&&lockedSeedVal?('고정 시드: '+lockedSeedVal):'시드 고정 토글';
       mainSeedChip.setAttribute('aria-label',lockedNow?('시드 고정 해제 ('+lockedSeedVal+')'):'현재 시드 고정');
      }
