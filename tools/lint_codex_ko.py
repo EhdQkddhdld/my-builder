@@ -53,7 +53,21 @@ BANNED_VAGUE_500 = {
 }
 WIKI_DESC_RE = re.compile(r'(?:상대에게 |여성이 남성에게 하는 |받는 쪽이 |체액처럼 보이는 )')
 G2P_POLLUTION_RE = re.compile(
-    r'(?:차라크텔|리테라투레|오네피에케|푸트일|크니켈|롤레드 우프|아프프레|이폰스|비 이폰스|[가-힣]*(?:트트|프프|크크))'
+    r'(?:'
+    r'(?<![가-힣])(?:오프 (?!토픽|숄더|화이트|라인|더)|우프(?=\s|$)|아니 (?=[가-힣])|안드 |오울 )'
+    r'|우프$'
+    r'|차라크텔|리테라투레|오네피에케|푸트일|크니켈|롤레드|아프프레|이폰스|비 이폰스'
+    r'|스투프페드|프리에드|트림메드|수프프레|물티프레|메차니칼|프레페크투레|텐타크레'
+    r'|크로세드|페마레|(?<![가-힣])마레(?=\s|$|\))|아노셀|비에엘|스말르|후게(?=\s|$)'
+    r'|프레트티|앗레티크|비우티풀|스이팅|스이티|에예리드|알기레|비페드|브롱좁|보트톰일'
+    r'|쿠토우트|라이세드|스킷소링|스킬팅|스리토네|트란스|안스로|아둘트|레모베드'
+    r'|피에케|알므피트|프리엔드리|콜베트테|콘텟트|온리네|옹느|임프리에드|바큭로운드'
+    r'|우눨느|올르드|흐크|스카드|퉈토네|사페드|팔티알리|알멜스|에예일|스로욱|히드일'
+    r'|모두레|레모빙|드리벨|그랍(?=\s|$)|디아고날|스포켄|수킹|그로우프|벨티칼|나티오날'
+    r'|아드줏팅|페네트라티온|사레드|옵제크트|나케드|코베링|토게셀|시소날|인벨테드'
+    r'|귀데드|쿠페라티베|텟티크레|이에드|아에드|오에드|우에드|(?<![가-힣])픈\s|(?<![가-힣])피레(?=\s|$)'
+    r'|[가-힣]*(?:트트|프프|크크)'
+    r')'
 )
 CORE_KO_SEARCH_SMOKE = {
     '부카케': 'bukkake',
@@ -304,11 +318,10 @@ def main() -> int:
     if vague_hits:
         errors.append(f'Banned vague/template labels in Top5k or >=1k ({len(vague_hits)}): {vague_hits[:10]}')
 
-    # 6. v5.21.15 regression gates (Count>=500 prefix/abstract/desc, Count>=100 G2P, quick 1:1, core search smoke)
+    # 6. v5.21.16 regression gates (Count>=500 prefix/abstract/desc, ALL-count G2P=0, quick 1:1, core search smoke)
     vague_500_hits = []
     desc_500_hits = []
-    g2p_100_hits = []
-    g2p_low_count = 0
+    g2p_all_hits = []
     for r in useful:
         ko = effective_ko(r, overrides, noise_set=noise_set, soft_set=soft_set, generic_set=generic_set)
         if r[4] >= 500:
@@ -317,17 +330,14 @@ def main() -> int:
             if len(ko) > 20 or WIKI_DESC_RE.search(ko):
                 desc_500_hits.append(f'{r[0]}->{ko}({r[4]})')
         if G2P_POLLUTION_RE.search(ko):
-            if r[4] >= 100:
-                g2p_100_hits.append(f'{r[0]}->{ko}({r[4]})')
-            else:
-                g2p_low_count += 1
-    print(f'v5.21.15 gates: >=500 vague={len(vague_500_hits)}, >=500 long_desc={len(desc_500_hits)}, >=100 g2p={len(g2p_100_hits)}, <100 g2p_baseline={g2p_low_count}')
+            g2p_all_hits.append(f'{r[0]}->{ko}({r[4]})')
+    print(f'v5.21.16 gates: >=500 vague={len(vague_500_hits)}, >=500 long_desc={len(desc_500_hits)}, all-count g2p={len(g2p_all_hits)}')
     if vague_500_hits:
         errors.append(f'Banned prefix/vague labels in >=500 ({len(vague_500_hits)}): {vague_500_hits[:8]}')
     if desc_500_hits:
         errors.append(f'Long/wiki description labels in >=500 ({len(desc_500_hits)}): {desc_500_hits[:8]}')
-    if g2p_100_hits:
-        errors.append(f'G2P pseudo-Korean in >=100 ({len(g2p_100_hits)}): {g2p_100_hits[:8]}')
+    if g2p_all_hits:
+        errors.append(f'G2P pseudo-Korean in useful tags ({len(g2p_all_hits)}): {g2p_all_hits[:8]}')
     if 'error' not in tax_info:
         qm = tax_info.get('quickMismatches') or []
         if qm:
