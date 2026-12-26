@@ -3174,4 +3174,71 @@ body.rd-v30 #mb332-quick-sheet :is(.mb513-vsec-grid,.wave-char-grid) button.mb52
   font-size:13px!important;
   padding:0 6px!important;
 }
+
+/* === v5.21.9: 메인 스튜디오 좌표/고정/비교/삭제 4개 버튼 44x44px 아이콘 전용 통일 === */
+body.rd-v30 #mb315-hist-bar .mb315-hist-acts > :is(#mb52028-main-coord-chip,#mb5156-main-seed-chip,#mb3372-hold-cmp,#mb315-hist-del){
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0!important;
+  border-radius:10px!important;
+  font-size:0!important;
+  line-height:0!important;
+  gap:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  flex:0 0 44px!important;
+}
+body.rd-v30 #mb315-hist-bar .mb315-hist-acts > :is(#mb52028-main-coord-chip,#mb5156-main-seed-chip,#mb3372-hold-cmp,#mb315-hist-del) svg{
+  width:18px!important;
+  height:18px!important;
+  flex:0 0 18px!important;
+  display:block!important;
+}
+body.rd-v30 #mb315-hist-bar #mb52028-main-coord-chip .mb52025-coord-lbl{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  overflow:hidden!important;
+  clip-path:inset(50%)!important;
+  white-space:nowrap!important;
+}
+body.rd-v30 #mb315-hist-bar #mb52028-main-coord-chip.has-custom::after{
+  content:""!important;
+  position:absolute!important;
+  top:7px!important;
+  right:7px!important;
+  width:6px!important;
+  height:6px!important;
+  border-radius:50%!important;
+  background:#a5b4fc!important;
+  pointer-events:none!important;
+}
+body.rd-v30.rd-theme-light #mb315-hist-bar #mb52028-main-coord-chip.has-custom::after{
+  background:#312e81!important;
+}
+body.rd-v30.rd-theme-light #mb315-hist-bar #mb3372-hold-cmp{
+  background:#f1f5f9!important;
+  border-color:rgba(15,23,42,.16)!important;
+  color:#1e293b!important;
+}
+body.rd-v30.rd-theme-light #mb315-hist-bar #mb3372-hold-cmp[aria-pressed="true"]{
+  background:rgba(79,91,213,.16)!important;
+  border-color:#4f5bd5!important;
+  color:#1e1b4b!important;
+}
+body.rd-v30.rd-theme-light #mb315-hist-bar #mb315-hist-del{
+  background:#f1f5f9!important;
+  border-color:rgba(15,23,42,.16)!important;
+  color:#475569!important;
+}
+body.rd-v30.rd-theme-light #mb315-hist-bar #mb315-hist-del:hover:not(:disabled){
+  color:#b91c1c!important;
+  border-color:rgba(185,28,28,.45)!important;
+}
 </style>
