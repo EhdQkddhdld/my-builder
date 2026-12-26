@@ -706,7 +706,6 @@
   const COORD_GRID=[0.1,0.3,0.5,0.7,0.9];
   const COORD_COLS="ABCDE";
   let coordPadMode="grid";
-  let coordActiveIdx=0;
   function snapIdx5(v){return Math.min(4,Math.max(0,Math.floor(Number(v)*5)));}
   function cellOfPt(pt){
     const cx=snapIdx5(pt?.x??0.5),cy=snapIdx5(pt?.y??0.5);
@@ -743,7 +742,6 @@
     const pad=$("mb338-coord-pad"),sum=$("mb338-coord-sum"),readout=$("mb338-coord-readout"),resetBtn=$("mb338-coord-reset");
     const chars=getActiveCharLabels();
     for(const k of [...customCoords.keys()]){if(k<0||k>=chars.length)customCoords.delete(k);}
-    if(coordActiveIdx>=chars.length)coordActiveIdx=0;
     const activeCnt=chars.length?customCoords.size:0;
     const hasBuilderGrid=chars.length>0&&chars.every(c=>Boolean(c.cell));
     if(sum)sum.textContent=activeCnt?("커스텀 "+activeCnt+"명"):(hasBuilderGrid?("빌더 배치 "+chars.length+"명"):"AI 자동");
@@ -765,17 +763,15 @@
     });
     if(readout)readout.textContent=parts.join(" · ");
 
-    /* 상단 바: 캐릭터 선택 탭 + 모드 전환(자유/5x5) + AI 자동 */
+    /* 상단 바: 캐릭터 색상 범례(선택 탭 없음) + 모드 전환(자유/5x5) + AI 자동 */
     const topBar=studioNode("div",undefined,"mb52113-coord-top");
-    const tabWrap=studioNode("div",undefined,"mb52113-char-tabs");
+    const legendWrap=studioNode("div",undefined,"mb52113-char-legend");
     chars.forEach((ch,i)=>{
-      const tb=studioNode("button",undefined,"mb52113-char-tab mb52113-c"+((i%6)+1)+(i===coordActiveIdx?" is-active":""));
-      tb.type="button";
-      tb.setAttribute("aria-pressed",String(i===coordActiveIdx));
+      const item=studioNode("span",undefined,"mb52113-legend-item mb52113-c"+((i%6)+1));
       const dot=studioNode("span",undefined,"mb52113-cdot");
-      tb.append(dot,document.createTextNode(ch.display));
-      tb.addEventListener("click",()=>{coordActiveIdx=i;paintCoordPad();});
-      tabWrap.append(tb);
+      const cellCode=cellOfPt(curPts[i]).code;
+      item.append(dot,document.createTextNode(ch.display+" "+cellCode));
+      legendWrap.append(item);
     });
     const actWrap=studioNode("div",undefined,"mb52113-coord-acts");
     const modeBtn=studioNode("button",coordPadMode==="grid"?"자유":"5×5 셀","mb52113-act-chip"+(coordPadMode==="free"?" is-on":""));
@@ -790,11 +786,11 @@
     rstChip.disabled=activeCnt===0;
     rstChip.addEventListener("click",()=>{clearCustomCoords();toast("AI 자동 배치로 초기화했어요","ok");});
     actWrap.append(modeBtn,rstChip);
-    topBar.append(tabWrap,actWrap);
+    topBar.append(legendWrap,actWrap);
     pad.append(topBar);
 
     const hint=studioNode("p",coordPadMode==="grid"
-      ?"캐릭터 선택 후 칸을 탭하세요 (점유 칸 탭 시 자리 자동 교환 · 점선=가장자리)"
+      ?"캐릭터 칸을 드래그해 원하는 칸에 놓으세요 (다른 캐릭터 칸에 놓으면 자동 교환 · 점선=가장자리)"
       :"핀을 드래그해 미세 위치를 조절하세요 (초록 점선 안쪽이 잘림 안전 영역)",
       "mb52113-coord-hint");
     pad.append(hint);
@@ -802,39 +798,103 @@
     if(coordPadMode==="grid"){
       const grid=studioNode("div",undefined,"mb52113-grid");
       grid.setAttribute("role","grid");
-      grid.setAttribute("aria-label","5x5 캐릭터 배치 그리드");
+      grid.setAttribute("aria-label","5x5 캐릭터 드래그 배치 그리드");
       const occMap=new Map();
       chars.forEach((ch,i)=>{
         const cinfo=cellOfPt(curPts[i]);
         if(!occMap.has(cinfo.code))occMap.set(cinfo.code,i);
       });
+      const cellEls=new Map();
       for(let r=0;r<5;r++){
         for(let c=0;c<5;c++){
           const code=COORD_COLS[c]+(r+1);
           const isEdge=(r===0||r===4||c===0||c===4);
           const occIdx=occMap.has(code)?occMap.get(code):-1;
-          const cellBtn=studioNode("button",undefined,"mb52113-cell"+(isEdge?" is-edge":"")+(occIdx>=0?(" is-occ mb52113-c"+((occIdx%6)+1)):""));
-          cellBtn.type="button";
+          const cellBtn=studioNode("div",undefined,"mb52113-cell"+(isEdge?" is-edge":"")+(occIdx>=0?(" is-occ mb52113-c"+((occIdx%6)+1)):""));
+          cellBtn.setAttribute("role","gridcell");
           cellBtn.dataset.cell=code;
-          cellBtn.setAttribute("aria-label",code+(occIdx>=0?(" "+chars[occIdx].display):" 빈 칸"));
+          cellBtn.dataset.col=String(c);
+          cellBtn.dataset.row=String(r);
+          cellBtn.setAttribute("aria-label",code+(occIdx>=0?(" "+chars[occIdx].display+" 드래그 이동"):" 빈 칸"));
           if(occIdx>=0){
             cellBtn.append(studioNode("span",chars[occIdx].display,"mb52113-cell-lbl"),studioNode("span",code,"mb52113-cell-code"));
+            cellBtn.addEventListener("pointerdown",ev=>{
+              ev.preventDefault();
+              const pid=ev.pointerId;
+              const startX=ev.clientX,startY=ev.clientY;
+              let moved=false;
+              let hoverCode=code,hoverCol=c,hoverRow=r;
+              try{cellBtn.setPointerCapture(pid);}catch(_){}
+              cellBtn.classList.add("is-dragging");
+              const ghost=studioNode("div",undefined,"mb52113-drag-ghost mb52113-c"+((occIdx%6)+1));
+              ghost.append(studioNode("span",chars[occIdx].display,"mb52113-ghost-lbl"));
+              const gRect0=grid.getBoundingClientRect();
+              ghost.style.left=(ev.clientX-gRect0.left)+"px";
+              ghost.style.top=(ev.clientY-gRect0.top)+"px";
+              grid.append(ghost);
+
+              const clearHover=()=>{
+                cellEls.forEach(el=>el.classList.remove("is-drop-target","is-swap-target"));
+              };
+              const onMove=e=>{
+                if(e.pointerId!==pid)return;
+                if(!moved&&Math.hypot(e.clientX-startX,e.clientY-startY)>=6)moved=true;
+                const gr=grid.getBoundingClientRect();
+                if(!gr.width||!gr.height)return;
+                const rx=Math.min(gr.width,Math.max(0,e.clientX-gr.left));
+                const ry=Math.min(gr.height,Math.max(0,e.clientY-gr.top));
+                ghost.style.left=rx+"px";
+                ghost.style.top=ry+"px";
+                const tc=Math.min(4,Math.max(0,Math.floor((rx/gr.width)*5)));
+                const tr=Math.min(4,Math.max(0,Math.floor((ry/gr.height)*5)));
+                const tCode=COORD_COLS[tc]+(tr+1);
+                hoverCol=tc;hoverRow=tr;hoverCode=tCode;
+                clearHover();
+                if(tCode!==code){
+                  const targetEl=cellEls.get(tCode);
+                  if(targetEl){
+                    const tOcc=occMap.has(tCode)?occMap.get(tCode):-1;
+                    targetEl.classList.add(tOcc>=0&&tOcc!==occIdx?"is-swap-target":"is-drop-target");
+                  }
+                }
+              };
+              const cleanup=()=>{
+                cellBtn.removeEventListener("pointermove",onMove);
+                cellBtn.removeEventListener("pointerup",onUp);
+                cellBtn.removeEventListener("pointercancel",onCancel);
+                try{cellBtn.releasePointerCapture(pid);}catch(_){}
+                cellBtn.classList.remove("is-dragging");
+                clearHover();
+                ghost.remove();
+              };
+              const onCancel=e=>{
+                if(e.pointerId!==pid)return;
+                cleanup();
+              };
+              const onUp=e=>{
+                if(e.pointerId!==pid)return;
+                cleanup();
+                if(!moved||hoverCode===code)return;
+                const nx=COORD_GRID[hoverCol],ny=COORD_GRID[hoverRow];
+                const targetOcc=occMap.has(hoverCode)?occMap.get(hoverCode):-1;
+                if(targetOcc>=0&&targetOcc!==occIdx){
+                  customCoords.set(targetOcc,{x:COORD_GRID[c],y:COORD_GRID[r]});
+                  customCoords.set(occIdx,{x:nx,y:ny});
+                  toast(chars[occIdx].label+" ↔ "+chars[targetOcc].label+" 자리를 교환했어요","ok");
+                }else{
+                  customCoords.set(occIdx,{x:nx,y:ny});
+                }
+                paintCoordPad();
+                window.rdSyncCoordBadges?.();
+              };
+              cellBtn.addEventListener("pointermove",onMove);
+              cellBtn.addEventListener("pointerup",onUp);
+              cellBtn.addEventListener("pointercancel",onCancel);
+            });
           }else{
             cellBtn.append(studioNode("span",code,"mb52113-cell-code"));
           }
-          cellBtn.addEventListener("click",()=>{
-            const nx=COORD_GRID[c],ny=COORD_GRID[r];
-            const prevPt=cellOfPt(curPts[coordActiveIdx]);
-            if(occIdx>=0&&occIdx!==coordActiveIdx){
-              customCoords.set(occIdx,{x:prevPt.x,y:prevPt.y});
-              customCoords.set(coordActiveIdx,{x:nx,y:ny});
-              toast(chars[coordActiveIdx].label+" ↔ "+chars[occIdx].label+" 자리를 교환했어요","ok");
-            }else{
-              customCoords.set(coordActiveIdx,{x:nx,y:ny});
-            }
-            paintCoordPad();
-            window.rdSyncCoordBadges?.();
-          });
+          cellEls.set(code,cellBtn);
           grid.append(cellBtn);
         }
       }
@@ -860,7 +920,6 @@
         pin.setAttribute("aria-label",ch.display+" 좌표 "+pt.x.toFixed(2)+", "+pt.y.toFixed(2));
         pin.addEventListener("pointerdown",ev=>{
           ev.preventDefault();
-          coordActiveIdx=ch.idx;
           const pid=ev.pointerId;
           try{pin.setPointerCapture(pid);}catch(_){}
           const updateFromEvent=e=>{
