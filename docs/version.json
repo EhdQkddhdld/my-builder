@@ -1,14 +1,14 @@
 {
-  "web": "5.21.5",
+  "web": "5.21.6",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-26",
   "apk": "1.5.8",
   "apk_version_code": 15,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.21.5 / APK 1.5.8 — 스튜디오 캐릭터 탭에서 캐릭터 선택·해제 직후 공식 코스튬 바(.mb5213-char-skin-bar) 즉시 갱신(syncSkinBar 호출)",
-  "web_notes": "v5.21.5 / APK 1.5.8 — 스튜디오 캐릭터 탭에서 캐릭터 선택·해제 직후 공식 코스튬 바(.mb5213-char-skin-bar) 즉시 갱신(syncSkinBar 호출)",
-  "web_version": "5.21.5",
-  "version": "5.21.5",
-  "notes": "v5.21.5 / APK 1.5.8 — 스튜디오 캐릭터 탭에서 캐릭터 선택·해제 직후 공식 코스튬 바(.mb5213-char-skin-bar) 즉시 갱신(syncSkinBar 호출)",
+  "note": "v5.21.6 / APK 1.5.8 — 전 탭 도감 분류 일괄 정비(오분류 VIRTUAL_RULES 이동, 배경 단색·배경 버킷 신설, SUB_BUCKET_RE 보강, 의상 가상 이동 9개 매핑으로 미분류 9→0)",
+  "web_notes": "v5.21.6 / APK 1.5.8 — 전 탭 도감 분류 일괄 정비(오분류 VIRTUAL_RULES 이동, 배경 단색·배경 버킷 신설, SUB_BUCKET_RE 보강, 의상 가상 이동 9개 매핑으로 미분류 9→0)",
+  "web_version": "5.21.6",
+  "version": "5.21.6",
+  "notes": "v5.21.6 / APK 1.5.8 — 전 탭 도감 분류 일괄 정비(오분류 VIRTUAL_RULES 이동, 배경 단색·배경 버킷 신설, SUB_BUCKET_RE 보강, 의상 가상 이동 9개 매핑으로 미분류 9→0)",
   "apk_version": "1.5.8"
 }
