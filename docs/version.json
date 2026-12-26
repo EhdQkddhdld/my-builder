@@ -1,14 +1,14 @@
 {
-  "web": "5.21.3",
+  "web": "5.21.4",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-26",
   "apk": "1.5.8",
   "apk_version_code": 15,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.21.3 / APK 1.5.8 — 누락 캐릭터 8명+공식 스킨 8종 추가(요광·산화·리네·모르니·히유키·선브링어 3자매) 및 스튜디오 UI 5건 수정",
-  "web_notes": "v5.21.3 / APK 1.5.8 — 누락 캐릭터 8명+공식 스킨 8종 추가(요광·산화·리네·모르니·히유키·선브링어 3자매) 및 스튜디오 UI 5건 수정",
-  "web_version": "5.21.3",
-  "version": "5.21.3",
-  "notes": "v5.21.3 / APK 1.5.8 — 누락 캐릭터 8명+공식 스킨 8종 추가(요광·산화·리네·모르니·히유키·선브링어 3자매) 및 스튜디오 UI 5건 수정",
+  "note": "v5.21.4 / APK 1.5.8 — 긴급 핫픽스: validateAllRegistries() 캐릭터 수(153명) 부팅 크래시 수정 및 .mb540-target-bar sticky 불투명 배경 복원",
+  "web_notes": "v5.21.4 / APK 1.5.8 — 긴급 핫픽스: validateAllRegistries() 캐릭터 수(153명) 부팅 크래시 수정 및 .mb540-target-bar sticky 불투명 배경 복원",
+  "web_version": "5.21.4",
+  "version": "5.21.4",
+  "notes": "v5.21.4 / APK 1.5.8 — 긴급 핫픽스: validateAllRegistries() 캐릭터 수(153명) 부팅 크래시 수정 및 .mb540-target-bar sticky 불투명 배경 복원",
   "apk_version": "1.5.8"
 }
