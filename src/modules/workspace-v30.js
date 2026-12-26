@@ -2004,7 +2004,7 @@ function syncCoordBadges(){
  const cc=Object.keys(window.rdNai?.getCustomCoords?.()||{}).length;
  const cChip=$('mb52028-main-coord-chip');
  if(cChip){
-  cChip.textContent=cc?'좌표*':'좌표';
+  cChip.textContent=cc?'📍 좌표*':'📍 좌표';
   cChip.classList.toggle('has-custom',cc>0);
   cChip.setAttribute('aria-label',cc?('캐릭터 2D 좌표 패드 열기 (커스텀 '+cc+'명)'):'캐릭터 2D 좌표 패드 열기');
  }
@@ -6639,6 +6639,37 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        };
        syncActiveBar();
        body.append(activeBar);
+       const skinBar=ep(node('div',null,'mb5213-char-skin-bar'));
+       skinBar.setAttribute('role','group');
+       skinBar.setAttribute('aria-label','공식 코스튬 선택');
+       const syncSkinBar=()=>{
+        skinBar.replaceChildren();
+        const cid=activeSlot.charId||'';
+        const ch=cid?catalog[cid]:null;
+        const skinEntries=ch?.skins?Object.entries(ch.skins):[];
+        if(skinEntries.length<=1){skinBar.hidden=true;return;}
+        skinBar.hidden=false;
+        const curSkin=(typeof getActiveSingle==='function'?getActiveSingle('group-skin'):'')||'default';
+        const lbl=node('span',null,'mb5213-skin-lbl','코스튬');
+        const row=node('div',null,'mb5213-skin-row');
+        for(const [skKey,skObj] of skinEntries){
+         const rawName=String(skObj?.name||skKey).replace(/^공식\s*/,'');
+         const isAct=curSkin===skKey||(skKey==='default'&&!curSkin);
+         const b=button(rawName,()=>{
+          if(batch()||busy())return;
+          const hiddenChip=document.querySelector('#group-skin .chip[data-val="'+skKey+'"]');
+          if(hiddenChip)hiddenChip.click();
+          else if(typeof setSingle==='function')setSingle('group-skin',skKey);
+          queueMicrotask(()=>{mb332AfterSelect();syncSkinBar();});
+         });
+         b.className='mb5213-skin-chip'+(isAct?' active':'');
+         b.setAttribute('aria-pressed',isAct?'true':'false');
+         row.append(b);
+        }
+        skinBar.append(lbl,row);
+       };
+       syncSkinBar();
+       body.append(skinBar);
        const cacheKey=allChars.length+':'+Object.keys(catalog).length+':'+allChars.map(c=>{const ch=catalog[c.dataset.val];return (ch?.name||'')+':'+Object.values(ch?.skins||{}).map(v=>v?.name||'').join(',');}).join('|');
        if(!window._mb513CharIdx||window._mb513CharIdx.key!==cacheKey){
         const factions=new Map(CHAR_FACTION_GROUPS.flatMap(g=>g.options));

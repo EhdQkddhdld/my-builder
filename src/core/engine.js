@@ -240,6 +240,18 @@ const CHARACTERS = {
     default:{name:"기본 (Airspace Patrol)",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")},
     majestic_wavechaser:{name:"공식 「위풍당당한 파도 사냥꾼」 (Majestic Wavechaser)",baseTagsOverride:"sigrid de l'azur (majestic wavechaser), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","open","thigh","aside","nopan","mess","torn")}
   }},
+  eldreda:{faction:"zzz:extra",name:"엘드레다 선브링어 (Eldreda Sunbringer)",defaultBody:"voluptuous",baseTags:"eldreda sunbringer, zenless zone zero",skins:{
+    default:{name:"기본 (Sunbringer)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")},
+    moonlit_promenade:{name:"공식 「달빛 산책」 (Moonlit Promenade)",baseTagsOverride:"eldreda sunbringer (moonlit promenade), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  dracaene:{faction:"zzz:extra",name:"드라케네 선브링어 (Dracaene Sunbringer)",defaultBody:"voluptuous",baseTags:"dracaene sunbringer, zenless zone zero",skins:{
+    default:{name:"기본 (Sunbringer)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")},
+    moonlit_promenade:{name:"공식 「달빛 산책」 (Moonlit Promenade)",baseTagsOverride:"dracaene sunbringer (moonlit promenade), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  lindverne:{faction:"zzz:extra",name:"린드베르네 선브링어 (Lindverne Sunbringer)",defaultBody:"medium",baseTags:"lindverne sunbringer, zenless zone zero",skins:{
+    default:{name:"기본 (Sunbringer)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    moonlit_promenade:{name:"공식 「달빛 산책」 (Moonlit Promenade)",baseTagsOverride:"lindverne sunbringer (moonlit promenade), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
   hsr_stelle:{faction:"hsr:express",name:"스텔라 (Stelle)",defaultBody:"medium",baseTags:"stelle (honkai: star rail), honkai: star rail",skins:{
     default:{name:"기본 (개척자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")},
     yellow_purple:{name:"공식 「옐로 퍼플 스타일」 (Yellow-Purple Style)",baseTagsOverride:"stelle (yellow-purple style) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")}
@@ -338,6 +350,10 @@ const CHARACTERS = {
   hsr_yunli:{faction:"hsr:xianzhou",name:"운리 (Yunli)",defaultBody:"small",baseTags:"yunli (honkai: star rail), honkai: star rail",skins:{
     default:{name:"기본 (주명 선주)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
   }},
+  hsr_yaoguang:{faction:"hsr:xianzhou",name:"요광 (Yao Guang)",defaultBody:"voluptuous",baseTags:"yao guang (honkai: star rail), honkai: star rail",skins:{
+    default:{name:"기본 (선주 연맹)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")},
+    fleeting_glow:{name:"공식 「찰나의 빛」 (Fleeting Glow)",baseTagsOverride:"yao guang (fleeting glow) (honkai: star rail), honkai: star rail",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
   wuwa_rover_f:{faction:"wuwa:main",name:"방랑자 (여) (Female Rover)",defaultBody:"medium",baseTags:"female rover (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (방랑자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
     perpetual_spark:{name:"공식 「영원한 불꽃」 (Perpetual Spark)",baseTagsOverride:"female rover (perpetual spark) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
@@ -397,6 +413,22 @@ const CHARACTERS = {
   }},
   wuwa_encore:{faction:"wuwa:blackshores",name:"앙코 (Encore)",defaultBody:"small",baseTags:"encore (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  wuwa_sanhua:{faction:"wuwa:huanglong",name:"산화 (Sanhua)",defaultBody:"medium",baseTags:"sanhua (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (금주 수위관)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")},
+    exorcistic_adjuration:{name:"공식 「구마의 기도」 (Exorcistic Adjuration)",baseTagsOverride:"sanhua (exorcistic adjuration) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  wuwa_lynae:{faction:"wuwa:lahairoi",name:"리네 (Lynae)",defaultBody:"medium",baseTags:"lynae (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (라하이 로이)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
+    peppermint:{name:"공식 「페퍼민트」 (Peppermint)",baseTagsOverride:"lynae (peppermint) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","open","shorts","aside","nopan","mess","torn")}
+  }},
+  wuwa_mornye:{faction:"wuwa:lahairoi",name:"모르니 (Mornye)",defaultBody:"medium",baseTags:"mornye (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (라하이 로이)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    plush_dream:{name:"공식 「포근한 꿈」 (Plush Dream)",baseTagsOverride:"mornye (plush dream) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","shorts","dress","aside","nopan","mess","torn")}
+  }},
+  wuwa_hiyuki:{faction:"wuwa:lahairoi",name:"히유키 (Hiyuki)",defaultBody:"medium",baseTags:"hiyuki (wuthering waves), wuthering waves",skins:{
+    default:{name:"기본 (라하이 로이)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    lune_noire:{name:"공식 「륀 누아르」 (Lune Noire)",baseTagsOverride:"hiyuki (lune noire) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
   }},
   frieren_frieren:{faction:"frieren:party",name:"프리렌 (Frieren)",defaultBody:"small",baseTags:"frieren, sousou no frieren",skins:{
     default:{name:"기본 (마법사 복장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","thigh","aside","nopan","mess","torn")}
