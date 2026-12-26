@@ -2919,4 +2919,113 @@ html[data-ob-reduced="1"] .mb5207-cart-sheet{
 .mb530-cast-del::after,.mb52013-style-hide-btn::after,.mb401-wt-btn::after{
   content:"";position:absolute;inset:-9px;
 }
+
+/* === v5.21.3: UI 5건 (스튜디오 공식 코스튬 칩, 검색창 크기 통일, 더 보기 잘림 해소, 긍정/UC 이중박스 제거) === */
+
+/* 1. 스튜디오 캐릭터 탭 공식 코스튬 칩 바 (다크/라이트, >=44px 터치 타깃) */
+body.rd-v30 #mb332-quick-sheet .mb5213-char-skin-bar[hidden]{display:none!important}
+body.rd-v30 #mb332-quick-sheet .mb5213-char-skin-bar:not([hidden]){
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+  margin:2px 0 8px!important;
+  padding:8px 10px!important;
+  border-radius:12px!important;
+  border:1px solid rgba(164,180,232,.20)!important;
+  background:rgba(255,255,255,.04)!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5213-char-skin-bar:not([hidden]){
+  border-color:rgba(15,23,42,.12)!important;
+  background:#f8fafc!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-lbl{
+  font-size:11.5px!important;
+  font-weight:700!important;
+  color:rgba(203,213,225,.85)!important;
+  letter-spacing:.02em!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5213-skin-lbl{
+  color:#475569!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-row{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:6px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip{
+  min-height:44px!important;
+  padding:6px 12px!important;
+  border-radius:10px!important;
+  border:1px solid rgba(164,180,232,.24)!important;
+  background:rgba(255,255,255,.05)!important;
+  color:#e2e8f0!important;
+  font:inherit!important;
+  font-size:12.5px!important;
+  font-weight:650!important;
+  line-height:1.25!important;
+  cursor:pointer!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip.active,
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip[aria-pressed="true"]{
+  border-color:rgba(129,140,248,.85)!important;
+  background:rgba(79,91,213,.38)!important;
+  color:#ffffff!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5213-skin-chip{
+  border-color:rgba(15,23,42,.16)!important;
+  background:#ffffff!important;
+  color:#1e293b!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5213-skin-chip.active,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5213-skin-chip[aria-pressed="true"]{
+  border-color:#4f46e5!important;
+  background:#eef2ff!important;
+  color:#312e81!important;
+}
+
+/* 2. 캐릭탭 검색창 크기 다른 탭과 완전 통일 */
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap input.mb336-qsearch,
+body.rd-v30 #mb332-quick-sheet .mb510-search-row input.mb510-search-inp{
+  height:44px!important;
+  min-height:44px!important;
+  max-height:44px!important;
+  padding:0 12px!important;
+  font-size:13.5px!important;
+  line-height:42px!important;
+  border-radius:10px!important;
+  box-sizing:border-box!important;
+}
+
+/* 4. 더 보기 +N 버튼 큰 숫자(+37, +250 등) 잘림 해소 */
+body.rd-v30 #mb332-quick-sheet :is(.mb513-vsec-grid,.wave-char-grid) button.mb5209-grid-toggle{
+  padding:0 4px!important;
+  font-size:clamp(11px,2.9vw,12.5px)!important;
+  font-variant-numeric:tabular-nums!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  letter-spacing:-0.02em!important;
+  max-height:none!important;
+}
+
+/* 5. 긍정/UC 토글 주변 이중 박스(외곽 보더/배경 중복) 제거 → 단일 세그먼트 박스 */
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar:not([hidden]){
+  border-top:0!important;
+  border-left:0!important;
+  border-right:0!important;
+  border-bottom:1px solid rgba(164,180,232,.14)!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar.is-uc-mode{
+  border-color:rgba(244,63,94,.28)!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb540-target-bar:not([hidden]){
+  border-bottom-color:rgba(15,23,42,.10)!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
 </style>
