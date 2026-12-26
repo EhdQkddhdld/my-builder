@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), B=document.body, spaces=['home','builder','lab','studio','gallery'];
+B.classList.remove('rd-theme-light','theme-light');
 const labels={home:'홈',builder:'빌더',lab:'NAI 인스펙터',studio:'스튜디오',gallery:'갤러리'}, glyph={home:'⌂',builder:'☷',lab:'🔍',studio:'▣',gallery:'▧'};
 const SHOW_ARCHIVED_SEQUENCE=false;
 window.rd313SequenceArchived=()=>!SHOW_ARCHIVED_SEQUENCE;
@@ -1773,12 +1774,16 @@ function mb313Menu(trigger, initialTab='basic'){
  window.addEventListener('rd-nai-ref-change',onRefChange);
  ui.onCleanup(()=>window.removeEventListener('rd-nai-ref-change',onRefChange));
 
- const sizeBlock=node('div',null,'mb314-studio-size-block');
- const sizeHead=node('div',null,'mb314-studio-size-head');
+ const autoRow=node('div',null,'mb52110-auto-res-row');
  const autoToggle=button('자동 해상도',()=>{$('rd-nai-autosize')?.click();queueMicrotask(syncStudioSize);});
  autoToggle.className='mb314-auto-btn';
+ const autoRowHint=node('span',null,'mb52110-auto-res-hint','구도에 맞춰 비율 자동 선택');
+ autoRow.append(autoToggle,autoRowHint);
+ const sizeBlock=node('div',null,'mb314-studio-size-block');
+ const sizeHead=node('div',null,'mb314-studio-size-head');
+ const sizeTitle=node('span',null,'mb52110-size-lbl','해상도 · 비율');
  const sizeCurrent=node('span',null,'mb314-size-current');
- sizeHead.append(autoToggle,sizeCurrent);
+ sizeHead.append(sizeTitle,sizeCurrent);
  const autoReason=node('p',null,'mb314-auto-reason');
  const ratioRow=node('div',null,'mb314-ratio-row');
  const ratioBtns=[['세로','832×1216'],['가로','1216×832'],['정사각','1024×1024']].map(([lbl,dim])=>{
@@ -1822,7 +1827,7 @@ function mb313Menu(trigger, initialTab='basic'){
  ui.content.addEventListener('change',()=>queueMicrotask(syncStudioSize));
  ui.content.addEventListener('click',()=>queueMicrotask(syncStudioSize));
  sizeBlock.append(sizeHead,autoReason,ratioRow);
- basicPane.append(sizeBlock);
+ basicPane.append(autoRow,sizeBlock);
 
  /* v3.36.1: 연구소 퀄리티·UC 탭 및 가중치 안정화 폐기 · 선택 공통 추가 UC만 생성 설정에 유지 */
  const setUnifiedQU=patch=>{
@@ -1838,12 +1843,14 @@ function mb313Menu(trigger, initialTab='basic'){
  basicPane.prepend(dangerZone);
  syncStudioSize();
 
- const resetDef=button('기본값 복원',()=>{
+ const resetDef=button('기본값 복원',async()=>{
+  if(!await rdConfirm({title:'생성 설정 기본값 복원',body:'모델·스텝·가이던스·해상도 등 생성 설정을 기본값으로 되돌릴까요?',confirmText:'기본값 복원',danger:true}))return;
   window.rdNai?.resetToDefaults?.();
   window.rdNai?.setQualityUcOpts?.({qualityToggle:false,qualityPreset:'default',customQuality:'',ucPreset:'none'});
   queueMicrotask(syncStudioSize);
   window.rdToast?.('생성 설정을 기본값으로 복원했어요','ok');
  });
+ resetDef.className='mb52110-reset-ghost';
  const basicActions=node('div',null,'mb313-settings-actions mb335-basic-acts mb52011-basic-acts');
  basicActions.append(resetDef);
  basicPane.append(basicActions);
@@ -6683,8 +6690,10 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
         const row=node('div',null,'mb5213-skin-row');
         for(const [skKey,skObj] of skinEntries){
          const rawName=String(skObj?.name||skKey).replace(/^공식\s*/,'');
+         let shortName=rawName.replace(/\s*\([^)]*\)\s*$/,'').trim();
+         if(/^기본\s+[A-Za-z]/.test(shortName))shortName='기본';
          const isAct=curSkin===skKey||(skKey==='default'&&!curSkin);
-         const b=button(rawName,()=>{
+         const b=button(shortName||rawName,()=>{
           if(batch()||busy())return;
           const hiddenChip=document.querySelector('#group-skin .chip[data-val="'+skKey+'"]');
           if(hiddenChip)hiddenChip.click();
@@ -6692,6 +6701,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
           queueMicrotask(()=>{mb332AfterSelect();syncSkinBar();});
          });
          b.className='mb5213-skin-chip'+(isAct?' active':'');
+         b.title=rawName;
          b.setAttribute('aria-pressed',isAct?'true':'false');
          row.append(b);
         }
@@ -6724,9 +6734,41 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        searchInput.setAttribute('aria-label','캐릭터 검색');
        searchInput.value=mb332CharQuery;
        searchWrap.classList.add('mb344-tools');
-       const sort=button('가나다',()=>{charAlphabetical=!charAlphabetical;paintCharGrid();});
-       sort.id='mb344-sort';sort.setAttribute('aria-label','캐릭터 이름순 정렬');
-       searchWrap.append(searchInput,sort);
+       const directTagBtn=button('＋',()=>{
+        if(batch()||busy())return;
+        const raw=searchInput.value.trim();
+        if(!raw){searchInput.focus();window.rdToast?.('담을 캐릭터 태그를 입력해 주세요','warn');return;}
+        const tags=raw.split(',').map(s=>s.trim()).filter(Boolean);
+        const idx=api401?.getActiveCastIdx?.()??0;
+        let added=0;
+        for(const t of tags){if(api401?.toggleCastSlotTag?.(idx,t)!==undefined)added++;}
+        searchInput.value='';mb332CharQuery='';
+        mb332AfterSelect();paintCharGrid();
+        window.rdToast?.((added?tags.join(', ')+' 태그를 담았어요':'태그를 반영했어요'),'ok');
+       });
+       directTagBtn.id='mb52110-char-direct-btn';
+       directTagBtn.className='mb5205-direct-icon';
+       directTagBtn.setAttribute('aria-label','입력한 태그 직접 담기');
+       directTagBtn.title='직접 담기';
+       const newCharBtn=button('',()=>{
+        if(batch()||busy())return;
+        const orig=$('rd-char-add');
+        if(orig){orig.click();return;}
+        if(typeof window.startNewCharacter==='function')window.startNewCharacter();
+       });
+       newCharBtn.id='mb52110-char-new-btn';
+       newCharBtn.className='mb518-cadd-btn mb518-cadd-icon mb5205-direct-icon';
+       newCharBtn.setAttribute('aria-label','새 캐릭터 등록');
+       newCharBtn.title='새 캐릭터 등록';
+       {const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','18');svg.setAttribute('height','18');
+        svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.85');
+        svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+        for(const d of ['M12 10v6M9 13h6','M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z']){
+         const p=document.createElementNS(NS,'path');p.setAttribute('d',d);svg.append(p);
+        }
+        newCharBtn.append(svg);}
+       searchWrap.append(searchInput,directTagBtn,newCharBtn);
        const recentWrap=node('div',null,'mb332-qrecent');
        const gridWrap=node('div',null,'mb514-char-vsec-host');
        body.prepend(searchWrap);body.append(recentWrap,gridWrap);
@@ -6763,7 +6805,6 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        const paintCharGrid=()=>{
         const tokens=mb332CharQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const searching=tokens.length>0;
-        sort.setAttribute('aria-pressed',String(charAlphabetical));
         recentWrap.replaceChildren();
         const recent=searching?[]:mb332ReadRecentChars().map(id=>allChars.find(c=>c.dataset.val===id)).filter(Boolean);
         recentWrap.hidden=!recent.length;

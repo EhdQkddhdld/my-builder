@@ -107,7 +107,7 @@ function editArt(chip){
   const a=document.querySelector("#group-style .chip.active[data-art-id]");
   open(a?"그림체 편집 · "+chipName(a):"그림체 편집",{nodes:[$("art-fold")],acts:artActs(),top:a?[styleCoverControls(a.dataset.artId)]:[],focus:null});
 }
-function newArt(){open("새 그림체",{nodes:[$("art-fold")],acts:artActs(),focus:"#art-name"});}
+function newArt(){open("새 그림체",{nodes:[$("art-fold")],acts:artActs(),focus:null});const an=$("art-name");if(an&&document.activeElement===an)an.blur();}
 /* 폼 안의 저장/삭제/복원 버튼을 시트 하단 액션으로 대리 (원본 버튼 click → 원본 로직·확인창 그대로) */
 function proxy(id,label,cls){const o=$(id);if(!o)return null;const b=btn(label,cls,()=>{o.click();window.rdV28AfterDialog?.(syncProxies);});b.dataset.proxy=id;b.disabled=o.disabled;return b;}
 function syncProxies(){setTimeout(()=>document.querySelectorAll("#rd-sh-acts [data-proxy]").forEach(b=>{const o=$(b.dataset.proxy);if(o)b.disabled=o.disabled;}),0);}
