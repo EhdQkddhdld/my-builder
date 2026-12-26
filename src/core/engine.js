@@ -237,7 +237,8 @@ const CHARACTERS = {
     discordant:{name:"공식 「불협화음」 (Discordant Note)",baseTagsOverride:"aria (discordant note) (zenless zone zero), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
   sigrid:{faction:"zzz:extra",name:"시그리드 (Sigrid de L'Azur)",defaultBody:"voluptuous",baseTags:"sigrid de l'azur, zenless zone zero",skins:{
-    default:{name:"기본 (Airspace Patrol)",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (Airspace Patrol)",tags:"",nudeTags:"",clothOptions:clothOf("nude","topless","open","thigh","aside","nopan","taut","mess","torn")},
+    majestic_wavechaser:{name:"공식 「위풍당당한 파도 사냥꾼」 (Majestic Wavechaser)",baseTagsOverride:"sigrid de l'azur (majestic wavechaser), zenless zone zero",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","open","thigh","aside","nopan","mess","torn")}
   }},
   hsr_stelle:{faction:"hsr:express",name:"스텔라 (Stelle)",defaultBody:"medium",baseTags:"stelle (honkai: star rail), honkai: star rail",skins:{
     default:{name:"기본 (개척자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","aside","nopan","mess","torn")},
@@ -338,7 +339,8 @@ const CHARACTERS = {
     default:{name:"기본 (주명 선주)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
   }},
   wuwa_rover_f:{faction:"wuwa:main",name:"방랑자 (여) (Female Rover)",defaultBody:"medium",baseTags:"female rover (wuthering waves), wuthering waves",skins:{
-    default:{name:"기본 (방랑자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (방랑자)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    perpetual_spark:{name:"공식 「영원한 불꽃」 (Perpetual Spark)",baseTagsOverride:"female rover (perpetual spark) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","jacket","skirt","thigh","aside","nopan","mess","torn")}
   }},
   wuwa_shorekeeper:{faction:"wuwa:blackshores",name:"파수인 (Shorekeeper)",defaultBody:"medium",baseTags:"shorekeeper (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
@@ -347,10 +349,12 @@ const CHARACTERS = {
     default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
   wuwa_changli:{faction:"wuwa:huanglong",name:"장리 (Changli)",defaultBody:"voluptuous",baseTags:"changli (wuthering waves), wuthering waves",skins:{
-    default:{name:"기본 (금주 참사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (금주 참사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")},
+    laurel_nymph:{name:"공식 「월계수의 요정」 (Laurel Nymph)",baseTagsOverride:"changli (laurel nymph) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","open","dress","aside","nopan","mess","torn")}
   }},
   wuwa_jinhsi:{faction:"wuwa:huanglong",name:"금희 (Jinhsi)",defaultBody:"medium",baseTags:"jinhsi (wuthering waves), wuthering waves",skins:{
-    default:{name:"기본 (금주 영윤)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (금주 영윤)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    peach_blossom:{name:"공식 「복숭아꽃」 (Peach Blossom)",baseTagsOverride:"jinhsi (peach blossom) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
   wuwa_yinlin:{faction:"wuwa:huanglong",name:"음림 (Yinlin)",defaultBody:"voluptuous",baseTags:"yinlin (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (순찰관)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
@@ -359,7 +363,8 @@ const CHARACTERS = {
     default:{name:"기본 (화가)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
   wuwa_carlotta:{faction:"wuwa:rinascita",name:"카를로타 (Carlotta)",defaultBody:"small",baseTags:"carlotta (wuthering waves), wuthering waves",skins:{
-    default:{name:"기본 (몬텔리 가문)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (몬텔리 가문)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    splashing_summer:{name:"공식 「물보라 여름」 (Splashing Summer)",baseTagsOverride:"carlotta (splashing summer) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","open","aside","nopan","mess","torn")}
   }},
   wuwa_phoebe:{faction:"wuwa:rinascita",name:"페비 (Phoebe)",defaultBody:"medium",baseTags:"phoebe (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (수도회)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
@@ -368,7 +373,8 @@ const CHARACTERS = {
     default:{name:"기본 (피살리아 가주)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
   }},
   wuwa_zani:{faction:"wuwa:rinascita",name:"젠니 (Zani)",defaultBody:"voluptuous",baseTags:"zani (wuthering waves), wuthering waves",skins:{
-    default:{name:"기본 (아베라르도 은행)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shirt","pants","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (아베라르도 은행)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shirt","pants","aside","nopan","taut","mess","torn")},
+    downtown_repose:{name:"공식 「도심의 휴식」 (Downtown Repose)",baseTagsOverride:"zani (downtown repose) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shirt","shorts","skirt","aside","nopan","mess","torn")}
   }},
   wuwa_cartethyia:{faction:"wuwa:rinascita",name:"카르티시아 (Cartethyia)",defaultBody:"medium",baseTags:"cartethyia (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (리나시타)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
@@ -386,7 +392,8 @@ const CHARACTERS = {
     default:{name:"기본 (라하이 로이)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
   wuwa_chisa:{faction:"wuwa:lahairoi",name:"치사 (Chisa)",defaultBody:"medium",baseTags:"chisa (wuthering waves), wuthering waves",skins:{
-    default:{name:"기본 (세일러복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (세일러복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")},
+    peach_parfait:{name:"공식 「피치 파르페」 (Peach Parfait)",baseTagsOverride:"chisa (peach parfait) (wuthering waves), wuthering waves",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","swim","open","skirt","aside","nopan","mess","torn")}
   }},
   wuwa_encore:{faction:"wuwa:blackshores",name:"앙코 (Encore)",defaultBody:"small",baseTags:"encore (wuthering waves), wuthering waves",skins:{
     default:{name:"기본 (검은 해안)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
@@ -458,34 +465,48 @@ const CHARACTERS = {
     default:{name:"기본 (교토고 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
   }},
   rezero_rem:{faction:"rezero:emilia",name:"렘 (Rem)",defaultBody:"medium",baseTags:"rem (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
-    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","taut","mess","torn")},
+    white_dress:{name:"사복·드레스 (White Dress)",tags:"white dress",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
   }},
   rezero_ram:{faction:"rezero:emilia",name:"람 (Ram)",defaultBody:"small",baseTags:"ram (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
-    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    white_dress:{name:"사복·드레스 (White Dress)",tags:"white dress",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
   }},
   rezero_emilia:{faction:"rezero:emilia",name:"에밀리아 (Emilia)",defaultBody:"medium",baseTags:"emilia (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
-    default:{name:"기본 (화이트 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (화이트 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    maid:{name:"메이드복 (Maid)",tags:"maid, maid headdress",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
   rezero_echidna:{faction:"rezero:witches",name:"에키드나 (Echidna)",defaultBody:"medium",baseTags:"echidna (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
-    default:{name:"기본 (탐욕의 마녀)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+    default:{name:"기본 (탐욕의 마녀)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")},
+    school:{name:"교복 (School Uniform)",tags:"school uniform",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
   rezero_priscilla:{faction:"rezero:royal",name:"프리실라 (Priscilla)",defaultBody:"voluptuous",baseTags:"priscilla barielle, re:zero kara hajimeru isekai seikatsu",skins:{
-    default:{name:"기본 (진홍 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (진홍 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")},
+    white_dress:{name:"화이트 드레스 (White Dress)",tags:"white dress",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
   rezero_beatrice:{faction:"rezero:emilia",name:"베아트리스 (Beatrice)",defaultBody:"small",baseTags:"beatrice (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
-    default:{name:"기본 (금서고 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+    default:{name:"기본 (금서고 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
+    maid:{name:"메이드복 (Maid)",tags:"maid, maid headdress",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
   eva_asuka:{faction:"eva:nerv",name:"아스카 (Asuka)",defaultBody:"medium",baseTags:"souryuu asuka langley, neon genesis evangelion",skins:{
-    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")},
+    plugsuit:{name:"플러그슈트 (Plugsuit)",tags:"plugsuit (evangelion), red bodysuit, interface headset (evangelion)",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","aside","nopan","taut","mess","torn")},
+    school:{name:"교복 (Tokyo-3 School)",tags:"tokyo-3 middle school uniform, school uniform",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
   eva_rei:{faction:"eva:nerv",name:"아야나미 레이 (Rei)",defaultBody:"small",baseTags:"ayanami rei, neon genesis evangelion",skins:{
-    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","mess","torn")}
+    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","mess","torn")},
+    plugsuit:{name:"플러그슈트 (Plugsuit)",tags:"plugsuit (evangelion), white bodysuit, interface headset (evangelion)",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","aside","nopan","mess","torn")},
+    school:{name:"교복 (Tokyo-3 School)",tags:"tokyo-3 middle school uniform, school uniform",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
   eva_misato:{faction:"eva:nerv",name:"미사토 (Misato)",defaultBody:"voluptuous",baseTags:"katsuragi misato, neon genesis evangelion",skins:{
-    default:{name:"기본 (NERV 재킷 · 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","open","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (NERV 재킷 · 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","open","aside","nopan","taut","mess","torn")},
+    nerv:{name:"NERV 재킷 (NERV Uniform)",tags:"nerv uniform, red jacket",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","open","aside","nopan","taut","mess","torn")},
+    dress:{name:"블랙 드레스 (Evening Dress)",tags:"black dress, evening gown",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
   eva_mari:{faction:"eva:nerv",name:"마리 (Mari)",defaultBody:"voluptuous",baseTags:"makinami mari illustrious, neon genesis evangelion",skins:{
-    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")}
+    default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")},
+    plugsuit:{name:"플러그슈트 (Plugsuit)",tags:"plugsuit (evangelion), pink bodysuit, interface headset (evangelion)",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","aside","nopan","taut","mess","torn")},
+    school:{name:"교복 (School Uniform)",tags:"school uniform",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }}
 };
 
