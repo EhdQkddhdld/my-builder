@@ -2167,6 +2167,85 @@ function installStudioTools(){
  for(const {control} of actions)control.hidden=true;
  head.classList.add('mb-studio-tools');head.append(more);
  const media=document.querySelector('.mb313-media');
+ if(media&&!$('mb52112-stage-autores-wrap')){
+  const wrap=ep(node('div',null,'mb52112-stage-autores-wrap'));
+  wrap.id='mb52112-stage-autores-wrap';
+  const pop=node('div',null,'mb52112-stage-autores-pop');
+  pop.id='mb52112-stage-autores-pop';
+  pop.setAttribute('role','menu');
+  pop.setAttribute('aria-label','해상도 선택');
+  pop.hidden=true;
+  const closePop=()=>{
+   if(!pop.hidden){pop.hidden=true;stageAutoBtn.setAttribute('aria-expanded','false');}
+  };
+  const stageAutoBtn=button('자동 · 세로',e=>{
+   e.stopPropagation();
+   const nextOpen=pop.hidden;
+   pop.hidden=!nextOpen;
+   stageAutoBtn.setAttribute('aria-expanded',String(nextOpen));
+   if(nextOpen)window.rdFlowSyncStudioBadges?.();
+  });
+  stageAutoBtn.id='mb52112-stage-autores';
+  stageAutoBtn.className='mb52112-stage-autores';
+  stageAutoBtn.setAttribute('aria-label','자동·수동 해상도 메뉴');
+  stageAutoBtn.setAttribute('aria-pressed','true');
+  stageAutoBtn.setAttribute('aria-haspopup','menu');
+  stageAutoBtn.setAttribute('aria-expanded','false');
+
+  const applyMode=(mode,dim,lbl)=>{
+   const autoOrig=$('rd-nai-autosize');
+   const curInfo=window.rdNai?.getAutoSizeInfo?.();
+   if(mode==='auto'){
+    if(!curInfo?.auto){
+     if(autoOrig)autoOrig.click();
+     else{
+      const o=window.rdNai?.getOpts?.();
+      if(o&&window.rdNai?.saveOpts)window.rdNai.saveOpts(Object.assign({},o,{autoSize:true}));
+     }
+    }
+   }else{
+    if(curInfo?.auto&&autoOrig)autoOrig.click();
+    const szBtn=document.querySelector('#rd-nai-sizes button[data-size="'+dim+'"],.rd-nai-sizes button[data-size="'+dim+'"]')
+     ||[...document.querySelectorAll('#rd-nai-sizes button,.rd-nai-sizes button')].find(x=>x.dataset.size===dim||x.textContent.includes(lbl));
+    if(szBtn){szBtn.click();}
+    else{
+     const o=window.rdNai?.getOpts?.();
+     if(o&&window.rdNai?.saveOpts)window.rdNai.saveOpts(Object.assign({},o,{autoSize:false,size:dim}));
+    }
+   }
+   closePop();
+   queueMicrotask(()=>{
+    window.rdFlowSyncStudioBadges?.();
+    const info=window.rdNai?.getAutoSizeInfo?.();
+    if(info)window.rdToast?.(info.auto?('자동 해상도 ON ('+info.label+')'):('수동 해상도 · '+info.label+' ('+String(info.size||'').replace('x','×')+')'),'ok');
+   });
+  };
+
+  const popItems=[
+   ['auto','','자동','구도 맞춤'],
+   ['manual','832x1216','세로','832×1216'],
+   ['manual','1216x832','가로','1216×832'],
+   ['manual','1024x1024','정사각','1024×1024']
+  ];
+  for(const [mode,dim,lbl,sub] of popItems){
+   const item=button('',e=>{e.stopPropagation();applyMode(mode,dim,lbl);});
+   item.className='mb52112-pop-opt';
+   item.setAttribute('role','menuitemradio');
+   item.setAttribute('aria-checked','false');
+   item.dataset.mode=mode;
+   if(dim)item.dataset.size=dim;
+   item.append(node('b',null,null,lbl),node('small',null,null,sub));
+   pop.append(item);
+  }
+  document.addEventListener('click',e=>{
+   if(!pop.hidden&&!wrap.contains(e.target))closePop();
+  });
+  document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!pop.hidden)closePop();
+  });
+  wrap.append(stageAutoBtn,pop);
+  media.append(wrap);
+ }
  if(media&&!media.querySelector('.mb314-glass')){
   const glass=node('div',null,'mb314-glass');
   const svgNS='http://www.w3.org/2000/svg';
@@ -7122,6 +7201,22 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
       const shotPart=(shotLbl&&shotLbl!=='미선택'&&shotLbl!=='샷 미선택')?(' · '+shotLbl):'';
       szB.textContent=(info.auto?'자동':'수동')+' · '+orientLbl+shotPart;
       szB.setAttribute('data-auto',String(info.auto));
+     }
+     const stageAuto=$('mb52112-stage-autores');
+     if(stageAuto&&info){
+      const on=Boolean(info.auto);
+      stageAuto.setAttribute('aria-pressed',String(on));
+      stageAuto.dataset.auto=String(on);
+      stageAuto.textContent=(on?('자동 · '+info.label):('수동 · '+info.label))+' ▾';
+      stageAuto.title=on?('자동 해상도 ('+info.size+') · 탭해서 변경'):('수동 해상도 ('+info.size+') · 탭해서 변경');
+      const popEl=$('mb52112-stage-autores-pop');
+      if(popEl){
+       const curSz=String(info.size||'').toLowerCase();
+       for(const opt of popEl.querySelectorAll('.mb52112-pop-opt')){
+        const isAct=opt.dataset.mode==='auto'?on:(!on&&String(opt.dataset.size||'').toLowerCase()===curSz);
+        opt.setAttribute('aria-checked',String(isAct));
+       }
+      }
      }
      const lockedNow=Boolean(window.rdNai?.getRefineSeedLock?.()||$('rd-nai-seedlock')?.getAttribute('aria-pressed')==='true');
      const lockedSeedVal=String(window.rdNai?.getLockedSeed?.()||$('rd-nai-seed')?.value||'').trim();
