@@ -703,80 +703,234 @@
     const snap=v=>Math.round((Math.min(4,Math.max(0,Math.floor(Number(v)*5)))*0.2+0.1)*100)/100;
     return {x:snap(pt.x),y:snap(pt.y)};
   }
+  const COORD_GRID=[0.1,0.3,0.5,0.7,0.9];
+  const COORD_COLS="ABCDE";
+  let coordPadMode="grid";
+  let coordActiveIdx=0;
+  function snapIdx5(v){return Math.min(4,Math.max(0,Math.floor(Number(v)*5)));}
+  function cellOfPt(pt){
+    const cx=snapIdx5(pt?.x??0.5),cy=snapIdx5(pt?.y??0.5);
+    return {cx,cy,code:COORD_COLS[cx]+(cy+1),x:COORD_GRID[cx],y:COORD_GRID[cy]};
+  }
   function setCustomCoord(idx,x,y){
     const i=Math.max(0,Math.floor(Number(idx)||0));
     customCoords.set(i,{x:clampCoord(x),y:clampCoord(y)});
     paintCoordPad();
+    window.rdSyncCoordBadges?.();
   }
   function clearCustomCoords(){
     customCoords.clear();
     paintCoordPad();
+    window.rdSyncCoordBadges?.();
   }
   function getActiveCharLabels(){
     let p=null;
     try{p=studioMode==="manual"?readStudioPrompt():readPrompt(true,true);}catch(_){p=null;}
     const chars=(p&&Array.isArray(p.chars))?p.chars:[];
-    return chars.map((c,i)=>({idx:i,cell:c.cell,label:"C"+(i+1)}));
+    let castList=[];
+    try{
+      const st=window.rdMb401Codex?.getCastState?.();
+      if(Array.isArray(st?.chars))castList=st.chars;
+    }catch(_){}
+    return chars.map((c,i)=>{
+      const rawName=String(castList[i]?.koName||castList[i]?.name||castList[i]?.label||"").trim();
+      const shortName=rawName?rawName.slice(0,4):"";
+      const label="C"+(i+1);
+      return {idx:i,cell:c.cell,label,shortName,display:shortName?(label+" "+shortName):label};
+    });
   }
   function paintCoordPad(){
     const pad=$("mb338-coord-pad"),sum=$("mb338-coord-sum"),readout=$("mb338-coord-readout"),resetBtn=$("mb338-coord-reset");
     const chars=getActiveCharLabels();
     for(const k of [...customCoords.keys()]){if(k<0||k>=chars.length)customCoords.delete(k);}
+    if(coordActiveIdx>=chars.length)coordActiveIdx=0;
     const activeCnt=chars.length?customCoords.size:0;
     const hasBuilderGrid=chars.length>0&&chars.every(c=>Boolean(c.cell));
     if(sum)sum.textContent=activeCnt?("커스텀 "+activeCnt+"명"):(hasBuilderGrid?("빌더 배치 "+chars.length+"명"):"AI 자동");
     if(resetBtn)resetBtn.disabled=activeCnt===0;
     if(!pad)return;
-    pad.querySelectorAll(".mb338-coord-pin,.mb338-coord-empty").forEach(n=>n.remove());
+    pad.replaceChildren();
+    pad.classList.toggle("mb52113-grid-host",coordPadMode==="grid");
+    pad.classList.toggle("mb52113-free-host",coordPadMode==="free");
     if(!chars.length){
       if(readout)readout.textContent="캐릭터 없음";
-      pad.append(studioNode("span","캐릭터를 1명 이상 선택하면 좌표를 드래그해 배치할 수 있어요.","mb338-coord-empty"));
+      pad.append(studioNode("span","캐릭터를 1명 이상 선택하면 좌표를 배치할 수 있어요.","mb338-coord-empty"));
       return;
     }
-    const parts=[];
-    for(const ch of chars){
-      const ov=customCoords.get(ch.idx);
-      const pt=ov||ch.cell||defaultCharCenter(ch.idx,chars.length);
-      parts.push(ch.label+":("+pt.x.toFixed(2)+", "+pt.y.toFixed(2)+")"+(ov?"*":""));
-      const pin=studioNode("button",ch.label,"mb338-coord-pin"+(ov?" custom":""));
-      pin.type="button";pin.dataset.idx=String(ch.idx);
-      pin.style.left=(pt.x*100).toFixed(1)+"%";
-      pin.style.top=(pt.y*100).toFixed(1)+"%";
-      pin.setAttribute("aria-label",ch.label+" 좌표 "+pt.x.toFixed(2)+", "+pt.y.toFixed(2));
-      pin.addEventListener("pointerdown",ev=>{
-        ev.preventDefault();
-        const pid=ev.pointerId;
-        try{pin.setPointerCapture(pid);}catch(_){}
-        const updateFromEvent=e=>{
-          if(e.pointerId!==pid)return;
-          const rect=pad.getBoundingClientRect();
-          if(!rect.width||!rect.height)return;
-          const nx=clampCoord((e.clientX-rect.left)/rect.width);
-          const ny=clampCoord((e.clientY-rect.top)/rect.height);
-          customCoords.set(ch.idx,{x:nx,y:ny});
-          pin.classList.add("custom");
-          pin.style.left=(nx*100).toFixed(1)+"%";
-          pin.style.top=(ny*100).toFixed(1)+"%";
-          if(readout)readout.textContent=ch.label+" ("+nx.toFixed(2)+", "+ny.toFixed(2)+")";
-          if(sum)sum.textContent="커스텀 "+customCoords.size+"명";
-          if(resetBtn)resetBtn.disabled=false;
-        };
-        const onUp=e=>{
-          if(e.pointerId!==pid)return;
-          pin.removeEventListener("pointermove",updateFromEvent);
-          pin.removeEventListener("pointerup",onUp);
-          pin.removeEventListener("pointercancel",onUp);
-          try{pin.releasePointerCapture(pid);}catch(_){}
-          paintCoordPad();
-        };
-        pin.addEventListener("pointermove",updateFromEvent);
-        pin.addEventListener("pointerup",onUp);
-        pin.addEventListener("pointercancel",onUp);
-        updateFromEvent(ev);
-      });
-      pad.append(pin);
-    }
+    const curPts=chars.map(ch=>customCoords.get(ch.idx)||ch.cell||defaultCharCenter(ch.idx,chars.length));
+    const parts=chars.map((ch,i)=>{
+      const pt=curPts[i],ov=customCoords.has(ch.idx);
+      const cellStr=coordPadMode==="grid"?cellOfPt(pt).code:("("+pt.x.toFixed(2)+", "+pt.y.toFixed(2)+")");
+      return ch.label+":"+cellStr+(ov?"*":"");
+    });
     if(readout)readout.textContent=parts.join(" · ");
+
+    /* 상단 바: 캐릭터 선택 탭 + 모드 전환(자유/5x5) + AI 자동 */
+    const topBar=studioNode("div",undefined,"mb52113-coord-top");
+    const tabWrap=studioNode("div",undefined,"mb52113-char-tabs");
+    chars.forEach((ch,i)=>{
+      const tb=studioNode("button",undefined,"mb52113-char-tab mb52113-c"+((i%6)+1)+(i===coordActiveIdx?" is-active":""));
+      tb.type="button";
+      tb.setAttribute("aria-pressed",String(i===coordActiveIdx));
+      const dot=studioNode("span",undefined,"mb52113-cdot");
+      tb.append(dot,document.createTextNode(ch.display));
+      tb.addEventListener("click",()=>{coordActiveIdx=i;paintCoordPad();});
+      tabWrap.append(tb);
+    });
+    const actWrap=studioNode("div",undefined,"mb52113-coord-acts");
+    const modeBtn=studioNode("button",coordPadMode==="grid"?"자유":"5×5 셀","mb52113-act-chip"+(coordPadMode==="free"?" is-on":""));
+    modeBtn.type="button";
+    modeBtn.setAttribute("aria-pressed",String(coordPadMode==="free"));
+    modeBtn.addEventListener("click",()=>{
+      coordPadMode=coordPadMode==="grid"?"free":"grid";
+      paintCoordPad();
+    });
+    const rstChip=studioNode("button","AI 자동","mb52113-act-chip");
+    rstChip.type="button";
+    rstChip.disabled=activeCnt===0;
+    rstChip.addEventListener("click",()=>{clearCustomCoords();toast("AI 자동 배치로 초기화했어요","ok");});
+    actWrap.append(modeBtn,rstChip);
+    topBar.append(tabWrap,actWrap);
+    pad.append(topBar);
+
+    const hint=studioNode("p",coordPadMode==="grid"
+      ?"캐릭터 선택 후 칸을 탭하세요 (점유 칸 탭 시 자리 자동 교환 · 점선=가장자리)"
+      :"핀을 드래그해 미세 위치를 조절하세요 (초록 점선 안쪽이 잘림 안전 영역)",
+      "mb52113-coord-hint");
+    pad.append(hint);
+
+    if(coordPadMode==="grid"){
+      const grid=studioNode("div",undefined,"mb52113-grid");
+      grid.setAttribute("role","grid");
+      grid.setAttribute("aria-label","5x5 캐릭터 배치 그리드");
+      const occMap=new Map();
+      chars.forEach((ch,i)=>{
+        const cinfo=cellOfPt(curPts[i]);
+        if(!occMap.has(cinfo.code))occMap.set(cinfo.code,i);
+      });
+      for(let r=0;r<5;r++){
+        for(let c=0;c<5;c++){
+          const code=COORD_COLS[c]+(r+1);
+          const isEdge=(r===0||r===4||c===0||c===4);
+          const occIdx=occMap.has(code)?occMap.get(code):-1;
+          const cellBtn=studioNode("button",undefined,"mb52113-cell"+(isEdge?" is-edge":"")+(occIdx>=0?(" is-occ mb52113-c"+((occIdx%6)+1)):""));
+          cellBtn.type="button";
+          cellBtn.dataset.cell=code;
+          cellBtn.setAttribute("aria-label",code+(occIdx>=0?(" "+chars[occIdx].display):" 빈 칸"));
+          if(occIdx>=0){
+            cellBtn.append(studioNode("span",chars[occIdx].display,"mb52113-cell-lbl"),studioNode("span",code,"mb52113-cell-code"));
+          }else{
+            cellBtn.append(studioNode("span",code,"mb52113-cell-code"));
+          }
+          cellBtn.addEventListener("click",()=>{
+            const nx=COORD_GRID[c],ny=COORD_GRID[r];
+            const prevPt=cellOfPt(curPts[coordActiveIdx]);
+            if(occIdx>=0&&occIdx!==coordActiveIdx){
+              customCoords.set(occIdx,{x:prevPt.x,y:prevPt.y});
+              customCoords.set(coordActiveIdx,{x:nx,y:ny});
+              toast(chars[coordActiveIdx].label+" ↔ "+chars[occIdx].label+" 자리를 교환했어요","ok");
+            }else{
+              customCoords.set(coordActiveIdx,{x:nx,y:ny});
+            }
+            paintCoordPad();
+            window.rdSyncCoordBadges?.();
+          });
+          grid.append(cellBtn);
+        }
+      }
+      pad.append(grid);
+    }else{
+      const freeBox=studioNode("div",undefined,"mb52113-free-box");
+      const safeBox=studioNode("div",undefined,"mb52113-safe-zone");
+      safeBox.append(studioNode("span","안전 영역 (잘림 방지)","mb52113-safe-lbl"));
+      freeBox.append(safeBox);
+      for(const gy of COORD_GRID){
+        for(const gx of COORD_GRID){
+          const dot=studioNode("span",undefined,"mb52113-gdot");
+          dot.style.left=(gx*100)+"%";dot.style.top=(gy*100)+"%";
+          freeBox.append(dot);
+        }
+      }
+      for(const ch of chars){
+        const pt=curPts[ch.idx],ov=customCoords.has(ch.idx);
+        const pin=studioNode("button",ch.display,"mb338-coord-pin mb52113-pin-c"+((ch.idx%6)+1)+(ov?" custom":""));
+        pin.type="button";pin.dataset.idx=String(ch.idx);
+        pin.style.left=(pt.x*100).toFixed(1)+"%";
+        pin.style.top=(pt.y*100).toFixed(1)+"%";
+        pin.setAttribute("aria-label",ch.display+" 좌표 "+pt.x.toFixed(2)+", "+pt.y.toFixed(2));
+        pin.addEventListener("pointerdown",ev=>{
+          ev.preventDefault();
+          coordActiveIdx=ch.idx;
+          const pid=ev.pointerId;
+          try{pin.setPointerCapture(pid);}catch(_){}
+          const updateFromEvent=e=>{
+            if(e.pointerId!==pid)return;
+            const rect=freeBox.getBoundingClientRect();
+            if(!rect.width||!rect.height)return;
+            const nx=clampCoord((e.clientX-rect.left)/rect.width);
+            const ny=clampCoord((e.clientY-rect.top)/rect.height);
+            customCoords.set(ch.idx,{x:nx,y:ny});
+            pin.classList.add("custom");
+            pin.style.left=(nx*100).toFixed(1)+"%";
+            pin.style.top=(ny*100).toFixed(1)+"%";
+            if(readout)readout.textContent=ch.label+" ("+nx.toFixed(2)+", "+ny.toFixed(2)+")";
+            if(sum)sum.textContent="커스텀 "+customCoords.size+"명";
+            if(resetBtn)resetBtn.disabled=false;
+          };
+          const onUp=e=>{
+            if(e.pointerId!==pid)return;
+            pin.removeEventListener("pointermove",updateFromEvent);
+            pin.removeEventListener("pointerup",onUp);
+            pin.removeEventListener("pointercancel",onUp);
+            try{pin.releasePointerCapture(pid);}catch(_){}
+            paintCoordPad();
+            window.rdSyncCoordBadges?.();
+          };
+          pin.addEventListener("pointermove",updateFromEvent);
+          pin.addEventListener("pointerup",onUp);
+          pin.addEventListener("pointercancel",onUp);
+          updateFromEvent(ev);
+        });
+        freeBox.append(pin);
+      }
+      pad.append(freeBox);
+    }
+
+    /* 하단 원탭 배치 프리셋 */
+    const preBar=studioNode("div",undefined,"mb52113-presets");
+    const applyPreset=(kind)=>{
+      const n=chars.length;
+      if(kind==="side"){
+        const map=n===1?[[0.5,0.5]]:n===2?[[0.3,0.5],[0.7,0.5]]:n===3?[[0.1,0.5],[0.5,0.5],[0.9,0.5]]:null;
+        chars.forEach((ch,i)=>{
+          if(map&&map[i])customCoords.set(ch.idx,{x:map[i][0],y:map[i][1]});
+          else{const pt=cellOfPt(defaultCharCenter(i,n));customCoords.set(ch.idx,{x:pt.x,y:pt.y});}
+        });
+      }else if(kind==="flip"){
+        chars.forEach((ch,i)=>{
+          const p0=curPts[i];
+          const nx=clampCoord(1-p0.x);
+          const pt=coordPadMode==="grid"?cellOfPt({x:nx,y:p0.y}):{x:nx,y:p0.y};
+          customCoords.set(ch.idx,{x:pt.x,y:pt.y});
+        });
+      }else if(kind==="depth"){
+        const map=n===1?[[0.5,0.7]]:n===2?[[0.3,0.7],[0.7,0.3]]:[[0.3,0.7],[0.7,0.5],[0.5,0.3]];
+        chars.forEach((ch,i)=>{
+          const m=map[i%map.length];
+          customCoords.set(ch.idx,{x:m[0],y:m[1]});
+        });
+      }
+      paintCoordPad();
+      window.rdSyncCoordBadges?.();
+    };
+    const presets=[["side","나란히"],["flip","좌우 반전"],["depth","앞/뒤 원근"]];
+    for(const [k,lbl] of presets){
+      const pb=studioNode("button",lbl,"mb52113-preset-btn");
+      pb.type="button";
+      pb.addEventListener("click",()=>applyPreset(k));
+      preBar.append(pb);
+    }
+    pad.append(preBar);
   }
 
   function buildBody(p,o,seed){

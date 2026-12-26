@@ -1893,6 +1893,84 @@
    original:s.text||'',items:parseWeightedTags(s.text||'')
   }));
 
+  let thumbPreviewUrl='';
+  const revokeThumbPreview=()=>{if(thumbPreviewUrl){try{URL.revokeObjectURL(thumbPreviewUrl);}catch(_){}thumbPreviewUrl='';}};
+  if(spec.kind==='style'&&spec.id){
+   const thumbKey='style/'+spec.id;
+   const thCard=node('section',null,'mb401-ed-card mb52113-ed-thumb');
+   const thRow=node('div',null,'mb52113-th-row');
+   const thBox=node('div',null,'mb52113-th-preview');
+   const thImg=document.createElement('img');thImg.alt='화풍 대표 썸네일';thImg.hidden=true;
+   const thEmpty=node('span',null,'mb52113-th-empty','미지정');
+   thBox.append(thImg,thEmpty);
+   const thRight=node('div',null,'mb52113-th-right');
+   const thHead=node('div',null,'mb52113-th-head');
+   const thTitle=node('span',null,'mb52113-th-title','대표 썸네일');
+   const thState=node('span',null,'mb52113-th-state','확인 중...');
+   thHead.append(thTitle,thState);
+   const thActs=node('div',null,'mb52113-th-acts');
+   const thFile=document.createElement('input');thFile.type='file';thFile.accept='image/*';thFile.hidden=true;
+   const thDelBtn=button('삭제',async ()=>{
+    if(typeof cardThumbs?.write!=='function')return;
+    try{
+     await cardThumbs.write(thumbKey,null);
+     revokeThumbPreview();
+     thImg.hidden=true;thImg.removeAttribute('src');thEmpty.hidden=false;
+     thState.textContent='미지정';thDelBtn.disabled=true;
+     syncStyleUiAfterEdit();window.rdV3373PaintLabCovers?.();
+     window.rdToast?.('화풍 썸네일을 삭제했어요','ok');
+    }catch(e){window.rdToast?.(e?.message||'썸네일 삭제에 실패했어요','warn');}
+   });
+   thDelBtn.className='mb52113-th-btn danger';thDelBtn.disabled=true;
+   const setPreviewBlob=(blob)=>{
+    revokeThumbPreview();
+    if(blob instanceof Blob){
+     thumbPreviewUrl=URL.createObjectURL(blob);
+     thImg.src=thumbPreviewUrl;thImg.hidden=false;thEmpty.hidden=true;
+     thState.textContent='저장됨';thDelBtn.disabled=false;
+    }else{
+     thImg.hidden=true;thImg.removeAttribute('src');thEmpty.hidden=false;
+     thState.textContent='미지정';thDelBtn.disabled=true;
+    }
+   };
+   const saveBlob=async (blob,msg)=>{
+    if(typeof cardThumbs?.write!=='function'){window.rdToast?.('썸네일 저장소를 사용할 수 없어요','warn');return;}
+    try{
+     await cardThumbs.write(thumbKey,blob);
+     const rows=await cardThumbs.list();
+     const found=rows.find(r=>r.key===thumbKey);
+     setPreviewBlob(found?.blob||blob);
+     syncStyleUiAfterEdit();window.rdV3373PaintLabCovers?.();
+     window.rdToast?.(msg||'화풍 썸네일을 저장했어요','ok');
+    }catch(e){window.rdToast?.(e?.message||'썸네일 저장에 실패했어요','warn');}
+   };
+   thFile.addEventListener('change',()=>{
+    const f=thFile.files&&thFile.files[0];thFile.value='';
+    if(f)saveBlob(f,'앨범 이미지로 썸네일을 변경했어요');
+   });
+   const thPickBtn=button('앨범 선택',()=>thFile.click());
+   thPickBtn.className='mb52113-th-btn primary';
+   const thCurBtn=button('현재 그림',()=>{
+    const curBlob=window.rdNai?.getCurBlob?.();
+    if(!(curBlob instanceof Blob)){window.rdToast?.('먼저 스튜디오에서 이미지를 생성해 주세요','warn');return;}
+    saveBlob(curBlob,'현재 스튜디오 그림으로 썸네일을 저장했어요');
+   });
+   thCurBtn.className='mb52113-th-btn';
+   thActs.append(thPickBtn,thCurBtn,thDelBtn,thFile);
+   thRight.append(thHead,thActs);
+   thRow.append(thBox,thRight);
+   thCard.append(thRow);
+   ui.content.append(thCard);
+   if(typeof cardThumbs?.list==='function'){
+    cardThumbs.list().then(rows=>{
+     if(!thCard.isConnected)return;
+     const found=rows.find(r=>r.key===thumbKey);
+     setPreviewBlob(found?.blob||null);
+    }).catch(()=>{if(thCard.isConnected)thState.textContent='미지정';});
+   }else{thState.textContent='미지정';}
+   ui.d.addEventListener('close',revokeThumbPreview,{once:true});
+  }
+
   let genParamGetter=null,genParamInitialKey='';
   if(spec.kind==='style'){
    const gpInit=spec.genParams&&typeof spec.genParams==='object'?spec.genParams:null;
