@@ -445,6 +445,24 @@ const CHARACTERS = {
   frieren_flamme:{faction:"frieren:mages",name:"플람메 (Flamme)",defaultBody:"voluptuous",baseTags:"flamme (sousou no frieren), sousou no frieren",skins:{
     default:{name:"기본 (대마법사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","taut","mess","torn")}
   }},
+  frieren_serie:{faction:"frieren:mages",name:"제리에 (Serie)",defaultBody:"small",baseTags:"serie (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (마법협회 수장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  frieren_linie:{faction:"frieren:mages",name:"린니에 (Linie)",defaultBody:"small",baseTags:"linie (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (아우라의 수하)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
+  }},
+  frieren_kanne:{faction:"frieren:mages",name:"칸네 (Kanne)",defaultBody:"small",baseTags:"kanne (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (물의 마법사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
+  }},
+  frieren_lawine:{faction:"frieren:mages",name:"라비네 (Lawine)",defaultBody:"medium",baseTags:"lawine (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (얼음 마법사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","open","aside","nopan","mess","torn")}
+  }},
+  frieren_methode:{faction:"frieren:mages",name:"메토데 (Methode)",defaultBody:"voluptuous",baseTags:"methode (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (1급 마법사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","dress","dressAside","open","aside","nopan","taut","mess","torn")}
+  }},
+  frieren_sense:{faction:"frieren:mages",name:"젠제 (Sense)",defaultBody:"medium",baseTags:"sense (sousou no frieren), sousou no frieren",skins:{
+    default:{name:"기본 (1급 마법사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","open","aside","nopan","mess","torn")}
+  }},
   csm_makima:{faction:"csm:public",name:"마키마 (Makima)",defaultBody:"medium",baseTags:"makima (chainsaw man), chainsaw man",skins:{
     default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
   }},
@@ -457,11 +475,26 @@ const CHARACTERS = {
   csm_kobeni:{faction:"csm:public",name:"코베니 (Kobeni)",defaultBody:"small",baseTags:"higashiyama kobeni, chainsaw man",skins:{
     default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","mess","torn")}
   }},
-  csm_asa:{faction:"csm:devils",name:"아사 / 요루 (Asa)",defaultBody:"medium",baseTags:"mitaka asa, chainsaw man",skins:{
+  csm_asa:{faction:"csm:devils",name:"아사 (Asa)",defaultBody:"medium",baseTags:"mitaka asa, chainsaw man",skins:{
     default:{name:"기본 (교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  }},
+  csm_yoru:{faction:"csm:devils",name:"요루 (Yoru)",defaultBody:"medium",baseTags:"yoru (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (전쟁의 악마 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
   }},
   csm_himeno:{faction:"csm:public",name:"히메노 (Himeno)",defaultBody:"voluptuous",baseTags:"himeno (chainsaw man), chainsaw man",skins:{
     default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  csm_quanxi:{faction:"csm:devils",name:"콴시 (Quanxi)",defaultBody:"voluptuous",baseTags:"quanxi (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (최초의 데빌 헌터)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  csm_fami:{faction:"csm:devils",name:"키가 (Fami)",defaultBody:"medium",baseTags:"fami (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (기아의 악마 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
+  }},
+  csm_fumiko:{faction:"csm:public",name:"후미코 (Fumiko)",defaultBody:"medium",baseTags:"mifune fumiko, chainsaw man",skins:{
+    default:{name:"기본 (공안 정장)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  csm_nayuta:{faction:"csm:devils",name:"나유타 (Nayuta)",defaultBody:"small",baseTags:"nayuta (chainsaw man), chainsaw man",skins:{
+    default:{name:"기본 (지배의 악마 · 사복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","shorts","open","aside","nopan","mess","torn")}
   }},
   kny_nezuko:{faction:"kimetsu:corps",name:"네즈코 (Nezuko)",defaultBody:"medium",baseTags:"kamado nezuko, kimetsu no yaiba",skins:{
     default:{name:"기본 (기모노 · 하오리)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
@@ -481,6 +514,18 @@ const CHARACTERS = {
   kny_tamayo:{faction:"kimetsu:demons",name:"타마요 (Tamayo)",defaultBody:"medium",baseTags:"tamayo (kimetsu no yaiba), kimetsu no yaiba",skins:{
     default:{name:"기본 (기모노)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
   }},
+  kny_kanae:{faction:"kimetsu:corps",name:"코쵸우 카나에 (Kanae)",defaultBody:"medium",baseTags:"kochou kanae, kimetsu no yaiba",skins:{
+    default:{name:"기본 (귀살대복 · 나비 하오리)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","mess","torn")}
+  }},
+  kny_aoi:{faction:"kimetsu:corps",name:"칸자키 아오이 (Aoi)",defaultBody:"small",baseTags:"kanzaki aoi, kimetsu no yaiba",skins:{
+    default:{name:"기본 (나비저택 간호복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","open","aside","nopan","mess","torn")}
+  }},
+  kny_nakime:{faction:"kimetsu:demons",name:"나키메 (Nakime)",defaultBody:"medium",baseTags:"nakime (kimetsu no yaiba), kimetsu no yaiba",skins:{
+    default:{name:"기본 (무한성 · 기모노)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
+  }},
+  kny_makomo:{faction:"kimetsu:corps",name:"마코모 (Makomo)",defaultBody:"small",baseTags:"makomo (kimetsu no yaiba), kimetsu no yaiba",skins:{
+    default:{name:"기본 (기모노 · 여우가면)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","aside","nopan","mess","torn")}
+  }},
   jjk_maki:{faction:"jjk:tokyo",name:"젠인 마키 (Maki)",defaultBody:"medium",baseTags:"zen'in maki, jujutsu kaisen",skins:{
     default:{name:"기본 (주술고전 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
   }},
@@ -494,6 +539,15 @@ const CHARACTERS = {
     default:{name:"기본 (무녀복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","shirt","skirt","aside","nopan","mess","torn")}
   }},
   jjk_miwa:{faction:"jjk:sorcerers",name:"미와 (Miwa)",defaultBody:"medium",baseTags:"miwa kasumi, jujutsu kaisen",skins:{
+    default:{name:"기본 (교토고 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
+  }},
+  jjk_yuki:{faction:"jjk:sorcerers",name:"츠쿠모 유키 (Yuki)",defaultBody:"voluptuous",baseTags:"tsukumo yuki, jujutsu kaisen",skins:{
+    default:{name:"기본 (특급 주술사)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  jjk_shoko:{faction:"jjk:sorcerers",name:"이에이리 쇼코 (Shoko)",defaultBody:"medium",baseTags:"ieiri shoko, jujutsu kaisen",skins:{
+    default:{name:"기본 (의사 가운)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","mess","torn")}
+  }},
+  jjk_mai:{faction:"jjk:tokyo",name:"젠인 마이 (Mai)",defaultBody:"medium",baseTags:"zen'in mai, jujutsu kaisen",skins:{
     default:{name:"기본 (교토고 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
   }},
   rezero_rem:{faction:"rezero:emilia",name:"렘 (Rem)",defaultBody:"medium",baseTags:"rem (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
@@ -520,6 +574,24 @@ const CHARACTERS = {
     default:{name:"기본 (금서고 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")},
     maid:{name:"메이드복 (Maid)",tags:"maid, maid headdress",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","mess","torn")}
   }},
+  rezero_elsa:{faction:"rezero:witches",name:"엘자 그란힐테 (Elsa)",defaultBody:"voluptuous",baseTags:"elsa granhiert, re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (창자 사냥꾼 · 블랙 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  rezero_crusch:{faction:"rezero:royal",name:"크루쉬 칼스텐 (Crusch)",defaultBody:"medium",baseTags:"crusch karsten, re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (군복 · 코트)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","pants","open","aside","nopan","taut","mess","torn")}
+  }},
+  rezero_frederica:{faction:"rezero:emilia",name:"프레데리카 (Frederica)",defaultBody:"voluptuous",baseTags:"frederica baumann, re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (메이드복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","aside","nopan","taut","mess","torn")}
+  }},
+  rezero_felt:{faction:"rezero:royal",name:"펠트 (Felt)",defaultBody:"small",baseTags:"felt (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (빈민가 의상)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","shorts","open","aside","nopan","mess","torn")}
+  }},
+  rezero_anastasia:{faction:"rezero:royal",name:"아나스타시아 (Anastasia)",defaultBody:"small",baseTags:"anastasia hoshin, re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (호신 상회 드레스)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","open","aside","nopan","mess","torn")}
+  }},
+  rezero_minerva:{faction:"rezero:witches",name:"미네르바 (Minerva)",defaultBody:"voluptuous",baseTags:"minerva (re:zero), re:zero kara hajimeru isekai seikatsu",skins:{
+    default:{name:"기본 (분노의 마녀)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","dress","dressAside","thigh","open","aside","nopan","taut","mess","torn")}
+  }},
   eva_asuka:{faction:"eva:nerv",name:"아스카 (Asuka)",defaultBody:"medium",baseTags:"souryuu asuka langley, neon genesis evangelion",skins:{
     default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")},
     plugsuit:{name:"플러그슈트 (Plugsuit)",tags:"plugsuit (evangelion), red bodysuit, interface headset (evangelion)",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","aside","nopan","taut","mess","torn")},
@@ -539,6 +611,12 @@ const CHARACTERS = {
     default:{name:"기본 (플러그슈트 · 교복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","open","aside","nopan","taut","mess","torn")},
     plugsuit:{name:"플러그슈트 (Plugsuit)",tags:"plugsuit (evangelion), pink bodysuit, interface headset (evangelion)",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","open","aside","nopan","taut","mess","torn")},
     school:{name:"교복 (School Uniform)",tags:"school uniform",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","shirt","skirt","thigh","aside","nopan","mess","torn")}
+  }},
+  eva_ritsuko:{faction:"eva:nerv",name:"아카기 리츠코 (Ritsuko)",defaultBody:"medium",baseTags:"akagi ritsuko, neon genesis evangelion",skins:{
+    default:{name:"기본 (연구원 가운)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","open","aside","nopan","mess","torn")}
+  }},
+  eva_sakura:{faction:"eva:nerv",name:"스즈하라 사쿠라 (Sakura)",defaultBody:"medium",baseTags:"suzuhara sakura, neon genesis evangelion",skins:{
+    default:{name:"기본 (WILLE 제복)",tags:"",nudeTags:"",clothOptions:clothOf("nude","bottomless","topless","jacket","shirt","skirt","thigh","open","aside","nopan","mess","torn")}
   }}
 };
 
@@ -14247,9 +14325,9 @@ function validateAllRegistries(){
     }
     counts[game]++;
   }
-  if(characters.length!==153||counts.zzz!==48||counts.hsr!==31||counts.ef!==20||counts.wuwa!==22||
-    counts.frieren!==5||counts.csm!==6||counts.kimetsu!==6||counts.jjk!==5||counts.rezero!==6||counts.eva!==4){
-    throw new Error("Expected 153 built-in characters across 10 works");
+  if(characters.length!==179||counts.zzz!==48||counts.hsr!==31||counts.ef!==20||counts.wuwa!==22||
+    counts.frieren!==11||counts.csm!==11||counts.kimetsu!==10||counts.jjk!==8||counts.rezero!==12||counts.eva!==6){
+    throw new Error("Expected 179 built-in characters across 10 works");
   }
   const styleIds=new Set(DEFAULT_ART_STYLES.map(style=>style.id));
   if(DEFAULT_ART_STYLES.length<1||styleIds.size!==DEFAULT_ART_STYLES.length||REMOVED_STYLE_IDS.some(id=>styleIds.has(id))||DEFAULT_ART_STYLES[0].id!=="ba"||BUILTIN_STYLE_IDS.some(id=>!styleIds.has(id))){
