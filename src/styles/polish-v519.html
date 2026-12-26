@@ -3028,4 +3028,150 @@ body.rd-v30.rd-theme-light #mb332-quick-sheet .mb540-target-bar:not([hidden]){
   box-shadow:none!important;
   background:#ffffff!important;
 }
+
+/* === UI · 라이트 모드 대비 6건 · 12탭 규격 통일 · 44px 터치 타깃 · 좌표 아이콘 B === */
+/* 1) 라이트 모드 대비 불량 6건 일괄 수정 (WCAG AA >= 4.5:1) */
+body.rd-v30.rd-theme-light .mb401-codex-dialog strong{
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light .mb401-codex-dialog span.mb401-meta,
+body.rd-v30.rd-theme-light .mb401-meta{
+  color:#475569!important;
+  opacity:1!important;
+}
+body.rd-v30.rd-theme-light #rd-v27-appbar #rd-v27-summary,
+body.rd-v30.rd-theme-light #rd-v27-summary{
+  color:#0f172a!important;
+  -webkit-text-fill-color:#0f172a!important;
+  opacity:1!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb336-qsearch-wrap{
+  background:transparent!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-save-row input.mb401-input,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-save-card input.mb401-input{
+  background:#ffffff!important;
+  color:#0f172a!important;
+  border:1px solid rgba(15,23,42,.18)!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-save-row input.mb401-input::placeholder,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-save-card input.mb401-input::placeholder{
+  color:#64748b!important;
+}
+body.rd-v30.rd-theme-light :is(#mb332-canvas-dock,#mb332-quick-sheet) button.mb563-chip > .mb563-chip-face{
+  background:#f1f5f9!important;
+  border-color:rgba(15,23,42,.18)!important;
+  color:#0f172a!important;
+}
+body.rd-v30.rd-theme-light :is(#mb332-canvas-dock,#mb332-quick-sheet) button.mb563-chip:not(:disabled):hover > .mb563-chip-face{
+  background:#e2e8f0!important;
+}
+body.rd-v30.rd-theme-light :is(#mb332-canvas-dock,#mb332-quick-sheet) button.mb563-chip:is([aria-pressed=true],.active) > .mb563-chip-face{
+  background:#e0e7ff!important;
+  border-color:#4f46e5!important;
+  color:#1e1b4b!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb551-subcat-bar button.mb563-chip[aria-pressed=true] > .mb563-chip-face{
+  background:#4f46e5!important;
+  border-color:transparent!important;
+  color:#ffffff!important;
+}
+body.rd-v30.rd-theme-light :is(#mb332-canvas-dock,#mb332-quick-sheet) :is(button,.mb510-live-info) .mb562-tag-secondary.mb510-ci-en,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb510-ci-en{
+  color:#475569!important;
+  opacity:1!important;
+}
+body.rd-v30.rd-theme-light :is(#mb332-canvas-dock,#mb332-quick-sheet) :is(button.mb551-picked,button.active,button[aria-pressed=true]) .mb562-tag-secondary.mb510-ci-en{
+  color:#312e81!important;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-meta-txt,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-empty,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb5156-preset-sec-empty,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-vsec-cnt,
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb510-codex-status{
+  color:#475569!important;
+  opacity:1!important;
+}
+
+/* 2) 프리셋 탭 검색창 X 버튼 + 상단 저장 버튼 44px 통일 */
+body.rd-v30 #mb332-quick-sheet .mb513-preset-search{
+  position:relative;
+  display:flex;
+  align-items:center;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-preset-search input.mb510-search-inp{
+  width:100%;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0 40px 0 12px!important;
+  font-size:13.5px!important;
+  border-radius:10px!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-preset-search .mb513-preset-search-clr:not([hidden]){
+  position:absolute;
+  right:2px;
+  top:50%;
+  transform:translateY(-50%);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:40px;
+  height:40px;
+  min-width:40px;
+  min-height:40px;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#94a3b8;
+  font-size:18px;
+  line-height:1;
+  cursor:pointer;
+}
+body.rd-v30.rd-theme-light #mb332-quick-sheet .mb513-preset-search .mb513-preset-search-clr:not([hidden]){
+  color:#475569;
+}
+body.rd-v30 #mb332-quick-sheet .mb513-preset-save-btn{
+  height:44px!important;
+  min-height:44px!important;
+  padding:0 16px!important;
+  border-radius:10px!important;
+  font-size:13.5px!important;
+  font-weight:600!important;
+}
+
+/* 3) 터치 타깃 44px & 폰트 바닥선 13px 보정 + 좌표 아이콘 B 정렬 */
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-mode-btn,
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52028-bar-coord-btn,
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-slot-wrap > button{
+  min-height:44px!important;
+  height:44px!important;
+  font-size:13px!important;
+}
+body.rd-v30 #mb52028-main-coord-chip,
+body.rd-v30 #mb332-quick-sheet .mb52025-coord-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+}
+body.rd-v30 #mb52028-main-coord-chip{
+  min-height:36px;
+  font-size:13px!important;
+}
+body.rd-v30 .mb5217-coord-svg{
+  width:14px;
+  height:14px;
+  flex:none;
+  display:block;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-lbl,
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip{
+  font-size:13px!important;
+}
+body.rd-v30 #mb332-quick-sheet :is(.mb513-vsec-grid,.wave-char-grid) button.mb5209-grid-toggle{
+  font-size:13px!important;
+  padding:0 6px!important;
+}
 </style>
