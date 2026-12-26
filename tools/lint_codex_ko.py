@@ -47,6 +47,31 @@ BANNED_VAGUE_KO = {
     '생리현상', '성적인 분비', '파이널 판타지 XIV', '언어', '기타태그', '일반태그',
 }
 TEMPLATE_LEAK_RE = re.compile(r'·.*\([a-z0-9_ -]+\)', re.I)
+BANNED_PREFIX_SUFFIX_RE = re.compile(r'(?:종류|그룹|특징|부분|요소|태그|상태|부위)$')
+BANNED_VAGUE_500 = {
+    '집단 행위', '성적 접촉', '성적 자극', '성인용품', '자연현상', '학용품', '낮은', '복장', '현상',
+}
+WIKI_DESC_RE = re.compile(r'(?:상대에게 |여성이 남성에게 하는 |받는 쪽이 |체액처럼 보이는 )')
+G2P_POLLUTION_RE = re.compile(
+    r'(?:차라크텔|리테라투레|오네피에케|푸트일|크니켈|롤레드 우프|아프프레|이폰스|비 이폰스|[가-힣]*(?:트트|프프|크크))'
+)
+CORE_KO_SEARCH_SMOKE = {
+    '부카케': 'bukkake',
+    '오나홀': 'artificial_vagina',
+    '얼싸': 'facial',
+    '고쿤': 'gokkun',
+    '들박': 'standing_carry',
+    '보테배': 'pregnant',
+    '개목걸이': 'collar',
+    '능욕': 'molestation',
+    '밑가슴': 'underboob',
+    '아헤가오': 'ahegao',
+    '교복': 'school_uniform',
+    '후배위': 'doggystyle',
+    '기승위': 'cowgirl_position',
+    '정상위': 'missionary',
+}
+
 
 has_ko = lambda s: bool(re.search(r'[가-힣]', s or ''))
 fold = lambda s: re.sub(r'[\s_-]+', '', (s or '').lower())
@@ -150,7 +175,23 @@ console.log(JSON.stringify({
   shadowed,
   deadBuckets,
   virtualRuleCount: tax.VIRTUAL_RULES.length,
-  subBucketCount: Object.keys(tax.SUB_BUCKET_RE).length
+  subBucketCount: Object.keys(tax.SUB_BUCKET_RE).length,
+  koSynMap: tax.KO_SYNONYM_MAP || {},
+  quickMismatches: (() => {
+    const rowMap = new Map(meta.rows.map(r => [r[0], r]));
+    const bad = [];
+    for (const [tab, info] of Object.entries(tax.TAB_SEARCH_META || {})) {
+      if (tab === 'all' || tab === 'cloth_all') continue;
+      for (const [en] of (info.quick || [])) {
+        const k = en.replace(/\s+/g, '_');
+        const r = rowMap.get(k);
+        if (!r) { bad.push(`${tab}:${en}(missing)`); continue; }
+        const c = tax.classifyTag(r[0], r[2], r[3]);
+        if (c.vtab !== tab) bad.push(`${tab}:${en}->${c.vtab}`);
+      }
+    }
+    return bad;
+  })()
 }));
 """
     proc = subprocess.run(
@@ -262,6 +303,51 @@ def main() -> int:
         errors.append(f'Untranslated >=1k tags ({len(untr_1k)}): {untr_1k[:10]}')
     if vague_hits:
         errors.append(f'Banned vague/template labels in Top5k or >=1k ({len(vague_hits)}): {vague_hits[:10]}')
+
+    # 6. v5.21.15 regression gates (Count>=500 prefix/abstract/desc, Count>=100 G2P, quick 1:1, core search smoke)
+    vague_500_hits = []
+    desc_500_hits = []
+    g2p_100_hits = []
+    g2p_low_count = 0
+    for r in useful:
+        ko = effective_ko(r, overrides, noise_set=noise_set, soft_set=soft_set, generic_set=generic_set)
+        if r[4] >= 500:
+            if ko in BANNED_VAGUE_500 or BANNED_PREFIX_SUFFIX_RE.search(ko):
+                vague_500_hits.append(f'{r[0]}->{ko}({r[4]})')
+            if len(ko) > 20 or WIKI_DESC_RE.search(ko):
+                desc_500_hits.append(f'{r[0]}->{ko}({r[4]})')
+        if G2P_POLLUTION_RE.search(ko):
+            if r[4] >= 100:
+                g2p_100_hits.append(f'{r[0]}->{ko}({r[4]})')
+            else:
+                g2p_low_count += 1
+    print(f'v5.21.15 gates: >=500 vague={len(vague_500_hits)}, >=500 long_desc={len(desc_500_hits)}, >=100 g2p={len(g2p_100_hits)}, <100 g2p_baseline={g2p_low_count}')
+    if vague_500_hits:
+        errors.append(f'Banned prefix/vague labels in >=500 ({len(vague_500_hits)}): {vague_500_hits[:8]}')
+    if desc_500_hits:
+        errors.append(f'Long/wiki description labels in >=500 ({len(desc_500_hits)}): {desc_500_hits[:8]}')
+    if g2p_100_hits:
+        errors.append(f'G2P pseudo-Korean in >=100 ({len(g2p_100_hits)}): {g2p_100_hits[:8]}')
+    if 'error' not in tax_info:
+        qm = tax_info.get('quickMismatches') or []
+        if qm:
+            errors.append(f'TAB_SEARCH_META.quick tab mismatches ({len(qm)}): {qm[:8]}')
+        syn_map = tax_info.get('koSynMap') or {}
+        by_tag_row = {r[0]: r for r in rows}
+        search_misses = []
+        for q, expected_tag in CORE_KO_SEARCH_SMOKE.items():
+            syn_targets = [t.replace(' ', '_') for t in syn_map.get(q, [])]
+            r = by_tag_row.get(expected_tag)
+            ov_entry = overrides.get(expected_tag.replace('_', ' ')) or {}
+            blob = ' '.join([
+                str(ov_entry.get('curatedKo') or ''),
+                ' '.join(ov_entry.get('aliases') or []),
+                str(r[6] if r else ''),
+            ])
+            if expected_tag not in syn_targets and q not in blob:
+                search_misses.append(f'{q}->{expected_tag}')
+        if search_misses:
+            errors.append(f'Core Korean search smoke MISS ({len(search_misses)}): {search_misses}')
 
     if errors:
         for e in errors:
