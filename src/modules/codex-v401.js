@@ -6288,7 +6288,7 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
      const cDot=document.createElementNS(NS,'circle');
      cDot.setAttribute('cx','15.5');cDot.setAttribute('cy','9.5');cDot.setAttribute('r','2.2');cDot.setAttribute('fill','currentColor');cDot.setAttribute('stroke','none');
      cSvg.append(cRect,cLh,cLv,cDot);
-     tbCoordBtn.append(cSvg,node('span',null,'mb52025-coord-lbl',customCoordCnt?'좌표*':'좌표'));
+     tbCoordBtn.append(cSvg);
      bar.append(tbCoordBtn);
     }
     syncModeUi();
@@ -6880,9 +6880,11 @@ const customGroups=readTabCustomGroups(tabId);
       frag.append(sec);
      }
      for(const [sLabel,rows] of groups){
-      const isExpanded=(vsecLimits.get(sLabel)||0)>VSEC_INIT;
-      const needMore=!isExpanded&&rows.length>VSEC_INIT;
-      const visibleRows=isExpanded?rows:(needMore?rows.slice(0,VSEC_INIT-1):rows);
+      const initCnt=rows.length>VSEC_INIT?(VSEC_INIT-1):rows.length;
+      const curLimit=Math.min(rows.length,Math.max(initCnt,vsecLimits.get(sLabel)||initCnt));
+      const isExpanded=curLimit>initCnt;
+      const visibleRows=rows.slice(0,curLimit);
+      const rem=Math.max(0,rows.length-visibleRows.length);
       const sec=node('div',null,'mb513-vsec');
       const hd=node('div',null,'mb513-vsec-hd');
       const title=node('div',null,'mb513-vsec-title');
@@ -6890,13 +6892,16 @@ const customGroups=readTabCustomGroups(tabId);
       hd.append(title);
       const grid=node('div',null,'mb513-vsec-grid'+(isExpanded?' mb5209-vsec-anim':''));
       for(const r of visibleRows)grid.append(makeCard(r));
-      if(needMore){
-       const rem=rows.length-(VSEC_INIT-1);
-       const expBtn=button('더 보기 +'+Math.min(60,rem).toLocaleString()+' (남은 '+rem.toLocaleString()+')',()=>{const cur=vsecLimits.get(sLabel)||VSEC_INIT;vsecLimits.set(sLabel,Math.min(rows.length,cur+60));paintCodex(false);});
-       expBtn.className='mb513-vsec-more mb5209-grid-toggle';
-       expBtn.setAttribute('aria-expanded','false');
+      if(rem>0){
+       const step=Math.min(60,rem);
+       const expBtn=button('',()=>{vsecLimits.set(sLabel,Math.min(rows.length,curLimit+60));paintCodex(false);});
+       expBtn.className='mb513-vsec-more mb5209-grid-toggle mb52110-more-2l';
+       expBtn.setAttribute('aria-expanded',isExpanded?'true':'false');
+       expBtn.setAttribute('aria-label','더 보기 '+step+'개 (남은 '+rem+'개)');
+       expBtn.append(node('span',null,'mb52110-more-top','더 보기 +'+step.toLocaleString()),node('span',null,'mb52110-more-sub','남은 '+rem.toLocaleString()+'개'));
        grid.append(expBtn);
-      }else if(isExpanded&&rows.length>VSEC_INIT){
+      }
+      if(isExpanded&&rows.length>VSEC_INIT){
        const foldBtn=button('접기',()=>{vsecLimits.delete(sLabel);paintCodex(false);});
        foldBtn.className='mb513-vsec-fold mb5209-grid-toggle';
        foldBtn.setAttribute('aria-expanded','true');

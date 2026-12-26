@@ -5639,7 +5639,6 @@ document.getElementById("group-style").addEventListener("click",event=>{
     document.getElementById("art-neg").value="";
     document.getElementById("art-dot-mode").checked=false;
     paintArtStyles();paintArtResult();
-    document.getElementById("art-name").focus();
   }else{
     const id=chip.dataset.artId;
     artEditorNewMode=false;

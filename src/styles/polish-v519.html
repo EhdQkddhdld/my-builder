@@ -3241,4 +3241,353 @@ body.rd-v30.rd-theme-light #mb315-hist-bar #mb315-hist-del:hover:not(:disabled){
   color:#b91c1c!important;
   border-color:rgba(185,28,28,.45)!important;
 }
+
+/* === v5.21.10: Dark-only UI polish (4-icon colors, settings flow, style card B, costume A, target bar B, sticky mask, 2-line more) === */
+
+/* 1) 메인 스튜디오 4개 아이콘 버튼 상태별 색상 (다크 전용) */
+body.rd-v30 #mb315-hist-bar #mb52028-main-coord-chip.has-custom{
+  background:rgba(79,91,213,.32)!important;
+  border-color:rgba(129,140,248,.72)!important;
+  color:#eef2ff!important;
+}
+body.rd-v30 #mb315-hist-bar #mb5156-main-seed-chip.is-locked{
+  background:rgba(245,158,11,.22)!important;
+  border-color:rgba(251,191,36,.70)!important;
+  color:#fef3c7!important;
+}
+body.rd-v30 #mb315-hist-bar #mb3372-hold-cmp[aria-pressed="true"],
+body.rd-v30 #mb315-hist-bar #mb3372-hold-cmp:active:not(:disabled){
+  background:rgba(20,184,166,.22)!important;
+  border-color:rgba(45,212,191,.70)!important;
+  color:#ccfbf1!important;
+}
+body.rd-v30 #mb315-hist-bar #mb315-hist-del{
+  background:rgba(244,63,94,.12)!important;
+  border-color:rgba(251,113,133,.36)!important;
+  color:#fda4af!important;
+}
+body.rd-v30 #mb315-hist-bar #mb315-hist-del:hover:not(:disabled),
+body.rd-v30 #mb315-hist-bar #mb315-hist-del:active:not(:disabled){
+  background:rgba(244,63,94,.24)!important;
+  border-color:rgba(251,113,133,.66)!important;
+  color:#ffe4e6!important;
+}
+
+/* 2) 설정 화면 동선 정리 (자동 해상도 카드 외부 분리 + 하단 기본값 복원 연한 레드 고스트) */
+body.rd-v30 .mb52110-auto-res-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin:4px 0 8px!important;
+  padding:8px 12px!important;
+  border-radius:12px!important;
+  border:1px solid rgba(164,180,232,.18)!important;
+  background:rgba(255,255,255,.035)!important;
+}
+body.rd-v30 .mb52110-auto-res-hint{
+  font-size:12px!important;
+  color:rgba(148,163,184,.92)!important;
+  text-align:right!important;
+  line-height:1.3!important;
+}
+body.rd-v30 .mb52110-size-lbl{
+  font-size:13px!important;
+  font-weight:700!important;
+  color:#e2e8f0!important;
+}
+body.rd-v30 .mb52110-reset-ghost{
+  min-height:44px!important;
+  width:100%!important;
+  border-radius:12px!important;
+  border:1px solid rgba(244,63,94,.34)!important;
+  background:rgba(244,63,94,.08)!important;
+  color:#fda4af!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  cursor:pointer!important;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease!important;
+}
+body.rd-v30 .mb52110-reset-ghost:hover,
+body.rd-v30 .mb52110-reset-ghost:active{
+  background:rgba(244,63,94,.18)!important;
+  border-color:rgba(251,113,133,.62)!important;
+  color:#ffe4e6!important;
+}
+
+/* 3) 화풍 썸네일 칩 시안 B (2열 4:5 풀블리드 카드 + 하단 스크림 좌측 2줄 제목 + 유리 X 버튼) */
+body.rd-v30 #mb332-quick-sheet .mb332-qgrid.mb5209-style-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb52013-style-item{
+  position:relative!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-end!important;
+  align-items:stretch!important;
+  width:100%!important;
+  aspect-ratio:4 / 5!important;
+  height:auto!important;
+  min-height:0!important;
+  padding:0!important;
+  border-radius:14px!important;
+  overflow:hidden!important;
+  border:1.5px solid rgba(164,180,232,.20)!important;
+  background:#141826!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card.active{
+  border-color:#818cf8!important;
+  box-shadow:0 0 0 2px rgba(99,102,241,.38)!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card .r25-cover{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  border-radius:0!important;
+  margin:0!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card::after{
+  content:''!important;
+  position:absolute!important;
+  inset:0!important;
+  background:linear-gradient(180deg,rgba(10,12,18,0) 42%,rgba(10,12,18,.58) 74%,rgba(10,12,18,.92) 100%)!important;
+  pointer-events:none!important;
+  z-index:1!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card .mb333-qpill-txt{
+  position:relative!important;
+  z-index:2!important;
+  display:-webkit-box!important;
+  -webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;
+  overflow:hidden!important;
+  text-align:left!important;
+  padding:10px 11px!important;
+  font-size:13px!important;
+  font-weight:750!important;
+  line-height:1.28!important;
+  word-break:keep-all!important;
+  color:#f8fafc!important;
+  text-shadow:0 1px 4px rgba(0,0,0,.65)!important;
+  background:transparent!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb52013-style-item > .mb52013-style-del,
+body.rd-v30 #mb332-quick-sheet .mb5209-style-grid .mb5209-style-card .mb52013-style-del{
+  position:absolute!important;
+  top:7px!important;
+  right:7px!important;
+  z-index:4!important;
+  width:26px!important;
+  height:26px!important;
+  min-width:26px!important;
+  min-height:26px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:rgba(11,14,22,.58)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+  color:rgba(241,245,249,.92)!important;
+  font-size:13px!important;
+  line-height:1!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-shadow:none!important;
+}
+
+/* 4) 코스튬 선택 시안 A (외곽 박스 제거 + 최근 줄과 동일한 1줄 가로 스크롤 칩) */
+body.rd-v30 #mb332-quick-sheet .mb5213-char-skin-bar:not([hidden]){
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:8px!important;
+  margin:2px 0 6px!important;
+  padding:4px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  overflow:hidden!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-lbl{
+  flex:0 0 auto!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  color:rgba(148,163,184,.9)!important;
+  margin:0!important;
+  white-space:nowrap!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-row{
+  flex:1 1 auto!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  gap:6px!important;
+  overflow-x:auto!important;
+  scrollbar-width:none!important;
+  padding-right:4px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-row::-webkit-scrollbar{display:none!important}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip{
+  flex:0 0 auto!important;
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 12px!important;
+  border-radius:9px!important;
+  font-size:13px!important;
+  font-weight:650!important;
+  white-space:nowrap!important;
+  border:1px solid rgba(164,180,232,.20)!important;
+  background:rgba(255,255,255,.045)!important;
+  color:#dbe4ff!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip.active,
+body.rd-v30 #mb332-quick-sheet .mb5213-skin-chip[aria-pressed="true"]{
+  border-color:rgba(129,140,248,.85)!important;
+  background:rgba(79,91,213,.36)!important;
+  color:#ffffff!important;
+}
+
+/* 5) 긍정/UC · 캐릭터 타깃 · 좌표 바 시안 B (36px 캡슐 통일 + 아이콘 전용 좌표 + 상단 비침 마스크) */
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar:not([hidden]){
+  height:auto!important;
+  min-height:46px!important;
+  padding:5px 0 7px!important;
+  gap:7px!important;
+  align-items:center!important;
+  overflow:visible!important;
+  background:#0c0e16!important;
+  box-shadow:0 -18px 0 0 #0c0e16!important;
+  border-bottom:1px solid rgba(164,180,232,.14)!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-mode-seg{
+  height:36px!important;
+  min-height:36px!important;
+  padding:3px!important;
+  border-radius:999px!important;
+  border:1px solid rgba(164,180,232,.20)!important;
+  background:rgba(255,255,255,.045)!important;
+  gap:2px!important;
+  align-items:center!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-mode-btn{
+  height:28px!important;
+  min-height:28px!important;
+  padding:0 10px!important;
+  border-radius:999px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-slot-wrap{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  height:36px!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  scrollbar-width:none!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-slot-wrap::-webkit-scrollbar{display:none!important}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52016-slot-wrap > button{
+  height:36px!important;
+  min-height:36px!important;
+  padding:0 13px!important;
+  border-radius:999px!important;
+  font-size:12.5px!important;
+  font-weight:650!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb5208-seg-pill{
+  height:36px!important;
+  border-radius:999px!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52028-bar-coord-btn{
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  padding:0!important;
+  border-radius:999px!important;
+  border:1px solid rgba(164,180,232,.22)!important;
+  background:rgba(124,139,250,.14)!important;
+  color:#dbe4ff!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52028-bar-coord-btn.has-custom{
+  background:rgba(79,91,213,.38)!important;
+  border-color:rgba(129,140,248,.70)!important;
+  color:#ffffff!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb540-target-bar .mb52028-bar-coord-btn svg{
+  width:17px!important;
+  height:17px!important;
+}
+
+/* 6) 더 보기 +60 2줄 컴팩트 버튼 (좌우 잘림 0px) */
+body.rd-v30 #mb332-quick-sheet .mb513-vsec-grid button.mb52110-more-2l{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:2px!important;
+  padding:6px 6px!important;
+  white-space:normal!important;
+  text-align:center!important;
+  line-height:1.15!important;
+}
+body.rd-v30 .mb52110-more-top{
+  font-size:12.5px!important;
+  font-weight:750!important;
+  color:#dbe4ff!important;
+  line-height:1.15!important;
+}
+body.rd-v30 .mb52110-more-sub{
+  font-size:10.5px!important;
+  font-weight:600!important;
+  color:rgba(148,163,184,.92)!important;
+  line-height:1.15!important;
+}
+
+
+/* 7) 캐릭터 탭 검색창 우측 2버튼([＋ 직접 담기] + [📁+ 새 캐릭터 등록]) → 타 탭 44×44px 규격 100% 통일 */
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap > #mb52110-char-direct-btn,
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap > #mb52110-char-new-btn{
+  flex:0 0 44px!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0!important;
+  border-radius:11px!important;
+  border:1px solid rgba(164,180,232,.20)!important;
+  background:rgba(255,255,255,.04)!important;
+  color:#dbe4ff!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap > #mb52110-char-direct-btn{
+  font-size:20px!important;
+  font-weight:500!important;
+  line-height:1!important;
+}
+body.rd-v30 #mb332-quick-sheet .mb336-qsearch-wrap > #mb52110-char-new-btn svg{
+  width:18px!important;
+  height:18px!important;
+  display:block!important;
+}
+
 </style>
