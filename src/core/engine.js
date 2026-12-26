@@ -14248,9 +14248,9 @@ function validateAllRegistries(){
     }
     counts[game]++;
   }
-  if(characters.length!==145||counts.zzz!==45||counts.hsr!==30||counts.ef!==20||counts.wuwa!==18||
+  if(characters.length!==153||counts.zzz!==48||counts.hsr!==31||counts.ef!==20||counts.wuwa!==22||
     counts.frieren!==5||counts.csm!==6||counts.kimetsu!==6||counts.jjk!==5||counts.rezero!==6||counts.eva!==4){
-    throw new Error("Expected 145 built-in characters across 10 works");
+    throw new Error("Expected 153 built-in characters across 10 works");
   }
   const styleIds=new Set(DEFAULT_ART_STYLES.map(style=>style.id));
   if(DEFAULT_ART_STYLES.length<1||styleIds.size!==DEFAULT_ART_STYLES.length||REMOVED_STYLE_IDS.some(id=>styleIds.has(id))||DEFAULT_ART_STYLES[0].id!=="ba"||BUILTIN_STYLE_IDS.some(id=>!styleIds.has(id))){
