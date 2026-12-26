@@ -6630,7 +6630,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
          const clr=button('해제',()=>{
           if(batch()||busy())return;
           api401?.setCastSlotChar?.(activeIdx,'');
-          queueMicrotask(()=>{mb332AfterSelect();refreshSlotLabels();syncActiveBar();paintCharGrid();});
+          queueMicrotask(()=>{mb332AfterSelect();refreshSlotLabels();syncActiveBar();syncSkinBar();paintCharGrid();});
          });
          clr.className='mb513-char-mini-btn is-clear';
          acts.append(clr);
@@ -6718,6 +6718,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
           mb332AfterSelect();
           refreshSlotLabels();
           syncActiveBar();
+          syncSkinBar();
           paintCharGrid();
          });
         });
