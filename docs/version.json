@@ -1,14 +1,14 @@
 {
-  "web": "5.21.4",
+  "web": "5.21.5",
   "web_file": "docs/index.html",
   "web_updated": "2026-12-26",
   "apk": "1.5.8",
   "apk_version_code": 15,
   "app_url": "https://ehdqkddhdld.github.io/nai-builder/",
-  "note": "v5.21.4 / APK 1.5.8 — 긴급 핫픽스: validateAllRegistries() 캐릭터 수(153명) 부팅 크래시 수정 및 .mb540-target-bar sticky 불투명 배경 복원",
-  "web_notes": "v5.21.4 / APK 1.5.8 — 긴급 핫픽스: validateAllRegistries() 캐릭터 수(153명) 부팅 크래시 수정 및 .mb540-target-bar sticky 불투명 배경 복원",
-  "web_version": "5.21.4",
-  "version": "5.21.4",
-  "notes": "v5.21.4 / APK 1.5.8 — 긴급 핫픽스: validateAllRegistries() 캐릭터 수(153명) 부팅 크래시 수정 및 .mb540-target-bar sticky 불투명 배경 복원",
+  "note": "v5.21.5 / APK 1.5.8 — 스튜디오 캐릭터 탭에서 캐릭터 선택·해제 직후 공식 코스튬 바(.mb5213-char-skin-bar) 즉시 갱신(syncSkinBar 호출)",
+  "web_notes": "v5.21.5 / APK 1.5.8 — 스튜디오 캐릭터 탭에서 캐릭터 선택·해제 직후 공식 코스튬 바(.mb5213-char-skin-bar) 즉시 갱신(syncSkinBar 호출)",
+  "web_version": "5.21.5",
+  "version": "5.21.5",
+  "notes": "v5.21.5 / APK 1.5.8 — 스튜디오 캐릭터 탭에서 캐릭터 선택·해제 직후 공식 코스튬 바(.mb5213-char-skin-bar) 즉시 갱신(syncSkinBar 호출)",
   "apk_version": "1.5.8"
 }
