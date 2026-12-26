@@ -2,7 +2,7 @@
   "schemaVersion": "ko-override-v1",
   "baseCodexSha256": "9705a07b65e073e90a2fb3f21090757163d2bc8a80c03d2c480876d31ab86977",
   "tierCoverage": "Top 5,000 + curated >=1k untranslated & collision fixes",
-  "entryCount": 2406,
+  "entryCount": 2478,
   "entries": {
     "1girl": {
       "curatedKo": "여자 1명",
@@ -14963,8 +14963,224 @@
       "aliases": [
         "레그 컷아웃"
       ]
+    },
+    "deformed": {
+      "curatedKo": "기형 · 형태 붕괴"
+    },
+    "shoes": {
+      "curatedKo": "신발"
+    },
+    "unworn shoe": {
+      "curatedKo": "벗어둔 신발"
+    },
+    "pants": {
+      "curatedKo": "바지"
+    },
+    "socks": {
+      "curatedKo": "양말"
+    },
+    "loose socks": {
+      "curatedKo": "헐렁한 루즈 삭스"
+    },
+    "tentacles": {
+      "curatedKo": "촉수"
+    },
+    "suction cups": {
+      "curatedKo": "촉수 빨판"
+    },
+    "toned": {
+      "curatedKo": "탄탄한 몸매"
+    },
+    "arched back": {
+      "curatedKo": "활처럼 휜 등"
+    },
+    "girl on top": {
+      "curatedKo": "여성이 위에"
+    },
+    "bad proportions": {
+      "curatedKo": "어색한 비율"
+    },
+    "see-through body": {
+      "curatedKo": "투명한 몸"
+    },
+    "spoken question mark": {
+      "curatedKo": "말풍선 물음표"
+    },
+    "covering breasts": {
+      "curatedKo": "가슴 가리기"
+    },
+    "covering chest": {
+      "curatedKo": "흉부 가리기"
+    },
+    "buttjob": {
+      "curatedKo": "엉덩이 비비기"
+    },
+    "heart censor": {
+      "curatedKo": "하트 검열"
+    },
+    "wide shot": {
+      "curatedKo": "와이드 샷"
+    },
+    "restroom": {
+      "curatedKo": "공중화장실"
+    },
+    "keyring": {
+      "curatedKo": "열쇠고리"
+    },
+    "walther": {
+      "curatedKo": "발터 권총"
+    },
+    "interior": {
+      "curatedKo": "실내 인테리어"
+    },
+    "cartridge": {
+      "curatedKo": "탄약 · 탄피"
+    },
+    "matches": {
+      "curatedKo": "성냥개비"
+    },
+    "tentaclejob": {
+      "curatedKo": "촉수 애무"
+    },
+    "nerv": {
+      "curatedKo": "불안한 기색"
+    },
+    "bars": {
+      "curatedKo": "철창 · 창살"
+    },
+    "kebab": {
+      "curatedKo": "케밥"
+    },
+    "critter pick (honkai: star rail)": {
+      "curatedKo": "크리터 픽"
+    },
+    "peril": {
+      "curatedKo": "위기 상황"
+    },
+    "entrance": {
+      "curatedKo": "출입구"
+    },
+    "basin": {
+      "curatedKo": "세면대 · 대야"
+    },
+    "stepping": {
+      "curatedKo": "발걸음 내딛기"
+    },
+    "cub": {
+      "curatedKo": "새끼 맹수"
+    },
+    "bakeneko": {
+      "curatedKo": "바케네코 (요괴 고양이)"
+    },
+    "kyoto": {
+      "curatedKo": "교토 거리"
+    },
+    "breathing": {
+      "curatedKo": "숨쉬기"
+    },
+    "char-siu": {
+      "curatedKo": "차슈"
+    },
+    "shoejob": {
+      "curatedKo": "신발 애무"
+    },
+    "meslamtaea (weapon)": {
+      "curatedKo": "메슬람타에아 (창)"
+    },
+    "chabudai (table)": {
+      "curatedKo": "차부다이 (좌식 밥상)"
+    },
+    "fainted": {
+      "curatedKo": "기절한 상태"
+    },
+    "bootjob": {
+      "curatedKo": "부츠 애무"
+    },
+    "fabarm fp6": {
+      "curatedKo": "파밤 FP6 산탄총"
+    },
+    "chop": {
+      "curatedKo": "손날 치기"
+    },
+    "flashbang": {
+      "curatedKo": "섬광탄"
+    },
+    "bunting": {
+      "curatedKo": "만국기 · 가랜드"
+    },
+    "trample": {
+      "curatedKo": "짓밟기"
+    },
+    "american football": {
+      "curatedKo": "미식축구"
+    },
+    "monobloc (chair)": {
+      "curatedKo": "플라스틱 의자"
+    },
+    "hokkaido": {
+      "curatedKo": "홋카이도"
+    },
+    "drumming": {
+      "curatedKo": "드럼 연주"
+    },
+    "dragoon": {
+      "curatedKo": "용기사"
+    },
+    "censer": {
+      "curatedKo": "향로"
+    },
+    "bollard": {
+      "curatedKo": "볼라드 (차량 진입 방지봉)"
+    },
+    "ruan": {
+      "curatedKo": "완함 (중국 현악기)"
+    },
+    "massager": {
+      "curatedKo": "전동 마사지기"
+    },
+    "phonecard": {
+      "curatedKo": "공중전화 카드"
+    },
+    "sturmgeschutz iii": {
+      "curatedKo": "3호 돌격포"
+    },
+    "kyoudaidon (sex)": {
+      "curatedKo": "남매 덮밥 (성행위)"
+    },
+    "kanagawa": {
+      "curatedKo": "가나가와"
+    },
+    "bend": {
+      "curatedKo": "몸 구부리기"
+    },
+    "device": {
+      "curatedKo": "전자 기기"
+    },
+    "bending": {
+      "curatedKo": "상체 숙이기"
+    },
+    "sugar (food)": {
+      "curatedKo": "설탕"
+    },
+    "snowstorm": {
+      "curatedKo": "눈보라"
+    },
+    "st bernard": {
+      "curatedKo": "세인트 버나드"
+    },
+    "nambu type 14": {
+      "curatedKo": "남부 14년식 권총"
+    },
+    "okinawa": {
+      "curatedKo": "오키나와"
+    },
+    "tonkatsu": {
+      "curatedKo": "돈가스"
+    },
+    "armrest": {
+      "curatedKo": "팔걸이"
     }
   },
-  "count": 2406,
+  "count": 2478,
   "updatedAt": "2026-12-25"
 }
