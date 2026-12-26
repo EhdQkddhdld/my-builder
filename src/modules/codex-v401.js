@@ -6267,13 +6267,28 @@ window.rdMountSeedInHistBar?.();queueMicrotask(()=>window.rdMountSeedInHistBar?.
     }else{
      bar.classList.add('is-mode-only');
     }
-    if(typeof window.rdOpenCoordPadModal==='function'){
+    if(typeof window.rdOpenCoordPadModal==='function'&&tabId!=='env'&&tabId!=='light'){
      const customCoordCnt=Object.keys(window.rdNai?.getCustomCoords?.()||{}).length;
      const tbCoordBtn=button('',()=>window.rdOpenCoordPadModal?.(tbCoordBtn));
      tbCoordBtn.className='mb52025-coord-btn mb52028-bar-coord-btn'+(customCoordCnt?' has-custom':'');
      tbCoordBtn.setAttribute('aria-label',customCoordCnt?('캐릭터 2D 좌표 패드 열기 (커스텀 '+customCoordCnt+'명)'):'캐릭터 2D 좌표 패드 열기');
      tbCoordBtn.title='캐릭터 2D 좌표 패드';
-     tbCoordBtn.append(node('span',null,'mb52025-coord-lbl',customCoordCnt?'좌표*':'좌표'));
+     const NS='http://www.w3.org/2000/svg';
+     const cSvg=document.createElementNS(NS,'svg');
+     cSvg.setAttribute('viewBox','0 0 24 24');cSvg.setAttribute('width','14');cSvg.setAttribute('height','14');
+     cSvg.setAttribute('fill','none');cSvg.setAttribute('stroke','currentColor');cSvg.setAttribute('stroke-width','1.8');
+     cSvg.setAttribute('stroke-linecap','round');cSvg.setAttribute('stroke-linejoin','round');
+     cSvg.setAttribute('aria-hidden','true');cSvg.setAttribute('class','mb5217-coord-svg');
+     const cRect=document.createElementNS(NS,'rect');
+     cRect.setAttribute('x','3.5');cRect.setAttribute('y','4.5');cRect.setAttribute('width','17');cRect.setAttribute('height','15');cRect.setAttribute('rx','3');
+     const cLh=document.createElementNS(NS,'line');
+     cLh.setAttribute('x1','3.5');cLh.setAttribute('y1','12');cLh.setAttribute('x2','20.5');cLh.setAttribute('y2','12');cLh.setAttribute('stroke-opacity','0.35');cLh.setAttribute('stroke-dasharray','2 2.5');
+     const cLv=document.createElementNS(NS,'line');
+     cLv.setAttribute('x1','12');cLv.setAttribute('y1','4.5');cLv.setAttribute('x2','12');cLv.setAttribute('y2','19.5');cLv.setAttribute('stroke-opacity','0.35');cLv.setAttribute('stroke-dasharray','2 2.5');
+     const cDot=document.createElementNS(NS,'circle');
+     cDot.setAttribute('cx','15.5');cDot.setAttribute('cy','9.5');cDot.setAttribute('r','2.2');cDot.setAttribute('fill','currentColor');cDot.setAttribute('stroke','none');
+     cSvg.append(cRect,cLh,cLv,cDot);
+     tbCoordBtn.append(cSvg,node('span',null,'mb52025-coord-lbl',customCoordCnt?'좌표*':'좌표'));
      bar.append(tbCoordBtn);
     }
     syncModeUi();
@@ -8135,7 +8150,11 @@ const customGroups=readTabCustomGroups(tabId);
    const qInp=node('input',null,'mb401-input mb510-search-inp');
    qInp.type='search';qInp.placeholder='프리셋 이름 · 포함된 태그 검색';
    qInp.setAttribute('aria-label','프리셋 검색');
-   searchRow.append(qInp);
+   const qClr=button('×',()=>{qInp.value='';qClr.hidden=true;paintList();qInp.focus();});
+   qClr.className='mb510-search-clr mb513-preset-search-clr';
+   qClr.setAttribute('aria-label','프리셋 검색어 지우기');
+   qClr.hidden=true;
+   searchRow.append(qInp,qClr);
 
    const listHost=node('div',null,'mb513-preset-list');
    wrap.append(saveCard,searchRow,listHost);
@@ -8316,7 +8335,7 @@ const customGroups=readTabCustomGroups(tabId);
    };
 
    const paintAll=()=>{paintSaveMeta();paintGrpBar();paintList();};
-   qInp.addEventListener('input',paintList);
+   qInp.addEventListener('input',()=>{qClr.hidden=!qInp.value;paintList();});
    if(!state.loaded)loadCodex().then(()=>{if(wrap.isConnected)paintList();}).catch(()=>{});
    paintAll();
   }

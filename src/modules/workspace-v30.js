@@ -2000,11 +2000,40 @@ function hasPromptContent(p){
  if(String(p.pos||'').trim()||String(p.neg||'').trim())return true;
  return Array.isArray(p.chars)&&p.chars.some(c=>String(c?.text||'').trim()||String(c?.uc||'').trim());
 }
+function mkCoordIconSvg(size=14){
+ const NS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(NS,'svg');
+ svg.setAttribute('viewBox','0 0 24 24');
+ svg.setAttribute('width',String(size));
+ svg.setAttribute('height',String(size));
+ svg.setAttribute('fill','none');
+ svg.setAttribute('stroke','currentColor');
+ svg.setAttribute('stroke-width','1.8');
+ svg.setAttribute('stroke-linecap','round');
+ svg.setAttribute('stroke-linejoin','round');
+ svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('class','mb5217-coord-svg');
+ const rect=document.createElementNS(NS,'rect');
+ rect.setAttribute('x','3.5');rect.setAttribute('y','4.5');rect.setAttribute('width','17');rect.setAttribute('height','15');rect.setAttribute('rx','3');
+ const lh=document.createElementNS(NS,'line');
+ lh.setAttribute('x1','3.5');lh.setAttribute('y1','12');lh.setAttribute('x2','20.5');lh.setAttribute('y2','12');lh.setAttribute('stroke-opacity','0.35');lh.setAttribute('stroke-dasharray','2 2.5');
+ const lv=document.createElementNS(NS,'line');
+ lv.setAttribute('x1','12');lv.setAttribute('y1','4.5');lv.setAttribute('x2','12');lv.setAttribute('y2','19.5');lv.setAttribute('stroke-opacity','0.35');lv.setAttribute('stroke-dasharray','2 2.5');
+ const dot=document.createElementNS(NS,'circle');
+ dot.setAttribute('cx','15.5');dot.setAttribute('cy','9.5');dot.setAttribute('r','2.2');dot.setAttribute('fill','currentColor');dot.setAttribute('stroke','none');
+ svg.append(rect,lh,lv,dot);
+ return svg;
+}
 function syncCoordBadges(){
  const cc=Object.keys(window.rdNai?.getCustomCoords?.()||{}).length;
  const cChip=$('mb52028-main-coord-chip');
  if(cChip){
-  cChip.textContent=cc?'📍 좌표*':'📍 좌표';
+  let lbl=cChip.querySelector('.mb52025-coord-lbl');
+  if(!lbl||!cChip.querySelector('.mb5217-coord-svg')){
+   cChip.replaceChildren(mkCoordIconSvg(14),lbl=node('span',null,'mb52025-coord-lbl',cc?'좌표*':'좌표'));
+  }else{
+   lbl.textContent=cc?'좌표*':'좌표';
+  }
   cChip.classList.toggle('has-custom',cc>0);
   cChip.setAttribute('aria-label',cc?('캐릭터 2D 좌표 패드 열기 (커스텀 '+cc+'명)'):'캐릭터 2D 좌표 패드 열기');
  }
@@ -6595,7 +6624,7 @@ const studioMenu=ep(button('⋯',()=>mb313Menu(studioMenu)));studioMenu.id='mb31
        coordBtn.className='mb52025-coord-btn'+(customCoordCnt?' has-custom':'');
        coordBtn.setAttribute('aria-label',customCoordCnt?('캐릭터 2D 좌표 패드 열기 (커스텀 '+customCoordCnt+'명)'):'캐릭터 2D 좌표 패드 열기');
        coordBtn.title='캐릭터 2D 좌표 패드';
-       coordBtn.append(mkCastSvg(['M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z'],[['12','11','2.2']],14),node('span',null,'mb52025-coord-lbl',customCoordCnt?'좌표*':'좌표'));
+       coordBtn.append(mkCoordIconSvg(14),node('span',null,'mb52025-coord-lbl',customCoordCnt?'좌표*':'좌표'));
        castAddPin.append(coordBtn);
        castBar.append(castAddPin);
       }
